@@ -1,0 +1,73 @@
+{
+  "id": "bandhani-mirror",
+  "version": 1,
+  "order": 12,
+  "name": "Bandhani & Mirrors",
+  "description": "A folded bandhani odhni unties and opens panel by panel, then the page dances with tie-dye dots, leheriya ribbons, fabric swatches for every function and mirror-work that glints as guests scroll.",
+  "premium": false,
+  "tags": {
+    "mood": [
+      "festive",
+      "playful",
+      "heritage"
+    ],
+    "region": [
+      "west"
+    ],
+    "time": "any"
+  },
+  "sections": [
+    "hero",
+    "blessing",
+    "countdown",
+    "couple",
+    "events",
+    "rsvp",
+    "family",
+    "venue",
+    "contacts",
+    "closing"
+  ],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "leheriya",
+      "choices": [
+        {
+          "value": "leheriya",
+          "label": "Laal Leheriya",
+          "swatch": [
+            "#fbf1dc",
+            "#b3121f",
+            "#3a0a0e"
+          ]
+        },
+        {
+          "value": "indigo",
+          "label": "Indigo Bandhej",
+          "swatch": [
+            "#f3f1ec",
+            "#1f2f6b",
+            "#0f1638"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the folded cloth",
+      "type": "text",
+      "max": 90,
+      "default": "",
+      "help": "Leave empty for “Tap the knot to unfold your invitation to … wedding”."
+    },
+    {
+      "key": "mirrorGlint",
+      "label": "Mirrors glint as guests scroll",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
