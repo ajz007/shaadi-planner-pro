@@ -23,7 +23,8 @@ function createWorkspaceRequest(fetchWorkspace: WorkspaceFetch) {
       body: JSON.stringify(body),
     })
     if (result.status === 204) return undefined as T
-    const data = await result.json()
+    // A proxy in front of the app can answer with an HTML error page.
+    const data = await result.json().catch(() => ({}))
     if (!result.ok) throw new Error(data.error || 'The workspace request could not be completed.')
     return data
   }
