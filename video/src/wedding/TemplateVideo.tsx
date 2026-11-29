@@ -9,15 +9,18 @@
 //
 // Templates animate on wall-clock time (timers, CSS animations, canvases),
 // which a video can't capture: frames render out of order across several
-// Lambdas. So every template runs in its reduced-motion mode, which each one
-// already supports, and the video adds its own frame-driven motion.
+// Lambdas. So every template's scripts run in its reduced-motion mode, which
+// each one already supports. Its CSS animations (flickering diyas, swaying
+// tassels, falling petals) still play, seeked to the frame on every frame.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ComponentType, ReactNode } from 'react'
-import { AbsoluteFill, Easing, Sequence, cancelRender, continueRender, delayRender, interpolate, useCurrentFrame } from 'remotion'
+import { AbsoluteFill, Easing, Sequence, cancelRender, continueRender, delayRender, interpolate, useCurrentFrame, useVideoConfig } from 'remotion'
+import { setInvitationClock } from '../../../web/src/invitation/effects'
 import { optionsFor, templateFor } from '../../../web/src/invitation/model'
 import type { SectionKey, TemplateManifest } from '../../../web/src/invitation/model'
 import { coupleNames } from '../../../web/src/invitation/names'
 import type { TemplateProps } from '../../../web/src/invitation/types'
+import { seekCssAnimations } from '../engine/motion'
 import { addIndicFallback, loadIndicFonts } from './indicFonts'
 import { labels } from './labels'
 import { locales, mainPlace } from './snapshot'
@@ -63,6 +66,23 @@ if (typeof window !== 'undefined' && !('__videoMotion' in window)) {
   }
 }
 
+// Countdowns tick with the frames: the time is when the render was requested
+// plus the frame's time, the same in every Lambda.
+const clock = { now: 0, ticks: new Set<() => void>() }
+setInvitationClock({ now: () => clock.now, subscribe: tick => { clock.ticks.add(tick); return () => { clock.ticks.delete(tick) } } })
+
+// Puts the page's clocks at the frame: CSS animations and countdowns. Set in
+// render, so a template mounting on this frame reads the right time too.
+function useFrameTime(frame: number, start: number, ready: unknown) {
+  const { fps } = useVideoConfig()
+  const time = frame * 1000 / fps
+  clock.now = start + time
+  useLayoutEffect(() => {
+    seekCssAnimations(time)
+    clock.ticks.forEach(tick => tick())
+  }, [time, start, ready])
+}
+
 // Each design is its own chunk, so only the family's design (and its CSS)
 // loads in the render's browser.
 const templateModules = require.context('../../../web/src/invitation/templates', true, /^\.\/[^/]+\/Template\.tsx$/, 'lazy')
@@ -96,7 +116,8 @@ async function waitFor(check: () => boolean, ms: number) {
 
 // Templates also switch motion off in CSS, under @media (prefers-reduced-
 // motion: reduce), which the matchMedia patch above can't reach. Copy those
-// rules out of their media blocks so they always apply.
+// rules out of their media blocks so they always apply, except for
+// `animation`: the video plays those on its own clock (seekCssAnimations).
 function applyReducedMotionCss() {
   if (document.getElementById('video-reduced-motion')) return
   const rules: string[] = []
@@ -115,6 +136,10 @@ function applyReducedMotionCss() {
   style.id = 'video-reduced-motion'
   style.textContent = rules.join('\n')
   document.head.appendChild(style)
+  for (const rule of style.sheet?.cssRules ?? []) {
+    if (!(rule instanceof CSSStyleRule)) continue
+    for (const name of [...rule.style]) if (name.startsWith('animation')) rule.style.removeProperty(name)
+  }
 }
 
 // Fonts arrive through <link> tags the template adds (useFonts), then load
@@ -160,9 +185,10 @@ function Seeded({ children }: { children: ReactNode }) {
 
 // ---------------------------------------------------------------------------
 // indicStack: fallback fonts for the Indian scripts the wedding uses (indicFonts.ts).
-type Loaded = { Template: ComponentType<TemplateProps>; props: TemplateProps; manifest: TemplateManifest; indicStack: string }
+// startedAt: the countdown's time at frame 0.
+type Loaded = { Template: ComponentType<TemplateProps>; props: TemplateProps; manifest: TemplateManifest; indicStack: string; startedAt: number }
 
-function templateProps(snapshot: PlannerSnapshot, coverPhoto: string | undefined): Omit<Loaded, 'Template' | 'indicStack'> {
+function templateProps(snapshot: PlannerSnapshot, coverPhoto: string | undefined): Omit<Loaded, 'Template' | 'indicStack' | 'startedAt'> {
   const manifest = templateFor(snapshot.templateId)
   const options = optionsFor(manifest, snapshot.templateOptions as Record<string, string | boolean>)
   return {
@@ -328,6 +354,7 @@ function OpenedInvitation({ loaded, kind, snapshot, from }: { loaded: Loaded; ki
 
   const y = layout ? scrollAt(layout.plan, frame) : 0
   useLayoutEffect(() => { if (scroller.current) scroller.current.scrollTop = y }, [y, layout])
+  useFrameTime(frame, loaded.startedAt, layout)
 
   const fadeIn = interpolate(local, [0, timing.fade], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.quad) })
   const zoom = interpolate(local, [0, timing.fade + 10], [1.04, 1], { extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) })
@@ -366,6 +393,7 @@ function OpeningScreen({ loaded, kind }: { loaded: Loaded; kind: VideoKind }) {
     return () => { cancelled = true }
   }, [loaded.indicStack])
   useEffect(() => { if (tap !== undefined) continueRender(handle) }, [tap, handle])
+  useFrameTime(frame, loaded.startedAt, tap)
 
   // A slow push-in, then a tap on the open button just before the cut.
   const zoom = interpolate(frame, [0, timing.opening], [1, 1.045])
@@ -442,7 +470,10 @@ export function TemplateVideo({ snapshot, kind }: { snapshot: PlannerSnapshot; k
   useEffect(() => {
     const text = JSON.stringify(snapshot) + JSON.stringify(labels[snapshot.language] ?? '')
     Promise.all([loadTemplate(snapshot.templateId), photoBase64(snapshot.photo), loadIndicFonts(text)])
-      .then(([Template, photo, indicStack]) => { setLoaded({ Template, indicStack, ...templateProps(snapshot, photo) }) })
+      // Local renders have no request time; the app always sends one.
+      .then(([Template, photo, indicStack]) => {
+        setLoaded({ Template, indicStack, startedAt: snapshot.renderedAt ?? Date.now(), ...templateProps(snapshot, photo) })
+      })
       .catch(error => cancelRender(error))
   }, [snapshot])
   useEffect(() => { if (loaded) continueRender(handle) }, [loaded, handle])
@@ -453,8 +484,7 @@ export function TemplateVideo({ snapshot, kind }: { snapshot: PlannerSnapshot; k
   return <AbsoluteFill style={{ background: '#000' }}>
     <style>{`.video-scroller::-webkit-scrollbar { display: none }
       .video-template *, .video-template *::before, .video-template *::after {
-        transition-duration: 0s !important; transition-delay: 0s !important;
-        animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }`}</style>
+        transition-duration: 0s !important; transition-delay: 0s !important; }`}</style>
     <Sequence durationInFrames={timing.opening} name="Opening"><OpeningScreen loaded={loaded} kind={kind} /></Sequence>
     <Sequence from={pageFrom} name="Invitation"><OpenedInvitation loaded={loaded} kind={kind} snapshot={snapshot} from={pageFrom} /></Sequence>
   </AbsoluteFill>

@@ -96,3 +96,15 @@ export function Scene({ fadeIn = 10, fadeOut = 10, children, style }: { fadeIn?:
     fadeOut ? interpolate(frame, [durationInFrames - fadeOut, durationInFrames], [1, 0], clamp) : 1)
   return <AbsoluteFill style={{ ...style, opacity }}>{children}</AbsoluteFill>
 }
+
+// Plays the page's CSS animations (@keyframes) on the video's clock instead of
+// the browser's. Every animation is paused and set to `time` milliseconds on
+// each frame, so a frame looks the same whichever browser renders it and in
+// whatever order: Lambda renders a video in chunks, each in its own browser.
+export function seekCssAnimations(time: number) {
+  for (const animation of document.getAnimations()) {
+    if (!(animation instanceof CSSAnimation)) continue
+    if (animation.playState !== 'paused') animation.pause()
+    animation.currentTime = time
+  }
+}

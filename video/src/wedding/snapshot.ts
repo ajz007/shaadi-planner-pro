@@ -23,6 +23,8 @@ export type PlannerSnapshot = {
   photo?: string
   // Language of the closing card. The invitation itself appears as typed.
   language: VideoLanguage
+  // When the render was requested (Unix ms): the countdown counts from it.
+  renderedAt?: number
 }
 
 export const locales: Record<VideoLanguage, string> = { english: 'en-IN', hindi: 'hi-IN', tamil: 'ta-IN', telugu: 'te-IN' }

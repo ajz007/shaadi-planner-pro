@@ -49,6 +49,9 @@ type videoSnapshot struct {
 	// A one-time URL Lambda fetches the couple photo from, if there is one.
 	Photo    string `json:"photo,omitempty"`
 	Language string `json:"language"`
+	// When the render was requested, in Unix milliseconds. The countdown in
+	// the video counts from it, so every Lambda rendering a chunk agrees.
+	RenderedAt int64 `json:"renderedAt"`
 }
 
 type weddingVideo struct {
@@ -174,7 +177,7 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	ctx, wedding := r.Context(), r.PathValue("wedding")
-	snapshot := videoSnapshot{Language: input.Language}
+	snapshot := videoSnapshot{Language: input.Language, RenderedAt: time.Now().UnixMilli()}
 	var raw, options []byte
 	var template string
 	var version int
