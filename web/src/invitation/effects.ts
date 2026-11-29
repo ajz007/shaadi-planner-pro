@@ -186,12 +186,18 @@ export function useFlightPath(canvas: RefObject<HTMLCanvasElement | null>, conte
   }, [canvas, content, active])
 }
 
+// The time countdowns read: the wall clock, ticking each second. The video
+// renderer swaps in its own clock so a countdown ticks with the frames.
+export type InvitationClock = { now: () => number; subscribe: (tick: () => void) => () => void }
+let clock: InvitationClock = {
+  now: () => Date.now(),
+  subscribe: tick => { const timer = window.setInterval(tick, 1000); return () => clearInterval(timer) },
+}
+export function setInvitationClock(next: InvitationClock) { clock = next }
+
 export function useCountdown(target: number) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [])
+  const [now, setNow] = useState(() => clock.now())
+  useEffect(() => clock.subscribe(() => setNow(clock.now())), [])
   const left = Math.max(0, target - now)
   return {
     done: left === 0,
