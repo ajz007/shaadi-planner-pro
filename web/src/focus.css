@@ -80,6 +80,12 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .guest-filters { padding-inline: 0; }
 .guest-search { flex: 1 1 14rem; min-width: 0; }
 .focus .guest-filter-toggle { display: none; }
+.guest-saved-filters { flex: 1 1 100%; min-width: 0; }
+.guest-saved-filters > summary { width: fit-content; cursor: pointer; padding: .5rem 0; }
+.guest-saved-filters > ul { display: grid; gap: .35rem; list-style: none; margin: 0 0 .5rem; padding: 0; }
+.guest-saved-filters li, .guest-saved-filters form { display: flex; align-items: end; flex-wrap: wrap; gap: .4rem; }
+.guest-saved-filters li button:first-child { max-width: 100%; text-align: start; overflow-wrap: anywhere; }
+.guest-saved-filters .focus-field { flex: 0 1 16rem; min-width: 0; margin: 0; }
 .guest-filter-fields, .guest-advanced-filters { flex: 1 1 100%; min-width: 0; }
 .guest-filter-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: end; gap: .6rem; }
 .focus .guest-advanced-toggle { margin-top: .65rem; gap: .5rem; }

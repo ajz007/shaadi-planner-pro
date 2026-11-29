@@ -868,6 +868,24 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 		if !foundTimeline {
 			t.Fatal("downloaded workbook did not include the saved timeline and its linked function")
 		}
+		importedGuest = readGuest("G001", "")
+		newGuest = readGuest("", "Additional guest")
+		bulk = guestBulkEdit{Field: "rsvp", Value: "Invalid", BlanksOnly: true, Guests: []guestBulkTarget{
+			{ID: importedGuest.ID, Revision: importedGuest.Revision},
+			{ID: newGuest.ID, Revision: newGuest.Revision},
+		}}
+		sendBulk(owner, 422)
+		bulk.Value = "Confirmed"
+		sendBulk(owner, 200)
+		if readGuest("G001", "").RSVP != importedGuest.RSVP || readGuest("", "Additional guest").RSVP != "Confirmed" {
+			t.Fatal("bulk RSVP fill blanks only overwrote an existing status or skipped a blank")
+		}
+		bulk.Value, bulk.BlanksOnly = "Declined", false
+		bulk.Guests[1].Revision++
+		sendBulk(owner, 200)
+		if readGuest("G001", "").RSVP != "Declined" || readGuest("", "Additional guest").RSVP != "Declined" {
+			t.Fatal("bulk RSVP change was not saved for both guests")
+		}
 		// Simulate an older import with numeric and AM/PM values, including an
 		// explicitly cleared arrival. Reapply the repair to the saved records.
 		if _, err := store.db.ExecContext(ctx, `UPDATE wedding_imported_sections SET payload =

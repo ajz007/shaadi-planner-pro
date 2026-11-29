@@ -267,7 +267,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       {' '}<a href="#dashboard">Explore the Excel workbook example</a>.</p>}
     {feedback && <p role="alert">{feedback}</p>}
     {section && !canSee(section) ? <p role="status">This page is unavailable for your role. <a href={href()}>Return to overview</a>.</p>
-      : section === 'Guest List' ? <WorkspaceGuests key={JSON.stringify([guestSearch, awaitingReply])} wedding={wedding}
+      : section === 'Guest List' ? <WorkspaceGuests key={JSON.stringify([wedding.id, wedding.personId, guestSearch, awaitingReply])} wedding={wedding}
         initialSearch={guestSearch} awaitingReply={awaitingReply} workbookView={workbookView} />
       : section === 'Digital Invitation' ? <Suspense fallback={<p role="status">Opening the invitation studio…</p>}>
         <InvitationStudio key={wedding.id} wedding={wedding} rsvpHref={href('Guest RSVP')} /></Suspense>
