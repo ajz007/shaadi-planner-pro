@@ -50,6 +50,7 @@
         "lambda:CreateFunction",
         "lambda:DeleteFunction",
         "lambda:GetFunction",
+        "lambda:InvokeFunction",
         "lambda:PutFunctionEventInvokeConfig",
         "lambda:PutRuntimeManagementConfig",
         "lambda:TagResource"
