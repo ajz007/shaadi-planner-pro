@@ -164,6 +164,10 @@ func TestWeddingVideos(t *testing.T) {
 	if encoded, _ := json.Marshal(snapshot.Content); !strings.Contains(string(encoded), `"contacts":[]`) || strings.Contains(string(encoded), "9800000000") {
 		t.Fatalf("contacts reached the video: %s", encoded)
 	}
+	// The video's countdown counts from the request, the same in every Lambda.
+	if age := time.Since(time.UnixMilli(snapshot.RenderedAt)); age < 0 || age > time.Minute {
+		t.Fatalf("renderedAt %d is not the request time", snapshot.RenderedAt)
+	}
 	request("POST", path, ask, owner, http.StatusConflict)
 
 	// Lambda fetches the photo with the one-time link, without a session.

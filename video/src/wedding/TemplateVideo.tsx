@@ -3,8 +3,9 @@
 // pixels, rendered at 3× for 1080 × 1920), and the video:
 //   1. holds on the design's closed opening screen (the first frame is the
 //      thumbnail WhatsApp shows) with a tap on its open button,
-//   2. cross-fades to the opened invitation and glides through its sections,
-//      spending longest on the couple and the functions,
+//   2. cross-fades to the opened invitation and films it section by section,
+//      as shots with their own framing, push-in and entrances, spending
+//      longest on the couple and the functions,
 //   3. ends on a reply card in the design's own colours and fonts.
 //
 // Templates animate on wall-clock time (timers, CSS animations, canvases),
@@ -12,7 +13,7 @@
 // Lambdas. So every template's scripts run in its reduced-motion mode, which
 // each one already supports. Its CSS animations (flickering diyas, swaying
 // tassels, falling petals) still play, seeked to the frame on every frame.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ComponentType, ReactNode } from 'react'
 import { AbsoluteFill, Easing, Sequence, cancelRender, continueRender, delayRender, interpolate, useCurrentFrame, useVideoConfig } from 'remotion'
 import { setInvitationClock } from '../../../web/src/invitation/effects'
@@ -20,7 +21,7 @@ import { optionsFor, templateFor } from '../../../web/src/invitation/model'
 import type { SectionKey, TemplateManifest } from '../../../web/src/invitation/model'
 import { coupleNames } from '../../../web/src/invitation/names'
 import type { TemplateProps } from '../../../web/src/invitation/types'
-import { seekCssAnimations } from '../engine/motion'
+import { Glints, LightSweep, Petals, seekCssAnimations } from '../engine/motion'
 import { addIndicFallback, loadIndicFonts } from './indicFonts'
 import { labels } from './labels'
 import { locales, mainPlace } from './snapshot'
@@ -171,15 +172,18 @@ function seeded(seed: number) {
   }
 }
 const realRandom = Math.random
+let mounting = 0
 function Seeded({ children }: { children: ReactNode }) {
   const started = useRef(false)
   if (!started.current) {
     started.current = true
+    mounting++
     Math.random = seeded(20270214)
   }
   // Runs after the template's own mount effects. Restores the real function
-  // even when two templates mount together (the opening and the invitation).
-  useEffect(() => { Math.random = realRandom }, [])
+  // once every template mounting together has mounted (the two copies of
+  // the invitation, or the opening and the invitation).
+  useEffect(() => { if (--mounting === 0) Math.random = realRandom }, [])
   return children
 }
 
@@ -216,13 +220,24 @@ function swatch(manifest: TemplateManifest, options: TemplateProps['options']) {
 }
 
 // ---------------------------------------------------------------------------
-// The opened invitation, scrolled by frame.
+// The opened invitation, filmed section by section.
+//
+// Each section is a shot: framed for the 9:16 screen (short sections are
+// enlarged), with a slow push-in, and its text and art (the elements a
+// template marks data-reveal) rising in as the shot reaches them. Shots
+// cross-fade, so the invitation is mounted twice and alternate shots use
+// alternate copies. The couple's names wipe in on the shot that shows them.
 
-type Keyframe = { frame: number; y: number; glide: boolean }
 // Fonts and colours the closing card borrows from the rendered design.
 type Look = { names: string; body: string; namesColor: string; bodyColor: string }
-type Layout = { plan: Keyframe[]; look: Look }
+type Reveal = { index: number; at: number }
+type Shot = { key: SectionKey; start: number; end: number; from: number; to: number; scale: number; push: number; reveals: Reveal[]; names: Reveal[] }
+type Layout = { shots: Shot[]; look: Look }
 
+// Frames each cross-fade takes, and the most a short section is enlarged.
+const crossFade = 14
+const maxZoom = 1.12
+const pushIn = 0.035
 // The element that shows a couple's name the largest (the design's hero
 // names) gives the font for the card's names.
 function lookOf(root: Element, firstName: string): Look {
@@ -271,67 +286,142 @@ function readable(background: string, candidates: string[], minimum = 4) {
   return `rgb(${target.join(', ')})`
 }
 
-function planScroll(scroller: HTMLElement, kind: VideoKind, start: number, end: number): Keyframe[] {
+// Elements that show the couple's names in the design's large type: the
+// largest that holds either name in its own text, and any nearly as large.
+function nameElements(root: Element, names: string[]) {
+  const found: { element: Element; size: number }[] = []
+  for (const element of root.querySelectorAll('h1, h2, h3, p, div, span, strong, em')) {
+    const own = [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE
+      && names.some(name => name && node.textContent?.includes(name)))
+    if (own) found.push({ element, size: parseFloat(getComputedStyle(element).fontSize) })
+  }
+  const largest = Math.max(0, ...found.map(entry => entry.size))
+  return found.filter(entry => entry.size >= largest * 0.75).map(entry => entry.element)
+}
+
+const eased = (from: number, to: number, progress: number) => from + (to - from) * Easing.inOut(Easing.sin)(Math.min(1, Math.max(0, progress)))
+
+// Where the camera is in a shot: the page's scroll position and the zoom.
+function cameraAt(shot: Shot, frame: number) {
+  const progress = (frame - shot.start) / Math.max(1, shot.end - shot.start)
+  return { y: eased(shot.from, shot.to, progress), zoom: shot.scale * (1 + shot.push * Math.min(1, Math.max(0, progress))) }
+}
+
+function planShots(scroller: HTMLElement, kind: VideoKind, start: number, end: number, names: string[]): Shot[] {
   const viewport = scroller.clientHeight
   const max = Math.max(0, scroller.scrollHeight - viewport)
   const origin = scroller.getBoundingClientRect().top - scroller.scrollTop
+  const topOf = (element: Element) => element.getBoundingClientRect().top - origin
+  const all = [...scroller.querySelectorAll('*')]
   const anchors = [...scroller.querySelectorAll<HTMLElement>('[data-section]')]
-    .map(anchor => ({ key: anchor.dataset.section as SectionKey, top: anchor.getBoundingClientRect().top - origin }))
+    .map(anchor => ({ key: anchor.dataset.section as SectionKey, top: topOf(anchor) }))
     .sort((a, b) => a.top - b.top)
-  const sections = anchors.map((anchor, i) => ({ ...anchor, bottom: anchors[i + 1]?.top ?? scroller.scrollHeight }))
+  let sections = anchors.map((anchor, i) => ({ ...anchor, bottom: anchors[i + 1]?.top ?? scroller.scrollHeight }))
     .filter(section => (weights[kind][section.key] ?? 0) > 0 && section.bottom - section.top > 8)
-  if (!sections.length) return [{ frame: start, y: 0, glide: false }, { frame: end, y: kind === 'invite' ? max : 0, glide: false }]
+  // A design without anchors is filmed as one long shot.
+  if (!sections.length) sections = [{ key: 'hero', top: 0, bottom: kind === 'invite' ? scroller.scrollHeight : viewport }]
 
-  const glide: number = 18
-  const clamp = (y: number) => Math.min(max, Math.max(0, y))
-  // Where each section's visit starts and ends: a short section is centred
-  // and held; a tall one drifts from its top to its bottom.
-  const visits = sections.map(section => {
-    const height = section.bottom - section.top
-    if (height <= viewport) {
-      const y = clamp(section.top - Math.max(0, (viewport - height) / 2 - 24))
-      return { from: y, to: y, weight: weights[kind][section.key]! * 0.8 }
-    }
-    return { from: clamp(section.top - 12), to: clamp(section.bottom - viewport * 0.9),
-      weight: weights[kind][section.key]! * (0.6 + 0.4 * Math.min(3, height / viewport)) }
-  })
-  const glides = visits.map((visit, i) => Math.abs(visit.from - (i ? visits[i - 1].to : 0)) > 4 ? glide : 0)
-  const available = Math.max(visits.length * 10, end - start - glides.reduce((sum, value) => sum + value, 0))
-  const total = visits.reduce((sum, visit) => sum + visit.weight, 0)
-  const plan: Keyframe[] = [{ frame: start, y: 0, glide: false }]
-  let frame = start
-  visits.forEach((visit, i) => {
-    if (glides[i]) { frame += glides[i]; plan.push({ frame, y: visit.from, glide: true }) }
-    frame += available * visit.weight / total
-    plan.push({ frame, y: visit.to, glide: false })
-  })
-  return plan
-}
-
-function scrollAt(plan: Keyframe[], frame: number) {
-  if (frame <= plan[0].frame) return plan[0].y
-  for (let i = 1; i < plan.length; i++) {
-    const next = plan[i], previous = plan[i - 1]
-    if (frame <= next.frame) {
-      return interpolate(frame, [previous.frame, next.frame], [previous.y, next.y], {
-        easing: next.glide ? Easing.inOut(Easing.cubic) : Easing.inOut(Easing.sin),
-      })
-    }
+  // Where each line of text sits, so zooming never crops words at the sides.
+  const width = scroller.clientWidth, left = scroller.getBoundingClientRect().left
+  const lines: { top: number; left: number; right: number }[] = []
+  const walker = document.createTreeWalker(scroller, NodeFilter.SHOW_TEXT)
+  const range = document.createRange()
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent?.trim()) continue
+    range.selectNodeContents(node)
+    const box = range.getBoundingClientRect()
+    if (box.width && box.height) lines.push({ top: box.top - origin, left: box.left - left, right: box.right - left })
   }
-  return plan[plan.length - 1].y
+
+  const clamp = (y: number) => Math.min(max, Math.max(0, y))
+  const framing = sections.map(section => {
+    const height = section.bottom - section.top
+    const weight = weights[kind][section.key] ?? 1
+    // The most this section can be enlarged with its text still on screen.
+    const text = lines.filter(line => line.top >= section.top && line.top < section.bottom)
+    const reach = Math.max(1, ...text.map(line => Math.max(width / 2 - line.left, line.right - width / 2)))
+    const fits = (width / 2 - 6) / reach
+    const fit = (scale: number) => ({ scale, push: Math.max(0.012, Math.min(pushIn, fits / scale - 1)) })
+    if (height <= viewport * 0.95) {
+      // Centred, enlarged to fill the screen, drifting slightly.
+      const centre = clamp((section.top + section.bottom) / 2 - viewport / 2)
+      return { ...section, from: clamp(centre - 6), to: clamp(centre + 6), weight,
+        ...fit(Math.max(1, Math.min(maxZoom, fits, viewport * 0.9 / height))) }
+    }
+    // Tall sections pan from their top to their bottom.
+    return { ...section, from: clamp(section.top - 12), to: clamp(section.bottom - viewport * 0.9), ...fit(1),
+      weight: weight * (0.6 + 0.4 * Math.min(3, height / viewport)) }
+  })
+
+  // Shots overlap by the cross-fade.
+  const available = end - start + crossFade * (framing.length - 1)
+  const total = framing.reduce((sum, shot) => sum + shot.weight, 0)
+  let at = start
+  const reveals = [...scroller.querySelectorAll('[data-reveal]')].map(element => ({ index: all.indexOf(element), top: topOf(element) }))
+  const nameTargets = nameElements(scroller, names).map(element => ({ index: all.indexOf(element), top: topOf(element) }))
+  return framing.map(section => {
+    const length = Math.max(30, available * section.weight / total)
+    const shot: Shot = { key: section.key, start: at, end: at + length, from: section.from, to: section.to,
+      scale: section.scale, push: section.push, reveals: [], names: [] }
+    at += length - crossFade
+    // When an element first shows on screen during the shot.
+    const seenAt = (top: number) => {
+      for (let frame = shot.start; frame <= shot.end; frame += 2) {
+        const { y, zoom } = cameraAt(shot, frame)
+        if (top < y + viewport / 2 + viewport / (2 * zoom) - 24) return frame
+      }
+      return shot.end
+    }
+    const inside = (top: number) => top >= section.top - 4 && top < section.bottom
+    // Elements on screen from the start rise one after another; the rest
+    // as the camera reaches them.
+    let order = 0
+    shot.reveals = reveals.filter(reveal => inside(reveal.top)).map(reveal => {
+      const seen = seenAt(reveal.top)
+      return { index: reveal.index, at: seen <= shot.start ? shot.start + 6 + Math.min(order++, 7) * 4 : seen }
+    })
+    shot.names = nameTargets.filter(target => inside(target.top))
+      .map((target, i) => ({ index: target.index, at: Math.max(shot.start + 8, seenAt(target.top)) + i * 10 }))
+    return shot
+  })
 }
 
-function OpenedInvitation({ loaded, kind, snapshot, from }: { loaded: Loaded; kind: VideoKind; snapshot: PlannerSnapshot; from: number }) {
-  const local = useCurrentFrame()
-  const frame = local + from
-  const timing = timings[kind]
-  const cardAt = timing.total - timing.card
-  const scroller = useRef<HTMLDivElement>(null)
-  const [layout, setLayout] = useState<Layout>()
-  const [handle] = useState(() => delayRender('Opening the invitation', { timeoutInMilliseconds: 60000 }))
+// The shot a copy of the invitation shows at a frame: the latest one started
+// among the shots it films (copies alternate).
+function shotFor(shots: Shot[], copy: number, frame: number) {
+  let found: Shot | undefined
+  shots.forEach((shot, i) => { if (i % 2 === copy && shot.start <= frame) found = shot })
+  return found ?? (copy === 0 ? shots[0] : undefined)
+}
 
+// Sets the inline styles that animate a copy's reveals and names at a frame.
+function stageCopy(root: HTMLElement, shot: Shot | undefined, frame: number) {
+  const all = root.querySelectorAll<HTMLElement>('*')
+  for (const element of root.querySelectorAll<HTMLElement>('[data-reveal]')) { element.style.opacity = ''; element.style.transform = '' }
+  for (const reveal of shot?.reveals ?? []) {
+    const element = all[reveal.index]
+    if (!element) continue
+    const t = Easing.out(Easing.cubic)(Math.min(1, Math.max(0, (frame - reveal.at) / 16)))
+    element.style.opacity = String(t)
+    element.style.transform = t < 1 ? `translateY(${(1 - t) * 16}px)` : ''
+  }
+  for (const name of shot?.names ?? []) {
+    const element = all[name.index]
+    if (!element) continue
+    // Wipes open from the middle.
+    const t = Easing.inOut(Easing.cubic)(Math.min(1, Math.max(0, (frame - name.at) / 24)))
+    element.style.clipPath = t < 1 ? `inset(-30% ${(1 - t) * 50}% -30% ${(1 - t) * 50}%)` : ''
+  }
+}
+
+// One copy of the invitation: opens it, waits for fonts and images, then
+// reports its scrolling element.
+function InvitationCopy({ loaded, onReady, style, scrollerRef }: {
+  loaded: Loaded; onReady: (element: HTMLDivElement) => void; style: CSSProperties; scrollerRef: (element: HTMLDivElement | null) => void
+}) {
+  const own = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    const element = scroller.current
+    const element = own.current
     if (!element) return
     let cancelled = false
     ;(async () => {
@@ -342,28 +432,90 @@ function OpenedInvitation({ loaded, kind, snapshot, from }: { loaded: Loaded; ki
         await sleep(80)
       }
       await settle(element, loaded.indicStack)
-      if (cancelled) return
-      const root = element.firstElementChild ?? element
-      const [firstName] = coupleNames(snapshot.content, snapshot.heading || snapshot.weddingName)
-      setLayout({ plan: planScroll(element, kind, timing.opening + 6, cardAt + 10), look: lookOf(root, firstName) })
+      if (!cancelled) onReady(element)
     })().catch(error => cancelRender(error))
     return () => { cancelled = true }
-  }, [kind, timing.opening, cardAt, snapshot, loaded.indicStack])
-
-  useEffect(() => { if (layout) continueRender(handle) }, [layout, handle])
-
-  const y = layout ? scrollAt(layout.plan, frame) : 0
-  useLayoutEffect(() => { if (scroller.current) scroller.current.scrollTop = y }, [y, layout])
-  useFrameTime(frame, loaded.startedAt, layout)
-
-  const fadeIn = interpolate(local, [0, timing.fade], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.quad) })
-  const zoom = interpolate(local, [0, timing.fade + 10], [1.04, 1], { extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) })
-  return <AbsoluteFill style={{ opacity: fadeIn, transform: zoom === 1 ? undefined : `scale(${zoom})` }}>
-    <div ref={scroller} className="video-scroller video-template" style={{ position: 'absolute', inset: 0, overflowY: 'scroll', overflowX: 'hidden', isolation: 'isolate' }}>
+  }, [loaded.indicStack, onReady])
+  // The transform is always set, so fixed-position art keeps the same
+  // containing block on every frame.
+  return <AbsoluteFill style={style}>
+    <div ref={element => { own.current = element; scrollerRef(element) }} className="video-scroller video-template"
+      style={{ position: 'absolute', inset: 0, overflowY: 'scroll', overflowX: 'hidden', isolation: 'isolate' }}>
       <Seeded><loaded.Template {...loaded.props} /></Seeded>
     </div>
+  </AbsoluteFill>
+}
+
+function OpenedInvitation({ loaded, kind, snapshot, from }: { loaded: Loaded; kind: VideoKind; snapshot: PlannerSnapshot; from: number }) {
+  const local = useCurrentFrame()
+  const frame = local + from
+  const timing = timings[kind]
+  const cardAt = timing.total - timing.card
+  const copies = useRef<(HTMLDivElement | null)[]>([null, null])
+  const [ready, setReady] = useState<HTMLDivElement[]>([])
+  const [layout, setLayout] = useState<Layout>()
+  const [handle] = useState(() => delayRender('Opening the invitation', { timeoutInMilliseconds: 60000 }))
+  const onReady = useCallback((element: HTMLDivElement) => setReady(list => list.includes(element) ? list : [...list, element]), [])
+
+  useEffect(() => {
+    const first = copies.current[0]
+    if (ready.length < 2 || !first || layout) return
+    const root = first.firstElementChild ?? first
+    const names = coupleNames(snapshot.content, snapshot.heading || snapshot.weddingName)
+    setLayout({ shots: planShots(first, kind, from, cardAt + crossFade, names), look: lookOf(root, names[0]) })
+  }, [ready, kind, from, cardAt, snapshot, layout])
+  useEffect(() => { if (layout) continueRender(handle) }, [layout, handle])
+  useFrameTime(frame, loaded.startedAt, layout)
+
+  const shots = layout?.shots ?? []
+  const current = [shotFor(shots, 0, frame), shotFor(shots, 1, frame)]
+  // The copy whose shot started last is on top, fading in.
+  const top = (current[1]?.start ?? -1) > (current[0]?.start ?? -1) ? 1 : 0
+  useLayoutEffect(() => {
+    copies.current.forEach((element, copy) => {
+      if (!element || !layout) return
+      const shot = current[copy]
+      if (shot) element.scrollTop = cameraAt(shot, frame).y
+      stageCopy(element, shot, frame)
+    })
+  })
+
+  const style = (copy: number): CSSProperties => {
+    const shot = current[copy]
+    const zoom = shot ? cameraAt(shot, frame).zoom : 1
+    const opacity = !shot ? 0 : copy === top ? interpolate(frame, [shot.start, shot.start + crossFade], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) : 1
+    // The first shot fades up from the opening screen instead.
+    const first = shot === shots[0]
+    return { opacity: first ? 1 : opacity, zIndex: copy === top ? 1 : 0, transform: `scale(${zoom})` }
+  }
+  const fadeIn = interpolate(local, [0, timing.fade], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.quad) })
+  const palette = swatch(loaded.manifest, loaded.props.options)
+  const namesShot = shots.find(shot => shot.names.length)
+  return <AbsoluteFill style={{ opacity: fadeIn }}>
+    {[0, 1].map(copy => <InvitationCopy key={copy} loaded={loaded} onReady={onReady} style={style(copy)}
+      scrollerRef={element => { copies.current[copy] = element }} />)}
+    <AbsoluteFill style={{ zIndex: 1, pointerEvents: 'none' }}>
+      <Atmosphere manifest={loaded.manifest} accent={palette.accent} background={palette.background} />
+      {namesShot && <Sequence from={Math.round(Math.max(...namesShot.names.map(name => name.at)) + 18 - from)} durationInFrames={40} layout="none">
+        <LightSweep duration={34} />
+      </Sequence>}
+    </AbsoluteFill>
     {layout && frame >= cardAt && <ClosingCard loaded={loaded} kind={kind} snapshot={snapshot} look={layout.look} at={frame - cardAt} />}
   </AbsoluteFill>
+}
+
+// Gentle motion over the whole invitation, chosen by the design's tags:
+// sparkles for night designs, petals for festive or romantic ones, and
+// drifting motes of light for the rest.
+function Atmosphere({ manifest, accent, background }: { manifest: TemplateManifest; accent: string; background: string }) {
+  const light = `color-mix(in srgb, ${accent} 45%, white)`
+  if (manifest.tags.time === 'night') return <Glints seed={manifest.id} count={26} colors={[light, '#fff6dc']} size={[1.2, 2.6]} rise={0.12} />
+  if (manifest.tags.mood.some(mood => mood === 'festive' || mood === 'romantic')) {
+    return <AbsoluteFill style={{ opacity: 0.75 }}>
+      <Petals seed={manifest.id} count={12} speed={0.32} size={[6, 10]} colors={[accent, light, `color-mix(in srgb, ${accent} 60%, ${background})`]} />
+    </AbsoluteFill>
+  }
+  return <Glints seed={manifest.id} count={18} colors={[light]} size={[1.5, 3.2]} rise={0.25} blur />
 }
 
 // ---------------------------------------------------------------------------

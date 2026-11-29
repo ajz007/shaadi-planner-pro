@@ -48,13 +48,25 @@ One video goes to every guest, so it carries no personal RSVP link. Its last scr
 The planner's videos mount the family's own template component, exactly as the guest page does, at phone size (360 × 640 CSS pixels, rendered at `scale: 3` for 1080 × 1920):
 
 1. The design's closed opening screen, with a slow push-in and a tap on its `[data-open]` button. Its first frame is the thumbnail WhatsApp shows.
-2. A cross-fade to the opened invitation, which glides from section to section using the templates' `data-section` anchors. The couple and the functions get the most time; the RSVP form (which needs a personal link) is skipped, and the contacts section is left out so no phone numbers appear in a video that may be posted publicly. The save-the-date stops after the couple.
+2. A cross-fade to the opened invitation, filmed section by section using the templates' `data-section` anchors. Each section is a shot:
+   - framed for the screen, with short sections enlarged as far as their text allows;
+   - a slow push-in (tall sections pan instead);
+   - the elements the template marks `data-reveal` rising in as the camera reaches them;
+   - the couple's names wiping in, followed by a sweep of light.
+
+   Shots cross-fade, so the invitation is mounted twice and alternate shots use alternate copies. The couple and the functions get the most time. The RSVP form (which needs a personal link) is skipped, and the contacts section is left out so no phone numbers appear in a video that may be posted publicly. The save-the-date stops after the couple.
+
+   Over the whole invitation drifts a background chosen from the manifest's tags: sparkles for night designs, petals for festive or romantic ones, motes of light for the rest.
 3. A closing card in the design's own fonts and colours: who, when, where and how to reply.
 
 Templates animate on wall-clock time, which video can't capture: each frame renders separately, and a render is split across several Lambdas. So the video:
-- runs every template in its reduced-motion mode, both the `matchMedia` check and the `@media (prefers-reduced-motion: reduce)` CSS;
-- finishes any remaining CSS animation at once and drives all motion from the frame number;
-- seeds `Math.random` while a template mounts, so scattered stars or petals match in every Lambda.
+- runs every template's scripts in reduced-motion mode (the `matchMedia` check), and applies its `@media (prefers-reduced-motion: reduce)` CSS except for `animation`;
+- plays the templates' CSS `@keyframes` (flickering diyas, swaying tassels) on the video's clock: each frame pauses every animation and seeks it to the frame's time (`seekCssAnimations` in `src/engine/motion.tsx`), so every Lambda draws the same frame;
+- runs countdowns on the same clock, from the `renderedAt` time the app sends, through `setInvitationClock` in `web/src/invitation/effects.ts`;
+- finishes transitions at once; entrances are drawn by the video itself, per shot;
+- seeds `Math.random` while templates mount, so scattered stars or petals match in every Lambda.
+
+Effects a template draws on a canvas with `requestAnimationFrame` stay off in the video.
 
 Templates set Latin display fonts on most text and load an Indic font only for a few elements. A function or name typed in Hindi, Tamil and so on falls back to system fonts, which phones have but Lambda's minimal Linux doesn't. `src/wedding/indicFonts.ts` loads Noto fonts for the scripts a wedding uses and appends them to every element's font stack, after the design's own fonts.
 

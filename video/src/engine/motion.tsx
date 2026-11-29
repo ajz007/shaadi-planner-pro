@@ -78,6 +78,29 @@ export function Petals({ count = 28, seed = 'petals', colors, speed = 1, size = 
   </AbsoluteFill>
 }
 
+// Points of light that twinkle and drift slowly upward: sparkles, or soft
+// motes of light with `blur`. Seeded, so every render is identical.
+export function Glints({ count = 20, seed = 'glints', colors, size = [1.5, 3], rise = 0.2, blur = false }: {
+  count?: number; seed?: string; colors: string[]; size?: [number, number]; rise?: number; blur?: boolean
+}) {
+  const frame = useCurrentFrame()
+  const { width, height } = useVideoConfig()
+  return <AbsoluteFill style={{ pointerEvents: 'none', overflow: 'hidden' }}>
+    {Array.from({ length: count }, (_, i) => {
+      const r = (key: string) => random(`${seed}-${i}-${key}`)
+      const s = size[0] + (size[1] - size[0]) * r('size')
+      const travel = height + 40
+      const y = height + 20 - ((r('start') * travel + frame * rise * (0.6 + r('speed') * 0.8)) % travel)
+      const x = r('x') * width + Math.sin((frame + r('phase') * 300) / (40 + r('sway') * 40)) * 8
+      const twinkle = 0.5 + 0.5 * Math.sin((frame + r('twinkle') * 200) / (9 + r('rate') * 14))
+      const color = colors[i % colors.length]
+      return <div key={i} style={{ position: 'absolute', left: x, top: y, width: s * 2, height: s * 2, marginLeft: -s, marginTop: -s,
+        borderRadius: '50%', background: color, opacity: (blur ? 0.35 : 0.25) + twinkle * (blur ? 0.35 : 0.75),
+        boxShadow: `0 0 ${s * (blur ? 4 : 3)}px ${color}`, filter: blur ? `blur(${s * 0.4}px)` : undefined }} />
+    })}
+  </AbsoluteFill>
+}
+
 // A soft diagonal band of light that sweeps across once.
 export function LightSweep({ delay = 0, duration = 40, color = 'rgba(255,240,200,.55)' }: { delay?: number; duration?: number; color?: string }) {
   const frame = useCurrentFrame()
