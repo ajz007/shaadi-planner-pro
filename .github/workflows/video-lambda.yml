@@ -16,16 +16,14 @@ on:
     paths:
       - '.github/workflows/video-lambda.yml'
       - 'video/**'
-      - 'web/src/invitation/art.tsx'
-      - 'web/src/invitation/names.ts'
-      - 'web/src/invitation/model.ts'
+      # The planner's videos bundle every invitation design.
+      - 'web/src/invitation/**'
   pull_request:
     paths:
       - '.github/workflows/video-lambda.yml'
       - 'video/**'
-      - 'web/src/invitation/art.tsx'
-      - 'web/src/invitation/names.ts'
-      - 'web/src/invitation/model.ts'
+      # The planner's videos bundle every invitation design.
+      - 'web/src/invitation/**'
   workflow_dispatch:
 
 permissions:

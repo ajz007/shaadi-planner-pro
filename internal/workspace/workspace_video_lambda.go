@@ -88,6 +88,9 @@ func (l *lambdaVideoRenderer) start(_ context.Context, composition string, props
 	response, err := remotion.RenderMediaOnLambda(remotion.RemotionOptions{
 		ServeUrl: l.serveURL, FunctionName: l.function, Region: l.region, Composition: composition, InputProps: props,
 		Codec: "h264", ImageFormat: "jpeg", Crf: 23, X264Preset: "medium",
+		// The compositions are 360 × 640 CSS pixels, the size the invitation
+		// designs are made for; 3× gives 1080 × 1920 with sharp text.
+		Scale: 3,
 		// The SDK defaults to public output. The spp bucket has ACLs disabled
 		// and keeps renders/ private, so no ACL is set at all.
 		Privacy:     "no-acl",

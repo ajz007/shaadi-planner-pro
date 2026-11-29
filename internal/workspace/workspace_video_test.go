@@ -153,7 +153,7 @@ func TestWeddingVideos(t *testing.T) {
 	}
 	request("POST", path, ask, owner, http.StatusAccepted)
 	snapshot := renderer.props
-	if renderer.composition != "planner-invite" || snapshot.Language != "hindi" || snapshot.TemplateID != "blush-envelope" ||
+	if renderer.composition != "template-invite" || snapshot.Language != "hindi" || snapshot.TemplateID != "blush-envelope" ||
 		snapshot.TemplateOptions["palette"] != "royal" || len(snapshot.Events) != 1 || snapshot.Events[0].Name != "Sangeet" ||
 		!strings.HasPrefix(snapshot.Photo, origin+"/api/video-photo/") {
 		t.Fatalf("unexpected render %q with %+v", renderer.composition, snapshot)
@@ -162,8 +162,10 @@ func TestWeddingVideos(t *testing.T) {
 
 	// Lambda fetches the photo with the one-time link, without a session.
 	photoPath := strings.TrimPrefix(snapshot.Photo, origin)
-	if got := request("GET", photoPath, "", nil, http.StatusOK).Body.String(); got != string(photo) {
-		t.Fatalf("photo %q", got)
+	// The render reads it from the templates' S3 origin, so it allows any origin.
+	fetched := request("GET", photoPath, "", nil, http.StatusOK)
+	if got := fetched.Body.String(); got != string(photo) || fetched.Header().Get("Access-Control-Allow-Origin") != "*" {
+		t.Fatalf("photo %q with headers %v", got, fetched.Header())
 	}
 	request("GET", "/api/video-photo/not-a-token", "", nil, http.StatusNotFound)
 
