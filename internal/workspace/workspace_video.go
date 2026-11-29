@@ -193,6 +193,9 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	snapshot.Content = decodeInvitationContent(raw)
+	// Videos get posted to WhatsApp Status and Instagram, so they leave out
+	// the family's phone numbers. Templates hide the section when it's empty.
+	snapshot.Content.Contacts = []invitationContact{}
 	design := storedDesign(template, version, options)
 	snapshot.TemplateID, snapshot.TemplateOptions = design.ID, design.Options
 	token := newRSVPToken()

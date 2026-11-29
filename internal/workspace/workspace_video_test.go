@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -143,7 +144,8 @@ func TestWeddingVideos(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_invitations (wedding_id, enabled, published, published_at)
-		VALUES ($1, true, jsonb_build_object('content', '{}'::jsonb, 'templateId', 'blush-envelope', 'templateVersion', 1,
+		VALUES ($1, true, jsonb_build_object('content', '{"contacts":[{"name":"Ravi","role":"Uncle","phone":"9800000000"}]}'::jsonb,
+			'templateId', 'blush-envelope', 'templateVersion', 1,
 			'templateOptions', '{"palette":"royal"}'::jsonb), now())`, wedding); err != nil {
 		t.Fatal(err)
 	}
@@ -157,6 +159,10 @@ func TestWeddingVideos(t *testing.T) {
 		snapshot.TemplateOptions["palette"] != "royal" || len(snapshot.Events) != 1 || snapshot.Events[0].Name != "Sangeet" ||
 		!strings.HasPrefix(snapshot.Photo, origin+"/api/video-photo/") {
 		t.Fatalf("unexpected render %q with %+v", renderer.composition, snapshot)
+	}
+	// Videos can be posted publicly, so phone numbers stay out ([] keeps templates happy).
+	if encoded, _ := json.Marshal(snapshot.Content); !strings.Contains(string(encoded), `"contacts":[]`) || strings.Contains(string(encoded), "9800000000") {
+		t.Fatalf("contacts reached the video: %s", encoded)
 	}
 	request("POST", path, ask, owner, http.StatusConflict)
 

@@ -170,7 +170,10 @@ function templateProps(snapshot: PlannerSnapshot, coverPhoto: string | undefined
     props: {
       page: { name: snapshot.weddingName, date: snapshot.weddingDate, timeZone: snapshot.timeZone,
         design: { heading: snapshot.heading ?? '', coverPhoto } },
-      invitation: { template: { id: manifest.id, version: manifest.version, options }, content: snapshot.content, hasMusic: false, events: snapshot.events },
+      // No phone numbers in a video that may be posted publicly (the app
+      // already leaves them out); templates hide the empty section.
+      invitation: { template: { id: manifest.id, version: manifest.version, options }, content: { ...snapshot.content, contacts: [] },
+        hasMusic: false, events: snapshot.events },
       manifest, options,
     },
   }

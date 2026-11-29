@@ -48,7 +48,7 @@ One video goes to every guest, so it carries no personal RSVP link. Its last scr
 The planner's videos mount the family's own template component, exactly as the guest page does, at phone size (360 × 640 CSS pixels, rendered at `scale: 3` for 1080 × 1920):
 
 1. The design's closed opening screen, with a slow push-in and a tap on its `[data-open]` button. Its first frame is the thumbnail WhatsApp shows.
-2. A cross-fade to the opened invitation, which glides from section to section using the templates' `data-section` anchors. The couple and the functions get the most time; the RSVP form (which needs a personal link) is skipped. The save-the-date stops after the couple.
+2. A cross-fade to the opened invitation, which glides from section to section using the templates' `data-section` anchors. The couple and the functions get the most time; the RSVP form (which needs a personal link) is skipped, and the contacts section is left out so no phone numbers appear in a video that may be posted publicly. The save-the-date stops after the couple.
 3. A closing card in the design's own fonts and colours: who, when, where and how to reply.
 
 Templates animate on wall-clock time, which video can't capture: each frame renders separately, and a render is split across several Lambdas. So the video:
