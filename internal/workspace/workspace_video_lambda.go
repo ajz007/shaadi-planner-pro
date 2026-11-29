@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"mime"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -38,8 +39,17 @@ const videoRetention = 30 * 24 * time.Hour
 
 type lambdaVideoRenderer struct {
 	function, serveURL, bucket, region string
-	presign                            *s3.PresignClient
+	// concurrency is how many render functions one video is split across.
+	concurrency int
+	presign     *s3.PresignClient
 }
+
+// Remotion's default splits a 30-second video across 20+ functions at once,
+// which hits a new account's concurrency limit (10, shared with every other
+// Lambda in the account). Five keeps a render to six functions including the
+// one that coordinates. Raise SHAADI_VIDEO_CONCURRENCY for faster renders once
+// the account's limit has been raised.
+const defaultVideoConcurrency = 5
 
 // newLambdaVideoRenderer reads the deployed function, site and bucket (all
 // named spp-video-…, printed by the deploy workflow) from the environment. It
@@ -58,12 +68,20 @@ func newLambdaVideoRenderer(ctx context.Context) (*lambdaVideoRenderer, error) {
 	if function == "" || serveURL == "" || bucket == "" || region == "" {
 		return nil, errors.New("WhatsApp videos need SHAADI_VIDEO_LAMBDA_FUNCTION, SHAADI_VIDEO_SERVE_URL, SHAADI_VIDEO_BUCKET and a region (SHAADI_VIDEO_REGION or AWS_REGION)")
 	}
+	concurrency := defaultVideoConcurrency
+	if value := strings.TrimSpace(os.Getenv("SHAADI_VIDEO_CONCURRENCY")); value != "" {
+		parsed, err := strconv.Atoi(value)
+		if err != nil || parsed < 1 || parsed > 200 {
+			return nil, errors.New("SHAADI_VIDEO_CONCURRENCY must be a number from 1 to 200")
+		}
+		concurrency = parsed
+	}
 	config, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithRegion(region))
 	if err != nil {
 		return nil, fmt.Errorf("load AWS config for videos: %w", err)
 	}
 	return &lambdaVideoRenderer{function: function, serveURL: serveURL, bucket: bucket, region: region,
-		presign: s3.NewPresignClient(s3.NewFromConfig(config))}, nil
+		concurrency: concurrency, presign: s3.NewPresignClient(s3.NewFromConfig(config))}, nil
 }
 
 func (l *lambdaVideoRenderer) start(_ context.Context, composition string, props any) (string, string, error) {
@@ -72,7 +90,8 @@ func (l *lambdaVideoRenderer) start(_ context.Context, composition string, props
 		Codec: "h264", ImageFormat: "jpeg", Crf: 23, X264Preset: "medium",
 		// The SDK defaults to public output. The spp bucket has ACLs disabled
 		// and keeps renders/ private, so no ACL is set at all.
-		Privacy: "no-acl",
+		Privacy:     "no-acl",
+		Concurrency: &l.concurrency,
 		// BucketName is where the function writes the render; without it the
 		// function looks for (and tries to create) a remotionlambda-* bucket.
 		// ForceBucketName is only used by the Go SDK for oversized props.
