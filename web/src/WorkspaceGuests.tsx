@@ -7,6 +7,7 @@ import { useWorkspaceData } from './WorkspaceData'
 import { GuestImport } from './GuestImport'
 import { GuestFilters, matchesGuestRules, setGuestRule } from './GuestFilters'
 import type { FilterMode, GuestFilterOptions, GuestRules } from './GuestFilters'
+import { SavedGuestFilters } from './SavedGuestFilters'
 
 export type Guest = {
   id: string; workbookId: string; name: string; household: string; side: string; rsvp: string;
@@ -23,7 +24,8 @@ const choices = [
 ] as const
 const guestFilters = [...choices, { field: 'household', label: 'Household', options: [] },
   { field: 'arrivalDate', label: 'Arrival date', options: [] }] as const
-const bulkFields = choices.filter(choice => choice.field === 'side' || choice.field === 'stayRequired' || choice.field === 'transportRequired')
+const bulkFields = choices.filter(({ field }) =>
+  field === 'side' || field === 'rsvp' || field === 'stayRequired' || field === 'transportRequired')
 type BulkField = typeof bulkFields[number]['field'] | 'addLabel' | 'removeLabel'
 const maxBulkTargets = 3500
 const displayDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' })
@@ -59,7 +61,7 @@ function GuestLinks({ guest }: { guest: Guest }) {
 }
 
 export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = false, workbookView = false }: {
-  wedding: { id: string; name: string; timeZone: string }
+  wedding: { id: string; personId: string; name: string; timeZone: string }
   initialSearch?: string; awaitingReply?: boolean; workbookView?: boolean
 }) {
   const { preview, fetchWorkspace } = useWorkspaceData()
@@ -275,6 +277,14 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
     </form>}
     <GuestFilters fields={filterOptions} rules={filters} sort={sortBy} disabled={!guests}
       search={<VoiceField label="Find a guest" value={search} onValueChange={setSearch} search />}
+      savedFilters={<SavedGuestFilters weddingId={wedding.id} personId={wedding.personId}
+        canSave={!!guests && (!!filterLabel || sortBy !== 'arrival')}
+        disabled={!guests} current={{ rules: filters, search: search.trim(), sort: sortBy }}
+        onApply={({ rules, search, sort }) => {
+          setFilters(rules)
+          setSearch(search)
+          setSortBy(sort)
+        }} />}
       onRuleChange={(field, mode, values) => setFilters(current => setGuestRule(current, field, mode, values))}
       onSortChange={setSortBy}>
       <VoiceNotice />

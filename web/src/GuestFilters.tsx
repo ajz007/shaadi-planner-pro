@@ -29,7 +29,7 @@ export function setGuestRule(rules: GuestRules, field: FilterField, mode: Filter
   }
 }
 
-export function GuestFilters({ fields, rules, sort, onRuleChange, onSortChange, disabled, search, children }: {
+export function GuestFilters({ fields, rules, sort, onRuleChange, onSortChange, disabled, search, savedFilters, children }: {
   fields: GuestFilterOptions[]
   rules: GuestRules
   sort: string
@@ -37,6 +37,7 @@ export function GuestFilters({ fields, rules, sort, onRuleChange, onSortChange, 
   onSortChange: (sort: string) => void
   disabled: boolean
   search: ReactNode
+  savedFilters: ReactNode
   children: ReactNode
 }) {
   const advancedToggle = useRef<HTMLButtonElement>(null)
@@ -51,6 +52,7 @@ export function GuestFilters({ fields, rules, sort, onRuleChange, onSortChange, 
       aria-expanded={filtersOpen} disabled={disabled} onClick={() => setFiltersOpen(open => !open)}>
       Filters{activeCount > 0 && ' (' + activeCount + ')'}
     </button>
+    {savedFilters}
     <div id="guest-filter-fields" className={'guest-filter-fields' + openClass}>
       <div className="guest-filter-quick">
         <label className="focus-field">Sort by<select value={sort} disabled={disabled} onChange={event => onSortChange(event.target.value)}>

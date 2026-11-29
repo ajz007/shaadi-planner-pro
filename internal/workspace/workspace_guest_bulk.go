@@ -31,6 +31,11 @@ func (edit guestBulkEdit) column() string {
 		if edit.Value == "Bride" || edit.Value == "Groom" || edit.Value == "Both" {
 			return "side"
 		}
+	case "rsvp":
+		switch edit.Value {
+		case "Pending", "Maybe", "Confirmed", "Declined":
+			return "wedding_rsvp"
+		}
 	case "stayRequired":
 		if edit.Value == "Yes" || edit.Value == "No" {
 			return "stay_required"
