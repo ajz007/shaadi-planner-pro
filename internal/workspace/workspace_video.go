@@ -224,7 +224,8 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 			WHERE photo_token=$1`, token, truncate(err.Error(), 500)); dbErr != nil {
 			log.Printf("could not record the failed render: %v", dbErr)
 		}
-		httpx.Fail(w, http.StatusBadGateway, "We couldn’t start the video. Try again in a minute.")
+		// Not 502: Railway's proxy replaces a 502 body with its own HTML page.
+		httpx.Fail(w, http.StatusInternalServerError, "We couldn’t start the video. Try again in a minute.")
 		return
 	}
 	if _, err := a.store.db.ExecContext(ctx, `UPDATE wedding_videos SET render_id=$2,render_bucket=$3 WHERE photo_token=$1`,

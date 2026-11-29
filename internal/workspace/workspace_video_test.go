@@ -204,7 +204,7 @@ func TestWeddingVideos(t *testing.T) {
 
 	// A failed start is recorded, and the previous file stays available.
 	renderer.startErr = errors.New("lambda unavailable")
-	request("POST", path, `{"kind":"invite","language":"english"}`, owner, http.StatusBadGateway)
+	request("POST", path, `{"kind":"invite","language":"english"}`, owner, http.StatusInternalServerError)
 	if body := request("GET", path, "", owner, http.StatusOK).Body.String(); !strings.Contains(body, `"status":"failed"`) ||
 		!strings.Contains(body, `"hasFile":true`) {
 		t.Fatalf("after failure: %s", body)
