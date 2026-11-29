@@ -7,8 +7,8 @@ type Video = { kind: Kind; language: Language; status: 'rendering' | 'ready' | '
 type State = { enabled: boolean; published: boolean; videos: Video[] }
 
 const kinds: { kind: Kind; title: string; hint: string }[] = [
-  { kind: 'save-the-date', title: 'Save-the-date', hint: '15 seconds · the couple and the date' },
-  { kind: 'invite', title: 'Invitation', hint: '30 seconds · blessing, couple, functions and an RSVP reminder' },
+  { kind: 'save-the-date', title: 'Save-the-date', hint: '15 seconds · your design opening, then the couple and the date' },
+  { kind: 'invite', title: 'Invitation', hint: '30 seconds · your whole invitation, then a reminder to reply' },
 ]
 const languages: { value: Language; label: string }[] = [
   { value: 'english', label: 'English' }, { value: 'hindi', label: 'हिंदी' }, { value: 'tamil', label: 'தமிழ்' }, { value: 'telugu', label: 'తెలుగు' },
@@ -92,11 +92,11 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref }: { p
       : !state.published
       ? <p className="studio-video-note">Publish the invitation first. Videos use what guests see.</p>
       : <>
-        <label className="focus-field studio-video-language">Words in the video
+        <label className="focus-field studio-video-language">Closing card language
           <select value={language} onChange={event => setLanguage(event.target.value as Language)}>
             {languages.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
-          <small>Changes the fixed words and dates. Names, functions and venues appear as you typed them.</small>
+          <small>The video shows your invitation exactly as guests see it, then a closing card in this language.</small>
         </label>
         <div className="studio-video-grid">
           {kinds.map(({ kind, title, hint }) => {

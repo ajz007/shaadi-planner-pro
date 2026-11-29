@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -143,7 +144,8 @@ func TestWeddingVideos(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_invitations (wedding_id, enabled, published, published_at)
-		VALUES ($1, true, jsonb_build_object('content', '{}'::jsonb, 'templateId', 'blush-envelope', 'templateVersion', 1,
+		VALUES ($1, true, jsonb_build_object('content', '{"contacts":[{"name":"Ravi","role":"Uncle","phone":"9800000000"}]}'::jsonb,
+			'templateId', 'blush-envelope', 'templateVersion', 1,
 			'templateOptions', '{"palette":"royal"}'::jsonb), now())`, wedding); err != nil {
 		t.Fatal(err)
 	}
@@ -153,17 +155,23 @@ func TestWeddingVideos(t *testing.T) {
 	}
 	request("POST", path, ask, owner, http.StatusAccepted)
 	snapshot := renderer.props
-	if renderer.composition != "planner-invite" || snapshot.Language != "hindi" || snapshot.TemplateID != "blush-envelope" ||
+	if renderer.composition != "template-invite" || snapshot.Language != "hindi" || snapshot.TemplateID != "blush-envelope" ||
 		snapshot.TemplateOptions["palette"] != "royal" || len(snapshot.Events) != 1 || snapshot.Events[0].Name != "Sangeet" ||
 		!strings.HasPrefix(snapshot.Photo, origin+"/api/video-photo/") {
 		t.Fatalf("unexpected render %q with %+v", renderer.composition, snapshot)
+	}
+	// Videos can be posted publicly, so phone numbers stay out ([] keeps templates happy).
+	if encoded, _ := json.Marshal(snapshot.Content); !strings.Contains(string(encoded), `"contacts":[]`) || strings.Contains(string(encoded), "9800000000") {
+		t.Fatalf("contacts reached the video: %s", encoded)
 	}
 	request("POST", path, ask, owner, http.StatusConflict)
 
 	// Lambda fetches the photo with the one-time link, without a session.
 	photoPath := strings.TrimPrefix(snapshot.Photo, origin)
-	if got := request("GET", photoPath, "", nil, http.StatusOK).Body.String(); got != string(photo) {
-		t.Fatalf("photo %q", got)
+	// The render reads it from the templates' S3 origin, so it allows any origin.
+	fetched := request("GET", photoPath, "", nil, http.StatusOK)
+	if got := fetched.Body.String(); got != string(photo) || fetched.Header().Get("Access-Control-Allow-Origin") != "*" {
+		t.Fatalf("photo %q with headers %v", got, fetched.Header())
 	}
 	request("GET", "/api/video-photo/not-a-token", "", nil, http.StatusNotFound)
 

@@ -3,7 +3,8 @@
 Turns wedding details into vertical MP4s (1080 × 1920, 30 fps, H.264) for WhatsApp and Instagram, using [Remotion](https://www.remotion.dev). It is separate from the web app and is not part of the deployed Docker image.
 
 - `src/engine/` holds generic, frame-driven pieces: photo motion, petals, text reveals, light sweeps, scene fades and QR codes. None of it is wedding-specific, so other products (for example makeadreels ad reels) can reuse it.
-- `src/wedding/` holds the wedding compositions: a 15-second save-the-date and a 30-second invitation. They reuse the planner's SVG art from `web/src/invitation/art.tsx`.
+- `src/wedding/TemplateVideo.tsx` makes the planner's videos (`template-save-the-date`, `template-invite`) from the family's own invitation design. See [Videos from the invitation design](#videos-from-the-invitation-design).
+- `src/wedding/` also holds standalone sample compositions (a 15-second save-the-date and a 30-second invitation in four languages) built from the planner's SVG art in `web/src/invitation/art.tsx`.
 
 ## Run it
 
@@ -15,10 +16,12 @@ npm run render                 # render every sample to out/*.mp4
 npm run render -- invite-hindi # render one composition
 npm run render -- invite-english --photo ~/couple.jpg --props my-wedding.json
 npm run render -- --stills     # key frames as PNGs, for checking layouts
+npm run render -- template-invite --template kerala-kasavu      # the planner video for one design
+npm run render -- template-invite --template all --stills --frames 0,130,500,890   # every design
 npm run deploy:lambda          # publish to AWS Lambda (see below; normally done by GitHub Actions)
 ```
 
-`--props` takes a JSON file with any fields of `WeddingVideoProps` (`src/wedding/types.ts`) to override. `--photo` copies a photo into `public/` (git-ignored) and uses it.
+`--props` takes a JSON file of props to override: `WeddingVideoProps` (`src/wedding/types.ts`) for the samples, a planner snapshot (`src/wedding/snapshot.ts`) for `template-*`. `--photo` uses a local couple photo.
 
 Rendering needs headless Chrome. On Ubuntu 22.04 (including WSL) it needs these libraries first:
 
@@ -31,7 +34,7 @@ sudo apt-get install -y libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2
 
 Organizers make videos from the **Publish** step of the invitation studio (`web/src/studio/WhatsAppVideo.tsx`). Videos come with the Family Pass. Rendering runs on **AWS Lambda** with Remotion, so there is nothing to pay for while no one is making a video.
 
-1. **The request.** The Go app (`internal/workspace/workspace_video.go`) snapshots the *published* invitation: names, guest-visible functions and venues, design and chosen language. It starts a render of the `planner-save-the-date` or `planner-invite` composition through Remotion's Go SDK (`workspace_video_lambda.go`). `src/wedding/snapshot.ts` maps the snapshot to video props.
+1. **The request.** The Go app (`internal/workspace/workspace_video.go`) snapshots the *published* invitation: names, guest-visible functions and venues, design and chosen language. It starts a render of the `template-save-the-date` or `template-invite` composition through Remotion's Go SDK (`workspace_video_lambda.go`).
 2. **The photo.** The couple photo isn't sent with the request. The render fetches it from the app at `/api/video-photo/<token>`, using a one-time link that stops working when the render ends. Photos are never copied into S3.
 3. **The progress.** While the studio is open it polls every few seconds. Each poll asks Lambda how the render is going and records the finished file in `wedding_videos`. A render that hasn't finished after 15 minutes is marked failed.
 4. **The file.** MP4s stay under `renders/` in the private `spp-video-…` S3 bucket and are deleted after 30 days.
@@ -39,6 +42,25 @@ Organizers make videos from the **Publish** step of the invitation studio (`web/
    - Sharing on a phone streams the file through the app, so the browser can hand it to WhatsApp.
 
 One video goes to every guest, so it carries no personal RSVP link. Its last screen asks guests to reply using the link they were sent.
+
+## Videos from the invitation design
+
+The planner's videos mount the family's own template component, exactly as the guest page does, at phone size (360 × 640 CSS pixels, rendered at `scale: 3` for 1080 × 1920):
+
+1. The design's closed opening screen, with a slow push-in and a tap on its `[data-open]` button. Its first frame is the thumbnail WhatsApp shows.
+2. A cross-fade to the opened invitation, which glides from section to section using the templates' `data-section` anchors. The couple and the functions get the most time; the RSVP form (which needs a personal link) is skipped, and the contacts section is left out so no phone numbers appear in a video that may be posted publicly. The save-the-date stops after the couple.
+3. A closing card in the design's own fonts and colours: who, when, where and how to reply.
+
+Templates animate on wall-clock time, which video can't capture: each frame renders separately, and a render is split across several Lambdas. So the video:
+- runs every template in its reduced-motion mode, both the `matchMedia` check and the `@media (prefers-reduced-motion: reduce)` CSS;
+- finishes any remaining CSS animation at once and drives all motion from the frame number;
+- seeds `Math.random` while a template mounts, so scattered stars or petals match in every Lambda.
+
+Templates set Latin display fonts on most text and load an Indic font only for a few elements. A function or name typed in Hindi, Tamil and so on falls back to system fonts, which phones have but Lambda's minimal Linux doesn't. `src/wedding/indicFonts.ts` loads Noto fonts for the scripts a wedding uses and appends them to every element's font stack, after the design's own fonts.
+
+New templates need no video work as long as they follow `web/src/invitation/TEMPLATE-GUIDE.md`: a `[data-open]` button, reduced-motion support, and a `SectionAnchor` before each section. After adding one, check it with `npm run render -- template-invite --template <id> --stills`.
+
+`web/src/invitation/model.ts` lists the templates with Vite's `import.meta.glob`; `glob-loader.cjs` rewrites that for Remotion's webpack.
 
 ## Deploying to AWS Lambda
 

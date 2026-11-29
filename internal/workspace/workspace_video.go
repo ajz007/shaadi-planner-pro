@@ -20,7 +20,9 @@ import (
 // finished file. MP4s stay in Remotion's private S3 bucket and are served
 // through short-lived links. Videos come with the Family Pass.
 
-var videoCompositions = map[string]string{"save-the-date": "planner-save-the-date", "invite": "planner-invite"}
+// The compositions (video/src/Root.tsx) mount the family's own invitation
+// design at phone size; the renderer scales them to 1080 × 1920.
+var videoCompositions = map[string]string{"save-the-date": "template-save-the-date", "invite": "template-invite"}
 var videoFileNames = map[string]string{"save-the-date": "save-the-date", "invite": "invitation"}
 var videoLanguages = map[string]bool{"english": true, "hindi": true, "tamil": true, "telugu": true}
 
@@ -35,7 +37,9 @@ var (
 // What the video needs to draw. It matches PlannerSnapshot in
 // video/src/wedding/snapshot.ts.
 type videoSnapshot struct {
-	WeddingName     string            `json:"weddingName"`
+	WeddingName string `json:"weddingName"`
+	// The guest page heading; templates fall back to it for the couple's names.
+	Heading         string            `json:"heading"`
 	WeddingDate     string            `json:"weddingDate"`
 	TimeZone        string            `json:"timeZone"`
 	TemplateID      string            `json:"templateId"`
@@ -175,11 +179,11 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 	var template string
 	var version int
 	var hasPhoto bool
-	err := a.store.db.QueryRowContext(ctx, `SELECT w.name,w.wedding_date::text,w.time_zone,w.guest_page_photo IS NOT NULL,
+	err := a.store.db.QueryRowContext(ctx, `SELECT w.name,w.guest_page_heading,w.wedding_date::text,w.time_zone,w.guest_page_photo IS NOT NULL,
 		i.published->'content',i.published->>'templateId',(i.published->>'templateVersion')::integer,i.published->'templateOptions'
 		FROM weddings w JOIN wedding_invitations i ON i.wedding_id=w.id
 		WHERE w.id=$1 AND i.published IS NOT NULL`, wedding).
-		Scan(&snapshot.WeddingName, &snapshot.WeddingDate, &snapshot.TimeZone, &hasPhoto, &raw, &template, &version, &options)
+		Scan(&snapshot.WeddingName, &snapshot.Heading, &snapshot.WeddingDate, &snapshot.TimeZone, &hasPhoto, &raw, &template, &version, &options)
 	if errors.Is(err, sql.ErrNoRows) {
 		httpx.Fail(w, http.StatusConflict, "Publish the invitation first. The video uses what guests see.")
 		return
@@ -189,6 +193,9 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	snapshot.Content = decodeInvitationContent(raw)
+	// Videos get posted to WhatsApp Status and Instagram, so they leave out
+	// the family's phone numbers. Templates hide the section when it's empty.
+	snapshot.Content.Contacts = []invitationContact{}
 	design := storedDesign(template, version, options)
 	snapshot.TemplateID, snapshot.TemplateOptions = design.ID, design.Options
 	token := newRSVPToken()
@@ -259,6 +266,9 @@ func (a *workspaceHTTP) videoPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "image/jpeg")
+	// The render's browser reads the photo's bytes from the S3-hosted
+	// templates' origin. The one-time token is the only access check.
+	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Write(photo)
 }
 
