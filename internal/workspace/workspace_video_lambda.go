@@ -92,6 +92,9 @@ func (l *lambdaVideoRenderer) start(_ context.Context, composition string, props
 		// and keeps renders/ private, so no ACL is set at all.
 		Privacy:     "no-acl",
 		Concurrency: &l.concurrency,
+		// "info" logs the full input props (names, phone numbers, venues)
+		// to CloudWatch on every render; warnings and errors are enough.
+		LogLevel: "warn",
 		// BucketName is where the function writes the render; without it the
 		// function looks for (and tries to create) a remotionlambda-* bucket.
 		// ForceBucketName is only used by the Go SDK for oversized props.
