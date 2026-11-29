@@ -1,0 +1,73 @@
+{
+  "id": "emerald-arches",
+  "version": 1,
+  "order": 13,
+  "name": "Emerald Arches",
+  "description": "A pierced brass lantern lights behind a carved screen of arches, the screen slides apart, and the evening unfolds through framed pointed arches, star patterns and lanterns that glow as each section appears.",
+  "premium": false,
+  "tags": {
+    "mood": [
+      "royal",
+      "glamorous",
+      "serene"
+    ],
+    "region": [
+      "all-india"
+    ],
+    "time": "night"
+  },
+  "sections": [
+    "blessing",
+    "hero",
+    "countdown",
+    "couple",
+    "events",
+    "rsvp",
+    "family",
+    "venue",
+    "contacts",
+    "closing"
+  ],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "emerald",
+      "choices": [
+        {
+          "value": "emerald",
+          "label": "Emerald & Gold (dark)",
+          "swatch": [
+            "#0a2a22",
+            "#d4af61",
+            "#04140f"
+          ]
+        },
+        {
+          "value": "ivory",
+          "label": "Ivory & Emerald",
+          "swatch": [
+            "#f7f1e3",
+            "#0f5a48",
+            "#0b3a2f"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the lantern",
+      "type": "text",
+      "max": 90,
+      "default": "",
+      "help": "Leave empty for “Light the lantern to open your invitation to … wedding”."
+    },
+    {
+      "key": "lanterns",
+      "label": "Hanging lanterns between sections",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
