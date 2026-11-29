@@ -72,7 +72,11 @@ func (l *lambdaVideoRenderer) start(_ context.Context, composition string, props
 		Codec: "h264", ImageFormat: "jpeg", Crf: 23, X264Preset: "medium",
 		// The SDK defaults to public output. The spp bucket has ACLs disabled
 		// and keeps renders/ private, so no ACL is set at all.
-		Privacy:         "no-acl",
+		Privacy: "no-acl",
+		// BucketName is where the function writes the render; without it the
+		// function looks for (and tries to create) a remotionlambda-* bucket.
+		// ForceBucketName is only used by the Go SDK for oversized props.
+		BucketName:      l.bucket,
 		ForceBucketName: l.bucket,
 	})
 	if err != nil {
