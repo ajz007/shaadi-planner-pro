@@ -18,6 +18,7 @@ import { optionsFor, templateFor } from '../../../web/src/invitation/model'
 import type { SectionKey, TemplateManifest } from '../../../web/src/invitation/model'
 import { coupleNames } from '../../../web/src/invitation/names'
 import type { TemplateProps } from '../../../web/src/invitation/types'
+import { addIndicFallback, loadIndicFonts } from './indicFonts'
 import { labels } from './labels'
 import { locales, mainPlace } from './snapshot'
 import type { PlannerSnapshot } from './snapshot'
@@ -118,11 +119,12 @@ function applyReducedMotionCss() {
 
 // Fonts arrive through <link> tags the template adds (useFonts), then load
 // as text uses them. Images are decoded so no frame shows a half-drawn photo.
-async function settle(root: HTMLElement) {
+async function settle(root: HTMLElement, indicStack: string) {
   applyReducedMotionCss()
   await nextPaint()
   const links = () => [...document.querySelectorAll<HTMLLinkElement>('link[data-invitation-fonts]')]
   await waitFor(() => links().every(link => !!link.sheet), 10000)
+  addIndicFallback(root, indicStack)
   void root.offsetHeight
   await document.fonts.ready
   await Promise.all([...root.querySelectorAll('img')].map(image => image.decode().catch(() => undefined)))
@@ -143,22 +145,24 @@ function seeded(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+const realRandom = Math.random
 function Seeded({ children }: { children: ReactNode }) {
-  const restore = useRef<() => void>(undefined)
-  if (!restore.current) {
-    const original = Math.random
+  const started = useRef(false)
+  if (!started.current) {
+    started.current = true
     Math.random = seeded(20270214)
-    restore.current = () => { Math.random = original }
   }
-  // Runs after the template's own mount effects.
-  useEffect(() => restore.current?.(), [])
+  // Runs after the template's own mount effects. Restores the real function
+  // even when two templates mount together (the opening and the invitation).
+  useEffect(() => { Math.random = realRandom }, [])
   return children
 }
 
 // ---------------------------------------------------------------------------
-type Loaded = { Template: ComponentType<TemplateProps>; props: TemplateProps; manifest: TemplateManifest }
+// indicStack: fallback fonts for the Indian scripts the wedding uses (indicFonts.ts).
+type Loaded = { Template: ComponentType<TemplateProps>; props: TemplateProps; manifest: TemplateManifest; indicStack: string }
 
-function templateProps(snapshot: PlannerSnapshot, coverPhoto: string | undefined): Omit<Loaded, 'Template'> {
+function templateProps(snapshot: PlannerSnapshot, coverPhoto: string | undefined): Omit<Loaded, 'Template' | 'indicStack'> {
   const manifest = templateFor(snapshot.templateId)
   const options = optionsFor(manifest, snapshot.templateOptions as Record<string, string | boolean>)
   return {
@@ -308,14 +312,14 @@ function OpenedInvitation({ loaded, kind, snapshot, from }: { loaded: Loaded; ki
         element.querySelector<HTMLElement>('[data-open]')?.click()
         await sleep(80)
       }
-      await settle(element)
+      await settle(element, loaded.indicStack)
       if (cancelled) return
       const root = element.firstElementChild ?? element
       const [firstName] = coupleNames(snapshot.content, snapshot.heading || snapshot.weddingName)
       setLayout({ plan: planScroll(element, kind, timing.opening + 6, cardAt + 10), look: lookOf(root, firstName) })
     })().catch(error => cancelRender(error))
     return () => { cancelled = true }
-  }, [kind, timing.opening, cardAt, snapshot])
+  }, [kind, timing.opening, cardAt, snapshot, loaded.indicStack])
 
   useEffect(() => { if (layout) continueRender(handle) }, [layout, handle])
 
@@ -347,7 +351,7 @@ function OpeningScreen({ loaded, kind }: { loaded: Loaded; kind: VideoKind }) {
     if (!element) return
     let cancelled = false
     ;(async () => {
-      await settle(element)
+      await settle(element, loaded.indicStack)
       if (cancelled) return
       // Measured on screen, where the push-in may already scale the page.
       const button = element.querySelector('[data-open]')?.getBoundingClientRect()
@@ -357,7 +361,7 @@ function OpeningScreen({ loaded, kind }: { loaded: Loaded; kind: VideoKind }) {
         ? { x: (button.left - box.left + button.width / 2) / scale, y: (button.top - box.top + button.height / 2) / scale } : null)
     })().catch(error => cancelRender(error))
     return () => { cancelled = true }
-  }, [])
+  }, [loaded.indicStack])
   useEffect(() => { if (tap !== undefined) continueRender(handle) }, [tap, handle])
 
   // A slow push-in, then a tap on the open button just before the cut.
@@ -433,8 +437,9 @@ export function TemplateVideo({ snapshot, kind }: { snapshot: PlannerSnapshot; k
   const [loaded, setLoaded] = useState<Loaded>()
   const [handle] = useState(() => delayRender('Loading the invitation design', { timeoutInMilliseconds: 60000 }))
   useEffect(() => {
-    Promise.all([loadTemplate(snapshot.templateId), photoBase64(snapshot.photo)])
-      .then(([Template, photo]) => { setLoaded({ Template, ...templateProps(snapshot, photo) }) })
+    const text = JSON.stringify(snapshot) + JSON.stringify(labels[snapshot.language] ?? '')
+    Promise.all([loadTemplate(snapshot.templateId), photoBase64(snapshot.photo), loadIndicFonts(text)])
+      .then(([Template, photo, indicStack]) => { setLoaded({ Template, indicStack, ...templateProps(snapshot, photo) }) })
       .catch(error => cancelRender(error))
   }, [snapshot])
   useEffect(() => { if (loaded) continueRender(handle) }, [loaded, handle])

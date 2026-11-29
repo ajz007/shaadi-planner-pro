@@ -56,6 +56,8 @@ Templates animate on wall-clock time, which video can't capture: each frame rend
 - finishes any remaining CSS animation at once and drives all motion from the frame number;
 - seeds `Math.random` while a template mounts, so scattered stars or petals match in every Lambda.
 
+Templates set Latin display fonts on most text and load an Indic font only for a few elements. A function or name typed in Hindi, Tamil and so on falls back to system fonts, which phones have but Lambda's minimal Linux doesn't. `src/wedding/indicFonts.ts` loads Noto fonts for the scripts a wedding uses and appends them to every element's font stack, after the design's own fonts.
+
 New templates need no video work as long as they follow `web/src/invitation/TEMPLATE-GUIDE.md`: a `[data-open]` button, reduced-motion support, and a `SectionAnchor` before each section. After adding one, check it with `npm run render -- template-invite --template <id> --stills`.
 
 `web/src/invitation/model.ts` lists the templates with Vite's `import.meta.glob`; `glob-loader.cjs` rewrites that for Remotion's webpack.
