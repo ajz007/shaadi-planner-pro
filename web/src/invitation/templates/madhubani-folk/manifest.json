@@ -1,0 +1,40 @@
+{
+  "id": "madhubani-folk",
+  "version": 1,
+  "order": 14,
+  "name": "Folk Lines",
+  "description": "A sun and two fish sketch themselves in double ink lines and fill with colour at a tap, then the invitation unfolds as one hand-painted folk picture, with patterned borders that draw in and a little painting for every function.",
+  "premium": false,
+  "tags": {
+    "mood": ["playful", "heritage", "festive"],
+    "region": ["all-india", "east", "north"],
+    "time": "day"
+  },
+  "sections": ["hero", "blessing", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "primary",
+      "choices": [
+        { "value": "primary", "label": "Primary Folk", "swatch": ["#f8eed6", "#c32a1d", "#1d140e"] },
+        { "value": "earth", "label": "Earth", "swatch": ["#efdfc1", "#a33d1d", "#24170f"] }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the painting",
+      "type": "text",
+      "max": 90,
+      "default": "",
+      "help": "Leave empty for “Tap the painting to fill it with colour”."
+    },
+    {
+      "key": "paintOnScroll",
+      "label": "Borders draw in and pictures colour in as guests scroll",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
