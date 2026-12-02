@@ -1,0 +1,524 @@
+/* Seaside Vows. Every rule is scoped to .t-seaside-vows; colours are tokens
+   per palette; motion uses only opacity and transform and switches off for
+   reduced motion. The page reads from sky, to sea, to the sand below. */
+
+.t-seaside-vows {
+  --sv-sand-1: #f8efe0;
+  --sv-sand-2: #f2e3c9;
+  --sv-sand-3: #e3cba3;
+  --sv-wet: #d6bb90;
+  --sv-print: rgb(140 100 52 / .34);
+  --sv-groove: #7d5e36;
+  --sv-groove-lip: rgb(255 251 242 / .95);
+  --sv-groove-dark: rgb(92 62 24 / .38);
+  --sv-sky-1: #eef8f7;
+  --sv-sky-2: #cfeceb;
+  --sv-sky-3: #f7e6c8;
+  --sv-sun: #f6c46a;
+  --sv-sun-light: #fde9b9;
+  --sv-sea-1: #a3ded8;
+  --sv-sea-2: #3a9fa8;
+  --sv-sea-3: #1f6f7c;
+  --sv-foam: #ffffff;
+  --sv-shallow: rgb(163 222 216 / .6);
+  --sv-ink: #123f4a;
+  --sv-text: #284549;
+  --sv-muted: #4a6063;
+  --sv-accent: #1d6c76;
+  --sv-accent-ink: #18626b;
+  --sv-on-accent: #f6fbfb;
+  --sv-coral: #f09a7e;
+  --sv-coral-deep: #c8624a;
+  --sv-coral-light: #fcd8ca;
+  --sv-shell-1: #fff7ee;
+  --sv-shell-2: #fbdcc9;
+  --sv-shell-3: #f1b69c;
+  --sv-shell-line: #c4775e;
+  --sv-palm-1: #4f9c76;
+  --sv-palm-2: #2e7556;
+  --sv-palm-vein: #1c5039;
+  --sv-trunk: #b58e60;
+  --sv-trunk-line: #8b6740;
+  --sv-nut: #7a5534;
+  --sv-card: rgb(255 253 248 / .88);
+  --sv-card-solid: #fffdf8;
+  --sv-postcard: #fffaf1;
+  --sv-line: #e4d3b6;
+  --sv-stone-hi: #ffffff;
+  --sv-stone-1: #f7f3ec;
+  --sv-stone-2: #e2d9c9;
+  --sv-wood-1: #e0c59f;
+  --sv-wood-2: #c9a578;
+  --sv-wood-ink: #46301b;
+  --sv-pill: #fde3d6;
+  --sv-pill-text: #86361f;
+  --sv-dollar: #fcf5e8;
+  --sv-dollar-line: #c4a072;
+  --sv-beam: rgb(253 233 185 / .6);
+  --sv-tower: #fffaf1;
+  --sv-stripe: #de7a60;
+  --sv-light: #fde9b9;
+  --sv-rock: #8c8173;
+  --sv-shadow: rgb(18 63 74 / .22);
+  --sv-script: 'Allura', 'Segoe Script', cursive;
+  --sv-serif: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+  --sv-sans: 'Quicksand', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sv-deva: 'Noto Serif Devanagari', 'Tiro Devanagari Hindi', 'Nirmala UI', 'Kohinoor Devanagari', serif;
+  --sv-sway: .45rem;
+
+  /* The shared art and RSVP panel read these. */
+  --inv-gold-light: var(--sv-sun-light);
+  --inv-gold: var(--sv-sun);
+  --inv-gold-deep: var(--sv-accent-ink);
+  --inv-medallion-face: var(--sv-card-solid);
+  --inv-sindoor: var(--sv-coral-deep);
+  --invite-ink: var(--sv-text);
+  --invite-accent: var(--sv-accent);
+  --invite-line: var(--sv-line);
+  --invite-paper: var(--sv-card-solid);
+  --invite-gold: var(--sv-coral-deep);
+
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--sv-text);
+  background:
+    radial-gradient(circle at 30% 40%, var(--sv-print) 0 .8px, transparent 1.4px) 0 0 / 19px 23px,
+    radial-gradient(circle at 70% 20%, rgb(255 255 255 / .7) 0 .9px, transparent 1.5px) 0 0 / 27px 17px,
+    radial-gradient(circle at 50% 80%, var(--sv-print) 0 .6px, transparent 1.2px) 7px 5px / 31px 29px,
+    linear-gradient(180deg, var(--sv-sand-1), var(--sv-sand-2));
+  font-family: var(--sv-sans);
+  font-weight: 500;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+}
+.t-seaside-vows[data-palette="coral-sand"] {
+  --sv-sand-1: #fbf0e6;
+  --sv-sand-2: #f5e2d0;
+  --sv-sand-3: #e9caae;
+  --sv-wet: #dcb797;
+  --sv-print: rgb(150 92 60 / .32);
+  --sv-groove: #84543b;
+  --sv-groove-dark: rgb(100 50 30 / .36);
+  --sv-sky-1: #fdf2ea;
+  --sv-sky-2: #fbdccc;
+  --sv-sky-3: #f8c4a8;
+  --sv-sun: #f39a78;
+  --sv-sun-light: #fdd6c4;
+  --sv-sea-1: #acd9d3;
+  --sv-sea-2: #6aaeb0;
+  --sv-sea-3: #3b7a84;
+  --sv-shallow: rgb(172 217 211 / .6);
+  --sv-ink: #4a2620;
+  --sv-text: #563229;
+  --sv-muted: #6d4c43;
+  --sv-accent: #a8432e;
+  --sv-accent-ink: #9c3f2b;
+  --sv-on-accent: #fff8f3;
+  --sv-coral: #e0735a;
+  --sv-coral-deep: #ad4e38;
+  --sv-coral-light: #f9cdbd;
+  --sv-shell-2: #fad6c6;
+  --sv-shell-3: #efa58c;
+  --sv-shell-line: #bb6a52;
+  --sv-card: rgb(255 251 247 / .88);
+  --sv-card-solid: #fffbf7;
+  --sv-postcard: #fffaf4;
+  --sv-line: #ebd1bd;
+  --sv-stone-1: #f8f1ea;
+  --sv-stone-2: #e6d6c8;
+  --sv-pill: #e6f2f0;
+  --sv-pill-text: #22585f;
+  --sv-dollar: #fdf5ec;
+  --sv-dollar-line: #c79a7a;
+  --sv-beam: rgb(253 214 196 / .62);
+  --sv-stripe: #d2654c;
+  --sv-light: #fdd6c4;
+  --sv-shadow: rgb(74 38 32 / .2);
+}
+
+html.t-seaside-vows-locked, html.t-seaside-vows-locked body { overflow: hidden; }
+.t-seaside-vows *, .t-seaside-vows *::before, .t-seaside-vows *::after { box-sizing: border-box; }
+.t-seaside-vows :where(h1, h2, h3, p, figure, ul, ol) { margin: 0; }
+.t-seaside-vows svg { display: block; }
+.t-seaside-vows :is(a, button):focus-visible { outline: 2.5px solid var(--sv-ink); outline-offset: 3px; }
+
+/* ---------------- Shared art ---------------- */
+.t-seaside-vows .sv-shell, .t-seaside-vows .sv-star { overflow: visible; }
+.t-seaside-vows .sv-steps { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; color: var(--sv-print); }
+.t-seaside-vows .sv-foot { width: 12px; height: auto; }
+.t-seaside-vows .sv-foot.is-l { transform: translateX(-7px) rotate(-6deg); }
+.t-seaside-vows .sv-foot.is-r { transform: translateX(7px) rotate(6deg); }
+.t-seaside-vows .sv-gull { width: 26px; height: auto; color: var(--sv-ink); opacity: .55; }
+.t-seaside-vows .sv-wave-tile { flex: 0 0 50%; width: 50%; height: 100%; overflow: visible; }
+.t-seaside-vows .sv-wave-tile path { fill: currentColor; }
+.t-seaside-vows .sv-wave-tile .sv-wave-crest { fill: none; stroke: var(--sv-foam); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.t-seaside-vows .sv-palm { overflow: visible; }
+.t-seaside-vows .sv-palm-crown { transform-box: view-box; transform-origin: 70px 76px; animation: sv-sway 7s ease-in-out infinite alternate; }
+
+.t-seaside-vows .sv-rule { display: flex; align-items: center; justify-content: center; gap: .7rem; width: min(220px, 64%); margin: .8rem auto 0; }
+.t-seaside-vows .sv-rule i { flex: 1; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--sv-shell-line)); }
+.t-seaside-vows .sv-rule i:last-child { transform: scaleX(-1); }
+.t-seaside-vows .sv-rule-shell { flex: 0 0 auto; width: 30px; height: auto; }
+
+@keyframes sv-sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes sv-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes sv-drift-back { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes sv-lap { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes sv-twinkle { 0%, 100% { opacity: .15; transform: scaleX(.6); } 50% { opacity: .95; transform: scaleX(1); } }
+@keyframes sv-glide { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(14px, -8px); } }
+@keyframes sv-breathe { 0%, 100% { transform: scale(1); opacity: .65; } 50% { transform: scale(1.12); opacity: 1; } }
+
+/* ---------------- Opening: the tide writes your names ---------------- */
+.t-seaside-vows .sv-opening {
+  position: fixed; inset: 0; z-index: 40; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
+  padding: max(4vh, 1rem) 16px calc(20vh + 3.5rem);
+  transition: opacity .9s ease, transform .9s ease;
+}
+.t-seaside-vows .sv-opening[data-stage="leaving"] { opacity: 0; transform: translateY(-3%) scale(1.02); pointer-events: none; }
+.t-seaside-vows .sv-opening-sand { position: absolute; inset: 0;
+  background:
+    radial-gradient(70% 50% at 50% 42%, rgb(255 255 255 / .55), transparent 70%),
+    radial-gradient(circle at 30% 40%, var(--sv-print) 0 .8px, transparent 1.4px) 0 0 / 17px 21px,
+    radial-gradient(circle at 70% 20%, rgb(255 255 255 / .6) 0 .9px, transparent 1.5px) 0 0 / 23px 15px,
+    radial-gradient(circle at 50% 80%, var(--sv-print) 0 .7px, transparent 1.2px) 5px 9px / 29px 27px,
+    linear-gradient(180deg, var(--sv-sand-1) 0%, var(--sv-sand-2) 60%, var(--sv-sand-3) 100%); }
+.t-seaside-vows .sv-opening-wet { position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: linear-gradient(180deg, var(--sv-wet), color-mix(in srgb, var(--sv-wet) 70%, var(--sv-sand-3))); }
+
+/* Two trails of footprints walk in from the corners and meet at the shell. */
+.t-seaside-vows .sv-opening-trail { position: absolute; inset: 0; pointer-events: none; transition: opacity .5s ease .75s; }
+.t-seaside-vows .sv-opening-trail .sv-steps { position: absolute; bottom: calc(20vh + 3.2rem); gap: 10px; }
+.t-seaside-vows .sv-opening-trail .sv-foot { width: 15px; }
+.t-seaside-vows .sv-opening-trail .is-a { left: calc(50% - 150px); transform: rotate(34deg); transform-origin: bottom center; }
+.t-seaside-vows .sv-opening-trail .is-b { left: calc(50% + 136px); transform: rotate(-34deg); transform-origin: bottom center; }
+.t-seaside-vows .sv-opening-star { position: absolute; width: clamp(54px, 15vw, 84px); height: auto; right: 8%; top: max(4vh, 1.2rem); transform: rotate(-16deg); }
+.t-seaside-vows .sv-opening-pebble { position: absolute; width: clamp(34px, 9vw, 50px); height: auto; left: 9%; top: max(7vh, 2.6rem); transform: rotate(24deg); opacity: .95; }
+
+.t-seaside-vows .sv-opening-call { position: relative; z-index: 2; grid-area: 1 / 1; display: grid; justify-items: center; gap: 1.2rem;
+  transition: opacity .45s ease .8s, transform .6s ease .8s; }
+.t-seaside-vows .sv-opening-dear { font: 400 clamp(2rem, 8vw, 2.6rem)/1.1 var(--sv-script); color: var(--sv-accent-ink); }
+.t-seaside-vows .sv-opening-shell { position: relative; display: grid; place-items: center; width: clamp(170px, 46vw, 250px); aspect-ratio: 1;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.t-seaside-vows .sv-opening-shell .sv-shell { position: relative; width: 78%; height: auto; filter: drop-shadow(0 14px 14px rgb(90 60 20 / .25));
+  animation: sv-lap 3.4s ease-in-out infinite; }
+.t-seaside-vows .sv-opening-glow { position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / .85), rgb(255 255 255 / 0)); animation: sv-breathe 3.4s ease-in-out infinite; }
+
+.t-seaside-vows .sv-writing { position: relative; z-index: 2; grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .15rem; width: min(100%, 40rem);
+  text-align: center; opacity: 0; pointer-events: none; }
+.t-seaside-vows .sv-writing :is(p, span, em) {
+  color: var(--sv-groove);
+  text-shadow: 0 -1px 0 var(--sv-groove-dark), 0 1.5px 0 var(--sv-groove-lip), 0 0 10px rgb(255 255 255 / .35);
+}
+.t-seaside-vows .sv-writing-dear { font: 400 clamp(1.9rem, 7.5vw, 2.5rem)/1.1 var(--sv-script); margin-bottom: .4rem; }
+.t-seaside-vows .sv-writing-title { font: 700 .82rem/1.4 var(--sv-sans); letter-spacing: .38em; padding-left: .38em; text-transform: uppercase; }
+.t-seaside-vows .sv-writing-names { display: grid; justify-items: center; width: 100%; font: 400 clamp(4rem, 19vw, 7.4rem)/.98 var(--sv-script); }
+.t-seaside-vows .sv-writing-names span { display: block; max-width: 100%; white-space: nowrap; padding: 0 .12em; }
+.t-seaside-vows .sv-writing-names em { font: 400 .6em/1 var(--sv-script); margin: -.05em 0 -.12em; }
+.t-seaside-vows .sv-writing-heart { width: min(240px, 62%); height: auto; margin: .25rem 0 .35rem; overflow: visible; }
+.t-seaside-vows .sv-writing-heart path { fill: none; stroke: var(--sv-groove); stroke-width: 2.6; stroke-linecap: round; opacity: .75; }
+.t-seaside-vows .sv-writing-date { font: 700 clamp(1rem, 3.6vw, 1.15rem)/1.3 var(--sv-sans); letter-spacing: .16em; text-transform: uppercase; }
+
+/* The resting sea at the foot of the screen. */
+.t-seaside-vows .sv-opening-sea { position: absolute; left: 0; right: 0; bottom: 0; height: 20vh; pointer-events: none; }
+.t-seaside-vows .sv-lap { position: absolute; left: 0; bottom: 0; display: flex; width: 200%; height: 100%; }
+.t-seaside-vows .sv-lap::after { content: ""; position: absolute; left: 0; right: 0; top: 38px; bottom: 0; background: currentColor; }
+.t-seaside-vows .sv-lap > .sv-wave-tile { height: 40px; }
+.t-seaside-vows .sv-lap.is-back { color: var(--sv-sea-1); bottom: 12px; animation: sv-drift-back 22s linear infinite; }
+.t-seaside-vows .sv-lap.is-front { color: var(--sv-sea-2); height: 72%; animation: sv-drift 15s linear infinite; }
+
+/* The tide: a tall wave that rushes up and pulls back. */
+.t-seaside-vows .sv-tide { position: absolute; left: 0; right: 0; top: 0; height: 128%; z-index: 4; pointer-events: none; transform: translateY(102%); }
+.t-seaside-vows .sv-tide-water { position: absolute; left: 0; width: 200%; display: flex; }
+.t-seaside-vows .sv-tide-water::after { content: ""; position: absolute; left: 0; right: 0; top: 58px; height: 140vh; background: currentColor; }
+.t-seaside-vows .sv-tide-water > .sv-wave-tile { height: 60px; }
+.t-seaside-vows .sv-tide-water.is-lace { top: -22px; color: var(--sv-sea-1); opacity: .85; animation: sv-drift-back 9s linear infinite; }
+.t-seaside-vows .sv-tide-water.is-body { top: 18px; color: var(--sv-sea-2); animation: sv-drift 7s linear infinite; }
+.t-seaside-vows .sv-tide-water.is-body::after { background:
+  radial-gradient(circle at 30% 40%, rgb(255 255 255 / .28) 0 1.4px, transparent 2.2px) 0 0 / 53px 47px,
+  radial-gradient(circle at 60% 70%, rgb(255 255 255 / .2) 0 2px, transparent 3px) 13px 21px / 71px 89px,
+  repeating-linear-gradient(176deg, transparent 0 46px, rgb(255 255 255 / .16) 46px 48px, transparent 48px 90px),
+  linear-gradient(180deg, var(--sv-sea-2), var(--sv-sea-3) 60%); }
+
+.t-seaside-vows .sv-opening-hint { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: calc(20vh + .6rem); text-align: center;
+  font: 700 clamp(.95rem, 3.6vw, 1.05rem)/1.4 var(--sv-sans); color: var(--sv-ink); letter-spacing: .02em; }
+
+.t-seaside-vows .sv-opening[data-stage="tide"] .sv-tide { animation: sv-tide 2.2s cubic-bezier(.35, .55, .35, 1) forwards; }
+.t-seaside-vows .sv-opening:not([data-stage="closed"]) .sv-opening-trail,
+.t-seaside-vows .sv-opening:not([data-stage="closed"]) .sv-opening-call { opacity: 0; transform: translateY(-14px) scale(.96); pointer-events: none; }
+.t-seaside-vows .sv-opening:not([data-stage="closed"]) .sv-opening-shell { pointer-events: auto; }
+.t-seaside-vows .sv-opening:not([data-stage="closed"]) .sv-opening-pebble { opacity: 0; transition: opacity .3s ease .8s; }
+.t-seaside-vows .sv-opening:not([data-stage="closed"]) .sv-writing { opacity: 1; transition: opacity .2s linear .9s; }
+.t-seaside-vows .sv-opening:not([data-stage="closed"]) .sv-opening-wet { animation: sv-wet 6s ease-out forwards; }
+.t-seaside-vows .sv-opening:not([data-stage="closed"]) .sv-opening-star { transform: translate(-10px, 8px) rotate(14deg); transition: transform 1.1s ease .7s; }
+@keyframes sv-tide {
+  0% { transform: translateY(102%); }
+  42% { transform: translateY(-4%); }
+  52% { transform: translateY(-4%); }
+  100% { transform: translateY(102%); }
+}
+@keyframes sv-wet { 0%, 15% { opacity: 0; } 42% { opacity: .8; } 100% { opacity: .3; } }
+
+/* ---------------- Page frame ---------------- */
+.t-seaside-vows .sv-preview { position: relative; z-index: 5; margin: 0; padding: .55rem 16px; text-align: center; background: var(--sv-ink); color: var(--sv-sand-1);
+  font: 700 .85rem/1.4 var(--sv-sans); }
+.t-seaside-vows .sv-main { position: relative; display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
+.t-seaside-vows:is([data-stage="closed"], [data-stage="tide"], [data-stage="written"]) .sv-main { visibility: hidden; }
+.t-seaside-vows .sv-wrap { position: relative; width: min(100% - 32px, 46rem); margin: 0 auto; }
+.t-seaside-vows .sv-section { position: relative; padding: clamp(3.5rem, 9vw, 5.5rem) 0; text-align: center; }
+.t-seaside-vows .sv-center { text-align: center; }
+.t-seaside-vows .sv-greeting { margin: 0; padding: 2rem 16px 0; text-align: center; background: var(--sv-sky-1);
+  font: 400 clamp(2rem, 8vw, 2.6rem)/1.1 var(--sv-script); color: var(--sv-accent-ink); }
+
+.t-seaside-vows [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity .9s ease, transform 1s cubic-bezier(.2, .7, .2, 1); }
+.t-seaside-vows [data-reveal].is-in { opacity: 1; transform: none; }
+
+.t-seaside-vows .sv-head { margin-bottom: clamp(1.8rem, 5vw, 2.6rem); }
+.t-seaside-vows .sv-kicker { font: 700 .78rem/1.5 var(--sv-sans); letter-spacing: .28em; padding-left: .28em; text-transform: uppercase; color: var(--sv-accent-ink); }
+.t-seaside-vows .sv-head h2 { margin-top: .35rem; font: 400 clamp(2rem, 7.5vw, 2.9rem)/1.12 var(--sv-serif); color: var(--sv-ink); overflow-wrap: anywhere; }
+.t-seaside-vows .sv-label { font: 700 .76rem/1.5 var(--sv-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--sv-muted); }
+.t-seaside-vows .sv-soft { font: italic 400 1.18rem/1.4 var(--sv-serif); color: var(--sv-muted); }
+.t-seaside-vows .sv-note { font: 500 .95rem/1.5 var(--sv-sans); color: var(--sv-muted); }
+
+/* Buttons */
+.t-seaside-vows .sv-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.6rem; }
+.t-seaside-vows .sv-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .7rem 1.45rem;
+  border: 2px solid var(--sv-accent); border-radius: 999px; background: var(--sv-accent); color: var(--sv-on-accent);
+  font: 700 1rem/1.2 var(--sv-sans); text-decoration: none; cursor: pointer; box-shadow: 0 12px 22px -14px var(--sv-accent);
+  transition: transform .2s ease; }
+.t-seaside-vows .sv-button:hover { transform: translateY(-2px); }
+.t-seaside-vows .sv-button.is-quiet { background: var(--sv-card-solid); color: var(--sv-accent-ink); box-shadow: none; }
+.t-seaside-vows .sv-button.is-small { min-height: 2.6rem; padding: .45rem 1rem; font-size: .92rem; }
+.t-seaside-vows .sv-button svg, .t-seaside-vows .sv-link svg, .t-seaside-vows .sv-chip svg, .t-seaside-vows .sv-stone-place svg, .t-seaside-vows .sv-music svg {
+  flex: 0 0 auto; width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------- Sky: blessing ---------------- */
+.t-seaside-vows .sv-sky { background: var(--sv-sky-1); overflow: hidden; }
+.t-seaside-vows .sv-blessing { padding-bottom: 2.5rem; }
+.t-seaside-vows .sv-gulls { position: absolute; inset: 0; pointer-events: none; }
+.t-seaside-vows .sv-gulls .sv-gull { position: absolute; animation: sv-glide 9s ease-in-out infinite; }
+.t-seaside-vows .sv-gulls .is-a { left: 12%; top: 16%; }
+.t-seaside-vows .sv-gulls .is-b { left: 22%; top: 24%; width: 18px; animation-delay: -3s; }
+.t-seaside-vows .sv-gulls .is-c { right: 16%; top: 30%; width: 22px; animation-delay: -5s; }
+.t-seaside-vows .sv-gulls.is-high .is-a { left: auto; right: 10%; top: 9%; }
+.t-seaside-vows .sv-gulls.is-high .is-b { left: auto; right: 20%; top: 14%; }
+
+.t-seaside-vows .sv-symbols { position: relative; display: flex; justify-content: center; align-items: center; gap: clamp(.8rem, 4vw, 1.6rem); margin-bottom: 1.6rem; }
+.t-seaside-vows .sv-symbols-sun { position: absolute; left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--sv-sun-light), rgb(255 255 255 / 0)); }
+.t-seaside-vows .inv-medallion { position: relative; width: clamp(70px, 19vw, 84px); height: auto; filter: drop-shadow(0 8px 12px var(--sv-shadow)); }
+.t-seaside-vows .inv-medallion.is-large { width: clamp(96px, 27vw, 116px); }
+.t-seaside-vows .sv-invocation { font: 600 clamp(1.3rem, 5vw, 1.6rem)/1.5 var(--sv-deva); color: var(--sv-accent-ink); }
+.t-seaside-vows .sv-shloka { display: grid; gap: .2rem; margin-top: .8rem; font: 500 clamp(1rem, 3.9vw, 1.18rem)/1.8 var(--sv-deva); color: var(--sv-text); }
+.t-seaside-vows .sv-blessed { margin-top: 1.5rem; display: grid; gap: .15rem; }
+.t-seaside-vows .sv-deity { font: 400 clamp(1.5rem, 5.5vw, 1.9rem)/1.25 var(--sv-serif); color: var(--sv-ink); }
+.t-seaside-vows .sv-elders { font: 400 clamp(1.25rem, 4.6vw, 1.5rem)/1.35 var(--sv-serif); color: var(--sv-ink); }
+.t-seaside-vows .sv-intro { margin: 1.8rem auto 0; max-width: 30rem; font: italic 400 clamp(1.2rem, 4.4vw, 1.4rem)/1.45 var(--sv-serif); color: var(--sv-text); }
+.t-seaside-vows .sv-photo { position: relative; width: min(78%, 20rem); margin: 2rem auto 0; padding: .7rem .7rem 2.6rem; background: var(--sv-postcard);
+  box-shadow: 0 18px 30px -18px var(--sv-shadow), 0 0 0 1px var(--sv-line); transform: rotate(-2.5deg); }
+.t-seaside-vows .sv-photo.is-in { transform: rotate(-2.5deg); }
+.t-seaside-vows .sv-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.t-seaside-vows .sv-photo-star { position: absolute; right: -18px; bottom: -14px; width: 64px; height: auto; transform: rotate(22deg); }
+
+/* ---------------- Hero: horizon, sea and shore ---------------- */
+.t-seaside-vows .sv-hero { padding: 0; }
+.t-seaside-vows .sv-hero-sky { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: clamp(23rem, 58vh, 34rem); padding-top: 3rem;
+  background: linear-gradient(180deg, var(--sv-sky-1) 0%, var(--sv-sky-2) 58%, var(--sv-sky-3) 100%); }
+.t-seaside-vows .sv-hero-palm { position: absolute; z-index: 2; bottom: -40px; width: clamp(120px, 30vw, 270px); height: auto; }
+.t-seaside-vows .sv-hero-palm.is-l { left: clamp(-70px, -9vw, -30px); }
+.t-seaside-vows .sv-hero-palm.is-r { right: clamp(-70px, -9vw, -30px); transform: scaleX(-1); }
+.t-seaside-vows .sv-hero-palm.is-r .sv-palm-crown { animation-delay: -3s; }
+.t-seaside-vows .sv-hero-words { z-index: 3; padding-bottom: clamp(3.2rem, 9vh, 5rem); }
+.t-seaside-vows .sv-hero-title { font: 700 .85rem/1.4 var(--sv-sans); letter-spacing: .4em; padding-left: .4em; text-transform: uppercase; color: var(--sv-accent-ink); }
+.t-seaside-vows .sv-names { display: grid; justify-items: center; margin-top: .3rem; font: 400 clamp(4.2rem, 18vw, 7.6rem)/.95 var(--sv-script); color: var(--sv-ink); }
+.t-seaside-vows .sv-names span { display: block; max-width: 100%; white-space: nowrap; padding: 0 .12em; }
+.t-seaside-vows .sv-names .sv-amp { font-size: .55em; line-height: 1; color: var(--sv-coral-deep); margin: -.08em 0 -.1em; }
+.t-seaside-vows .sv-horizon { position: absolute; left: 0; right: 0; bottom: 0; height: 0; z-index: 1; }
+.t-seaside-vows .sv-sun { position: absolute; left: 50%; bottom: 0; width: clamp(150px, 36vw, 260px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, 50%);
+  background: radial-gradient(circle, var(--sv-sun) 0 48%, color-mix(in srgb, var(--sv-sun) 40%, transparent) 50%, transparent 70%); }
+.t-seaside-vows .sv-hero-sea { position: relative; z-index: 1; height: clamp(5.5rem, 14vh, 8rem); overflow: hidden;
+  background: linear-gradient(180deg, var(--sv-sea-3) 0%, var(--sv-sea-2) 45%, var(--sv-sea-1) 100%); }
+.t-seaside-vows .sv-hero-sea i { position: absolute; height: 2.5px; margin-left: -20px; border-radius: 2px; background: var(--sv-sun-light);
+  animation: sv-twinkle 3.2s ease-in-out var(--dl) infinite; }
+.t-seaside-vows .sv-hero-shore { position: relative; z-index: 1; width: 100%; height: clamp(46px, 7vw, 72px); margin-top: -2px; }
+.t-seaside-vows .sv-hero-sand { padding: 1rem 0 clamp(3rem, 8vw, 4.5rem); }
+.t-seaside-vows .sv-date { font: 700 clamp(1.05rem, 4vw, 1.25rem)/1.4 var(--sv-sans); letter-spacing: .2em; padding-left: .2em; text-transform: uppercase; color: var(--sv-ink); }
+.t-seaside-vows .sv-walk-on { display: inline-flex; align-items: center; gap: .3rem; margin-top: 2rem; color: var(--sv-muted); font: 700 .78rem/1 var(--sv-sans);
+  letter-spacing: .2em; text-transform: uppercase; }
+.t-seaside-vows .sv-walk-on .sv-foot { width: 11px; color: var(--sv-print); }
+.t-seaside-vows .sv-walk-on .sv-foot:first-child { transform: translateY(-5px) rotate(-8deg); }
+.t-seaside-vows .sv-walk-on span { margin-left: .5rem; }
+
+/* ---------------- Countdown: sand dollars ---------------- */
+.t-seaside-vows .sv-countdown { padding-top: 1rem; }
+.t-seaside-vows .sv-count { display: flex; justify-content: center; gap: clamp(.5rem, 3vw, 1.4rem); margin-top: 1.2rem; }
+.t-seaside-vows .sv-count-cell { position: relative; display: grid; place-items: center; width: clamp(70px, 20vw, 112px); aspect-ratio: 1; }
+.t-seaside-vows .sv-count-cell .sv-dollar { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 8px 10px var(--sv-shadow)); }
+.t-seaside-vows .sv-count-cell strong { position: relative; margin-top: -.6em; font: 400 clamp(1.7rem, 7vw, 2.6rem)/1 var(--sv-serif); color: var(--sv-ink); }
+.t-seaside-vows .sv-count-cell span { position: absolute; bottom: 22%; font: 700 clamp(.58rem, 2.3vw, .72rem)/1 var(--sv-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--sv-muted); }
+
+/* ---------------- Couple: postcards ---------------- */
+.t-seaside-vows .sv-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.8rem; align-items: start; }
+.t-seaside-vows .sv-postcard { position: relative; padding: 1.4rem 1.4rem 1.6rem; text-align: left; border-radius: 6px;
+  background:
+    linear-gradient(var(--sv-postcard), var(--sv-postcard)) padding-box,
+    repeating-linear-gradient(135deg, var(--sv-coral) 0 10px, var(--sv-postcard) 10px 20px, var(--sv-sea-2) 20px 30px, var(--sv-postcard) 30px 40px) border-box;
+  border: 7px solid transparent;
+  box-shadow: 0 22px 34px -22px var(--sv-shadow), 0 2px 6px -2px var(--sv-shadow); }
+.t-seaside-vows .sv-postcard.is-palm.is-in { transform: rotate(-1.2deg); }
+.t-seaside-vows .sv-postcard.is-shell.is-in { transform: rotate(1deg); }
+.t-seaside-vows .sv-postcard-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; min-height: 4.2rem; margin-bottom: .2rem; }
+.t-seaside-vows .sv-postcard-label { font: 700 .8rem/1.4 var(--sv-sans); letter-spacing: .24em; text-transform: uppercase; color: var(--sv-accent-ink); padding-top: .4rem; }
+.t-seaside-vows .sv-postcard-stamp { flex: 0 0 auto; width: 58px; height: auto; transform: rotate(4deg); filter: drop-shadow(0 2px 2px rgb(0 0 0 / .12)); }
+.t-seaside-vows .sv-postcard-mark { position: absolute; right: 30px; top: 22px; width: 116px; height: auto; color: var(--sv-accent-ink); opacity: .28; transform: rotate(-8deg); pointer-events: none; }
+.t-seaside-vows .sv-honorific { font: 600 .95rem/1.3 var(--sv-sans); color: var(--sv-muted); }
+.t-seaside-vows .sv-postcard h3 { font: 400 clamp(1.7rem, 6.2vw, 2.1rem)/1.15 var(--sv-serif); color: var(--sv-ink); overflow-wrap: anywhere; }
+.t-seaside-vows .sv-postcard-lines { margin-top: 1rem; padding-top: .3rem; }
+.t-seaside-vows .sv-parents { font: 600 1.04rem/2.1rem var(--sv-sans); color: var(--sv-text);
+  background: repeating-linear-gradient(180deg, transparent 0 calc(2.1rem - 1px), var(--sv-line) calc(2.1rem - 1px) 2.1rem); }
+
+/* ---------------- Functions: stepping stones in the shallows ---------------- */
+.t-seaside-vows .sv-chip { display: inline-flex; align-items: center; gap: .55rem; max-width: 100%; margin-bottom: 2.2rem; padding: .7rem 1.25rem;
+  border: 1.5px solid var(--sv-sea-2); border-radius: 999px; background: var(--sv-card-solid); color: var(--sv-text); text-decoration: none; text-align: left;
+  font: 600 .95rem/1.4 var(--sv-sans); box-shadow: 0 10px 20px -16px var(--sv-shadow); }
+.t-seaside-vows .sv-chip strong { color: var(--sv-ink); font: 400 1.12rem/1.3 var(--sv-serif); }
+.t-seaside-vows .sv-chip svg { color: var(--sv-accent-ink); }
+.t-seaside-vows .sv-shore, .t-seaside-vows .sv-stones { list-style: none; padding: 0; }
+.t-seaside-vows .sv-day ~ .sv-day { margin-top: 3rem; }
+.t-seaside-vows .sv-sign { position: relative; display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .1rem .7rem; margin-bottom: 1.8rem;
+  padding: .6rem 1.5rem; border-radius: 12px 22px 14px 26px / 16px 12px 20px 14px; color: var(--sv-wood-ink);
+  background:
+    repeating-linear-gradient(176deg, transparent 0 5px, rgb(110 70 30 / .1) 5px 6px, transparent 6px 11px),
+    linear-gradient(180deg, var(--sv-wood-1), var(--sv-wood-2));
+  box-shadow: 0 10px 16px -12px rgb(70 40 10 / .55), inset 0 1px 0 rgb(255 255 255 / .4); }
+.t-seaside-vows .sv-sign::before, .t-seaside-vows .sv-sign::after { content: ""; position: absolute; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%;
+  background: var(--sv-wood-ink); opacity: .45; }
+.t-seaside-vows .sv-sign::before { left: .55rem; }
+.t-seaside-vows .sv-sign::after { right: .55rem; }
+.t-seaside-vows .sv-sign-n { font: 400 1.25rem/1.2 var(--sv-serif); }
+.t-seaside-vows .sv-sign-date { font: 700 .86rem/1.3 var(--sv-sans); letter-spacing: .06em; }
+
+.t-seaside-vows .sv-stone-step { position: relative; width: calc(100% - 2 * var(--sv-sway)); margin-left: calc(var(--k) * var(--sv-sway)); }
+.t-seaside-vows .sv-walk { margin: .9rem auto 1.1rem; gap: 2px; }
+.t-seaside-vows .sv-walk .sv-foot { width: 10px; }
+.t-seaside-vows .sv-stone-step:first-child { margin-top: .6rem; }
+.t-seaside-vows .sv-stone { position: relative; display: flex; align-items: center; gap: clamp(.9rem, 3vw, 1.4rem); text-align: left;
+  padding: 1.35rem clamp(1.3rem, 5vw, 2.2rem); border-radius: 3.2rem 4.4rem 3.6rem 4.8rem / 2.6rem 3rem 3.4rem 2.8rem;
+  background: radial-gradient(120% 140% at 28% 18%, var(--sv-stone-hi) 0%, var(--sv-stone-1) 38%, var(--sv-stone-2) 100%);
+  box-shadow: inset 0 -8px 14px -8px rgb(80 60 30 / .2), 0 0 0 6px var(--sv-shallow), 0 0 0 7.5px rgb(255 255 255 / .75),
+    0 22px 28px -18px var(--sv-shadow); }
+.t-seaside-vows .sv-pool { flex: 0 0 auto; display: grid; place-items: center; width: clamp(58px, 15vw, 74px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--sv-foam), color-mix(in srgb, var(--sv-sea-1) 55%, var(--sv-foam)) 70%); color: var(--sv-accent-ink);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sv-sea-2) 40%, transparent); }
+.t-seaside-vows .sv-pool .inv-event-icon { width: 78%; height: auto; }
+.t-seaside-vows .inv-ic-a { fill: var(--sv-sea-1); fill-opacity: .9; }
+.t-seaside-vows .inv-ic-b { fill: var(--sv-sun); fill-opacity: .9; }
+.t-seaside-vows .sv-stone-text { min-width: 0; }
+.t-seaside-vows .sv-stone h3 { font: 400 clamp(1.4rem, 5vw, 1.7rem)/1.15 var(--sv-serif); color: var(--sv-ink); overflow-wrap: anywhere; }
+.t-seaside-vows .sv-stone-sub { margin-top: .1rem; font: italic 400 1.05rem/1.35 var(--sv-serif); color: var(--sv-muted); }
+.t-seaside-vows .sv-time { display: inline-block; margin-top: .5rem; padding: .28rem .8rem; border-radius: 999px; background: var(--sv-pill); color: var(--sv-pill-text);
+  font: 700 .84rem/1.35 var(--sv-sans); }
+.t-seaside-vows .sv-stone-place { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .45rem; margin-top: .55rem; font: 600 .9rem/1.4 var(--sv-sans); color: var(--sv-muted); }
+.t-seaside-vows .sv-stone-place a, .t-seaside-vows .sv-link { color: var(--sv-accent-ink); font-weight: 700; }
+
+/* ---------------- RSVP ---------------- */
+.t-seaside-vows .sv-rsvp-body { margin-top: 1.2rem; text-align: left; }
+.t-seaside-vows .guest-wedding-page { width: auto; margin: 0; }
+.t-seaside-vows .invite-panel { margin: 0; border: 1.5px solid var(--sv-line); border-radius: 26px; background: var(--sv-card-solid); color: var(--sv-text);
+  box-shadow: 0 0 0 7px var(--sv-shallow), 0 24px 36px -24px var(--sv-shadow); font-family: var(--sv-sans); }
+.t-seaside-vows .invite-panel h2 { font: 400 clamp(1.5rem, 5vw, 1.9rem)/1.2 var(--sv-serif); color: var(--sv-ink); }
+.t-seaside-vows .invite-panel button { border-radius: 999px; background: var(--sv-accent); border-color: var(--sv-accent); color: var(--sv-on-accent); font-family: var(--sv-sans); font-weight: 700; }
+.t-seaside-vows .invite-panel .invite-secondary { color: var(--sv-accent-ink); background: transparent; }
+.t-seaside-vows .invite-panel .invite-secondary[aria-pressed="true"] { color: var(--sv-on-accent); background: var(--sv-accent); }
+.t-seaside-vows .invite-panel a { color: var(--sv-accent-ink); }
+.t-seaside-vows .invite-toolbar :is(select, input) { background: var(--sv-sand-1); color: var(--sv-text); }
+.t-seaside-vows .invite-feedback { background: var(--sv-card-solid); }
+
+/* ---------------- Families ---------------- */
+.t-seaside-vows .sv-card { position: relative; border: 1px solid var(--sv-line); border-radius: 24px; background: var(--sv-card);
+  box-shadow: 0 22px 34px -26px var(--sv-shadow); padding: clamp(1.3rem, 4vw, 1.9rem); }
+.t-seaside-vows .sv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.4rem; align-items: start; }
+.t-seaside-vows .sv-family h3 { font: italic 400 1.4rem/1.25 var(--sv-serif); color: var(--sv-accent-ink); margin-bottom: .4rem; }
+.t-seaside-vows .sv-family-line { padding: .75rem 0; }
+.t-seaside-vows .sv-family-line ~ .sv-family-line { border-top: 2px dotted var(--sv-line); }
+.t-seaside-vows .sv-name { font: 400 clamp(1.12rem, 4vw, 1.28rem)/1.45 var(--sv-serif); color: var(--sv-ink); }
+
+/* ---------------- Venue: a lighthouse to find your way ---------------- */
+.t-seaside-vows .sv-beacon { display: grid; gap: 1rem; justify-items: center; padding-top: 0; overflow: hidden; }
+.t-seaside-vows .sv-venue-art { width: calc(100% + 2 * clamp(1.3rem, 4vw, 1.9rem)); max-width: none; height: auto; margin: 0 calc(-1 * clamp(1.3rem, 4vw, 1.9rem)) .2rem;
+  background: linear-gradient(180deg, var(--sv-sky-1), var(--sv-sky-2)); }
+.t-seaside-vows .sv-beam { transform-box: view-box; transform-origin: 240px 46px; animation: sv-sweep 6s ease-in-out infinite alternate; }
+@keyframes sv-sweep { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.t-seaside-vows .sv-place { display: grid; gap: .25rem; justify-items: center; }
+.t-seaside-vows .sv-place h3 { font: 400 1.4rem/1.25 var(--sv-serif); color: var(--sv-ink); }
+.t-seaside-vows .sv-address { color: var(--sv-text); max-width: 28rem; }
+.t-seaside-vows .sv-place.is-attire { width: 100%; padding-top: 1rem; border-top: 2px dotted var(--sv-line); }
+.t-seaside-vows .sv-link { display: inline-flex; align-items: center; gap: .35rem; }
+.t-seaside-vows .sv-beacon .sv-actions { margin-top: .4rem; }
+
+/* ---------------- Contacts ---------------- */
+.t-seaside-vows .sv-contacts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.2rem; }
+.t-seaside-vows .sv-contact { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .4rem 1rem; text-align: left; }
+.t-seaside-vows .sv-contact-art { width: 48px; height: auto; }
+.t-seaside-vows .sv-contact h3 { font: 400 1.35rem/1.2 var(--sv-serif); color: var(--sv-ink); }
+.t-seaside-vows .sv-contact-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
+.t-seaside-vows .sv-contact-actions .sv-button { flex: 1 1 8rem; }
+
+/* ---------------- Closing: two trails walk into the sea ---------------- */
+.t-seaside-vows .sv-closing { padding-bottom: 0; }
+.t-seaside-vows .sv-closing-line { font: italic 400 clamp(1.6rem, 6vw, 2.3rem)/1.3 var(--sv-serif); color: var(--sv-accent-ink); }
+.t-seaside-vows .sv-closing-names { margin: .6rem 0 .4rem; font: 400 clamp(3.2rem, 14vw, 5.4rem)/1.1 var(--sv-script); color: var(--sv-ink); white-space: nowrap; }
+.t-seaside-vows .sv-closing-names em { font-style: normal; font-size: .6em; color: var(--sv-coral-deep); margin: 0 .2em; }
+.t-seaside-vows .sv-hosts { font: 400 clamp(1.3rem, 4.8vw, 1.6rem)/1.35 var(--sv-serif); color: var(--sv-ink); }
+.t-seaside-vows .sv-closing-walk { display: flex; justify-content: center; gap: 1.6rem; margin-top: 2.4rem; }
+.t-seaside-vows .sv-closing-walk .sv-steps { flex-direction: column; gap: 8px; }
+.t-seaside-vows .sv-closing-walk .sv-foot { width: 13px; }
+.t-seaside-vows .sv-closing-walk .sv-foot.is-l { transform: translateX(-6px) rotate(174deg); }
+.t-seaside-vows .sv-closing-walk .sv-foot.is-r { transform: translateX(6px) rotate(186deg); }
+.t-seaside-vows .sv-closing-walk .sv-steps .sv-foot:nth-last-child(-n+2) { opacity: .45; }
+.t-seaside-vows .sv-closing-shore { display: block; width: 100%; height: clamp(50px, 7vw, 76px); margin-top: .6rem; }
+.t-seaside-vows .sv-closing::after { content: ""; display: block; height: clamp(4rem, 10vw, 6rem); margin-top: -2px;
+  background: linear-gradient(180deg, var(--sv-sea-1), var(--sv-sea-2)); }
+
+/* ---------------- Signature: waves along the bottom edge ---------------- */
+.t-seaside-vows .sv-edge { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: 34px; overflow: hidden; pointer-events: none; }
+.t-seaside-vows .sv-edge-row { position: absolute; left: 0; bottom: 0; display: flex; width: 200%; height: 100%; }
+.t-seaside-vows .sv-edge-row.is-back { color: var(--sv-sea-1); opacity: .7; bottom: 5px; animation: sv-drift-back 26s linear infinite; }
+.t-seaside-vows .sv-edge-row.is-front { color: var(--sv-sea-2); opacity: .55; height: 80%; animation: sv-drift 17s linear infinite; }
+
+.t-seaside-vows .sv-music {
+  position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 26;
+  display: inline-flex; align-items: center; gap: .55rem; min-height: 3.1rem; padding: .6rem 1.25rem;
+  border: 2px solid var(--sv-foam); border-radius: 999px; background: var(--sv-accent); color: var(--sv-on-accent);
+  font: 700 1rem var(--sv-sans); cursor: pointer; box-shadow: 0 14px 28px -12px var(--sv-shadow);
+}
+.t-seaside-vows .sv-music.is-pulse { animation: sv-attention 1.6s ease-in-out infinite; }
+@keyframes sv-attention { 50% { transform: scale(1.06); } }
+
+/* ---------------- Larger screens ---------------- */
+@media (min-width: 720px) {
+  .t-seaside-vows { --sv-sway: 3.2rem; }
+  .t-seaside-vows .sv-postcard-top { min-height: 5.2rem; }
+  .t-seaside-vows .sv-edge { height: 46px; }
+  .t-seaside-vows .sv-opening-trail .is-a { left: calc(50% - 230px); }
+  .t-seaside-vows .sv-opening-trail .is-b { left: calc(50% + 216px); }
+}
+
+@media (max-width: 380px) {
+  .t-seaside-vows .sv-stone { flex-direction: column; align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-seaside-vows *, .t-seaside-vows *::before, .t-seaside-vows *::after { animation: none !important; transition: none !important; }
+  .t-seaside-vows [data-reveal] { opacity: 1; transform: none; }
+  .t-seaside-vows .sv-postcard.is-palm { transform: rotate(-1.2deg); }
+  .t-seaside-vows .sv-postcard.is-shell { transform: rotate(1deg); }
+}
+
+/* Smaller words in the sand use the deeper ink so they stay readable on wet sand. */
+.t-seaside-vows .sv-writing :is(.sv-writing-dear, .sv-writing-title, .sv-writing-date) { color: var(--sv-wood-ink); }
