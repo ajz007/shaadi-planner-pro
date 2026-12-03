@@ -1,6 +1,7 @@
 -- Who paid each vendor payment. Earlier payments and imported opening balances stay unattributed.
+-- Payments sit two cascades below the wedding, so their person links must not block deleting a wedding.
 ALTER TABLE wedding_vendor_payments
-    ADD COLUMN paid_by uuid REFERENCES wedding_people (id),
+    ADD COLUMN paid_by uuid REFERENCES wedding_people (id) ON DELETE SET NULL,
     ADD COLUMN recorded_by uuid REFERENCES workspace_accounts (id) ON DELETE SET NULL;
 
 -- Who paid the amount imported from the workbook's "Paid" column, once someone says.
@@ -23,7 +24,7 @@ CREATE TABLE wedding_contract_shares (
     person_id uuid NOT NULL,
     weight integer NOT NULL CHECK (weight BETWEEN 1 AND 1000),
     PRIMARY KEY (contract_id, person_id),
-    FOREIGN KEY (wedding_id, person_id) REFERENCES wedding_people (wedding_id, id)
+    FOREIGN KEY (wedding_id, person_id) REFERENCES wedding_people (wedding_id, id) ON DELETE CASCADE
 );
 
 -- Money passed between people to even out what they have paid. Voided, never deleted.

@@ -297,6 +297,10 @@ func (s *workspaceStore) saveShares(ctx context.Context, wedding, actor, target 
 		return errWorkspaceNotFound
 	}
 	if target == "default" {
+		// Serialize replacements of the wedding split; two at once would collide on re-insert.
+		if _, err := tx.ExecContext(ctx, "SELECT id FROM weddings WHERE id = $1 FOR UPDATE", wedding); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_cost_shares WHERE wedding_id = $1", wedding); err != nil {
 			return err
 		}
