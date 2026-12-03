@@ -1,0 +1,79 @@
+{
+  "id": "seaside-vows",
+  "version": 1,
+  "order": 16,
+  "name": "Seaside Vows",
+  "description": "A wave washes up the screen and pulls back to leave your names written in the sand, then the page walks from sky to sea to shore, with functions as stepping stones in the shallows.",
+  "premium": false,
+  "tags": {
+    "mood": [
+      "romantic",
+      "serene",
+      "playful"
+    ],
+    "region": [
+      "all-india"
+    ],
+    "time": "day"
+  },
+  "sections": [
+    "blessing",
+    "hero",
+    "countdown",
+    "couple",
+    "events",
+    "rsvp",
+    "family",
+    "venue",
+    "contacts",
+    "closing"
+  ],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "aqua-sand",
+      "choices": [
+        {
+          "value": "aqua-sand",
+          "label": "Aqua & Sand",
+          "swatch": [
+            "#f8efe0",
+            "#3a9fa8",
+            "#123f4a"
+          ]
+        },
+        {
+          "value": "coral-sand",
+          "label": "Coral & Sand",
+          "swatch": [
+            "#fbf0e6",
+            "#e0735a",
+            "#4a2620"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the shell",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the shell to call in the tide”."
+    },
+    {
+      "key": "waveEdge",
+      "label": "Gentle waves along the bottom of the screen",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "gulls",
+      "label": "Gulls drifting across the sky",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
