@@ -25,8 +25,8 @@ const FamilyPass = lazy(() => import('./FamilyPass').then(module => ({ default: 
 const WorkspaceWeddingPreview = lazy(() => import('./WeddingInvitationPreview').then(module => ({ default: module.WorkspaceWeddingPreview })))
 
 type Session = { accountId?: string; familyPassRequired?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
-type Wedding = { financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string }
-type Person = { id: string; name: string }
+type Wedding = { canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string }
+type Person = { id: string; name: string; joined?: boolean }
 type WeddingFunction = { id: string; name: string; venue: string; startsAt: string; familyOnly?: boolean }
 type Task = { id: string; title: string; assignee: string | null; function: string | null; due: string | null; claimable: boolean; done: boolean; revision: number }
 export type Plan = { wedding: Wedding; people: Person[]; functions: WeddingFunction[]; tasks: Task[] }
@@ -112,6 +112,8 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const layoutTarget = route + '?' + layoutQuery.toString()
   const owner = wedding.role === 'owner'
   const coOrganizer = wedding.role === 'co-organizer'
+  const canInviteFamily = owner || (coOrganizer && wedding.canInviteFamily === true)
+  const inviteCandidates = people.filter(person => !person.joined && person.id !== wedding.personId)
   const canEditFinance = owner || (coOrganizer && wedding.financeAccess === 'edit')
   const canViewFinance = canEditFinance || (coOrganizer && wedding.financeAccess === 'view')
   const inviteURL = invite ? window.location.origin + '/' + inviteRoute(invite) : ''
@@ -141,6 +143,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const href = (page?: string) => weddingPage(wedding.id, page, workbookView, preview)
   const awaitingCount = guests?.filter(needsReply).length ?? 0
   const canSee = (page: string) => page === 'Guest RSVP' || page === 'Digital Invitation' ? organizer && !preview
+    : page === 'Invitations' ? canInviteFamily
     : ['Budget vs Actual', 'Vendor Comparison', 'Vendor Payments'].includes(page) ? canViewFinance
     : owner || (coOrganizer && page === 'Emergency Contacts') || page === 'Functions & Events' || page === 'Family Responsibilities' ||
     (organizer && ['Guest List', 'Wedding Timeline', 'Schedule Board', 'Settings', 'Transportation', 'Accommodation', 'RSVP Follow-up', 'Places'].includes(page))
@@ -358,7 +361,10 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       {section === 'Settings' && <section className="focus-card">
         {activeSection ? <PlanningSection section="Settings" table={{ columns: activeSection.columns, rows: sectionRows(activeSection) }}
           weddingName={wedding.name} workbookView={workbookView} /> : <><h2>Wedding settings</h2><p>{wedding.name} · {wedding.date} · {wedding.timeZone}</p></>}
-        {owner && <div className="focus-actions"><a href={href('Import history')}>Import history →</a><a href={href('Invitations')}>Invite family →</a></div>}
+        {canInviteFamily && <div className="focus-actions">
+          {owner && <a href={href('Import history')}>Import history →</a>}
+          <a href={href('Invitations')}>Invite family →</a>
+        </div>}
       </section>}
       {organizer && !preview && (section === 'Settings' || section === 'Invitations') &&
         <WorkspaceForm title="Add a planning person" label="Add person" voice onSave={data => mutate('people', { name: field(data, 'name') })}>
@@ -382,18 +388,18 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <h2>Invite your planning team</h2><p>Wedding owners can invite family members and co-organizers to plan together.</p>
         <a href="#workspace">Open your wedding to invite family</a>
       </section>}
-      {owner && !preview && section === 'Invitations' && <>
-        <WeddingTeamAccess weddingId={wedding.id} />
+      {canInviteFamily && !preview && section === 'Invitations' && <>
+        {owner && <WeddingTeamAccess weddingId={wedding.id} />}
         <WorkspaceForm title="Invite someone" label="Create invite link" onSave={async data => {
-          const result = await request<{ token: string }>(path + '/invite', { person: field(data, 'person'), role: field(data, 'role') })
+          const result = await request<{ token: string }>(path + '/invite', { person: field(data, 'person'), role: owner ? field(data, 'role') : 'family' })
           setInvite(result.token)
           setFeedback('')
         }}>
           <p>Choose an existing planning person to keep their assigned tasks. If they’re new, add them first.</p>
           <label className="focus-field">Link to planning person<select name="person" required>
-            <option value="">Choose a person</option>{people.filter(person => person.id !== wedding.personId).map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+            <option value="">Choose a person</option>{inviteCandidates.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
           </select></label>
-          <label className="focus-field">Role<select name="role"><option value="family">Family member</option><option value="co-organizer">Co-organizer</option></select></label>
+          {owner && <label className="focus-field">Role<select name="role"><option value="family">Family member</option><option value="co-organizer">Co-organizer</option></select></label>}
         </WorkspaceForm>
         {invite && <section className="focus-card">
           <h2>Share the invite link</h2><p>Send it privately to the intended person. The link can be used once and expires in 24 hours.</p>

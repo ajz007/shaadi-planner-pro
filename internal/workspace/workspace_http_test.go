@@ -198,6 +198,38 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	request("GET", contactsURL, "", "", outsider, 404)
 	request("GET", path+"/imported-sections", "", "", coOrganizer, 404)
 
+	// Delegating invitations must leave the existing finance grant intact.
+	relative := stringValue(request("POST", path+"/people", `{"name":"Relative"}`, origin, owner, 201), "id")
+	familyMemberInvite := `{"person":"` + relative + `","role":"family"}`
+	organizerInvite := `{"person":"` + relative + `","role":"co-organizer"}`
+	grantInvites := `{"canInviteFamily":true}`
+	request("POST", path+"/invite", familyMemberInvite, origin, coOrganizer, 404)
+	request("POST", changeAccess, grantInvites, origin, coOrganizer, 404)
+	request("POST", changeAccess, viewAccess, origin, owner, 204)
+	request("POST", changeAccess, grantInvites, origin, owner, 204)
+	if rec := request("GET", path, "", "", coOrganizer, 200); !strings.Contains(rec.Body.String(), `"canInviteFamily":true`) ||
+		!strings.Contains(rec.Body.String(), `"financeAccess":"view"`) {
+		t.Fatalf("invitation access should be enabled without changing finance access: %s", rec.Body)
+	}
+	request("POST", path+"/invite", organizerInvite, origin, coOrganizer, 404)
+	request("POST", path+"/invite", familyMemberInvite, origin, brother, 404)
+	ownerInvite := stringValue(request("POST", path+"/invite", organizerInvite, origin, owner, 201), "token")
+	request("POST", path+"/revoke", `{"token":"`+ownerInvite+`"}`, origin, coOrganizer, 404)
+	request("POST", path+"/revoke", `{"token":"`+ownerInvite+`"}`, origin, owner, 204)
+	delegated := stringValue(request("POST", path+"/invite", familyMemberInvite, origin, coOrganizer, 201), "token")
+	request("POST", path+"/revoke", `{"token":"`+delegated+`"}`, origin, coOrganizer, 204)
+	relativeSession := login("Relative")
+	request("POST", "/api/workspace/join", `{"token":"`+delegated+`"}`, origin, relativeSession, 404)
+	delegated = stringValue(request("POST", path+"/invite", familyMemberInvite, origin, coOrganizer, 201), "token")
+	request("POST", "/api/workspace/join", `{"token":"`+delegated+`"}`, origin, relativeSession, 201)
+	request("GET", financeURL, "", "", relativeSession, 404)
+	request("GET", contactsURL, "", "", relativeSession, 404)
+	request("POST", changeAccess, `{"canInviteFamily":false}`, origin, owner, 204)
+	anotherRelative := stringValue(request("POST", path+"/people", `{"name":"Another relative"}`, origin, owner, 201), "id")
+	request("POST", path+"/invite", strings.Replace(familyMemberInvite, relative, anotherRelative, 1), origin, coOrganizer, 404)
+	request("GET", financeURL, "", "", coOrganizer, 200)
+	request("POST", changeAccess, noAccess, origin, owner, 204)
+
 	view := request("GET", path, "", "", brother, 200)
 	var plan struct {
 		Functions []workspaceFunction `json:"functions"`

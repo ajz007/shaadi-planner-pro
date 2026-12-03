@@ -5,12 +5,14 @@ import { useWorkspaceData } from './WorkspaceData'
 import type { ImportedSection } from './WorkspaceImport'
 
 export type FinanceAccess = 'none' | 'view' | 'edit'
-type TeamMember = { personId: string; name: string; financeAccess: FinanceAccess }
+type TeamMember = { personId: string; name: string; financeAccess: FinanceAccess; canInviteFamily: boolean }
 
 function MemberAccess({ member, path }: { member: TeamMember; path: string }) {
   const { request } = useWorkspaceData()
   const [saved, setSaved] = useState(member.financeAccess)
   const [selection, setSelection] = useState(member.financeAccess)
+  const [savedInviteAccess, setSavedInviteAccess] = useState(member.canInviteFamily)
+  const [inviteAccess, setInviteAccess] = useState(member.canInviteFamily)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
@@ -21,8 +23,12 @@ function MemberAccess({ member, path }: { member: TeamMember; path: string }) {
     setError('')
     setFeedback('')
     try {
-      await request(path + '/' + member.personId, { financeAccess: selection })
+      const changes: { financeAccess?: FinanceAccess; canInviteFamily?: boolean } = {}
+      if (selection !== saved) changes.financeAccess = selection
+      if (inviteAccess !== savedInviteAccess) changes.canInviteFamily = inviteAccess
+      await request(path + '/' + member.personId, changes)
       setSaved(selection)
+      setSavedInviteAccess(inviteAccess)
       setFeedback('Access updated.')
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Could not update access.')
@@ -42,10 +48,13 @@ function MemberAccess({ member, path }: { member: TeamMember; path: string }) {
           <option value="edit">Can edit</option>
         </select>
       </label>
+      <label><input type="checkbox" checked={inviteAccess} disabled={busy}
+        aria-label={'Allow ' + member.name + ' to invite family members'}
+        onChange={event => { setInviteAccess(event.target.checked); setError(''); setFeedback('') }} /> Invite family members</label>
       {feedback && <small role="status">{feedback}</small>}
       {error && <small role="alert">{error}</small>}
     </div>
-    <button type="submit" className="focus-secondary" disabled={busy || selection === saved}
+    <button type="submit" className="focus-secondary" disabled={busy || (selection === saved && inviteAccess === savedInviteAccess)}
       aria-label={'Save access for ' + member.name}>{busy ? 'Saving…' : 'Save access'}</button>
   </form>
 }
@@ -67,7 +76,7 @@ export function WeddingTeamAccess({ weddingId }: { weddingId: string }) {
 
   return <section className="focus-card">
     <h2>Wedding team</h2>
-    <p>Choose who can view or edit budgets, vendor details, documents, and payments for this wedding.</p>
+    <p>Choose which co-organizers can access Budget &amp; vendors or invite family members to this wedding. Invite links expire after 24 hours.</p>
     {error ? <p role="alert">{error}</p> : !members ? <p role="status">Loading co-organizers…</p>
       : members.length === 0 ? <p>Co-organizers appear here after they accept their invite.</p>
       : members.map(member => <MemberAccess key={member.personId} member={member} path={path} />)}
