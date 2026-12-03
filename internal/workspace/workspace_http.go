@@ -216,6 +216,9 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/vendors/{vendor}/documents", a.protected(a.uploadVendorDocuments))
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/vendors/{vendor}/documents/{document}", a.protected(a.downloadVendorDocument))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/vendors/{vendor}/documents/{document}", a.protected(a.removeVendorDocument))
+	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/team-access", a.protected(a.teamAccess))
+	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/team-access/{person}", a.protected(a.saveTeamAccess))
+	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/emergency-contacts", a.protected(a.emergencyContacts))
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/finance", a.protected(a.finance))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/finance/{kind}/{record}", a.protected(a.saveFinance))
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/snapshot.xlsx", a.protected(a.weddingSnapshot))
@@ -252,14 +255,15 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 }
 
 type weddingSummary struct {
-	ExportOnly   bool       `json:"exportOnly,omitempty"`
-	AccessEndsAt *time.Time `json:"accessEndsAt,omitempty"`
-	ID           string     `json:"id"`
-	Name         string     `json:"name"`
-	Date         string     `json:"date"`
-	TimeZone     string     `json:"timeZone"`
-	Role         string     `json:"role"`
-	PersonID     string     `json:"personId"`
+	FinanceAccess string     `json:"financeAccess,omitempty"`
+	ExportOnly    bool       `json:"exportOnly,omitempty"`
+	AccessEndsAt  *time.Time `json:"accessEndsAt,omitempty"`
+	ID            string     `json:"id"`
+	Name          string     `json:"name"`
+	Date          string     `json:"date"`
+	TimeZone      string     `json:"timeZone"`
+	Role          string     `json:"role"`
+	PersonID      string     `json:"personId"`
 }
 
 type workspacePerson struct {
@@ -332,10 +336,10 @@ func (a *workspaceHTTP) view(w http.ResponseWriter, r *http.Request, actor strin
 	ctx := r.Context()
 	var summary weddingSummary
 	err := scanWorkspace(a.store.db.QueryRowContext(ctx, `
-		SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, m.person_id
+		SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, m.person_id, m.finance_access
 		FROM weddings w JOIN wedding_memberships m ON w.id = m.wedding_id
 		WHERE w.id = $1 AND m.account_id = $2`, wedding, actor),
-		&summary.ID, &summary.Name, &summary.Date, &summary.TimeZone, &summary.Role, &summary.PersonID)
+		&summary.ID, &summary.Name, &summary.Date, &summary.TimeZone, &summary.Role, &summary.PersonID, &summary.FinanceAccess)
 	if err != nil {
 		workspaceFailure(w, err)
 		return

@@ -21,7 +21,7 @@ type vendorDocument struct {
 	Size int    `json:"size"`
 }
 
-func (a *workspaceHTTP) documentVendor(w http.ResponseWriter, r *http.Request, actor string) (wedding, vendor string, ok bool) {
+func (a *workspaceHTTP) documentVendor(w http.ResponseWriter, r *http.Request, actor, permission string) (wedding, vendor string, ok bool) {
 	wedding, vendor = r.PathValue("wedding"), r.PathValue("vendor")
 	if !workspaceUUID.MatchString(wedding) || !workspaceUUID.MatchString(vendor) {
 		workspaceFailure(w, errWorkspaceNotFound)
@@ -29,7 +29,7 @@ func (a *workspaceHTTP) documentVendor(w http.ResponseWriter, r *http.Request, a
 	}
 	var id string
 	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT id FROM wedding_vendors
-		WHERE wedding_id=$1 AND id=$3 AND `+financeOwner, wedding, actor, vendor), &id)
+		WHERE wedding_id=$1 AND id=$3 AND `+permission, wedding, actor, vendor), &id)
 	if err != nil {
 		workspaceFailure(w, err)
 		return "", "", false
@@ -38,14 +38,14 @@ func (a *workspaceHTTP) documentVendor(w http.ResponseWriter, r *http.Request, a
 }
 
 func (a *workspaceHTTP) vendorDocuments(w http.ResponseWriter, r *http.Request, actor string) {
-	wedding, vendor, ok := a.documentVendor(w, r, actor)
+	wedding, vendor, ok := a.documentVendor(w, r, actor, financeRead)
 	if !ok {
 		return
 	}
 	documents, err := queryWorkspace(r.Context(), a.store.db, func(rows *sql.Rows, d *vendorDocument) error {
 		return rows.Scan(&d.ID, &d.Name, &d.Size)
 	}, `SELECT id,name,octet_length(contents) FROM wedding_vendor_documents
-		WHERE wedding_id=$1 AND vendor_id=$3 AND `+financeOwner+` ORDER BY name,id`, wedding, actor, vendor)
+		WHERE wedding_id=$1 AND vendor_id=$3 AND `+financeRead+` ORDER BY name,id`, wedding, actor, vendor)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
@@ -54,7 +54,7 @@ func (a *workspaceHTTP) vendorDocuments(w http.ResponseWriter, r *http.Request, 
 }
 
 func (a *workspaceHTTP) uploadVendorDocuments(w http.ResponseWriter, r *http.Request, actor string) {
-	wedding, vendor, ok := a.documentVendor(w, r, actor)
+	wedding, vendor, ok := a.documentVendor(w, r, actor, financeWrite)
 	if !ok {
 		return
 	}
@@ -111,7 +111,7 @@ func (a *workspaceHTTP) uploadVendorDocuments(w http.ResponseWriter, r *http.Req
 	}
 	defer tx.Rollback()
 	var id string
-	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT id FROM weddings WHERE id=$1 AND `+financeOwner+` FOR UPDATE`, wedding, actor), &id)
+	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT id FROM weddings WHERE id=$1 AND `+financeWrite+` FOR UPDATE`, wedding, actor), &id)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
@@ -143,7 +143,7 @@ func (a *workspaceHTTP) uploadVendorDocuments(w http.ResponseWriter, r *http.Req
 }
 
 func (a *workspaceHTTP) downloadVendorDocument(w http.ResponseWriter, r *http.Request, actor string) {
-	wedding, vendor, ok := a.documentVendor(w, r, actor)
+	wedding, vendor, ok := a.documentVendor(w, r, actor, financeRead)
 	if !ok {
 		return
 	}
@@ -155,7 +155,7 @@ func (a *workspaceHTTP) downloadVendorDocument(w http.ResponseWriter, r *http.Re
 	var name, kind string
 	var data []byte
 	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT name,media_type,contents FROM wedding_vendor_documents
-		WHERE wedding_id=$1 AND vendor_id=$3 AND id=$4 AND `+financeOwner, wedding, actor, vendor, document), &name, &kind, &data)
+		WHERE wedding_id=$1 AND vendor_id=$3 AND id=$4 AND `+financeRead, wedding, actor, vendor, document), &name, &kind, &data)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
@@ -167,7 +167,7 @@ func (a *workspaceHTTP) downloadVendorDocument(w http.ResponseWriter, r *http.Re
 }
 
 func (a *workspaceHTTP) removeVendorDocument(w http.ResponseWriter, r *http.Request, actor string) {
-	wedding, vendor, ok := a.documentVendor(w, r, actor)
+	wedding, vendor, ok := a.documentVendor(w, r, actor, financeWrite)
 	if !ok {
 		return
 	}
@@ -177,7 +177,7 @@ func (a *workspaceHTTP) removeVendorDocument(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `DELETE FROM wedding_vendor_documents
-		WHERE wedding_id=$1 AND vendor_id=$3 AND id=$4 AND `+financeOwner+` RETURNING id`, wedding, actor, vendor, document), &document)
+		WHERE wedding_id=$1 AND vendor_id=$3 AND id=$4 AND `+financeWrite+` RETURNING id`, wedding, actor, vendor, document), &document)
 	if err != nil {
 		workspaceFailure(w, err)
 		return

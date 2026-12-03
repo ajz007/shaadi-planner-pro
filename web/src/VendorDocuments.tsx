@@ -11,8 +11,8 @@ async function documentRequest(url: string, init?: RequestInit) {
   return response
 }
 
-export function VendorDocuments({ weddingId, vendorId, vendorName, headingRef, close }: {
-  weddingId: string; vendorId: string; vendorName: string; headingRef: Ref<HTMLHeadingElement>; close: () => void
+export function VendorDocuments({ weddingId, vendorId, vendorName, headingRef, close, canEdit }: {
+  weddingId: string; vendorId: string; vendorName: string; headingRef: Ref<HTMLHeadingElement>; close: () => void; canEdit: boolean
 }) {
   const endpoint = '/api/workspace/weddings/' + weddingId + '/vendors/' + vendorId + '/documents'
   const [documents, setDocuments] = useState<Document[]>()
@@ -62,21 +62,21 @@ export function VendorDocuments({ weddingId, vendorId, vendorName, headingRef, c
   return <section className="focus-card" aria-label={'Documents for ' + vendorName}>
     <div className="focus-heading"><h3 ref={headingRef} tabIndex={-1}>Documents · {vendorName}</h3>
       <button disabled={busy} className="focus-secondary" onClick={close}>Close documents</button></div>
-    <p>PDF, JPG or PNG. Up to 5 MB each, 10 files per vendor and 50 MB per wedding. Wedding owners can download these documents.</p>
+    {canEdit && <p>PDF, JPG or PNG. Up to 5 MB each, 10 files per vendor and 50 MB per wedding.</p>}
     {error && <p role="alert">{error}</p>}
     {feedback && <p role="status">{feedback}</p>}
-    <form onSubmit={event => void upload(event)}>
+    {canEdit && <form onSubmit={event => void upload(event)}>
       <fieldset className="workspace-fields" disabled={busy}>
         <label className="focus-field">Choose documents<input type="file" name="files" accept=".pdf,.png,.jpg,.jpeg" multiple required /></label>
         <button>{busy ? 'Working…' : 'Upload documents'}</button>
       </fieldset>
-    </form>
+    </form>}
     {documents?.length === 0 && <p>No documents uploaded yet.</p>}
     {documents?.map(file => <div key={file.id} className="focus-item">
       <span><a href={endpoint + '/' + file.id} download>{file.name}</a><small>{Math.max(1, Math.round(file.size / 1024))} KB</small></span>
-      <button className="focus-secondary" disabled={busy} onClick={() => {
+      {canEdit && <button className="focus-secondary" disabled={busy} onClick={() => {
         if (window.confirm('Remove ' + file.name + '?')) void change(endpoint + '/' + file.id, undefined, 'Document removed.')
-      }}>Remove</button>
+      }}>Remove</button>}
     </div>)}
   </section>
 }

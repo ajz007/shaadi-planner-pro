@@ -145,6 +145,59 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	token := stringValue(request("POST", path+"/invite", `{"person":"`+person+`","role":"family"}`, origin, owner, 201), "token")
 	request("POST", "/api/workspace/join", `{"token":"`+token+`"}`, origin, brother, 201)
 	request("POST", "/api/workspace/join", `{"token":"`+token+`"}`, origin, outsider, 404)
+
+	coOrganizer := login("Co-organizer")
+	coPerson := stringValue(request("POST", path+"/people", `{"name":"Finance organizer"}`, origin, owner, 201), "id")
+	coInvite := stringValue(request("POST", path+"/invite", `{"person":"`+coPerson+`","role":"co-organizer"}`, origin, owner, 201), "token")
+	request("POST", "/api/workspace/join", `{"token":"`+coInvite+`"}`, origin, coOrganizer, 201)
+
+	teamPath := path + "/team-access"
+	financeURL := path + "/finance"
+	contactsURL := path + "/emergency-contacts"
+	budgetURL := financeURL + "/budgets/new"
+	budgetBody := `{"category":"Catering","budget":"50000"}`
+	viewAccess := `{"financeAccess":"view"}`
+	editAccess := `{"financeAccess":"edit"}`
+	noAccess := `{"financeAccess":"none"}`
+	changeAccess := teamPath + "/" + coPerson
+	if rec := request("GET", teamPath, "", "", owner, 200); !strings.Contains(rec.Body.String(), coPerson) || !strings.Contains(rec.Body.String(), `"financeAccess":"none"`) {
+		t.Fatalf("joined co-organizer should start without finance access: %s", rec.Body)
+	}
+	request("GET", teamPath, "", "", coOrganizer, 404)
+	request("POST", changeAccess, editAccess, origin, coOrganizer, 404)
+	request("POST", teamPath+"/"+person, editAccess, origin, owner, 404)
+	request("POST", changeAccess, `{"financeAccess":"all"}`, origin, owner, 422)
+	request("GET", financeURL, "", "", coOrganizer, 404)
+	request("POST", budgetURL, budgetBody, origin, owner, 200)
+	request("POST", changeAccess, viewAccess, origin, owner, 204)
+	if rec := request("GET", path, "", "", coOrganizer, 200); !strings.Contains(rec.Body.String(), `"financeAccess":"view"`) {
+		t.Fatalf("wedding plan did not report read-only access: %s", rec.Body)
+	}
+	if rec := request("GET", financeURL, "", "", coOrganizer, 200); !strings.Contains(rec.Body.String(), "Catering") {
+		t.Fatalf("a viewer should see the wedding budget: %s", rec.Body)
+	}
+	request("POST", budgetURL, `{"category":"Decor","budget":"25000"}`, origin, coOrganizer, 404)
+	request("GET", financeURL, "", "", brother, 404)
+	request("GET", path+"/snapshot.xlsx", "", "", coOrganizer, 404)
+	request("POST", changeAccess, editAccess, origin, owner, 204)
+	request("POST", budgetURL, `{"category":"Decor","budget":"25000"}`, origin, coOrganizer, 200)
+	request("POST", changeAccess, noAccess, origin, owner, 204)
+	request("GET", financeURL, "", "", coOrganizer, 404)
+	request("POST", budgetURL, budgetBody, origin, coOrganizer, 404)
+
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_imported_sections
+		(wedding_id, section_name, position, payload) VALUES
+		($1, 'Emergency Contacts', 1, '{"name":"Emergency Contacts","columns":["Name"],"rows":[{"number":1,"values":["Venue manager"]}]}'),
+		($1, 'Gifts', 2, '{"name":"Gifts","columns":["Name"],"rows":[{"number":1,"values":["Private gift"]}]}')`, wedding); err != nil {
+		t.Fatal(err)
+	}
+	if rec := request("GET", contactsURL, "", "", coOrganizer, 200); !strings.Contains(rec.Body.String(), "Venue manager") || strings.Contains(rec.Body.String(), "Private gift") {
+		t.Fatalf("co-organizers should receive only the contacts section: %s", rec.Body)
+	}
+	request("GET", contactsURL, "", "", brother, 404)
+	request("GET", contactsURL, "", "", outsider, 404)
+	request("GET", path+"/imported-sections", "", "", coOrganizer, 404)
+
 	view := request("GET", path, "", "", brother, 200)
 	var plan struct {
 		Functions []workspaceFunction `json:"functions"`

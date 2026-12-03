@@ -17,13 +17,15 @@ import { useWorkspaceData, workspaceRequest } from './WorkspaceData'
 import { WeddingNavigation } from './WeddingNavigation'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
+import { EmergencyContacts, WeddingTeamAccess } from './WeddingTeamAccess'
+import type { FinanceAccess } from './WeddingTeamAccess'
 
 const InvitationStudio = lazy(() => import('./studio/InvitationStudio').then(module => ({ default: module.InvitationStudio })))
 const FamilyPass = lazy(() => import('./FamilyPass').then(module => ({ default: module.FamilyPass })))
 const WorkspaceWeddingPreview = lazy(() => import('./WeddingInvitationPreview').then(module => ({ default: module.WorkspaceWeddingPreview })))
 
 type Session = { accountId?: string; familyPassRequired?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
-type Wedding = { exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string }
+type Wedding = { financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string }
 type Person = { id: string; name: string }
 type WeddingFunction = { id: string; name: string; venue: string; startsAt: string; familyOnly?: boolean }
 type Task = { id: string; title: string; assignee: string | null; function: string | null; due: string | null; claimable: boolean; done: boolean; revision: number }
@@ -109,6 +111,9 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   layoutQuery.set('layout', nextLayout)
   const layoutTarget = route + '?' + layoutQuery.toString()
   const owner = wedding.role === 'owner'
+  const coOrganizer = wedding.role === 'co-organizer'
+  const canEditFinance = owner || (coOrganizer && wedding.financeAccess === 'edit')
+  const canViewFinance = canEditFinance || (coOrganizer && wedding.financeAccess === 'view')
   const inviteURL = invite ? window.location.origin + '/' + inviteRoute(invite) : ''
   const imported = useImportedPlanningRecords(wedding.id, owner)
   const [guests, setGuests] = useState<Guest[]>()
@@ -136,7 +141,8 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const href = (page?: string) => weddingPage(wedding.id, page, workbookView, preview)
   const awaitingCount = guests?.filter(needsReply).length ?? 0
   const canSee = (page: string) => page === 'Guest RSVP' || page === 'Digital Invitation' ? organizer && !preview
-    : owner || page === 'Functions & Events' || page === 'Family Responsibilities' ||
+    : ['Budget vs Actual', 'Vendor Comparison', 'Vendor Payments'].includes(page) ? canViewFinance
+    : owner || (coOrganizer && page === 'Emergency Contacts') || page === 'Functions & Events' || page === 'Family Responsibilities' ||
     (organizer && ['Guest List', 'Wedding Timeline', 'Schedule Board', 'Settings', 'Transportation', 'Accommodation', 'RSVP Follow-up', 'Places'].includes(page))
   const personName = (id: string | null) => people.find(person => person.id === id)?.name ?? 'Unassigned'
   const functionName = (id: string | null) => functions.find(event => event.id === id)?.name
@@ -278,8 +284,9 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       : section === 'Accommodation' || section === 'RSVP Follow-up' ? <WorkspaceLogistics key={section} section={section}
         wedding={wedding} people={people} workbookView={workbookView} request={request} guestHref={href('Guest List')} rsvpHref={href('Guest RSVP')}
         places={planning?.places ?? []} placesHref={href('Places')} />
-      : section === 'Budget vs Actual' ? <WorkspaceBudget key={wedding.id} wedding={wedding} workbookView={workbookView} paymentsHref={href('Vendor Payments')} />
-      : section === 'Vendor Comparison' || section === 'Vendor Payments' ? <WorkspaceFinance key={section} section={section}
+      : section === 'Emergency Contacts' && coOrganizer ? <EmergencyContacts wedding={wedding} workbookView={workbookView} />
+      : section === 'Budget vs Actual' ? <WorkspaceBudget key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} workbookView={workbookView} paymentsHref={href('Vendor Payments')} />
+      : section === 'Vendor Comparison' || section === 'Vendor Payments' ? <WorkspaceFinance key={section + canEditFinance} canEdit={canEditFinance} section={section}
         wedding={wedding} workbookView={workbookView} request={request} vendorsHref={href('Vendor Comparison')} />
       : organizer && (section === 'Functions & Events' || section === 'Places') ? (
         planningError ? <p role="alert">{planningError}</p> : !planning ? <p role="status">Loading the wedding plan…</p>
@@ -316,7 +323,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <a className="focus-card" href={href('Guest List')}><strong>Guests</strong><span>{guests ? guests.length + ' guests · ' + guests.filter(guest => guest.rsvp === 'Confirmed').length + ' confirmed' : 'Open Guest List'}</span></a>
         <a className="focus-card" href={href('Functions & Events')}><strong>Functions</strong><span>{functions.length} scheduled</span></a>
         <a className="focus-card" href={href('Family Responsibilities')}><strong>Family tasks</strong><span>{tasks.filter(task => !task.done).length} open</span></a>
-        {owner && <a className="focus-card" href={href('Budget vs Actual')}><strong>Budget</strong><span>{imported.data?.sections.length
+        {canViewFinance && <a className="focus-card" href={href('Budget vs Actual')}><strong>Budget</strong><span>{imported.data?.sections.length
           ? displayMoney(imported.data.totals.paidPaise) + ' imported actuals' : 'Open budget'}</span></a>}
       </div>
       <div className="focus-record-grid">
@@ -376,6 +383,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <a href="#workspace">Open your wedding to invite family</a>
       </section>}
       {owner && !preview && section === 'Invitations' && <>
+        <WeddingTeamAccess weddingId={wedding.id} />
         <WorkspaceForm title="Invite someone" label="Create invite link" onSave={async data => {
           const result = await request<{ token: string }>(path + '/invite', { person: field(data, 'person'), role: field(data, 'role') })
           setInvite(result.token)
@@ -474,9 +482,17 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     setPlanError('')
     if (!signedIn || !weddingID) return
     const controller = new AbortController()
-    workspaceRequest<Plan>('/weddings/' + weddingID, undefined, controller.signal)
-      .then(setPlan).catch(error => { if (!controller.signal.aborted) setPlanError(errorText(error)) })
-    return () => controller.abort()
+    const load = () => workspaceRequest<Plan>('/weddings/' + weddingID, undefined, controller.signal)
+    void load().then(data => { if (!controller.signal.aborted) setPlan(data) })
+      .catch(error => { if (!controller.signal.aborted) setPlanError(errorText(error)) })
+    const onFocus = () => {
+      // A wedding owner may have changed this member's access in another session.
+      void load().then(data => {
+        if (!controller.signal.aborted) setPlan(current => current?.wedding.id === weddingID ? data : current)
+      }).catch(() => undefined)
+    }
+    window.addEventListener('focus', onFocus)
+    return () => { controller.abort(); window.removeEventListener('focus', onFocus) }
   }, [signedIn, weddingID])
 
   async function refreshPlan(id: string) {
