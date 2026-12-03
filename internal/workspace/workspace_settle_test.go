@@ -304,4 +304,12 @@ func TestSettleUpLive(t *testing.T) {
 	if err := store.saveShares(ctx, wedding, helper, "default", financeInput{}); !errors.Is(err, errWorkspaceNotFound) {
 		t.Fatalf("shares changed without finance access: %v", err)
 	}
+	// A vendor-specific split leaves rows two cascades away from the wedding, like payments do.
+	if err := store.saveShares(ctx, wedding, owner, contract, financeInput{Shares: []personWeight{{mama, 1}}}); err != nil {
+		t.Fatal(err)
+	}
+	// Retention deletes whole weddings; recorded payers and splits must not block that.
+	if _, err := store.db.ExecContext(ctx, "DELETE FROM weddings WHERE id=$1", wedding); err != nil {
+		t.Fatalf("wedding with payers could not be deleted: %v", err)
+	}
 }
