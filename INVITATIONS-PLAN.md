@@ -101,7 +101,7 @@ How others do it: Paperless Post runs an in-house studio plus licensed designer 
 
 Our plan, in order:
 
-1. **In-house, built by Claude (now).** Twenty distinct designs, one at a time, from [the backlog](web/src/invitation/TEMPLATE-BACKLOG.md) following [the template guide](web/src/invitation/TEMPLATE-GUIDE.md). A scheduled cloud agent builds one design per run and opens a PR; a person reviews and merges each one. Cost is close to zero.
+1. **In-house, built by Claude (now).** Fifty distinct designs, one at a time, from [the backlog](web/src/invitation/TEMPLATE-BACKLOG.md) following [the template guide](web/src/invitation/TEMPLATE-GUIDE.md). A scheduled cloud agent builds one design per run and opens a PR; a person reviews and merges each one. Cost is close to zero.
 2. **Commissioned art packs (next).** Two packs from Indian illustrators under work-for-hire contracts with full rights, sold as premium designs. A custom couple caricature as a Shop add-on.
 3. **Designer marketplace (once families buy templates).** Free listing, reviewed before going live, designers paid a share of each sale through Razorpay Route. The share is to be tested with designers (a starting assumption of 20–30%, since they bring finished art). Needs a chartered accountant's advice on designer KYC, GST and TDS before launch.
 
