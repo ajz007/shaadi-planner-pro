@@ -255,20 +255,22 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 }
 
 type weddingSummary struct {
-	FinanceAccess string     `json:"financeAccess,omitempty"`
-	ExportOnly    bool       `json:"exportOnly,omitempty"`
-	AccessEndsAt  *time.Time `json:"accessEndsAt,omitempty"`
-	ID            string     `json:"id"`
-	Name          string     `json:"name"`
-	Date          string     `json:"date"`
-	TimeZone      string     `json:"timeZone"`
-	Role          string     `json:"role"`
-	PersonID      string     `json:"personId"`
+	CanInviteFamily bool       `json:"canInviteFamily,omitempty"`
+	FinanceAccess   string     `json:"financeAccess,omitempty"`
+	ExportOnly      bool       `json:"exportOnly,omitempty"`
+	AccessEndsAt    *time.Time `json:"accessEndsAt,omitempty"`
+	ID              string     `json:"id"`
+	Name            string     `json:"name"`
+	Date            string     `json:"date"`
+	TimeZone        string     `json:"timeZone"`
+	Role            string     `json:"role"`
+	PersonID        string     `json:"personId"`
 }
 
 type workspacePerson struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	Joined bool   `json:"joined,omitempty"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
 }
 
 type workspaceFunction struct {
@@ -336,10 +338,10 @@ func (a *workspaceHTTP) view(w http.ResponseWriter, r *http.Request, actor strin
 	ctx := r.Context()
 	var summary weddingSummary
 	err := scanWorkspace(a.store.db.QueryRowContext(ctx, `
-		SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, m.person_id, m.finance_access
+		SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, m.person_id, m.finance_access, m.can_invite_family
 		FROM weddings w JOIN wedding_memberships m ON w.id = m.wedding_id
 		WHERE w.id = $1 AND m.account_id = $2`, wedding, actor),
-		&summary.ID, &summary.Name, &summary.Date, &summary.TimeZone, &summary.Role, &summary.PersonID, &summary.FinanceAccess)
+		&summary.ID, &summary.Name, &summary.Date, &summary.TimeZone, &summary.Role, &summary.PersonID, &summary.FinanceAccess, &summary.CanInviteFamily)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
@@ -355,8 +357,10 @@ func (a *workspaceHTTP) view(w http.ResponseWriter, r *http.Request, actor strin
 		return
 	}
 	people, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *workspacePerson) error {
-		return row.Scan(&item.ID, &item.Name)
-	}, `SELECT p.id, p.name FROM wedding_people p JOIN wedding_memberships m ON p.wedding_id = m.wedding_id
+		return row.Scan(&item.ID, &item.Name, &item.Joined)
+	}, `SELECT p.id, p.name, EXISTS (
+			SELECT 1 FROM wedding_memberships WHERE wedding_id = p.wedding_id AND person_id = p.id
+		) FROM wedding_people p JOIN wedding_memberships m ON p.wedding_id = m.wedding_id
 		WHERE p.wedding_id = $1 AND m.account_id = $2 AND (m.role <> 'family' OR p.id = m.person_id)
 		ORDER BY p.name, p.id`, wedding, actor)
 	if err != nil {

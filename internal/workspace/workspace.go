@@ -91,6 +91,9 @@ var weddingVideosMigration string
 //go:embed migrations/025_wedding_team_access.sql
 var weddingTeamAccessMigration string
 
+//go:embed migrations/026_delegated_family_invites.sql
+var delegatedFamilyInvitesMigration string
+
 var (
 	errWorkspaceNotFound    = errors.New("record not found or access denied")
 	errWorkspaceConflict    = errors.New("record changed or no longer available")
@@ -136,7 +139,7 @@ func (s *workspaceStore) migrate(ctx context.Context) error {
 		workspaceReadinessMigration, workspaceGuestStayMigration, workspaceGuestRSVPMigration, workspaceRunSheetMigration,
 		workspaceGuestPageMigration, workspaceReusableScheduleMigration, workspaceFunctionVisibilityMigration,
 		workspaceGuestLabelsMigration, workspaceBudgetMigration, workspaceInvitationMigration, workspaceInvitationPublishingMigration, familyPassMigration, familyPassAccessMigration,
-		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration, weddingTeamAccessMigration,
+		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration, weddingTeamAccessMigration, delegatedFamilyInvitesMigration,
 	}
 	for i, migration := range migrations {
 		version := i + 1
@@ -332,11 +335,14 @@ func (s *workspaceStore) invite(ctx context.Context, wedding, actor, person, rol
 	token := base64.RawURLEncoding.EncodeToString(secret[:])
 	var id string
 	err := scanWorkspace(s.db.QueryRowContext(ctx, `
-		INSERT INTO wedding_invites (wedding_id, person_id, role, token_hash, expires_at)
-		SELECT m.wedding_id, p.id, $4, $5, now() + interval '24 hours'
+		INSERT INTO wedding_invites (wedding_id, person_id, role, token_hash, expires_at, delegated_by)
+		SELECT m.wedding_id, p.id, $4, $5, now() + interval '24 hours',
+			CASE WHEN m.role = 'co-organizer' THEN m.account_id END
 		FROM wedding_memberships m JOIN wedding_people p ON p.wedding_id = m.wedding_id
-		WHERE m.wedding_id = $1 AND m.account_id = $2 AND m.role = 'owner' AND p.id = $3
+		WHERE m.wedding_id = $1 AND m.account_id = $2 AND p.id = $3
+		AND (m.role = 'owner' OR (m.role = 'co-organizer' AND m.can_invite_family AND $4 = 'family'))
 		AND NOT EXISTS (SELECT 1 FROM wedding_memberships WHERE wedding_id = $1 AND person_id = $3)
+		FOR SHARE OF m
 		RETURNING person_id`, wedding, actor, person, role, inviteHash(token)), &id)
 	if err != nil {
 		return "", err
@@ -350,7 +356,8 @@ func (s *workspaceStore) revokeInvite(ctx context.Context, wedding, actor, token
 		UPDATE wedding_invites i SET revoked_at = now()
 		FROM wedding_memberships m
 		WHERE i.wedding_id = $1 AND i.token_hash = $3 AND i.consumed_at IS NULL AND i.revoked_at IS NULL
-		AND m.wedding_id = i.wedding_id AND m.account_id = $2 AND m.role = 'owner'
+		AND m.wedding_id = i.wedding_id AND m.account_id = $2
+		AND (m.role = 'owner' OR (m.role = 'co-organizer' AND i.role = 'family' AND i.delegated_by = m.account_id))
 		RETURNING i.person_id`, wedding, actor, inviteHash(token)), &id)
 }
 
