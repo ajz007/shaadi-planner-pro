@@ -22,21 +22,23 @@ type financeRecord struct {
 }
 
 type vendorPayment struct {
-	ID     string `json:"id"`
-	Amount int64  `json:"amount"`
-	Date   string `json:"date"`
-	Method string `json:"method"`
-	Notes  string `json:"notes"`
-	Voided bool   `json:"voided"`
+	ID     string  `json:"id"`
+	Amount int64   `json:"amount"`
+	Date   string  `json:"date"`
+	Method string  `json:"method"`
+	Notes  string  `json:"notes"`
+	Voided bool    `json:"voided"`
+	PaidBy *string `json:"paidBy"`
 }
 
 type vendorContract struct {
 	financeRecord
-	VendorID    string          `json:"vendorId"`
-	Value       int64           `json:"value"`
-	OpeningPaid int64           `json:"openingPaid"`
-	Paid        int64           `json:"paid"`
-	Payments    []vendorPayment `json:"payments"`
+	VendorID      string          `json:"vendorId"`
+	Value         int64           `json:"value"`
+	OpeningPaid   int64           `json:"openingPaid"`
+	OpeningPaidBy *string         `json:"openingPaidBy"`
+	Paid          int64           `json:"paid"`
+	Payments      []vendorPayment `json:"payments"`
 }
 
 type weddingFinance struct {
@@ -124,7 +126,7 @@ func listFinance(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 		var payload, payments []byte
 		var category, vendor string
 		if err := rows.Scan(&contract.ID, &contract.Revision, &contract.VendorID, &contract.Value,
-			&contract.OpeningPaid, &contract.Paid, &payload, &payments, &category, &vendor); err != nil {
+			&contract.OpeningPaid, &contract.Paid, &payload, &payments, &category, &vendor, &contract.OpeningPaidBy); err != nil {
 			return err
 		}
 		if err := json.Unmarshal(payload, &contract.Values); err != nil {
@@ -146,12 +148,12 @@ func listFinance(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 		return nil
 	}, `SELECT c.id, c.revision, COALESCE(c.vendor_id::text, ''), c.value_paise, c.opening_paid_paise,
 		c.opening_paid_paise + COALESCE(p.paid, 0), c.fields, COALESCE(p.items, '[]'::jsonb),
-		COALESCE(v.fields->>0, c.fields->>0), COALESCE(v.fields->>1, c.fields->>1)
+		COALESCE(v.fields->>0, c.fields->>0), COALESCE(v.fields->>1, c.fields->>1), c.opening_paid_by::text
 		FROM wedding_contracts c LEFT JOIN wedding_vendors v ON v.wedding_id = c.wedding_id AND v.id = c.vendor_id
 		LEFT JOIN LATERAL (
 			SELECT sum(amount_paise) FILTER (WHERE voided_at IS NULL) AS paid,
 				jsonb_agg(jsonb_build_object('id', id, 'amount', amount_paise, 'date', paid_on, 'method', method,
-					'notes', notes, 'voided', voided_at IS NOT NULL) ORDER BY paid_on, id) AS items
+					'notes', notes, 'voided', voided_at IS NOT NULL, 'paidBy', paid_by) ORDER BY paid_on, id) AS items
 			FROM wedding_vendor_payments WHERE contract_id = c.id
 		) p ON true
 		WHERE c.wedding_id = $1 AND `+financeRead+` ORDER BY 9, 10, c.id`, wedding, actor)
@@ -196,6 +198,13 @@ type financeInput struct {
 	VoidPayment string
 	Category    string
 	Budget      string
+	// PaidBy is the wedding person who paid; AssignPayment names a payment id, or "opening", to set it on.
+	PaidBy         string
+	AssignPayment  string
+	Shares         []personWeight
+	From           string
+	To             string
+	VoidSettlement bool
 }
 
 var decimalAmount = regexp.MustCompile(`^[0-9]+(\.[0-9]{1,2})?$`)
@@ -238,7 +247,7 @@ func (a *workspaceHTTP) finance(w http.ResponseWriter, r *http.Request, actor st
 
 func (a *workspaceHTTP) saveFinance(w http.ResponseWriter, r *http.Request, actor string) {
 	wedding, kind, id := r.PathValue("wedding"), r.PathValue("kind"), r.PathValue("record")
-	if !workspaceUUID.MatchString(wedding) || (id != "new" && !workspaceUUID.MatchString(id)) {
+	if !workspaceUUID.MatchString(wedding) || (id != "new" && !(kind == "shares" && id == "default") && !workspaceUUID.MatchString(id)) {
 		workspaceFailure(w, errWorkspaceNotFound)
 		return
 	}
@@ -261,6 +270,14 @@ func (a *workspaceHTTP) saveFinance(w http.ResponseWriter, r *http.Request, acto
 		id, err = a.store.saveContract(ctx, wedding, actor, id, input)
 	case "payments":
 		err = a.store.changePayment(ctx, wedding, actor, id, input)
+	case "shares":
+		if id == "new" {
+			err = errWorkspaceNotFound
+		} else {
+			err = a.store.saveShares(ctx, wedding, actor, id, input)
+		}
+	case "settlements":
+		id, err = a.store.changeSettlement(ctx, wedding, actor, id, input)
 	default:
 		err = errWorkspaceNotFound
 	}
@@ -400,18 +417,25 @@ func lockContract(ctx context.Context, tx *sql.Tx, wedding, actor, id string, re
 }
 
 func (s *workspaceStore) changePayment(ctx context.Context, wedding, actor, id string, input financeInput) error {
-	if id == "new" {
+	if id == "new" || (input.PaidBy != "" && !workspaceUUID.MatchString(input.PaidBy)) {
 		return errWorkspaceInput
 	}
 	amount, valid := parseFinanceAmount(input.Amount)
 	method, notes := strings.TrimSpace(input.Method), strings.TrimSpace(input.Notes)
-	if input.VoidPayment == "" {
+	switch {
+	case input.AssignPayment != "":
+		if input.AssignPayment != "opening" && !workspaceUUID.MatchString(input.AssignPayment) {
+			return errWorkspaceInput
+		}
+	case input.VoidPayment != "":
+		if !workspaceUUID.MatchString(input.VoidPayment) {
+			return errWorkspaceInput
+		}
+	default:
 		_, dateErr := time.Parse(time.DateOnly, input.Date)
 		if !valid || amount <= 0 || dateErr != nil || utf8.RuneCountInString(method) > 120 || utf8.RuneCountInString(notes) > 500 {
 			return errWorkspaceInput
 		}
-	} else if !workspaceUUID.MatchString(input.VoidPayment) {
-		return errWorkspaceInput
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -422,11 +446,30 @@ func (s *workspaceStore) changePayment(ctx context.Context, wedding, actor, id s
 	if err != nil {
 		return err
 	}
-	if input.VoidPayment != "" {
+	// Payments have no wedding column, so the payer is checked against this wedding here.
+	if input.PaidBy != "" {
+		var person string
+		if err := scanWorkspace(tx.QueryRowContext(ctx, "SELECT id FROM wedding_people WHERE wedding_id = $1 AND id = $2",
+			wedding, input.PaidBy), &person); err != nil {
+			if err == errWorkspaceNotFound {
+				err = errWorkspaceInput
+			}
+			return err
+		}
+	}
+	switch {
+	case input.AssignPayment == "opening":
+		_, err = tx.ExecContext(ctx, "UPDATE wedding_contracts SET opening_paid_by = NULLIF($2, '')::uuid WHERE id = $1",
+			id, input.PaidBy)
+	case input.AssignPayment != "":
+		var assigned string
+		err = scanWorkspace(tx.QueryRowContext(ctx, `UPDATE wedding_vendor_payments SET paid_by = NULLIF($3, '')::uuid
+			WHERE id = $1 AND contract_id = $2 AND voided_at IS NULL RETURNING id`, input.AssignPayment, id, input.PaidBy), &assigned)
+	case input.VoidPayment != "":
 		var voided string
 		err = scanWorkspace(tx.QueryRowContext(ctx, `UPDATE wedding_vendor_payments SET voided_at = now()
 			WHERE id = $1 AND contract_id = $2 AND voided_at IS NULL RETURNING id`, input.VoidPayment, id), &voided)
-	} else {
+	default:
 		var value int64
 		if err := tx.QueryRowContext(ctx, "SELECT value_paise FROM wedding_contracts WHERE id = $1", id).Scan(&value); err != nil {
 			return err
@@ -434,8 +477,8 @@ func (s *workspaceStore) changePayment(ctx context.Context, wedding, actor, id s
 		if amount > value-paid {
 			return errWorkspaceInput
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO wedding_vendor_payments (contract_id, amount_paise, paid_on, method, notes)
-			VALUES ($1, $2, $3, $4, $5)`, id, amount, input.Date, method, notes)
+		_, err = tx.ExecContext(ctx, `INSERT INTO wedding_vendor_payments (contract_id, amount_paise, paid_on, method, notes, paid_by, recorded_by)
+			VALUES ($1, $2, $3, $4, $5, NULLIF($6, '')::uuid, $7)`, id, amount, input.Date, method, notes, input.PaidBy, actor)
 	}
 	if err != nil {
 		return err

@@ -9,8 +9,9 @@ import { useEditorFocus } from './useEditorFocus'
 import { useWorkspaceData } from './WorkspaceData'
 
 type RecordRow = { id: string; values: string[]; revision: number }
-type Payment = { id: string; amount: number; date: string; method: string; notes: string; voided: boolean }
-type Contract = RecordRow & { vendorId: string; value: number; openingPaid: number; paid: number; payments: Payment[] }
+type Payment = { id: string; amount: number; date: string; method: string; notes: string; voided: boolean; paidBy: string | null }
+type Contract = RecordRow & { vendorId: string; value: number; openingPaid: number; openingPaidBy: string | null; paid: number; payments: Payment[] }
+type Person = { id: string; name: string }
 export type CategoryBudget = { id: string; category: string; budget: number; committed: number; paid: number; revision: number }
 export type Finance = { vendors: RecordRow[]; contracts: Contract[]; budgets: CategoryBudget[] }
 type Request = <T>(path: string, body?: object, signal?: AbortSignal) => Promise<T>
@@ -22,9 +23,9 @@ const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'The change could not be saved.'
 const vendorTextFields = [0, 1, 3, 4, 5, 6, 7, 9]
 
-export function WorkspaceFinance({ section, wedding, workbookView, request, vendorsHref, canEdit }: {
-  section: Section; wedding: { id: string; name: string; timeZone: string }
-  workbookView: boolean; request: Request; vendorsHref: string; canEdit: boolean
+export function WorkspaceFinance({ section, wedding, workbookView, request, vendorsHref, settleHref, canEdit, people }: {
+  section: Section; wedding: { id: string; name: string; timeZone: string; personId: string }
+  workbookView: boolean; request: Request; vendorsHref: string; settleHref: string; canEdit: boolean; people: Person[]
 }) {
   const { preview } = useWorkspaceData()
   const comparison = section === 'Vendor Comparison'
@@ -117,8 +118,30 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     const form = new FormData(event.currentTarget)
     void save('payments/' + paying.id, {
       amount: text(form, 'amount'), date: text(form, 'date'), method: text(form, 'method'),
-      notes: text(form, 'notes'), revision: paying.revision,
+      notes: text(form, 'notes'), paidBy: text(form, 'paidBy'), revision: paying.revision,
     }, 'Payment recorded.')
+  }
+
+  const personName = (id: string) => people.find(person => person.id === id)?.name ?? 'Someone removed'
+
+  // Who has paid how much towards one contract, largest first.
+  function payerBreakdown(item: Contract) {
+    const totals = new Map<string, number>()
+    const add = (person: string | null, amount: number) => totals.set(person ?? '', (totals.get(person ?? '') ?? 0) + amount)
+    if (item.openingPaid) add(item.openingPaidBy, item.openingPaid)
+    for (const payment of item.payments) if (!payment.voided) add(payment.paidBy, payment.amount)
+    return [...totals].sort(([, a], [, b]) => b - a)
+      .map(([person, amount]) => (person ? personName(person) : 'Payer not recorded') + ' ' + inr(amount))
+  }
+
+  function payer(item: Contract, target: string, current: string | null, label: string) {
+    if (!canEdit) return <small>{current ? 'Paid by ' + personName(current) : 'Payer not recorded'}</small>
+    return <label className="focus-field">Paid by<select aria-label={'Who paid ' + label} value={current ?? ''} disabled={busy || preview}
+      onChange={event => void save('payments/' + item.id, { revision: item.revision, assignPayment: target, paidBy: event.target.value },
+        'Payer updated.')}>
+      <option value="">Not recorded</option>
+      {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+    </select></label>
   }
 
   function recordActions(record: RecordRow) {
@@ -194,6 +217,11 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
         <div className="focus-form-grid">
           <label className="focus-field">Amount (INR)<input name="amount" type="number" required min="0.01" max={(paying.value - paying.paid) / 100} step="0.01" /></label>
           <label className="focus-field">Payment date<input name="date" type="date" required defaultValue={localDay(wedding.timeZone)} /></label>
+          <label className="focus-field">Paid by<select name="paidBy" required
+            defaultValue={people.some(person => person.id === wedding.personId) ? wedding.personId : ''}>
+            <option value="">Choose who paid</option>
+            {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+          </select></label>
           <VoiceField label="Payment method" name="method" maxLength={120} />
           <VoiceField label="Payment notes" name="notes" multiline />
         </div>
@@ -237,11 +265,17 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
       </article>)}</div>}
       {!comparison && finance.contracts.filter(item => visible.includes(item)).map(item => <details className="focus-card" key={item.id}>
         <summary>Payment history · {item.values[1]}</summary>
-        {!!item.openingPaid && <p>Imported opening balance · {inr(item.openingPaid)}</p>}
+        {item.paid > 0 && <p>{[...payerBreakdown(item), inr(item.value - item.paid) + ' left'].join(' · ')} · <a href={settleHref}>Who owes whom</a></p>}
+        {!!item.openingPaid && <div className="focus-item">
+          <span><strong>Imported opening balance · {inr(item.openingPaid)}</strong></span>
+          {payer(item, 'opening', item.openingPaidBy, 'the imported opening balance')}
+        </div>}
         {item.payments.length === 0 && <p>No individual payments recorded.</p>}
         {item.payments.map(payment => <div key={payment.id} className="focus-item">
           <span><strong>{inr(payment.amount)} · {payment.date}{payment.voided && ' · Voided'}</strong>
-            <small>{[payment.method, payment.notes].filter(Boolean).join(' · ')}</small></span>
+            <small>{[payment.method, payment.notes].filter(Boolean).join(' · ')}</small>
+            {payment.voided && payment.paidBy && <small>Paid by {personName(payment.paidBy)}</small>}</span>
+          {!payment.voided && payer(item, payment.id, payment.paidBy, inr(payment.amount) + ' on ' + payment.date)}
           {canEdit && !payment.voided && <button className="focus-secondary" disabled={busy || preview} onClick={() => {
             if (window.confirm('Void this payment? It will remain visible in payment history.')) {
               void save('payments/' + item.id, { revision: item.revision, voidPayment: payment.id }, 'Payment voided.')

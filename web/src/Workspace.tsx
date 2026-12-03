@@ -9,6 +9,7 @@ import { ScheduleChart, scheduleEntries } from './ScheduleBoard'
 import { WorkspaceTransport } from './WorkspaceTransport'
 import { WorkspaceLogistics } from './WorkspaceLogistics'
 import { WorkspaceFinance } from './WorkspaceFinance'
+import { WorkspaceSettleUp } from './WorkspaceSettleUp'
 import { WorkspaceBudget } from './WorkspaceBudget'
 import { VoiceField, VoiceNotice } from './VoiceField'
 import { functionLocalTime, WorkspaceFunctionReadiness, WorkspacePlaces } from './WorkspacePlanning'
@@ -144,7 +145,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const awaitingCount = guests?.filter(needsReply).length ?? 0
   const canSee = (page: string) => page === 'Guest RSVP' || page === 'Digital Invitation' ? organizer && !preview
     : page === 'Invitations' ? canInviteFamily
-    : ['Budget vs Actual', 'Vendor Comparison', 'Vendor Payments'].includes(page) ? canViewFinance
+    : ['Budget vs Actual', 'Vendor Comparison', 'Vendor Payments', 'Settle Up'].includes(page) ? canViewFinance
     : owner || (coOrganizer && page === 'Emergency Contacts') || page === 'Functions & Events' || page === 'Family Responsibilities' ||
     (organizer && ['Guest List', 'Wedding Timeline', 'Schedule Board', 'Settings', 'Transportation', 'Accommodation', 'RSVP Follow-up', 'Places'].includes(page))
   const personName = (id: string | null) => people.find(person => person.id === id)?.name ?? 'Unassigned'
@@ -289,8 +290,10 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         places={planning?.places ?? []} placesHref={href('Places')} />
       : section === 'Emergency Contacts' && coOrganizer ? <EmergencyContacts wedding={wedding} workbookView={workbookView} />
       : section === 'Budget vs Actual' ? <WorkspaceBudget key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} workbookView={workbookView} paymentsHref={href('Vendor Payments')} />
+      : section === 'Settle Up' ? <WorkspaceSettleUp key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} paymentsHref={href('Vendor Payments')} />
       : section === 'Vendor Comparison' || section === 'Vendor Payments' ? <WorkspaceFinance key={section + canEditFinance} canEdit={canEditFinance} section={section}
-        wedding={wedding} workbookView={workbookView} request={request} vendorsHref={href('Vendor Comparison')} />
+        wedding={wedding} workbookView={workbookView} request={request} vendorsHref={href('Vendor Comparison')}
+        settleHref={href('Settle Up')} people={people} />
       : organizer && (section === 'Functions & Events' || section === 'Places') ? (
         planningError ? <p role="alert">{planningError}</p> : !planning ? <p role="status">Loading the wedding plan…</p>
           : section === 'Places' ? <WorkspacePlaces data={planning} save={savePlanning} />

@@ -104,8 +104,24 @@ const vendors = rows('Vendor Comparison').map((values, index) => ({ id: 'vendor-
 const contracts = rows('Vendor Payments').map((values, index) => ({
   id: 'contract-' + index, revision: 1, values,
   vendorId: vendors.find(vendor => vendor.values[0] === values[0] && vendor.values[1] === values[1])?.id ?? '',
-  value: paise(values[3]), openingPaid: paise(values[4]), paid: paise(values[4]), payments: [],
+  value: paise(values[3]), openingPaid: paise(values[4]), openingPaidBy: people[0].id, paid: paise(values[4]), payments: [],
 }))
+// The sample organizer paid every vendor so far, and three people share the costs equally.
+const sharing = people.slice(0, 3)
+const samplePaid = contracts.reduce((sum, contract) => sum + contract.paid, 0)
+const sampleShare = (index: number) => Math.floor(samplePaid / sharing.length) + (index < samplePaid % sharing.length ? 1 : 0)
+const settleUp = {
+  people: people.map(({ id, name }) => ({ id, name })), shares: sharing.map(person => ({ personId: person.id, weight: 1 })), overrides: {},
+  contracts: contracts.map(contract => ({ id: contract.id, category: contract.values[0], vendor: contract.values[1] })), settlements: [],
+  result: {
+    unattributed: 0, unshared: 0,
+    balances: sharing.map((person, index) => {
+      const paid = index === 0 ? samplePaid : 0
+      return { personId: person.id, paid, share: sampleShare(index), sent: 0, received: 0, net: paid - sampleShare(index) }
+    }),
+    transfers: sharing.slice(1).map((person, index) => ({ from: person.id, to: sharing[0].id, amount: sampleShare(index + 1) })),
+  },
+}
 const categoryKey = (value: string) => value.trim().toLowerCase()
 const budgets = new Map(rows('Budget vs Actual').map(row => [categoryKey(row[0]), {
   id: '', category: row[0], budget: paise(row[1]), committed: 0, paid: paise(row[2]), revision: 0,
@@ -129,7 +145,7 @@ const records = new Map<string, unknown>([
   ['guests', guests], ['planning', planning], ['transportation', pickups],
   ['logistics/accommodation', logisticsRows(roomRows, [3, 4, 5, 6])],
   ['logistics/rsvp-follow-up', logisticsRows(followUpRows, [0])],
-  ['imported-sections', { sections, totals }], ['finance', { vendors, contracts, budgets: [...budgets.values()] }],
+  ['imported-sections', { sections, totals }], ['finance', { vendors, contracts, budgets: [...budgets.values()] }], ['settle-up', settleUp],
 ])
 
 async function sampleFetch(url: string, options?: RequestInit) {
