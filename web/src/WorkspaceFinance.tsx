@@ -22,9 +22,9 @@ const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'The change could not be saved.'
 const vendorTextFields = [0, 1, 3, 4, 5, 6, 7, 9]
 
-export function WorkspaceFinance({ section, wedding, workbookView, request, vendorsHref }: {
+export function WorkspaceFinance({ section, wedding, workbookView, request, vendorsHref, canEdit }: {
   section: Section; wedding: { id: string; name: string; timeZone: string }
-  workbookView: boolean; request: Request; vendorsHref: string
+  workbookView: boolean; request: Request; vendorsHref: string; canEdit: boolean
 }) {
   const { preview } = useWorkspaceData()
   const comparison = section === 'Vendor Comparison'
@@ -123,16 +123,17 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
 
   function recordActions(record: RecordRow) {
     const item = finance?.contracts.find(contract => contract.id === record.id)
+    if (!comparison && !canEdit) return null
     return <div className="focus-actions">
-      <button className="focus-secondary" disabled={busy || preview} onClick={event => edit(record, event.currentTarget)}
-        aria-label={'Edit ' + record.values[1]}>Edit</button>
+      {canEdit && <button className="focus-secondary" disabled={busy || preview} onClick={event => edit(record, event.currentTarget)}
+        aria-label={'Edit ' + record.values[1]}>Edit</button>}
       {comparison && <button className="focus-secondary" disabled={busy || preview} onClick={event => {
         returnTarget.current = event.currentTarget
         setEditing(undefined)
         setDocumentVendor(record)
       }}
         aria-label={'Documents for ' + record.values[1]}>Documents</button>}
-      {item && item.value > item.paid && <button disabled={busy || preview} onClick={event => {
+      {canEdit && item && item.value > item.paid && <button disabled={busy || preview} onClick={event => {
         returnTarget.current = event.currentTarget
         setEditing(undefined); setError(''); setFeedback(''); setPaying(item)
       }}>Record payment</button>}
@@ -143,8 +144,8 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     <div className="focus-heading">
       <div><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>{section}</h2><p className="focus-note">{comparison
         ? 'Compare live quotes and keep the latest scope and negotiated price.'
-        : 'Book a vendor, record payments and see the outstanding balance.'}</p></div>
-      {finance && (comparison || finance.vendors.length > 0) && <button disabled={busy || preview} onClick={event => edit('new', event.currentTarget)}>
+        : 'View vendor contracts, payments and outstanding balances.'}{!canEdit && ' View only.'}</p></div>
+      {canEdit && finance && (comparison || finance.vendors.length > 0) && <button disabled={busy || preview} onClick={event => edit('new', event.currentTarget)}>
         {comparison ? 'Add vendor' : 'Add contract'}
       </button>}
     </div>
@@ -152,9 +153,9 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     {error && <p role="alert">{error}</p>}
     {!finance && !error && <p role="status">Loading vendor records…</p>}
     {documentVendor && <VendorDocuments key={documentVendor.id} weddingId={wedding.id} vendorId={documentVendor.id}
-      vendorName={documentVendor.values[1]} headingRef={heading} close={() => setDocumentVendor(undefined)} />}
-    {finance && !comparison && !finance.vendors.length && <p><a href={vendorsHref}>Add a vendor in Vendor Comparison</a> before creating a contract.</p>}
-    {editing && <form key={current?.id ?? 'new'} className="focus-card" onSubmit={submitRecord}>
+      canEdit={canEdit} vendorName={documentVendor.values[1]} headingRef={heading} close={() => setDocumentVendor(undefined)} />}
+    {canEdit && finance && !comparison && !finance.vendors.length && <p><a href={vendorsHref}>Add a vendor in Vendor Comparison</a> before creating a contract.</p>}
+    {canEdit && editing && <form key={current?.id ?? 'new'} className="focus-card" onSubmit={submitRecord}>
       <h3 ref={heading} tabIndex={-1}>{current ? 'Edit ' + current.values[1] : comparison ? 'Add vendor' : 'Add contract'}</h3>
       <fieldset className="workspace-fields" disabled={busy}>
         <div className="focus-form-grid">
@@ -186,7 +187,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
           <button type="button" className="focus-secondary" onClick={() => setEditing(undefined)}>Cancel</button></div>
       </fieldset>
     </form>}
-    {paying && <form key={paying.id} className="focus-card" onSubmit={submitPayment}>
+    {canEdit && paying && <form key={paying.id} className="focus-card" onSubmit={submitPayment}>
       <h3 ref={heading} tabIndex={-1}>Record payment for {paying.values[1]}</h3>
       <p>{inr(paying.value - paying.paid)} remaining</p>
       <fieldset className="workspace-fields" disabled={busy}>
@@ -223,9 +224,9 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
       </div>
       {!visible.length && <p>{records.length ? 'No records match these filters.' : comparison ? 'No vendors yet.' : 'No contracts yet.'}</p>}
       {workbookView && !!visible.length && <div className="table-scroll" tabIndex={0} role="region" aria-label={section + ' table'}>
-        <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}<th>Actions</th></tr></thead>
+        <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}{(comparison || canEdit) && <th>Actions</th>}</tr></thead>
           <tbody>{visible.map(record => <tr key={record.id}>{record.values.map((value, i) => <td key={i}>{value}</td>)}
-            <td>{recordActions(record)}</td></tr>)}</tbody></table>
+            {(comparison || canEdit) && <td>{recordActions(record)}</td>}</tr>)}</tbody></table>
       </div>}
       {!workbookView && <div className="focus-record-grid">{visible.map(record => <article className="focus-card" key={record.id}>
         <div className="focus-heading"><h3>{record.values[1]}</h3><span className="focus-chip">{record.values[0]}</span></div>
@@ -241,7 +242,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
         {item.payments.map(payment => <div key={payment.id} className="focus-item">
           <span><strong>{inr(payment.amount)} · {payment.date}{payment.voided && ' · Voided'}</strong>
             <small>{[payment.method, payment.notes].filter(Boolean).join(' · ')}</small></span>
-          {!payment.voided && <button className="focus-secondary" disabled={busy || preview} onClick={() => {
+          {canEdit && !payment.voided && <button className="focus-secondary" disabled={busy || preview} onClick={() => {
             if (window.confirm('Void this payment? It will remain visible in payment history.')) {
               void save('payments/' + item.id, { revision: item.revision, voidPayment: payment.id }, 'Payment voided.')
             }

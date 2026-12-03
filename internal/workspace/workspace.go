@@ -88,6 +88,9 @@ var googleAccountEmailsMigration string
 //go:embed migrations/024_wedding_videos.sql
 var weddingVideosMigration string
 
+//go:embed migrations/025_wedding_team_access.sql
+var weddingTeamAccessMigration string
+
 var (
 	errWorkspaceNotFound    = errors.New("record not found or access denied")
 	errWorkspaceConflict    = errors.New("record changed or no longer available")
@@ -133,7 +136,7 @@ func (s *workspaceStore) migrate(ctx context.Context) error {
 		workspaceReadinessMigration, workspaceGuestStayMigration, workspaceGuestRSVPMigration, workspaceRunSheetMigration,
 		workspaceGuestPageMigration, workspaceReusableScheduleMigration, workspaceFunctionVisibilityMigration,
 		workspaceGuestLabelsMigration, workspaceBudgetMigration, workspaceInvitationMigration, workspaceInvitationPublishingMigration, familyPassMigration, familyPassAccessMigration,
-		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration,
+		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration, weddingTeamAccessMigration,
 	}
 	for i, migration := range migrations {
 		version := i + 1

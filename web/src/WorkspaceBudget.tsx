@@ -10,8 +10,8 @@ const inr = (paise: number) => money.format(paise / 100)
 const columns = ['Category', 'Budget', 'Committed', 'Paid', 'Outstanding', 'Budget remaining']
 const message = (error: unknown) => error instanceof Error ? error.message : 'Could not load the budget.'
 
-export function WorkspaceBudget({ wedding, workbookView, paymentsHref }: {
-  wedding: { id: string; name: string }; workbookView: boolean; paymentsHref: string
+export function WorkspaceBudget({ wedding, workbookView, paymentsHref, canEdit }: {
+  wedding: { id: string; name: string }; workbookView: boolean; paymentsHref: string; canEdit: boolean
 }) {
   const { request, preview } = useWorkspaceData()
   const endpoint = '/weddings/' + wedding.id + '/finance'
@@ -68,15 +68,15 @@ export function WorkspaceBudget({ wedding, workbookView, paymentsHref }: {
 
   return <section aria-label="Budget vs Actual">
     <div className="focus-heading"><div><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>Budget vs Actual</h2>
-      <p>Set a budget for each category. Committed amounts and payments update from <a href={paymentsHref}>Vendor Payments</a>.</p>
+      <p>{canEdit ? 'Set a budget for each category.' : 'View only.'} Committed amounts and payments update from <a href={paymentsHref}>Vendor Payments</a>.</p>
       <p className="focus-note">Budget remaining is budget minus committed contracts. Outstanding is the amount still owed to vendors.
         Imported category payments are used only for categories without contracts.</p></div>
-      <div className="focus-actions"><button disabled={busy || preview || !finance} onClick={event => edit('new', event.currentTarget)}>Add category budget</button>
+      <div className="focus-actions">{canEdit && <button disabled={busy || preview || !finance} onClick={event => edit('new', event.currentTarget)}>Add category budget</button>}
         <button className="focus-secondary" disabled={busy} onClick={() => { void load().catch(error => setError(message(error))) }}>Refresh budget</button></div>
     </div>
     {error && <p role="alert">{error}</p>}{feedback && <p role="status">{feedback}</p>}
     {!finance && !error && <p role="status">Loading budget and payments.</p>}
-    {editing && <form className="focus-card" key={current?.category ?? 'new'} onSubmit={event => void save(event)}>
+    {canEdit && editing && <form className="focus-card" key={current?.category ?? 'new'} onSubmit={event => void save(event)}>
       <h3 ref={heading} tabIndex={-1}>{current ? 'Set budget for ' + current.category : 'Add category budget'}</h3>
       <fieldset className="workspace-fields" disabled={busy}>
         <label className="focus-field">Category<input name="category" required maxLength={120} readOnly={!!current}
@@ -97,15 +97,15 @@ export function WorkspaceBudget({ wedding, workbookView, paymentsHref }: {
       <div className="focus-filters"><label className="focus-field">Find a category<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
         {!!visible.length && <PrintSection title="Budget vs Actual" columns={columns} records={visible.map(cells)} weddingName={wedding.name} />}
         <p role="status">{visible.length} of {budgets.length} categories</p></div>
-      {!budgets.length && <p>No category budgets or contracts yet. Add a category budget or <a href={paymentsHref}>book a vendor</a> to get started.</p>}
+      {!budgets.length && <p>No category budgets or contracts yet.{canEdit && <> Add a category budget or <a href={paymentsHref}>book a vendor</a> to get started.</>}</p>}
       {!!budgets.length && !visible.length && <p>No categories match your search.</p>}
       {workbookView && !!visible.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Budget table">
-        <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}<th>Actions</th></tr></thead>
-          <tbody>{visible.map(row => <tr key={row.category}>{cells(row).map((value, index) => <td key={index}>{value}</td>)}<td>{action(row)}</td></tr>)}</tbody></table>
+        <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}{canEdit && <th>Actions</th>}</tr></thead>
+          <tbody>{visible.map(row => <tr key={row.category}>{cells(row).map((value, index) => <td key={index}>{value}</td>)}{canEdit && <td>{action(row)}</td>}</tr>)}</tbody></table>
       </div> : <div className="focus-record-grid">{visible.map(row => <article className="focus-card" key={row.category}>
         <h3>{row.category}</h3>{!row.id && row.budget === 0 && <p>Budget not set</p>}
         <dl className="focus-record-details">{cells(row).slice(1).map((value, i) => <div key={i}><dt>{columns[i + 1]}</dt><dd>{value}</dd></div>)}</dl>
-        {row.committed > row.budget && <p>Over budget by {inr(row.committed - row.budget)}</p>}{action(row)}
+        {row.committed > row.budget && <p>Over budget by {inr(row.committed - row.budget)}</p>}{canEdit && action(row)}
       </article>)}</div>}
     </>}
   </section>

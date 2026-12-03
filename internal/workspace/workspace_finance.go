@@ -99,8 +99,14 @@ func rollupBudgets(imported []importRow, saved []categoryBudget, contracts []ven
 	return result
 }
 
-const financeOwner = `EXISTS (SELECT 1 FROM wedding_memberships
-	WHERE wedding_id = $1 AND account_id = $2 AND role = 'owner')`
+const financeMembership = `SELECT 1 FROM wedding_memberships WHERE wedding_id = $1 AND account_id = $2`
+const financeRead = `EXISTS (` + financeMembership + `
+    AND (role = 'owner' OR (role = 'co-organizer' AND finance_access IN ('view', 'edit'))))`
+const financeEditMembership = financeMembership + `
+    AND (role = 'owner' OR (role = 'co-organizer' AND finance_access = 'edit'))`
+
+// Lock the permission row until the finance write commits, including multi-step payment updates.
+const financeWrite = `EXISTS (` + financeEditMembership + ` FOR SHARE)`
 
 func listFinance(ctx context.Context, db workspaceRowsQueryer, wedding, actor string) (weddingFinance, error) {
 	vendors, err := queryWorkspace(ctx, db, func(rows *sql.Rows, vendor *financeRecord) error {
@@ -109,7 +115,7 @@ func listFinance(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 			return err
 		}
 		return json.Unmarshal(payload, &vendor.Values)
-	}, `SELECT id, revision, fields FROM wedding_vendors WHERE wedding_id = $1 AND `+financeOwner+
+	}, `SELECT id, revision, fields FROM wedding_vendors WHERE wedding_id = $1 AND `+financeRead+
 		` ORDER BY fields->>0, fields->>1, id`, wedding, actor)
 	if err != nil {
 		return weddingFinance{}, err
@@ -148,7 +154,7 @@ func listFinance(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 					'notes', notes, 'voided', voided_at IS NOT NULL) ORDER BY paid_on, id) AS items
 			FROM wedding_vendor_payments WHERE contract_id = c.id
 		) p ON true
-		WHERE c.wedding_id = $1 AND `+financeOwner+` ORDER BY 9, 10, c.id`, wedding, actor)
+		WHERE c.wedding_id = $1 AND `+financeRead+` ORDER BY 9, 10, c.id`, wedding, actor)
 	if err != nil {
 		return weddingFinance{}, err
 	}
@@ -158,13 +164,13 @@ func listFinance(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 			return err
 		}
 		return json.Unmarshal(payload, section)
-	}, `SELECT payload FROM wedding_imported_sections WHERE wedding_id = $1 AND section_name = 'Budget vs Actual' AND `+financeOwner, wedding, actor)
+	}, `SELECT payload FROM wedding_imported_sections WHERE wedding_id = $1 AND section_name = 'Budget vs Actual' AND `+financeRead, wedding, actor)
 	if err != nil {
 		return weddingFinance{}, err
 	}
 	saved, err := queryWorkspace(ctx, db, func(rows *sql.Rows, budget *categoryBudget) error {
 		return rows.Scan(&budget.ID, &budget.Category, &budget.Budget, &budget.Revision)
-	}, `SELECT id, category, budget_paise, revision FROM wedding_category_budgets WHERE wedding_id = $1 AND `+financeOwner, wedding, actor)
+	}, `SELECT id, category, budget_paise, revision FROM wedding_category_budgets WHERE wedding_id = $1 AND `+financeRead, wedding, actor)
 	if err != nil {
 		return weddingFinance{}, err
 	}
@@ -201,9 +207,9 @@ func parseFinanceAmount(value string) (int64, bool) {
 	return importPaise(value)
 }
 
-func (a *workspaceHTTP) requireFinanceOwner(ctx context.Context, wedding, actor string) error {
+func (a *workspaceHTTP) requireFinanceAccess(ctx context.Context, wedding, actor, permission string) error {
 	var allowed bool
-	if err := a.store.db.QueryRowContext(ctx, "SELECT "+financeOwner, wedding, actor).Scan(&allowed); err != nil {
+	if err := a.store.db.QueryRowContext(ctx, "SELECT "+permission, wedding, actor).Scan(&allowed); err != nil {
 		return err
 	}
 	if !allowed {
@@ -218,7 +224,7 @@ func (a *workspaceHTTP) finance(w http.ResponseWriter, r *http.Request, actor st
 		workspaceFailure(w, errWorkspaceNotFound)
 		return
 	}
-	if err := a.requireFinanceOwner(r.Context(), wedding, actor); err != nil {
+	if err := a.requireFinanceAccess(r.Context(), wedding, actor, financeRead); err != nil {
 		workspaceFailure(w, err)
 		return
 	}
@@ -237,7 +243,7 @@ func (a *workspaceHTTP) saveFinance(w http.ResponseWriter, r *http.Request, acto
 		return
 	}
 	ctx := r.Context()
-	if err := a.requireFinanceOwner(ctx, wedding, actor); err != nil {
+	if err := a.requireFinanceAccess(ctx, wedding, actor, "EXISTS ("+financeEditMembership+")"); err != nil {
 		workspaceFailure(w, err)
 		return
 	}
@@ -274,11 +280,11 @@ func (s *workspaceStore) saveCategoryBudget(ctx context.Context, wedding, actor,
 	var err error
 	if id == "new" {
 		err = scanWorkspace(s.db.QueryRowContext(ctx, `INSERT INTO wedding_category_budgets (wedding_id, category, budget_paise)
-			SELECT $1, $3, $4 WHERE `+financeOwner+`
+			SELECT $1, $3, $4 WHERE `+financeWrite+`
 			ON CONFLICT (wedding_id, lower(trim(category))) DO NOTHING RETURNING id`, wedding, actor, category, budget), &id)
 	} else {
 		err = scanWorkspace(s.db.QueryRowContext(ctx, `UPDATE wedding_category_budgets SET budget_paise=$3, revision=revision+1
-			WHERE wedding_id=$1 AND id=$4 AND revision=$5 AND lower(trim(category))=lower(trim($6::text)) AND `+financeOwner+`
+			WHERE wedding_id=$1 AND id=$4 AND revision=$5 AND lower(trim(category))=lower(trim($6::text)) AND `+financeWrite+`
 			RETURNING id`, wedding, actor, budget, id, input.Revision, category), &id)
 	}
 	if err == errWorkspaceNotFound {
@@ -316,10 +322,10 @@ func (s *workspaceStore) saveVendor(ctx context.Context, wedding, actor, id stri
 	}
 	if id == "new" {
 		err = scanWorkspace(s.db.QueryRowContext(ctx, `INSERT INTO wedding_vendors (wedding_id, fields)
-			SELECT $1, $3::jsonb WHERE `+financeOwner+` RETURNING id`, wedding, actor, payload), &id)
+			SELECT $1, $3::jsonb WHERE `+financeWrite+` RETURNING id`, wedding, actor, payload), &id)
 	} else {
 		err = scanWorkspace(s.db.QueryRowContext(ctx, `UPDATE wedding_vendors SET fields = $3::jsonb, revision = revision + 1
-			WHERE wedding_id = $1 AND id = $4 AND revision = $5 AND `+financeOwner+` RETURNING id`,
+			WHERE wedding_id = $1 AND id = $4 AND revision = $5 AND `+financeWrite+` RETURNING id`,
 			wedding, actor, payload, id, input.Revision), &id)
 		if err == errWorkspaceNotFound {
 			err = errWorkspaceConflict
@@ -351,7 +357,7 @@ func (s *workspaceStore) saveContract(ctx context.Context, wedding, actor, id st
 	}
 	if id == "new" {
 		err = scanWorkspace(s.db.QueryRowContext(ctx, `INSERT INTO wedding_contracts (wedding_id, vendor_id, fields, value_paise)
-			SELECT $1, $3, $4::jsonb, $5 WHERE `+financeOwner+` RETURNING id`,
+			SELECT $1, $3, $4::jsonb, $5 WHERE `+financeWrite+` RETURNING id`,
 			wedding, actor, input.VendorID, payload, value), &id)
 		return id, err
 	}
@@ -379,7 +385,7 @@ func (s *workspaceStore) saveContract(ctx context.Context, wedding, actor, id st
 func lockContract(ctx context.Context, tx *sql.Tx, wedding, actor, id string, revision int) (int64, error) {
 	var paid int64
 	err := scanWorkspace(tx.QueryRowContext(ctx, `SELECT opening_paid_paise FROM wedding_contracts
-		WHERE wedding_id = $1 AND id = $3 AND revision = $4 AND `+financeOwner+` FOR UPDATE`,
+		WHERE wedding_id = $1 AND id = $3 AND revision = $4 AND `+financeWrite+` FOR UPDATE`,
 		wedding, actor, id, revision), &paid)
 	if err == errWorkspaceNotFound {
 		return 0, errWorkspaceConflict
