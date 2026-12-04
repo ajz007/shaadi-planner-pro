@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { AppErrorBoundary } from './AppErrorBoundary'
 import './styles.css'
 import { Planner } from './Planner'
 import { PublicFooter, PublicHome, PublicInfoPage, publicPages } from './PublicPages'
@@ -304,7 +305,7 @@ function App() {
   const purchasePage = path === '/shop/purchase' || path === '/excel-kit/purchase'
   const analyticsPath = purchasePage || path === '/shop' || path === '/invitations' || item || (path === '/' && !hash) ? path : undefined
   return <ShopMeasurement pageKey={publicPage ? path + section : undefined} analyticsPath={analyticsPath} item={item} demo={demo || sample}>
-    {content}
+    <AppErrorBoundary key={path + section}>{content}</AppErrorBoundary>
   </ShopMeasurement>
 }
 

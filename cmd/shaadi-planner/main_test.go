@@ -62,6 +62,16 @@ func TestPaidKitCannotBeServedAsStaticFile(t *testing.T) {
 			t.Errorf("%s indexable = %v, want %v", path, got, indexed)
 		}
 	}
+	// The app page lists this deploy's script files, so browsers must check
+	// for a new copy each time; a stale copy loads files the deploy removed.
+	for path, want := range map[string]string{"/": "no-cache", "/invitations": "no-cache", "/shop": "no-cache",
+		"/shop/all-in-one": "no-cache", "/rsvp": "no-store", "/sample.csv": ""} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if got := w.Header().Get("Cache-Control"); got != want {
+			t.Errorf("%s Cache-Control = %q, want %q", path, got, want)
+		}
+	}
 }
 
 func TestHostedPlanner(t *testing.T) {
