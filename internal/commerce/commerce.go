@@ -163,6 +163,9 @@ func (s *Shop) Register(mux *http.ServeMux) {
 			"firstWeddingOffer":       s.publicFirstWeddingOffer(),
 			"familyPassOnSale":        s.canSellFamilyPass() && s.mode == "live",
 			"familyPassBundleProduct": s.availableFamilyPassBundle(),
+			// The invitations page shows the pack's price once it is on sale.
+			"invitationPackOnSale": s != nil && s.acceptInvitationPack,
+			"invitationPackAmount": catalog[invitationPackID].Amount,
 		})
 	})
 	if s == nil {

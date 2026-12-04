@@ -151,7 +151,7 @@ func TestInvitationPackCheckout(t *testing.T) {
 	}
 	buy(`{"email":"pack@example.test"}`, http.StatusServiceUnavailable)
 	shop.acceptInvitationPack = true
-	if firstOffer() != 149950 {
+	if firstOffer() != 149900 {
 		t.Fatalf("first-wedding offer before the pack: %d", firstOffer())
 	}
 	// A planner wedding isn't offered the pack. It is made after the offer

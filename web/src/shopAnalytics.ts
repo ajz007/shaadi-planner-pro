@@ -21,6 +21,21 @@ export function pauseAnalytics() {
   if (initializedID) Reflect.set(window, 'ga-disable-' + initializedID, true)
 }
 
+// Events wait here until the page has set up Google Analytics, which happens
+// only for visitors who allowed it; otherwise they are never sent.
+const pendingEvents: [string, Record<string, unknown>][] = []
+
+function sendEvent(name: string, params: Record<string, unknown>) {
+  window.gtag?.('event', name, { ...params, send_to: initializedID })
+}
+
+// Records a storefront event, such as a purchase, for Google Analytics and
+// the Google Ads conversions imported from it.
+export function trackStorefrontEvent(name: string, params: Record<string, unknown>) {
+  if (initializedID && !Reflect.get(window, 'ga-disable-' + initializedID)) sendEvent(name, params)
+  else if (pendingEvents.length < 10) pendingEvents.push([name, params])
+}
+
 export function trackStorefrontPage(id: string, path: string) {
   const page = new URL(path, window.location.origin)
   const query = new URLSearchParams(window.location.search)
@@ -49,4 +64,5 @@ export function trackStorefrontPage(id: string, path: string) {
     allow_ad_personalization_signals: false,
   })
   gtag('event', 'page_view', { ...location, send_to: id })
+  for (const [name, params] of pendingEvents.splice(0)) sendEvent(name, params)
 }

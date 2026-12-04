@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { trackStorefrontEvent } from './shopAnalytics'
 import { plannerShowcaseURL, productByID, rupees, weddingPass, WeddingPrice, type WeddingQuote } from './Shop'
 import { PlannerExploreLink } from './PlannerExploreLink'
 import { SiteNav } from './SiteNav'
@@ -11,7 +12,7 @@ import { useShopPixel } from './ShopMeasurement'
 import './excel-kit.css'
 
 type Checkout = { key: string; order: string; email: string; amount: number; currency: string }
-type Purchase = { state: 'pending' | 'paid' | 'refunded'; test: boolean; bundleProduct?: string; checkout?: Checkout; payment?: string; product: string; wedding?: string }
+type Purchase = { state: 'pending' | 'paid' | 'refunded'; test: boolean; bundleProduct?: string; checkout?: Checkout; payment?: string; product: string; wedding?: string; amount?: number }
 type ShopStatus = { firstWeddingOffer?: WeddingQuote; products: Record<string, boolean>; test: boolean; testAccessRequired?: boolean; familyPassBundleProduct?: string }
 type Confirmation = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }
 type Razorpay = new (options: {
@@ -194,6 +195,24 @@ export function ShopPurchase({ code }: { code: string }) {
   const bundle = productByID(purchase?.bundleProduct)
   const plannerBundle = productByID(shop?.familyPassBundleProduct)
   const canUpgrade = plannerBundle && purchase?.state === 'paid' && upgradeProducts.has(purchase.product)
+  // Checkout starts and confirmed purchases go to Google Analytics, for
+  // visitors who allowed it, once per order. Test purchases are left out.
+  useEffect(() => {
+    if (!purchase || purchase.test) return
+    const order = code.split('.')[0]
+    const event = purchase.state === 'paid' ? 'purchase' : purchase.state === 'pending' && purchase.checkout ? 'begin_checkout' : ''
+    const amount = purchase.state === 'paid' ? purchase.amount : purchase.checkout?.amount
+    if (!event || !amount) return
+    const key = 'spp-ga-' + event + ':' + order
+    try {
+      if (localStorage.getItem(key)) return
+      localStorage.setItem(key, '1')
+    } catch { return }
+    trackStorefrontEvent(event, {
+      transaction_id: order, value: amount / 100, currency: 'INR',
+      items: [{ item_id: purchase.product, item_name: productByID(purchase.product)?.name ?? purchase.product, price: amount / 100, quantity: 1 }],
+    })
+  }, [purchase, code])
   useEffect(() => {
     document.title = 'Your purchase | ShaadiPlannerPro'
     let active = true
