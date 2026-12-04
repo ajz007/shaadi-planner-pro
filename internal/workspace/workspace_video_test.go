@@ -157,7 +157,7 @@ func TestWeddingVideos(t *testing.T) {
 	snapshot := renderer.props
 	if renderer.composition != "template-invite" || snapshot.Language != "hindi" || snapshot.TemplateID != "blush-envelope" ||
 		snapshot.TemplateOptions["palette"] != "royal" || len(snapshot.Events) != 1 || snapshot.Events[0].Name != "Sangeet" ||
-		!strings.HasPrefix(snapshot.Photo, origin+"/api/video-photo/") {
+		!strings.HasPrefix(snapshot.Photo, origin+"/api/video-photo/") || snapshot.ShareURL != "" {
 		t.Fatalf("unexpected render %q with %+v", renderer.composition, snapshot)
 	}
 	// Videos can be posted publicly, so phone numbers stay out ([] keeps templates happy).

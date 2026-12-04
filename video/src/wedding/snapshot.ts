@@ -27,6 +27,9 @@ export type PlannerSnapshot = {
   renderedAt?: number
   // Previews made before the family has paid carry a visible preview mark.
   watermark?: boolean
+  // The invitation's public link, for invitation-only weddings: the invite
+  // video ends with it and a QR code, as there are no household RSVP links.
+  shareUrl?: string
 }
 
 export const locales: Record<VideoLanguage, string> = { english: 'en-IN', hindi: 'hi-IN', tamil: 'ta-IN', telugu: 'te-IN' }

@@ -190,7 +190,7 @@ func TestInvitationOnlyWeddings(t *testing.T) {
 		t.Fatalf("unpaid video list: %s", body)
 	}
 	request("POST", videos, `{"kind":"invite","language":"english"}`, owner, http.StatusAccepted)
-	if !renderer.props.Watermark || renderer.props.TemplateID != "royal-scroll" || renderer.props.Content.Bride.Name != "Meera" {
+	if !renderer.props.Watermark || renderer.props.TemplateID != "royal-scroll" || renderer.props.Content.Bride.Name != "Meera" || renderer.props.ShareURL != "" {
 		t.Fatalf("unpaid preview rendered %+v", renderer.props)
 	}
 	renderer.state = videoProgress{Done: true, Key: "renders/preview.mp4", Bytes: 3}
@@ -219,8 +219,9 @@ func TestInvitationOnlyWeddings(t *testing.T) {
 	request("POST", wedding+"/guest-rsvp/invitation/publish", `{"action":"publish","revision":`+strconv.Itoa(settings.Revision)+`}`, owner, http.StatusOK)
 	request("GET", videos+"/invite?download=1", "", owner, http.StatusFound)
 	request("POST", videos, `{"kind":"invite","language":"english"}`, owner, http.StatusAccepted)
-	if renderer.props.Watermark {
-		t.Fatal("paid video was watermarked")
+	// A published pack wedding's invite video ends with its public link.
+	if renderer.props.Watermark || !strings.HasPrefix(renderer.props.ShareURL, origin+"/i/") {
+		t.Fatalf("paid video was watermarked or has no share link: %+v", renderer.props)
 	}
 	request("GET", wedding+"/guests", "", owner, http.StatusPaymentRequired)
 	if err := json.Unmarshal(request("GET", wedding, "", owner, http.StatusOK).Body.Bytes(), &view); err != nil || !view.Wedding.Paid {
