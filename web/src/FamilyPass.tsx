@@ -12,7 +12,11 @@ import { useWeddingDraft, WeddingDetailsFields, WeddingInvitationPreview } from 
 type Status = { quote: WeddingQuote; available: boolean; onSale: boolean; testCodeRequired: boolean; bundleProduct?: string; orderCode?: string }
 const checkoutURL = (code: string) => '/shop/purchase#' + code
 
-export function FamilyPass({ accountId, onCreated }: { accountId: string; onCreated: (id: string, section?: string) => Promise<void> }) {
+export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
+  accountId: string; onCreated: (id: string, section?: string) => Promise<void>
+  // Offer a free invitation-only wedding beside the Family Pass.
+  invitationPack?: boolean
+}) {
   const { draft, valid, change, clear } = useWeddingDraft(accountId)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [status, setStatus] = useState<Status>()
@@ -54,7 +58,7 @@ export function FamilyPass({ accountId, onCreated }: { accountId: string; onCrea
     setRevision(current => current + 1)
   }
 
-  async function create() {
+  async function create(invitationOnly = false) {
     setBusy(true)
     setError('')
     try {
@@ -62,10 +66,12 @@ export function FamilyPass({ accountId, onCreated }: { accountId: string; onCrea
         name: draft.bride.trim() + ' & ' + draft.groom.trim(), date: draft.date, timeZone: 'Asia/Kolkata',
         draft: { bride: draft.bride, groom: draft.groom, function: draft.function, functionTime: draft.functionTime,
           template: draft.template, palette: draft.palette },
+        ...(invitationOnly ? { plan: 'invitation' } : {}),
       })
       trackFunnel('wedding_created')
-      // A design chosen on the invitations page opens straight in the studio.
-      await finish(result.id, draft.template ? 'Digital Invitation' : undefined)
+      // A design chosen on the invitations page, or an invitation-only
+      // wedding, opens straight in the studio.
+      await finish(result.id, draft.template || invitationOnly ? 'Digital Invitation' : undefined)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'The wedding could not be created.')
     } finally {
@@ -77,6 +83,21 @@ export function FamilyPass({ accountId, onCreated }: { accountId: string; onCrea
     event.preventDefault()
     if (valid && !busy) void create()
   }
+
+  const [invitationOpen, setInvitationOpen] = useState(false)
+  const invitationOnly = invitationPack && <section className="focus-card family-pass-invitation" aria-labelledby="family-pass-invitation-title">
+    <h2 id="family-pass-invitation-title">Just need the invitation?</h2>
+    <p>Design it free: try every design with your names and functions, and watch preview videos. Get the Invitation Pack only when you’re
+      ready to publish and send it. Guest lists and household RSVPs stay with the Family Pass.</p>
+    {!invitationOpen ? <button type="button" className="focus-secondary" onClick={() => setInvitationOpen(true)}>Start my free invitation</button>
+      : <form onSubmit={event => { event.preventDefault(); if (valid && !busy) void create(true) }}>
+        <fieldset className="workspace-fields" disabled={busy}>
+          <WeddingDetailsFields draft={draft} change={change} />
+          <div className="focus-actions"><button disabled={!valid || busy}>{busy ? 'Starting…' : 'Start designing'}</button></div>
+        </fieldset>
+        {error && <p role="alert">{error}</p>}
+      </form>}
+  </section>
 
   if (passReady) return <>
     <section className="focus-card">
@@ -91,6 +112,7 @@ export function FamilyPass({ accountId, onCreated }: { accountId: string; onCrea
       </form>
       {error && <p role="alert">{error}</p>}
     </section>
+    {invitationOnly}
     <WorkspaceImport onCreated={finish} />
   </>
 
@@ -116,6 +138,7 @@ export function FamilyPass({ accountId, onCreated }: { accountId: string; onCrea
       {error && <p role="alert">{error}</p>}
       <p><a href="/contact">Get purchase help</a></p>
     </section>
+    {invitationOnly}
     <section className="focus-card family-pass-preview" aria-label="Optional invitation preview">
       <button type="button" className="focus-secondary" aria-expanded={previewOpen} aria-controls="family-pass-preview"
         onClick={() => setPreviewOpen(open => !open)}>

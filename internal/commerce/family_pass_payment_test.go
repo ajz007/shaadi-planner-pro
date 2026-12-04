@@ -94,6 +94,33 @@ func TestFamilyPassPaymentRecoveryAndRefund(t *testing.T) {
 			t.Fatalf("second wedding price: %+v, %v", status, err)
 		}
 	})
+	t.Run("free offer after an invitation draft", func(t *testing.T) {
+		var account string
+		if err := db.QueryRowContext(ctx, "INSERT INTO workspace_accounts(identity_subject,display_name) VALUES ('offer-draft-fixture','Family') RETURNING id").Scan(&account); err != nil {
+			t.Fatal(err)
+		}
+		own := func(plan string) {
+			t.Helper()
+			if _, err := db.ExecContext(ctx, `WITH wedding AS (
+					INSERT INTO weddings(name,wedding_date,time_zone,plan) VALUES ('Owned wedding',current_date+30,'Asia/Kolkata',$2) RETURNING id
+				), person AS (INSERT INTO wedding_people(wedding_id,name) SELECT id,'Owner' FROM wedding RETURNING id, wedding_id)
+				INSERT INTO wedding_memberships(wedding_id,account_id,person_id,role) SELECT wedding_id,$1,id,'owner' FROM person`, account, plan); err != nil {
+				t.Fatal(err)
+			}
+		}
+		shop := &Shop{db: db, mode: "test", firstWeddingDiscount: 100}
+		// A free invitation-only draft is not a planner wedding, so the
+		// first-wedding offer still applies.
+		own("invitation")
+		if status, err := shop.familyPassStatus(ctx, db, account); err != nil || status.Quote.Amount != 0 {
+			t.Fatalf("offer after an invitation draft: %+v, %v", status, err)
+		}
+		// A planner wedding made without a pass, before passes were required, still uses it up.
+		own("family")
+		if status, err := shop.familyPassStatus(ctx, db, account); err != nil || status.Quote.Amount != catalog[familyPassID].Amount {
+			t.Fatalf("offer after a planner wedding: %+v, %v", status, err)
+		}
+	})
 	for _, fixture := range []struct {
 		suffix    string
 		activated bool

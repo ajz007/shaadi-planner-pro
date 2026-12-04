@@ -548,6 +548,17 @@ func (a *workspaceHTTP) publishInvitation(w http.ResponseWriter, r *http.Request
 		workspaceFailure(w, errWorkspaceInput)
 		return
 	}
+	if input.Action == "publish" {
+		_, paid, err := a.store.weddingPlan(r.Context(), r.PathValue("wedding"))
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		if !paid {
+			workspaceFailure(w, errInvitationUnpaid)
+			return
+		}
+	}
 	condition := ""
 	if input.Action != "publish" {
 		condition = " AND published IS NOT NULL"

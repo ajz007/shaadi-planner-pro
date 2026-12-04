@@ -52,6 +52,8 @@ type videoSnapshot struct {
 	// When the render was requested, in Unix milliseconds. The countdown in
 	// the video counts from it, so every Lambda rendering a chunk agrees.
 	RenderedAt int64 `json:"renderedAt"`
+	// Previews for unpaid invitation-only weddings carry a "made with" mark.
+	Watermark bool `json:"watermark,omitempty"`
 }
 
 type weddingVideo struct {
@@ -63,6 +65,7 @@ type weddingVideo struct {
 	Bytes       int64      `json:"bytes"`
 	RequestedAt time.Time  `json:"requestedAt"`
 	FinishedAt  *time.Time `json:"finishedAt,omitempty"`
+	Watermarked bool       `json:"watermarked"`
 	renderID    string
 	bucket      string
 	checkedAt   sql.NullTime
@@ -70,12 +73,12 @@ type weddingVideo struct {
 
 const weddingVideoColumns = `kind,language,status,progress,
 	file_key IS NOT NULL AND file_finished_at > now() - $2::interval,COALESCE(file_bytes,0),requested_at,file_finished_at,
-	COALESCE(render_id,''),COALESCE(render_bucket,''),checked_at`
+	COALESCE(render_id,''),COALESCE(render_bucket,''),checked_at,watermarked`
 
 func scanWeddingVideo(row interface{ Scan(...any) error }, video *weddingVideo) error {
 	var finished sql.NullTime
 	if err := row.Scan(&video.Kind, &video.Language, &video.Status, &video.Progress, &video.HasFile, &video.Bytes,
-		&video.RequestedAt, &finished, &video.renderID, &video.bucket, &video.checkedAt); err != nil {
+		&video.RequestedAt, &finished, &video.renderID, &video.bucket, &video.checkedAt, &video.Watermarked); err != nil {
 		return err
 	}
 	if finished.Valid && video.HasFile {
@@ -95,6 +98,11 @@ func (a *workspaceHTTP) weddingVideos(w http.ResponseWriter, r *http.Request, ac
 		workspaceFailure(w, err)
 		return
 	}
+	_, paid, err := a.store.weddingPlan(ctx, wedding)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
 	videos, err := queryWorkspace(ctx, a.store.db, func(rows *sql.Rows, video *weddingVideo) error { return scanWeddingVideo(rows, video) },
 		`SELECT `+weddingVideoColumns+` FROM wedding_videos WHERE wedding_id=$1 ORDER BY kind DESC`, wedding, retentionInterval)
 	if err != nil {
@@ -109,7 +117,7 @@ func (a *workspaceHTTP) weddingVideos(w http.ResponseWriter, r *http.Request, ac
 	if videos == nil {
 		videos = []weddingVideo{}
 	}
-	httpx.Reply(w, http.StatusOK, map[string]any{"enabled": a.video != nil, "published": published, "videos": videos})
+	httpx.Reply(w, http.StatusOK, map[string]any{"enabled": a.video != nil, "published": published, "paid": paid, "videos": videos})
 }
 
 // checkVideo asks Lambda how a render is going, at most every few seconds,
@@ -177,15 +185,35 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	ctx, wedding := r.Context(), r.PathValue("wedding")
-	snapshot := videoSnapshot{Language: input.Language, RenderedAt: time.Now().UnixMilli()}
+	_, paid, err := a.store.weddingPlan(ctx, wedding)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	if !paid {
+		var renders int
+		if err := a.store.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(renders),0) FROM wedding_videos WHERE wedding_id=$1`, wedding).Scan(&renders); err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		if renders >= unpaidVideoRenders {
+			httpx.Fail(w, http.StatusTooManyRequests, "You’ve made the most preview videos we can offer before the Invitation Pack. Get the pack to keep making videos.")
+			return
+		}
+	}
+	// Paid weddings film what guests see. An unpaid invitation-only wedding
+	// can't publish, so its watermarked preview films the draft instead.
+	snapshot := videoSnapshot{Language: input.Language, RenderedAt: time.Now().UnixMilli(), Watermark: !paid}
 	var raw, options []byte
 	var template string
 	var version int
 	var hasPhoto bool
-	err := a.store.db.QueryRowContext(ctx, `SELECT w.name,w.guest_page_heading,w.wedding_date::text,w.time_zone,w.guest_page_photo IS NOT NULL,
-		i.published->'content',i.published->>'templateId',(i.published->>'templateVersion')::integer,i.published->'templateOptions'
-		FROM weddings w JOIN wedding_invitations i ON i.wedding_id=w.id
-		WHERE w.id=$1 AND i.published IS NOT NULL`, wedding).
+	err = a.store.db.QueryRowContext(ctx, `WITH i AS (SELECT wedding_id, CASE WHEN $2 THEN published ELSE `+draftSnapshot+` END AS shown
+			FROM wedding_invitations WHERE wedding_id=$1)
+		SELECT w.name,w.guest_page_heading,w.wedding_date::text,w.time_zone,w.guest_page_photo IS NOT NULL,
+		i.shown->'content',i.shown->>'templateId',(i.shown->>'templateVersion')::integer,i.shown->'templateOptions'
+		FROM weddings w JOIN i ON i.wedding_id=w.id
+		WHERE w.id=$1 AND i.shown IS NOT NULL`, wedding, paid).
 		Scan(&snapshot.WeddingName, &snapshot.Heading, &snapshot.WeddingDate, &snapshot.TimeZone, &hasPhoto, &raw, &template, &version, &options)
 	if errors.Is(err, sql.ErrNoRows) {
 		httpx.Fail(w, http.StatusConflict, "Publish the invitation first. The video uses what guests see.")
@@ -212,13 +240,14 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	var claimed bool
-	err = a.store.db.QueryRowContext(ctx, `INSERT INTO wedding_videos (wedding_id,kind,language,status,photo_token,requested_by)
-		VALUES ($1,$2,$3,'rendering',$4,$5)
+	err = a.store.db.QueryRowContext(ctx, `INSERT INTO wedding_videos (wedding_id,kind,language,status,photo_token,requested_by,watermarked)
+		VALUES ($1,$2,$3,'rendering',$4,$5,$7)
 		ON CONFLICT (wedding_id,kind) DO UPDATE SET language=excluded.language,status='rendering',photo_token=excluded.photo_token,
+			watermarked=excluded.watermarked,
 			render_id=NULL,render_bucket=NULL,progress=0,error=NULL,requested_by=excluded.requested_by,requested_at=now(),
 			checked_at=NULL,renders=wedding_videos.renders+1
 		WHERE wedding_videos.status<>'rendering' OR wedding_videos.requested_at < now() - $6::interval
-		RETURNING true`, wedding, input.Kind, input.Language, token, actor, renderTimeoutInterval).Scan(&claimed)
+		RETURNING true`, wedding, input.Kind, input.Language, token, actor, renderTimeoutInterval, !paid).Scan(&claimed)
 	if errors.Is(err, sql.ErrNoRows) {
 		httpx.Fail(w, http.StatusConflict, "This video is already being made. It will be ready in a minute or two.")
 		return
@@ -307,6 +336,15 @@ func (a *workspaceHTTP) weddingVideoFile(w http.ResponseWriter, r *http.Request,
 	file += "-" + videoFileNames[kind] + ".mp4"
 	download, share := r.URL.Query().Get("download") == "1", r.URL.Query().Get("share") == "1"
 	if download || share {
+		_, paid, err := a.store.weddingPlan(ctx, wedding)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		if !paid {
+			workspaceFailure(w, errInvitationUnpaid)
+			return
+		}
 		if _, err := a.store.db.ExecContext(ctx, `UPDATE wedding_videos SET downloads=downloads+1 WHERE wedding_id=$1 AND kind=$2`, wedding, kind); err != nil {
 			workspaceFailure(w, err)
 			return

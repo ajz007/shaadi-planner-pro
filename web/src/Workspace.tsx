@@ -17,6 +17,7 @@ import type { Planning } from './WorkspacePlanning'
 import { useWorkspaceData, workspaceRequest } from './WorkspaceData'
 import { WeddingNavigation } from './WeddingNavigation'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
+import { WorkspaceGuestPage } from './WorkspaceGuestPage'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
 import { EmergencyContacts, WeddingTeamAccess } from './WeddingTeamAccess'
 import type { FinanceAccess } from './WeddingTeamAccess'
@@ -25,8 +26,9 @@ const InvitationStudio = lazy(() => import('./studio/InvitationStudio').then(mod
 const FamilyPass = lazy(() => import('./FamilyPass').then(module => ({ default: module.FamilyPass })))
 const WorkspaceWeddingPreview = lazy(() => import('./WeddingInvitationPreview').then(module => ({ default: module.WorkspaceWeddingPreview })))
 
-type Session = { accountId?: string; familyPassRequired?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
-type Wedding = { canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string }
+type Session = { accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
+// plan is 'invitation' for an invitation-only wedding; paid is false until it has an invitation pass.
+type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string }
 type Person = { id: string; name: string; joined?: boolean }
 type WeddingFunction = { id: string; name: string; venue: string; startsAt: string; familyOnly?: boolean }
 type Task = { id: string; title: string; assignee: string | null; function: string | null; due: string | null; claimable: boolean; done: boolean; revision: number }
@@ -90,6 +92,10 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
 }) {
   const { preview, request } = useWorkspaceData()
   const { wedding, people, functions, tasks } = plan
+  // Invitation-only weddings have the invitation studio, its functions and
+  // places, and nothing else, so they open straight in the studio.
+  const invitationOnly = wedding.plan === 'invitation'
+  if (invitationOnly && section === undefined) section = 'Digital Invitation'
   const [invite, setInvite] = useState('')
   const [feedback, setFeedback] = useState('')
   const [busy, setBusy] = useState(false)
@@ -118,7 +124,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const canEditFinance = owner || (coOrganizer && wedding.financeAccess === 'edit')
   const canViewFinance = canEditFinance || (coOrganizer && wedding.financeAccess === 'view')
   const inviteURL = invite ? window.location.origin + '/' + inviteRoute(invite) : ''
-  const imported = useImportedPlanningRecords(wedding.id, owner)
+  const imported = useImportedPlanningRecords(wedding.id, owner && !invitationOnly)
   const [guests, setGuests] = useState<Guest[]>()
   const [planning, setPlanning] = useState<Planning>()
   const [planningError, setPlanningError] = useState('')
@@ -143,7 +149,8 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   }, [organizer, path, request, section])
   const href = (page?: string) => weddingPage(wedding.id, page, workbookView, preview)
   const awaitingCount = guests?.filter(needsReply).length ?? 0
-  const canSee = (page: string) => page === 'Guest RSVP' || page === 'Digital Invitation' ? organizer && !preview
+  const canSee = (page: string) => invitationOnly ? organizer && !preview && ['Digital Invitation', 'Functions & Events', 'Places'].includes(page)
+    : page === 'Guest RSVP' || page === 'Digital Invitation' ? organizer && !preview
     : page === 'Invitations' ? canInviteFamily
     : ['Budget vs Actual', 'Vendor Comparison', 'Vendor Payments', 'Settle Up'].includes(page) ? canViewFinance
     : owner || (coOrganizer && page === 'Emergency Contacts') || page === 'Functions & Events' || page === 'Family Responsibilities' ||
@@ -253,14 +260,14 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <p>{wedding.name} · {shownDate(wedding.date)}</p>
       </div>
       <div className="focus-actions">
-        {organizer && <a className="focus-secondary" href={layoutTarget} onClick={event => {
+        {organizer && !invitationOnly && <a className="focus-secondary" href={layoutTarget} onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           setPreferredLayout(nextLayout)
           storeWeddingLayout(preferenceKey, nextLayout)
           window.location.hash = layoutTarget
         }}>{workbookView ? 'Card view' : 'Workbook view'}</a>}
-        {owner && !preview && <details className="wedding-tools" key={section}>
+        {owner && !preview && !invitationOnly && <details className="wedding-tools" key={section}>
           <summary className="focus-secondary">Wedding tools</summary>
           <div>
             <a href={href('Invitations')}>Invite family</a>
@@ -275,12 +282,19 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     </header>
     {preview && <p className="wedding-preview-note"><strong>Fictional wedding data.</strong> To save changes, invite family or export a plan, start planning your own wedding.
       {' '}<a href="#dashboard">Explore the Excel workbook example</a>.</p>}
+    {invitationOnly && <p className="wedding-preview-note"><strong>{wedding.paid ? 'Invitation Pack.' : 'Free to design.'}</strong>{' '}
+      {wedding.paid ? 'Your invitation, its link and WhatsApp videos are ready to share.'
+        : 'Try every design and make preview videos. Publishing and clean videos come with the Invitation Pack.'}
+      {' '}Guest lists, household RSVPs and your family’s plan come with the <a href="/shop/wedding-pass">Family Pass</a>.</p>}
     {feedback && <p role="alert">{feedback}</p>}
     {section && !canSee(section) ? <p role="status">This page is unavailable for your role. <a href={href()}>Return to overview</a>.</p>
       : section === 'Guest List' ? <WorkspaceGuests key={JSON.stringify([wedding.id, wedding.personId, guestSearch, awaitingReply])} wedding={wedding}
         initialSearch={guestSearch} awaitingReply={awaitingReply} workbookView={workbookView} />
       : section === 'Digital Invitation' ? <Suspense fallback={<p role="status">Opening the invitation studio…</p>}>
-        <InvitationStudio key={wedding.id} wedding={wedding} rsvpHref={href('Guest RSVP')} /></Suspense>
+        <InvitationStudio key={wedding.id} wedding={wedding} rsvpHref={invitationOnly ? undefined : href('Guest RSVP')} />
+        {/* Without the Guest RSVP page, the cover photo is set here. */}
+        {invitationOnly && <WorkspaceGuestPage path={'/weddings/' + wedding.id + '/guest-rsvp'} wedding={wedding} functions={functions}
+          onSavedDesign={() => undefined} invitationHref={href('Digital Invitation')} />}</Suspense>
       : section === 'Guest RSVP' ? <WorkspaceRSVP key={rsvpHousehold} wedding={wedding} functions={functions}
         invitationHref={href('Digital Invitation')} guestsHref={href('Guest List')} functionsHref={href('Functions & Events')} followUpHref={href('RSVP Follow-up')} initialHousehold={rsvpHousehold} />
       : section === 'Transportation' ? <WorkspaceTransport wedding={wedding} people={people} workbookView={workbookView}
@@ -624,12 +638,17 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
         </section>}
         {!!weddings?.length && <ul className="wedding-list" aria-label="Your wedding plans">
           {weddings.map(wedding => <li className="focus-card wedding-list-item" key={wedding.id}>
-            <div><h2>{wedding.name}</h2><p>{shownDate(wedding.date)} · {weddingRoleLabels[wedding.role] ?? wedding.role}</p></div>
+            <div><h2>{wedding.name}</h2><p>{shownDate(wedding.date)} · {weddingRoleLabels[wedding.role] ?? wedding.role}
+              {wedding.plan === 'invitation' && (wedding.paid ? ' · Invitation Pack' : ' · Free invitation draft')}</p></div>
+            {wedding.plan === 'invitation' ? (wedding.exportOnly ? <p>Refunded. This invitation is no longer available.</p>
+              : <a className="package-button" href={weddingPage(wedding.id)} aria-label={'Open invitation for ' + wedding.name}>Open invitation <span aria-hidden="true">→</span></a>)
+            : <>
             {wedding.exportOnly && wedding.accessEndsAt && <p>Refunded. Export available until{' '}
               {new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: wedding.timeZone }).format(new Date(wedding.accessEndsAt))}</p>}
             {wedding.exportOnly
               ? <a className="package-button" href={'/api/workspace/weddings/' + wedding.id + '/snapshot.xlsx'}>Export wedding workbook</a>
               : <a className="package-button" href={weddingPage(wedding.id)} aria-label={'Open plan for ' + wedding.name}>Open plan <span aria-hidden="true">→</span></a>}
+            </>}
           </li>)}
         </ul>}
         <div className="focus-actions wedding-list-actions">
@@ -650,7 +669,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
         </section>}
       </> : <div className="focus-record-grid">
         {session.familyPassRequired && session.accountId ? <Suspense fallback={<p role="status">Opening wedding setup.</p>}>
-          <FamilyPass key={session.accountId} accountId={session.accountId} onCreated={refreshList} />
+          <FamilyPass key={session.accountId} accountId={session.accountId} onCreated={refreshList} invitationPack={session.invitationPack} />
         </Suspense> : <>
         <WorkspaceForm title="Create a wedding" label="Create wedding" voice onSave={async data => {
           const result = await workspaceRequest<{ id: string }>('/weddings', {

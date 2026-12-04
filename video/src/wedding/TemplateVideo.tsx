@@ -639,5 +639,17 @@ export function TemplateVideo({ snapshot, kind }: { snapshot: PlannerSnapshot; k
         transition-duration: 0s !important; transition-delay: 0s !important; }`}</style>
     <Sequence durationInFrames={timing.opening} name="Opening"><OpeningScreen loaded={loaded} kind={kind} /></Sequence>
     <Sequence from={pageFrom} name="Invitation"><OpenedInvitation loaded={loaded} kind={kind} snapshot={snapshot} from={pageFrom} /></Sequence>
+    {snapshot.watermark && <PreviewMark />}
+  </AbsoluteFill>
+}
+
+// Shown over every frame of an unpaid preview: large enough that the video
+// can't be sent as the finished invitation, light enough to judge the design.
+function PreviewMark() {
+  return <AbsoluteFill style={{ zIndex: 10, pointerEvents: 'none', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ transform: 'rotate(-28deg)', fontFamily: 'system-ui, sans-serif', fontWeight: 800, fontSize: 64, letterSpacing: '.12em',
+      color: 'rgba(255,255,255,.22)', textShadow: '0 0 2px rgba(0,0,0,.35)' }}>PREVIEW</div>
+    <div style={{ position: 'absolute', bottom: 46, padding: '6px 12px', borderRadius: 999, background: 'rgba(0,0,0,.6)', color: '#fff',
+      fontFamily: 'system-ui, sans-serif', fontSize: 11, fontWeight: 600, letterSpacing: '.03em' }}>Preview · Made with Shaadi Planner Pro</div>
   </AbsoluteFill>
 }

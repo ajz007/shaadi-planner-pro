@@ -65,6 +65,7 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 	if err != nil {
 		return nil, errors.New("could not connect to or migrate the workspace database")
 	}
+	store.invitationPack = os.Getenv("SHAADI_INVITATION_PACK") == "1"
 	if os.Getenv("SHAADI_FAMILY_PASS_REQUIRED") == "1" {
 		store.passMode = os.Getenv("SHAADI_EXCEL_MODE")
 		if store.passMode != "test" && store.passMode != "live" {
@@ -120,17 +121,23 @@ func (a *workspaceHTTP) protected(next workspaceRequest) http.HandlerFunc {
 		}
 		if wedding := r.PathValue("wedding"); workspaceUUID.MatchString(wedding) {
 			var blocked bool
+			var plan string
 			err := a.store.db.QueryRowContext(r.Context(), `SELECT EXISTS (
 				SELECT 1 FROM family_wedding_access a JOIN wedding_memberships m ON m.wedding_id=a.wedding_id
 				WHERE a.wedding_id=$1 AND m.account_id=$2
 				AND (a.delete_at <= now() OR (a.revoked_at IS NOT NULL AND NOT ($3 AND m.role='owner')))
-			)`, wedding, account, r.Pattern == "GET /api/workspace/weddings/{wedding}/snapshot.xlsx").Scan(&blocked)
+			), COALESCE((SELECT plan FROM weddings WHERE id=$1), 'family')`,
+				wedding, account, r.Pattern == "GET /api/workspace/weddings/{wedding}/snapshot.xlsx").Scan(&blocked, &plan)
 			if err != nil {
 				workspaceFailure(w, err)
 				return
 			}
 			if blocked {
 				httpx.Fail(w, http.StatusGone, "Access to this wedding has ended.")
+				return
+			}
+			if plan == "invitation" && !invitationRoute(r) {
+				httpx.Fail(w, http.StatusPaymentRequired, "This part of the planner comes with the Family Pass.")
 				return
 			}
 		}
@@ -155,7 +162,7 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 			return
 		}
 		httpx.Reply(w, http.StatusOK, map[string]any{"configured": true, "name": name, "localTest": a.localTest,
-			"familyPassRequired": a.store.passMode != "", "accountId": account})
+			"familyPassRequired": a.store.passMode != "", "invitationPack": a.store.invitationPack, "accountId": account})
 	})
 	if a == nil {
 		return
@@ -238,6 +245,10 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, errFamilyWeddingExpired):
 		httpx.Fail(w, http.StatusUnprocessableEntity, "Choose a wedding date within the Family Pass access period.")
+	case errors.Is(err, errInvitationDraftLimit):
+		httpx.Fail(w, http.StatusConflict, "You already have an invitation in progress. Finish it, or get the Invitation Pack for it, before starting another.")
+	case errors.Is(err, errInvitationUnpaid):
+		httpx.Fail(w, http.StatusPaymentRequired, "Get the Invitation Pack to publish your invitation and download its videos.")
 	case errors.Is(err, errFamilyPassRequired):
 		httpx.Fail(w, http.StatusPaymentRequired, "Activate a Family Pass to create a wedding.")
 	case errors.Is(err, errWorkspaceNotFound):
@@ -257,6 +268,11 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 }
 
 type weddingSummary struct {
+	// Plan is "family" for the full planner or "invitation" for an
+	// invitation-only wedding. Paid is false only for an invitation-only
+	// wedding without an invitation pass.
+	Plan            string     `json:"plan"`
+	Paid            bool       `json:"paid"`
 	CanInviteFamily bool       `json:"canInviteFamily,omitempty"`
 	FinanceAccess   string     `json:"financeAccess,omitempty"`
 	ExportOnly      bool       `json:"exportOnly,omitempty"`
@@ -306,8 +322,9 @@ func queryWorkspace[T any](ctx context.Context, db workspaceRowsQueryer, scan fu
 
 func (a *workspaceHTTP) weddings(w http.ResponseWriter, r *http.Request, actor string) {
 	items, err := queryWorkspace(r.Context(), a.store.db, func(row *sql.Rows, item *weddingSummary) error {
-		return row.Scan(&item.ID, &item.Name, &item.Date, &item.TimeZone, &item.Role, &item.PersonID, &item.ExportOnly, &item.AccessEndsAt)
-	}, `SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, m.person_id, a.revoked_at IS NOT NULL, a.delete_at
+		return row.Scan(&item.ID, &item.Name, &item.Date, &item.TimeZone, &item.Role, &item.PersonID, &item.ExportOnly, &item.AccessEndsAt, &item.Plan, &item.Paid)
+	}, `SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, m.person_id, a.revoked_at IS NOT NULL, a.delete_at,
+		w.plan, w.plan = 'family' OR EXISTS (SELECT 1 FROM family_passes p WHERE p.wedding_id = w.id AND p.revoked_at IS NULL)
 		FROM weddings w JOIN wedding_memberships m ON w.id = m.wedding_id
 		LEFT JOIN family_wedding_access a ON a.wedding_id=w.id
 		WHERE m.account_id = $1 AND (a.wedding_id IS NULL OR
@@ -323,11 +340,17 @@ func (a *workspaceHTTP) create(w http.ResponseWriter, r *http.Request, actor str
 	var input struct {
 		Name, Date, TimeZone string
 		Draft                *weddingDraft
+		// "invitation" creates a free invitation-only wedding.
+		Plan string
 	}
 	if !httpx.ReadJSON(w, r, &input) {
 		return
 	}
-	id, err := a.store.createWeddingFromDraft(r.Context(), actor, input.Name, input.Date, input.TimeZone, input.Draft)
+	if input.Plan != "" && input.Plan != "family" && input.Plan != "invitation" {
+		workspaceFailure(w, errWorkspaceInput)
+		return
+	}
+	id, err := a.store.createPlannedWedding(r.Context(), actor, input.Name, input.Date, input.TimeZone, input.Draft, input.Plan == "invitation")
 	workspaceCreated(w, id, err)
 }
 
@@ -340,10 +363,12 @@ func (a *workspaceHTTP) view(w http.ResponseWriter, r *http.Request, actor strin
 	ctx := r.Context()
 	var summary weddingSummary
 	err := scanWorkspace(a.store.db.QueryRowContext(ctx, `
-		SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, m.person_id, m.finance_access, m.can_invite_family
+		SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, m.person_id, m.finance_access, m.can_invite_family,
+			w.plan, w.plan = 'family' OR EXISTS (SELECT 1 FROM family_passes p WHERE p.wedding_id = w.id AND p.revoked_at IS NULL)
 		FROM weddings w JOIN wedding_memberships m ON w.id = m.wedding_id
 		WHERE w.id = $1 AND m.account_id = $2`, wedding, actor),
-		&summary.ID, &summary.Name, &summary.Date, &summary.TimeZone, &summary.Role, &summary.PersonID, &summary.FinanceAccess, &summary.CanInviteFamily)
+		&summary.ID, &summary.Name, &summary.Date, &summary.TimeZone, &summary.Role, &summary.PersonID, &summary.FinanceAccess, &summary.CanInviteFamily,
+		&summary.Plan, &summary.Paid)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
