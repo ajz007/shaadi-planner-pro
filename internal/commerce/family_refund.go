@@ -8,6 +8,8 @@ import (
 
 // The webhook has already passed signature verification. Use the current
 // payment to confirm it was captured and refunded in full before revoking access.
+// A refunded Invitation Pack revokes its wedding's invitation pass the same
+// way, which closes the share link and the wedding.
 func (s *Shop) confirmFamilyRefund(w http.ResponseWriter, r *http.Request, pay payment) {
 	if !pay.Captured || !orderID.MatchString(pay.OrderID) || !paymentID.MatchString(pay.ID) {
 		w.WriteHeader(http.StatusNoContent)
@@ -15,7 +17,7 @@ func (s *Shop) confirmFamilyRefund(w http.ResponseWriter, r *http.Request, pay p
 	}
 	ctx := r.Context()
 	p, err := s.purchase(ctx, pay.OrderID)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && (p.Product != familyPassID || p.RefundedAt.Valid ||
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && ((p.Product != familyPassID && p.Product != invitationPackID) || p.RefundedAt.Valid ||
 		(p.Payment != "" && p.Payment != pay.ID))) {
 		w.WriteHeader(http.StatusNoContent)
 		return

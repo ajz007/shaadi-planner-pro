@@ -11,6 +11,7 @@ import { Gallery } from './Gallery'
 import { PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
 import { ShareLink, type InvitationShare } from './ShareLink'
+import { InvitationPackCheckout } from './InvitationPackCheckout'
 import { trackFunnel } from '../funnel'
 import './studio.css'
 
@@ -354,6 +355,7 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
           }}>Stop showing to guests</button>}
         </div>}
       </section>
+      {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} />}
       {settings.share && <ShareLink path={path} share={settings.share} live={settings.live} weddingName={wedding.name}
         onChange={share => setSettings(current => current && { ...current, share })} />}
       <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name} photoHref={rsvpHref}

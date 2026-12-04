@@ -7,7 +7,8 @@ import { SiteNav } from './SiteNav'
 export type ShopProduct = (typeof catalog)[number]
 export const featured = catalog[0]
 export const weddingPass = catalog.find(item => item.slug === 'wedding-pass')!
-export const shopProduct = (path: string) => catalog.find(item => productURL(item) === path)
+// Hidden listings, like the Invitation Pack, are bought inside the planner and have no shop page.
+export const shopProduct = (path: string) => catalog.find(item => productURL(item) === path && !('hidden' in item && item.hidden))
 export const productByID = (id?: string) => catalog.find(item => item.id === id)
 export const productURL = (item: ShopProduct) => '/shop/' + item.slug
 

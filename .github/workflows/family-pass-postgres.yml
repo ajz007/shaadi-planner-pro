@@ -55,5 +55,5 @@ jobs:
           git archive fa62c81ff02a2402fec523e2a5f90202d830d354 | tar -x -C "$baseline"
           (cd "$baseline" && SHAADI_DATABASE_URL="$SHAADI_FAMILY_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
           go test ./internal/workspace -run '^TestFamilyPassUpgradeAndRetention$' -count=1 -v
-          go test ./internal/commerce -run '^TestFamilyPassPaymentRecoveryAndRefund$' -count=1 -v
+          go test ./internal/commerce -run '^(TestFamilyPassPaymentRecoveryAndRefund|TestInvitationPackCheckout)$' -count=1 -v
           SHAADI_TEST_DATABASE_URL="$SHAADI_FAMILY_UPGRADE_DATABASE_URL" go test ./internal/workspace -run '^(TestGuestImport|TestLiveCategoryBudget|TestSettleUpLive|TestInvitationFunnelAndDesignedDraft|TestInvitationOnlyWeddings|TestWeddingVideos|TestInvitationShareLink)' -count=1 -v

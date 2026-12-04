@@ -48,3 +48,7 @@ CREATE TABLE IF NOT EXISTS excel_checkout_events (
     recorded_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (razorpay_order_id,event,attempt_id)
 );
+
+-- Invitation Pack orders are bought for one invitation-only wedding.
+ALTER TABLE excel_orders ADD COLUMN IF NOT EXISTS wedding_id uuid;
+CREATE INDEX IF NOT EXISTS invitation_pack_orders ON excel_orders (wedding_id, mode, created_at DESC) WHERE wedding_id IS NOT NULL;

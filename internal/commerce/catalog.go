@@ -16,6 +16,8 @@ type listing struct {
 	Slug   string
 	Name   string
 	Amount int
+	// Hidden listings are bought inside the planner, not from the shop.
+	Hidden bool
 }
 
 const (
@@ -103,7 +105,7 @@ func HasShopPage(slug string) bool {
 		return true
 	}
 	for _, item := range catalog {
-		if item.Slug == slug {
+		if item.Slug == slug && !item.Hidden {
 			return true
 		}
 	}

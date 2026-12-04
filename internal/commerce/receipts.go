@@ -94,6 +94,10 @@ func (s *Shop) sendReceipt(ctx context.Context) (bool, error) {
 			text += fmt.Sprintf("\nYour pass includes %s at no extra cost. Download it from your private purchase page:\n%s/shop/purchase#%s\n\nKeep this link private. You can request your receipt again from Find a purchase in the shop.\n", productName(bundleProduct), s.origin, s.accessCode(id))
 		}
 	}
+	if productID == invitationPackID {
+		text = fmt.Sprintf("Shaadi Planner Pro Invitation Pack\nOne-time payment: %s %d.%02d\nDate: %s\nRazorpay payment: %s\n\nSign in with the Google account you used to buy the pack, then open your invitation to publish it and send its WhatsApp videos:\n%s/#workspace\n",
+			currency, amount/100, amount%100, paid.In(india).Format("2 Jan 2006, 15:04 MST"), payID, s.origin)
+	}
 	if s.mode == "test" {
 		text = "Test purchase. No money was charged.\n\n" + text
 	}
