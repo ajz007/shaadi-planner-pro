@@ -130,3 +130,7 @@
 .studio-callout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; margin-bottom: 1rem; }
 .studio-callout h2 { margin: 0 0 .25rem; }
 .studio-callout p { margin: 0; }
+.shared-reply { text-align: center; }
+.shared-reply ul { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .5rem; justify-items: center; }
+.shared-reply a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem 1.1rem; border-radius: 999px;
+  background: #1f7a4d; color: #fff; font-weight: 700; text-decoration: none; }

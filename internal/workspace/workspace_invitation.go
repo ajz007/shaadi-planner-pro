@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ajz007/shaadi-planner-pro/internal/httpx"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // The digital invitation is presentation content layered over the wedding's
@@ -315,6 +316,7 @@ type invitationSettings struct {
 	MusicName          string            `json:"musicName"`
 	Revision           int               `json:"revision"`
 	Events             []invitationEvent `json:"events"`
+	Share              invitationShare   `json:"share"`
 }
 
 func (a *workspaceHTTP) invitationSettings(w http.ResponseWriter, r *http.Request, actor string) {
@@ -327,12 +329,15 @@ func (a *workspaceHTTP) invitationSettings(w http.ResponseWriter, r *http.Reques
 	var template string
 	var version int
 	var publishedAt, savedAt sql.NullTime
+	var slug string
 	err := a.store.db.QueryRowContext(ctx, `SELECT enabled AND published IS NOT NULL,published IS NOT NULL,published_at,
 		published IS NOT NULL AND published IS DISTINCT FROM `+draftSnapshot+`,
-		content,template_id,template_version,template_options,music IS NOT NULL,music_name,revision,updated_at
+		content,template_id,template_version,template_options,music IS NOT NULL,music_name,revision,updated_at,
+		COALESCE(share_slug,''),share_enabled,share_contacts,share_photo
 		FROM wedding_invitations WHERE wedding_id=$1`, wedding).
 		Scan(&settings.Live, &settings.EverPublished, &publishedAt, &settings.UnpublishedChanges,
-			&raw, &template, &version, &options, &settings.HasMusic, &settings.MusicName, &settings.Revision, &savedAt)
+			&raw, &template, &version, &options, &settings.HasMusic, &settings.MusicName, &settings.Revision, &savedAt,
+			&slug, &settings.Share.Enabled, &settings.Share.Contacts, &settings.Share.Photo)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		workspaceFailure(w, err)
 		return
@@ -343,6 +348,11 @@ func (a *workspaceHTTP) invitationSettings(w http.ResponseWriter, r *http.Reques
 	if savedAt.Valid {
 		settings.SavedAt = &savedAt.Time
 	}
+	if errors.Is(err, sql.ErrNoRows) {
+		// Nothing saved yet: a new link will show contacts but not the photo.
+		settings.Share = invitationShare{Enabled: true, Contacts: true}
+	}
+	settings.Share.URL = a.shareURL(slug)
 	settings.Content = decodeInvitationContent(raw)
 	settings.Template = storedDesign(template, version, options)
 	settings.Events, err = queryWorkspace(ctx, a.store.db, scanInvitationEvent, `SELECT `+invitationEventColumns+`
@@ -564,10 +574,29 @@ func (a *workspaceHTTP) publishInvitation(w http.ResponseWriter, r *http.Request
 		condition = " AND published IS NOT NULL"
 	}
 	var revision int
-	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `UPDATE wedding_invitations SET `+change+`,
-		revision=revision+1,updated_at=now()
-		WHERE wedding_id=$1 AND revision=$3`+condition+` AND `+planningOrganizer+` RETURNING revision`,
-		r.PathValue("wedding"), actor, input.Revision), &revision)
+	var err error
+	for attempt := 0; ; attempt++ {
+		args := []any{r.PathValue("wedding"), actor, input.Revision}
+		if input.Action == "publish" {
+			// The first publish also makes the invitation's share link.
+			var name string
+			if err = scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT name FROM weddings WHERE id=$1`, args[0]), &name); err != nil {
+				break
+			}
+			change += `,share_slug=COALESCE(share_slug,$4)`
+			args = append(args, newShareSlug(name))
+		}
+		err = scanWorkspace(a.store.db.QueryRowContext(r.Context(), `UPDATE wedding_invitations SET `+change+`,
+			revision=revision+1,updated_at=now()
+			WHERE wedding_id=$1 AND revision=$3`+condition+` AND `+planningOrganizer+` RETURNING revision`,
+			args...), &revision)
+		var dbError *pgconn.PgError
+		if attempt < 2 && errors.As(err, &dbError) && dbError.Code == "23505" {
+			change = changes[input.Action]
+			continue
+		}
+		break
+	}
 	if err != nil {
 		workspaceFailure(w, runSheetConflict(err))
 		return

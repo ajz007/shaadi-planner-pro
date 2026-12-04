@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { functionLocalTime } from './WorkspacePlanning'
 import { greetingFor } from './invitation/model'
 import type { PublicInvitation } from './invitation/model'
+import { whatsappNumber } from './invitation/effects'
 import './guest-wedding.css'
 
 const LazyInvitation = lazy(() => import('./invitation/Invitation').then(module => ({ default: module.Invitation })))
@@ -322,4 +323,46 @@ export function LiveWeddingSchedule({ token }: { token: string }) {
       </section>)}
     </section>}
   </main>
+}
+
+type SharedPage = GuestPage & { invitation: PublicInvitation }
+
+// The public share link, /i/{slug}: the published invitation with the
+// functions every guest may see. It takes no RSVPs, so guests reply to the
+// family's contacts on WhatsApp instead.
+export function SharedInvitation({ slug }: { slug: string }) {
+  const [data, setData] = useState<SharedPage>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/public-invitation/' + slug, { credentials: 'omit', signal: controller.signal })
+      .then(response => {
+        if (response.status === 404) throw new Error('This invitation link is unavailable. Ask the family for a new link.')
+        if (!response.ok) throw new Error('This invitation can’t be opened right now. Try again in a minute.')
+        return response.json() as Promise<SharedPage>
+      })
+      .then(result => { if (!controller.signal.aborted) setData(result) })
+      .catch(error => { if (!controller.signal.aborted) setError(error.message) })
+    return () => controller.abort()
+  }, [slug])
+  const music = useCallback(async () => {
+    const response = await fetch('/api/public-invitation/' + slug + '/music', { credentials: 'omit' })
+    if (!response.ok) throw new Error('Music is unavailable.')
+    return response.blob()
+  }, [slug])
+  if (!data) return <main className="guest-wedding-page">
+    <h1>Wedding invitation</h1>
+    {error ? <p role="alert">{error}</p> : <p role="status">Opening the invitation…</p>}
+  </main>
+  const contacts = data.invitation.content.contacts.filter(contact => whatsappNumber(contact.phone).length >= 10)
+  const message = encodeURIComponent('Namaste! Thank you for the invitation to ' + data.name + '’s wedding.')
+  const reply = contacts.length > 0 && <div className="shared-reply">
+    <p>Reply to the family on WhatsApp.</p>
+    <ul>{contacts.map(contact => <li key={contact.name + contact.phone}>
+      <a href={'https://wa.me/' + whatsappNumber(contact.phone) + '?text=' + message} target="_blank" rel="noreferrer">
+        Message {contact.name}{contact.role && ' (' + contact.role + ')'}</a>
+    </li>)}</ul>
+  </div>
+  return <Invitation page={data} invitation={data.invitation} loadMusic={music}
+    rsvp={reply || undefined} source="shared_invite" />
 }

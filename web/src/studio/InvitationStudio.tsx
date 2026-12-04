@@ -10,11 +10,12 @@ import { ContactEditor, DesignOptions, FamilyEditor, Field, PersonFields, timeFo
 import { Gallery } from './Gallery'
 import { PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
+import { ShareLink, type InvitationShare } from './ShareLink'
 import { trackFunnel } from '../funnel'
 import './studio.css'
 
 type Status = { live: boolean; everPublished: boolean; publishedAt?: string; savedAt?: string; unpublishedChanges: boolean }
-type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[] }
+type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[]; share: InvitationShare }
 type View = 'designs' | 'edit' | 'publish'
 type Step = { key: string; title: string; section?: SectionKey; hint: string }
 
@@ -134,7 +135,8 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
     await request(path + '/invitation/publish', { action, revision })
     if (action === 'publish') trackFunnel('invitation_published')
     await reload()
-    return action === 'publish' ? 'Published. Guests now see this version on their RSVP and schedule links.'
+    return action === 'publish' ? (rsvpHref ? 'Published. Guests now see this version on their RSVP and schedule links, and the share link below.'
+      : 'Published. Guests see this version on the share link below.')
       : action === 'unpublish' ? 'Hidden from guests. Their links show the simple RSVP page until you publish again.'
         : 'Unpublished changes discarded. The draft now matches what guests see.'
   })
@@ -352,6 +354,8 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
           }}>Stop showing to guests</button>}
         </div>}
       </section>
+      <ShareLink path={path} share={settings.share} live={settings.live} weddingName={wedding.name}
+        onChange={share => setSettings(current => current && { ...current, share })} />
       <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name} photoHref={rsvpHref}
         invitationOnly={wedding.plan === 'invitation'} />
       </div>

@@ -147,3 +147,12 @@
 .studio-state dt { font-size: .8rem; color: var(--studio-muted); font-weight: 650; }
 .studio-state dd { margin: .15rem 0 0; font-weight: 700; }
 .studio-quiet-actions { padding-top: .6rem; border-top: 1px dashed var(--studio-line); }
+
+/* Share link */
+.studio-share { display: grid; gap: .7rem; }
+.studio-share h2, .studio-share p { margin: 0; }
+.studio-share-url input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .45rem .7rem; border: 1px solid var(--studio-line);
+  border-radius: .55rem; background: #fff; font: inherit; }
+.studio-share-options { display: grid; gap: .45rem; margin: 0; padding: .7rem .9rem; border: 1px solid var(--studio-line); border-radius: .7rem; }
+.studio-share-options legend { padding: 0 .3rem; font-weight: 700; }
+.studio-share-options label { display: flex; gap: .5rem; align-items: center; min-height: 2.25rem; }
