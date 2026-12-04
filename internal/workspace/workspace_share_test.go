@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"encoding/json"
+	"github.com/ajz007/shaadi-planner-pro/web"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -187,10 +188,14 @@ func TestInvitationShareLink(t *testing.T) {
 	if body := page.Body.String(); page.Header().Get("X-Robots-Tag") != "noindex" ||
 		!strings.Contains(body, `<title>Aarav &amp; Meera · Wedding invitation</title>`) ||
 		!strings.Contains(body, `<meta property="og:description" content="Sunday, 14 February 2027 · You&#39;re invited.`) ||
-		!strings.Contains(body, `<meta property="og:url" content="`+first+`" />`) || strings.Contains(body, "og:image") {
+		!strings.Contains(body, `<meta property="og:url" content="`+first+`" />`) ||
+		!strings.Contains(body, `<meta property="og:image" content="`+origin+`/share-cards/royal-scroll.jpg" />`) || strings.Contains(body, "photo.jpg") {
 		t.Fatalf("share page head:\n%s", body)
 	}
 	request("GET", "/i/"+slug+"/photo.jpg", "", nil, http.StatusNotFound)
+	if card := request("GET", "/share-cards/royal-scroll.jpg", "", nil, http.StatusOK); card.Header().Get("Content-Type") != "image/jpeg" || card.Body.Len() < 1000 {
+		t.Fatalf("design card: %d bytes", card.Body.Len())
+	}
 
 	share := invitation + "/share"
 	request("POST", share, `{"contacts":false,"photo":true}`, owner, http.StatusOK)
@@ -247,4 +252,26 @@ func TestInvitationShareLink(t *testing.T) {
 	}
 	request("GET", "/api/public-invitation/"+draft, "", nil, http.StatusNotFound)
 	request("GET", "/api/public-invitation/Not-A-Slug", "", nil, http.StatusNotFound)
+}
+
+// Every design has a link card, and only design cards are served.
+func TestShareCards(t *testing.T) {
+	designs, err := web.InvitationTemplates.ReadDir("src/invitation/templates")
+	if err != nil || len(designs) == 0 {
+		t.Fatal(err)
+	}
+	for _, design := range designs {
+		if card := shareCard(design.Name()); len(card) < 1000 || len(card) > 300_000 || card[0] != 0xFF || card[1] != 0xD8 {
+			t.Errorf("%s: card missing, not a JPEG, or over WhatsApp's 300 KB: %d bytes", design.Name(), len(card))
+		}
+	}
+	for file, want := range map[string]int{"royal-scroll.jpg": 200, "royal-scroll.png": 404, "nope.jpg": 404, "..%2Fmanifest.jpg": 404, "Royal-Scroll.jpg": 404} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", "/share-cards/x", nil)
+		r.SetPathValue("file", file)
+		shareCardFile(w, r)
+		if w.Code != want {
+			t.Errorf("%s: got %d, want %d", file, w.Code, want)
+		}
+	}
 }

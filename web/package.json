@@ -5,7 +5,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "build:hosted": "tsc --noEmit && vite build --mode hosted",
-    "shots": "node scripts/template-screenshots.mjs"
+    "shots": "node scripts/template-screenshots.mjs",
+    "share-cards": "node scripts/share-cards.mjs"
   },
   "dependencies": {
     "react": "19.1.0",
