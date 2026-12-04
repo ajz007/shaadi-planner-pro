@@ -1,0 +1,80 @@
+{
+  "id": "pichwai-garden",
+  "version": 1,
+  "order": 17,
+  "name": "Pichwai Garden",
+  "description": "An embroidered curtain rises on a painted lotus garden under kadamba trees, with every section framed in lotus-and-leaf borders whose flowers open as guests arrive.",
+  "premium": false,
+  "tags": {
+    "mood": [
+      "heritage",
+      "serene",
+      "royal"
+    ],
+    "region": [
+      "west",
+      "north"
+    ],
+    "time": "any"
+  },
+  "sections": [
+    "blessing",
+    "hero",
+    "countdown",
+    "couple",
+    "events",
+    "rsvp",
+    "family",
+    "venue",
+    "contacts",
+    "closing"
+  ],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "deep-green",
+      "choices": [
+        {
+          "value": "deep-green",
+          "label": "Deep Green & Gold",
+          "swatch": [
+            "#0d3326",
+            "#d9a93f",
+            "#06180f"
+          ]
+        },
+        {
+          "value": "midnight",
+          "label": "Midnight Blue & Gold",
+          "swatch": [
+            "#0f1d42",
+            "#dcb04d",
+            "#070d22"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the curtain",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the lotus to raise the curtain”."
+    },
+    {
+      "key": "cowFrieze",
+      "label": "Procession of painted cows between sections",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "goldDust",
+      "label": "Gold dust drifting over the garden",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
