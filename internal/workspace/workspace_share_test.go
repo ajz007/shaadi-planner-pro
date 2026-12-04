@@ -1,0 +1,250 @@
+package workspace
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestNewShareSlug(t *testing.T) {
+	for name, prefix := range map[string]string{
+		"Aarav & Meera":                     "aarav-meera-",
+		"आरव & मीरा":                        "wedding-",
+		"Meera Venkataraman & Aarav Sharma": "meera-venkataraman-aarav-",
+		"Priya 2027":                        "priya-2027-",
+	} {
+		slug := newShareSlug(name)
+		if !strings.HasPrefix(slug, prefix) || len(slug) != len(prefix)+8 || !shareSlugPattern.MatchString(slug) {
+			t.Errorf("newShareSlug(%q) = %q, want %q and 8 random characters", name, slug, prefix)
+		}
+	}
+	if newShareSlug("Aarav & Meera") == newShareSlug("Aarav & Meera") {
+		t.Error("two links for the same names are the same")
+	}
+}
+
+func writeTestIndex(t *testing.T) string {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "index.html")
+	if err := os.WriteFile(file, []byte(`<html><head>
+    <meta name="description" content="Plan an Indian wedding together." />
+    <title>Shaadi Planner Pro</title>
+  </head><body><div id="root"></div></body></html>`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+// A link that can't be a share link is answered without the database.
+func TestSharePageUnavailable(t *testing.T) {
+	app := &workspaceHTTP{origin: "https://planner.example.test", indexFile: writeTestIndex(t)}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/i/NOT_A_LINK", nil)
+	r.SetPathValue("slug", "NOT_A_LINK")
+	app.sharePage(w, r)
+	body := w.Body.String()
+	if w.Code != http.StatusNotFound || w.Header().Get("X-Robots-Tag") != "noindex" ||
+		!strings.Contains(body, `<title>Wedding invitation</title>`) || !strings.Contains(body, `content="This invitation link is unavailable.`) ||
+		strings.Contains(body, "Plan an Indian wedding") || !strings.Contains(body, `<div id="root">`) {
+		t.Fatalf("unavailable link: %d %v\n%s", w.Code, w.Header(), body)
+	}
+}
+
+func TestInvitationShareLink(t *testing.T) {
+	connection := os.Getenv("SHAADI_TEST_DATABASE_URL")
+	if connection == "" {
+		t.Skip("set SHAADI_TEST_DATABASE_URL to a dedicated test database")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	store, err := openWorkspace(ctx, connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.db.Close()
+	const origin = "http://127.0.0.1:8080"
+	prefix := "share-link-test:" + workspaceSecret() + ":"
+	app := &workspaceHTTP{store: store, origin: origin, login: testWorkspaceLogin{prefix: prefix}, indexFile: writeTestIndex(t)}
+	mux := http.NewServeMux()
+	app.Register(mux)
+	defer func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if _, err := store.db.ExecContext(cleanup, `DELETE FROM weddings WHERE id IN (SELECT m.wedding_id FROM wedding_memberships m
+			JOIN workspace_accounts a ON a.id = m.account_id WHERE a.identity_subject LIKE $1)`, prefix+"%"); err != nil {
+			t.Error(err)
+		}
+		if _, err := store.db.ExecContext(cleanup, "DELETE FROM family_passes WHERE source LIKE $1", prefix+"%"); err != nil {
+			t.Error(err)
+		}
+		if _, err := store.db.ExecContext(cleanup, "DELETE FROM workspace_accounts WHERE identity_subject LIKE $1", prefix+"%"); err != nil {
+			t.Error(err)
+		}
+	}()
+	request := func(method, path, body string, cookie *http.Cookie, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest(method, origin+path, strings.NewReader(body)).WithContext(ctx)
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("Origin", origin)
+		if cookie != nil {
+			r.AddCookie(cookie)
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("%s %s: got %d, want %d: %s", method, path, w.Code, want, w.Body.String())
+		}
+		return w
+	}
+	start := request("GET", "/auth/google/start", "", nil, http.StatusSeeOther)
+	destination, err := url.Parse(start.Header().Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var owner *http.Cookie
+	for _, cookie := range request("GET", "/auth/google/callback?code=owner&state="+destination.Query().Get("state"),
+		"", start.Result().Cookies()[0], http.StatusSeeOther).Result().Cookies() {
+		if cookie.Name == workspaceSessionCookie {
+			owner = cookie
+		}
+	}
+	var account string
+	if err := store.db.QueryRowContext(ctx, "SELECT id FROM workspace_accounts WHERE identity_subject = $1", prefix+"owner").Scan(&account); err != nil {
+		t.Fatal(err)
+	}
+	created, err := store.createWeddingFromDraft(ctx, account, "Aarav & Meera", "2027-02-14", "Asia/Kolkata",
+		&weddingDraft{Bride: "Meera", Groom: "Aarav", Function: "Wedding", FunctionTime: "19:30", Template: "royal-scroll"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_functions (wedding_id, name, starts_at, family_only)
+		VALUES ($1, 'Family puja', '2027-02-13 09:00+05:30', true)`, created); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_invitations SET content = jsonb_set(content, '{contacts}',
+		'[{"name":"Ravi","role":"Uncle","phone":"9800000000"}]') WHERE wedding_id = $1`, created); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo = 'jpeg bytes' WHERE id = $1`, created); err != nil {
+		t.Fatal(err)
+	}
+	invitation := "/api/workspace/weddings/" + created + "/guest-rsvp/invitation"
+	var settings struct {
+		Revision int
+		Share    invitationShare
+	}
+	load := func() {
+		t.Helper()
+		if err := json.Unmarshal(request("GET", invitation, "", owner, http.StatusOK).Body.Bytes(), &settings); err != nil {
+			t.Fatal(err)
+		}
+	}
+	load()
+	if settings.Share.URL != "" || !settings.Share.Enabled || !settings.Share.Contacts || settings.Share.Photo {
+		t.Fatalf("share link before publishing: %+v", settings.Share)
+	}
+	request("POST", invitation+"/publish", `{"action":"publish","revision":`+strconv.Itoa(settings.Revision)+`}`, owner, http.StatusOK)
+	load()
+	first := settings.Share.URL
+	slug := strings.TrimPrefix(first, origin+"/i/")
+	if !strings.HasPrefix(slug, "aarav-meera-") || !shareSlugPattern.MatchString(slug) {
+		t.Fatalf("share link after publishing: %+v", settings.Share)
+	}
+	// Publishing again keeps the link.
+	request("POST", invitation+"/publish", `{"action":"publish","revision":`+strconv.Itoa(settings.Revision)+`}`, owner, http.StatusOK)
+	load()
+	if settings.Share.URL != first {
+		t.Fatalf("republishing changed the link from %s to %s", first, settings.Share.URL)
+	}
+
+	// Anyone can open it, without signing in: functions that aren't
+	// family-only, with contacts, without the photo unless chosen.
+	var shared struct {
+		Name       string
+		Design     guestPageDesign
+		Invitation publicInvitation
+	}
+	open := func(slug string) {
+		t.Helper()
+		if err := json.Unmarshal(request("GET", "/api/public-invitation/"+slug, "", nil, http.StatusOK).Body.Bytes(), &shared); err != nil {
+			t.Fatal(err)
+		}
+	}
+	open(slug)
+	if shared.Name != "Aarav & Meera" || len(shared.Invitation.Events) != 1 || shared.Invitation.Events[0].Name != "Wedding" ||
+		len(shared.Invitation.Content.Contacts) != 1 || shared.Design.CoverPhoto != nil || shared.Invitation.Template.ID != "royal-scroll" {
+		t.Fatalf("shared invitation: %+v", shared)
+	}
+	page := request("GET", "/i/"+slug, "", nil, http.StatusOK)
+	if body := page.Body.String(); page.Header().Get("X-Robots-Tag") != "noindex" ||
+		!strings.Contains(body, `<title>Aarav &amp; Meera · Wedding invitation</title>`) ||
+		!strings.Contains(body, `<meta property="og:description" content="Sunday, 14 February 2027 · You&#39;re invited.`) ||
+		!strings.Contains(body, `<meta property="og:url" content="`+first+`" />`) || strings.Contains(body, "og:image") {
+		t.Fatalf("share page head:\n%s", body)
+	}
+	request("GET", "/i/"+slug+"/photo.jpg", "", nil, http.StatusNotFound)
+
+	share := invitation + "/share"
+	request("POST", share, `{"contacts":false,"photo":true}`, owner, http.StatusOK)
+	open(slug)
+	if len(shared.Invitation.Content.Contacts) != 0 || string(shared.Design.CoverPhoto) != "jpeg bytes" {
+		t.Fatalf("shared invitation without contacts, with the photo: %+v", shared)
+	}
+	if photo := request("GET", "/i/"+slug+"/photo.jpg", "", nil, http.StatusOK); photo.Body.String() != "jpeg bytes" {
+		t.Fatalf("photo: %q", photo.Body.String())
+	}
+	if body := request("GET", "/i/"+slug, "", nil, http.StatusOK).Body.String(); !strings.Contains(body, `<meta property="og:image" content="`+first+`/photo.jpg" />`) {
+		t.Fatalf("share page with photo:\n%s", body)
+	}
+
+	// Turning the link off, or making a new one, stops the old link.
+	request("POST", share, `{"enabled":false}`, owner, http.StatusOK)
+	request("GET", "/api/public-invitation/"+slug, "", nil, http.StatusNotFound)
+	request("GET", "/i/"+slug, "", nil, http.StatusNotFound)
+	request("POST", share, `{"enabled":true}`, owner, http.StatusOK)
+	open(slug)
+	var renewed invitationShare
+	if err := json.Unmarshal(request("POST", share, `{"renew":true}`, owner, http.StatusOK).Body.Bytes(), &renewed); err != nil || renewed.URL == first {
+		t.Fatalf("new link %+v (%v)", renewed, err)
+	}
+	request("GET", "/api/public-invitation/"+slug, "", nil, http.StatusNotFound)
+	slug = strings.TrimPrefix(renewed.URL, origin+"/i/")
+	open(slug)
+	// Hidden from guests, the link shows nothing.
+	load()
+	request("POST", invitation+"/publish", `{"action":"unpublish","revision":`+strconv.Itoa(settings.Revision)+`}`, owner, http.StatusOK)
+	request("GET", "/api/public-invitation/"+slug, "", nil, http.StatusNotFound)
+	request("GET", "/api/public-invitation/"+slug+"/music", "", nil, http.StatusNotFound)
+	load()
+	request("POST", invitation+"/publish", `{"action":"publish","revision":`+strconv.Itoa(settings.Revision)+`}`, owner, http.StatusOK)
+	open(slug)
+	// Revoked access, as after a refund, closes the link.
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO family_passes (account_id, source, mode, wedding_id, consumed_at, revoked_at)
+		VALUES ($1, $2, 'test', $3, now(), now())`, account, prefix+"pass", created); err != nil {
+		t.Fatal(err)
+	}
+	request("GET", "/api/public-invitation/"+slug, "", nil, http.StatusNotFound)
+
+	// An unpaid invitation-only wedding's link never opens, even if one exists.
+	store.invitationPack = true
+	unpaid, err := store.createPlannedWedding(ctx, account, "Draft wedding", "2027-03-01", "Asia/Kolkata",
+		&weddingDraft{Bride: "Meera", Groom: "Aarav", Function: "Wedding", FunctionTime: "19:30"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft := newShareSlug("Draft wedding")
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_invitations SET share_slug = $2,
+		published = `+draftSnapshot+`, enabled = true WHERE wedding_id = $1`, unpaid, draft); err != nil {
+		t.Fatal(err)
+	}
+	request("GET", "/api/public-invitation/"+draft, "", nil, http.StatusNotFound)
+	request("GET", "/api/public-invitation/Not-A-Slug", "", nil, http.StatusNotFound)
+}

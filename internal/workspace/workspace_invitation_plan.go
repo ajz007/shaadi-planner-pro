@@ -66,7 +66,8 @@ func invitationRoute(r *http.Request) bool {
 	switch strings.TrimPrefix(r.Pattern, r.Method+" ") {
 	case wedding, wedding + "/planning", wedding + "/team-access", wedding + "/team-access/{person}",
 		wedding + "/guest-rsvp/page", wedding + "/guest-rsvp/invitation", wedding + "/guest-rsvp/invitation/music",
-		wedding + "/guest-rsvp/invitation/publish", wedding + "/guest-rsvp/videos", wedding + "/guest-rsvp/videos/{kind}":
+		wedding + "/guest-rsvp/invitation/publish", wedding + "/guest-rsvp/invitation/share",
+		wedding + "/guest-rsvp/videos", wedding + "/guest-rsvp/videos/{kind}":
 		return true
 	case wedding + "/{action}":
 		return r.PathValue("action") == "functions"

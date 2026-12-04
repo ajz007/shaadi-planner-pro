@@ -80,6 +80,9 @@ type workspaceHTTP struct {
 	adminEmail string
 	// video renders WhatsApp videos; nil when they are not configured.
 	video videoRenderer
+	// indexFile is the built app page that share links are served with.
+	// Empty means web/dist/index.html.
+	indexFile string
 }
 
 func workspaceSecret() string {

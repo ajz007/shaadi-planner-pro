@@ -6,7 +6,7 @@ import { PublicFooter, PublicHome, PublicInfoPage, publicPages } from './PublicP
 import { DownloadProduct, ShopPurchase } from './ExcelKit'
 import { Shop, shopProduct, weddingPass } from './Shop'
 import { ShopMeasurement } from './ShopMeasurement'
-import { LiveGuestRSVP, LiveWeddingSchedule } from './GuestWeddingPage'
+import { LiveGuestRSVP, LiveWeddingSchedule, SharedInvitation } from './GuestWeddingPage'
 import { lazy, Suspense } from 'react'
 const InvitationPreview = lazy(() => import('./invitation/InvitationPreview').then(module => ({ default: module.InvitationPreview })))
 const InvitationsLanding = lazy(() => import('./invitations/InvitationsLanding').then(module => ({ default: module.InvitationsLanding })))
@@ -287,6 +287,9 @@ function App() {
     page = !token ? <main><h1>Wedding link unavailable</h1></main> : path === '/wedding-schedule'
       ? <LiveWeddingSchedule key={token} token={token} />
       : <LiveGuestRSVP key={hash} token={token} initialDay={filter.get('day') ?? ''} initialFunction={filter.get('function') ?? ''} />
+  } else if (path.startsWith('/i/')) {
+    const slug = /^\/i\/([a-z0-9-]{9,48})$/.exec(path)?.[1]
+    page = slug ? <SharedInvitation key={slug} slug={slug} /> : <main className="guest-wedding-page"><h1>Invitation link unavailable</h1></main>
   } else if (path.startsWith('/r/')) {
     const token = /^\/r\/([a-f0-9]{48})$/.exec(path)?.[1]
     page = token ? <GuestPage token={token} /> : <main><h1>RSVP link unavailable</h1></main>

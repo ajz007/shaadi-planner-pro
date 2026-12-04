@@ -16,13 +16,15 @@ function component(id: string) {
   return loaded.get(id)!
 }
 
-export function Invitation(props: Omit<TemplateProps, 'manifest' | 'options'>) {
+// source tags visits from the "Made with" footer, so the invitations funnel
+// can tell a household's link from a forwarded share link.
+export function Invitation({ source = 'wedding_invitation', ...props }: Omit<TemplateProps, 'manifest' | 'options'> & { source?: string }) {
   const manifest = templateFor(props.invitation.template?.id)
   const Template = component(manifest.id)
   return <Suspense fallback={<p className="guest-wedding-page" role="status">Opening your invitation…</p>}>
     <Template {...props} manifest={manifest} options={optionsFor(manifest, props.invitation.template?.options)} />
     {!props.preview && <footer className="inv-brand-footer">
-      <a href="/invitations?utm_source=wedding_invitation" referrerPolicy="no-referrer">Made with Shaadi Planner Pro</a>
+      <a href={'/invitations?utm_source=' + source} referrerPolicy="no-referrer">Made with Shaadi Planner Pro</a>
     </footer>}
   </Suspense>
 }
