@@ -17,6 +17,7 @@ web/src/invitation/templates/<id>/
   style.css        all styles, scoped to this template
   art.tsx          optional: this design's own SVG artwork
   preview.png      phone screenshot of the opened invitation, under 400 KB
+  card.jpg         1200×630 link card shown when the invitation link is shared, under 300 KB
 ```
 
 Adding a template must not require changes anywhere else. Do not edit other templates, the Go code, the database, the editor, or the shared modules' existing behaviour. If a shared module truly needs a new helper, add a new export without changing existing ones, and explain it in the PR.
@@ -116,6 +117,7 @@ Requirements:
 4. **Look at every screenshot** in `web/screenshots/<id>/`, phone and desktop. Check: the opening looks designed, not like a placeholder; nothing overlaps or is cut off; names fit; the timeline reads clearly; palettes all look good; the page feels as polished as blush-envelope. Fix and re-shoot until it does. Do at least two rounds of fixes.
 5. The script must report no problems (no console errors, no sideways scroll, an element with `data-open` found).
 6. Copy `web/screenshots/<id>/phone-2-opened.png` or the best phone page shot to `templates/<id>/preview.png`, under 400 KB.
+7. Make the link card with `node scripts/share-cards.mjs <id>` (preview server running) and look at it: the sample names, date and greeting must not show. `TestShareCards` fails until it exists.
 
 ## Pull request
 
