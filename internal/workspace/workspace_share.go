@@ -176,6 +176,13 @@ func (a *workspaceHTTP) publicInvitationPage(w http.ResponseWriter, r *http.Requ
 	if !shared.Contacts {
 		invitation.Content.Contacts = []invitationContact{}
 	}
+	// Each opening of a shared link is counted, without any detail of the
+	// wedding or the guest. Link previews in chat apps fetch only the page
+	// (sharePage), not this, so they aren't counted. A failed count doesn't
+	// stop the invitation.
+	counted, cancel := context.WithTimeout(r.Context(), time.Second)
+	_ = a.store.countFunnelStep(counted, "share_view", "")
+	cancel()
 	httpx.Reply(w, http.StatusOK, struct {
 		guestPageDetails
 		Invitation *publicInvitation `json:"invitation"`

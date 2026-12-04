@@ -65,6 +65,8 @@ func TestInvitationFunnelAndDesignedDraft(t *testing.T) {
 		t.Fatalf("counted %d views and %d starts, want 2 and 1", views, starts)
 	}
 	count(origin, `{"step":"delete_everything","source":"`+source+`"}`, http.StatusBadRequest)
+	// Shared invitation views are counted by the server, never by a page.
+	count(origin, `{"step":"share_view","source":"`+source+`"}`, http.StatusBadRequest)
 	count("https://elsewhere.example", `{"step":"landing_view","source":"`+source+`"}`, http.StatusForbidden)
 	count("", `{"step":"landing_view","source":"`+source+`"}`, http.StatusForbidden)
 	if views := sessions("landing_view", source); views != 2 {

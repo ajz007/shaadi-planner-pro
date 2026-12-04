@@ -184,6 +184,11 @@ func TestInvitationShareLink(t *testing.T) {
 		len(shared.Invitation.Content.Contacts) != 1 || shared.Design.CoverPhoto != nil || shared.Invitation.Template.ID != "royal-scroll" {
 		t.Fatalf("shared invitation: %+v", shared)
 	}
+	var views int64
+	if err := store.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(sessions),0) FROM invitation_funnel_daily WHERE step='share_view'
+		AND day=(now() AT TIME ZONE 'Asia/Kolkata')::date`).Scan(&views); err != nil || views < 1 {
+		t.Fatalf("shared invitation view not counted: %d (%v)", views, err)
+	}
 	page := request("GET", "/i/"+slug, "", nil, http.StatusOK)
 	if body := page.Body.String(); page.Header().Get("X-Robots-Tag") != "noindex" ||
 		!strings.Contains(body, `<title>Aarav &amp; Meera · Wedding invitation</title>`) ||
