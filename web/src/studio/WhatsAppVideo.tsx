@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useWorkspaceData } from '../WorkspaceData'
+import { trackFunnel } from '../funnel'
 
 type Kind = 'save-the-date' | 'invite'
 type Language = 'english' | 'hindi' | 'tamil' | 'telugu'
@@ -57,6 +58,7 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref }: { p
     setStarting(kind)
     try {
       await request(base, { kind, language })
+      trackFunnel('video_render')
       await load()
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not start the video.') }
     finally { setStarting(undefined) }

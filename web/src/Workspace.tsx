@@ -509,8 +509,8 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     setPlan(current => current?.wedding.id === id ? refreshed : current)
   }
 
-  const refreshList = useCallback(async (id: string) => {
-    window.location.replace(weddingPage(id))
+  const refreshList = useCallback(async (id: string, section?: string) => {
+    window.location.replace(weddingPage(id, section))
     try {
       setWeddings(await workspaceRequest<Wedding[]>('/weddings'))
     } catch {

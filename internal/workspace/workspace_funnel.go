@@ -1,0 +1,154 @@
+package workspace
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/ajz007/shaadi-planner-pro/internal/httpx"
+)
+
+// The invitation funnel, in the order a buyer moves through it. The browser
+// reports each step at most once per visit; the server keeps daily totals
+// only, so nothing here identifies a visitor, account or wedding.
+var funnelSteps = []struct{ Key, Label string }{
+	{"landing_view", "Opened the invitations page"},
+	{"design_preview", "Previewed a design"},
+	{"try_names", "Tried their own names"},
+	{"start_click", "Chose to make one"},
+	{"wedding_created", "Created a wedding"},
+	{"studio_open", "Opened the invitation studio"},
+	{"video_render", "Made a WhatsApp video"},
+	{"invitation_published", "Published an invitation"},
+}
+
+var funnelSource = regexp.MustCompile(`^[a-z0-9_.-]{1,40}$`)
+
+func knownFunnelStep(step string) bool {
+	for _, known := range funnelSteps {
+		if known.Key == step {
+			return true
+		}
+	}
+	return false
+}
+
+// countFunnelStep is open to signed-out visitors, so it accepts only known
+// steps from this site's own pages and never fails loudly.
+func (a *workspaceHTTP) countFunnelStep(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Header.Get("Origin") != a.origin {
+		httpx.Fail(w, http.StatusForbidden, "Open the site from its configured address.")
+		return
+	}
+	var input struct{ Step, Source string }
+	if !httpx.ReadJSON(w, r, &input) {
+		return
+	}
+	if !knownFunnelStep(input.Step) {
+		httpx.Fail(w, http.StatusBadRequest, "Unknown step.")
+		return
+	}
+	source := strings.ToLower(strings.TrimSpace(input.Source))
+	if !funnelSource.MatchString(source) {
+		source = ""
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	if err := a.store.countFunnelStep(ctx, input.Step, source); err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// funnelRowsPerDay caps how many step and source pairs one day can hold.
+// Anyone can call the endpoint, so once a day is full, new sources are
+// counted without their source rather than adding rows.
+const funnelRowsPerDay = 500
+
+func (s *workspaceStore) countFunnelStep(ctx context.Context, step, source string) error {
+	_, err := s.db.ExecContext(ctx, `WITH today AS (SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date AS day)
+		INSERT INTO invitation_funnel_daily (day, step, source, sessions)
+		SELECT today.day, $1, CASE WHEN $2 = '' OR EXISTS (
+				SELECT 1 FROM invitation_funnel_daily f WHERE f.day = today.day AND f.step = $1 AND f.source = $2)
+			OR (SELECT count(*) FROM invitation_funnel_daily f WHERE f.day = today.day) < $3 THEN $2 ELSE '' END, 1
+		FROM today
+		ON CONFLICT (day, step, source) DO UPDATE SET sessions = invitation_funnel_daily.sessions + 1`, step, source, funnelRowsPerDay)
+	return err
+}
+
+type analyticsFunnelStep struct {
+	Label    string
+	Sessions int64
+	// Share of the first step's sessions, as a whole percentage.
+	OfFirst string
+}
+
+type analyticsFunnelSource struct {
+	Source                string
+	Views, Starts, Videos int64
+}
+
+func (s *workspaceStore) funnelAnalytics(ctx context.Context, start, end time.Time) ([]analyticsFunnelStep, []analyticsFunnelSource, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT step, source, SUM(sessions) FROM invitation_funnel_daily
+		WHERE day >= ($1 AT TIME ZONE 'Asia/Kolkata')::date AND day < ($2 AT TIME ZONE 'Asia/Kolkata')::date
+		GROUP BY step, source`, start, end)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	totals := make(map[string]int64)
+	bySource := make(map[string]*analyticsFunnelSource)
+	for rows.Next() {
+		var step, source string
+		var sessions int64
+		if err := rows.Scan(&step, &source, &sessions); err != nil {
+			return nil, nil, err
+		}
+		totals[step] += sessions
+		row := bySource[source]
+		if row == nil {
+			label := source
+			if label == "" {
+				label = "(direct or unknown)"
+			}
+			row = &analyticsFunnelSource{Source: label}
+			bySource[source] = row
+		}
+		switch step {
+		case "landing_view":
+			row.Views += sessions
+		case "start_click":
+			row.Starts += sessions
+		case "video_render":
+			row.Videos += sessions
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	steps := make([]analyticsFunnelStep, len(funnelSteps))
+	first := totals[funnelSteps[0].Key]
+	for i, step := range funnelSteps {
+		steps[i] = analyticsFunnelStep{Label: step.Label, Sessions: totals[step.Key], OfFirst: "–"}
+		if first > 0 {
+			steps[i].OfFirst = fmt.Sprintf("%d%%", totals[step.Key]*100/first)
+		}
+	}
+	sources := make([]analyticsFunnelSource, 0, len(bySource))
+	for _, row := range bySource {
+		sources = append(sources, *row)
+	}
+	sort.Slice(sources, func(i, j int) bool {
+		if sources[i].Views != sources[j].Views {
+			return sources[i].Views > sources[j].Views
+		}
+		return sources[i].Source < sources[j].Source
+	})
+	return steps, sources, nil
+}

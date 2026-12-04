@@ -1,0 +1,32 @@
+// Counts steps of the invitation funnel on our own server. Each step is
+// reported at most once per browser tab, with the campaign source that
+// brought the visitor (utm_source), and nothing else about them.
+export type FunnelStep = 'landing_view' | 'design_preview' | 'try_names' | 'start_click' | 'wedding_created' | 'studio_open' | 'video_render' | 'invitation_published'
+
+const sourceKey = 'spp-funnel-source'
+const seenKey = 'spp-funnel-seen'
+
+function remembered(key: string) {
+  try { return sessionStorage.getItem(key) ?? '' } catch { return '' }
+}
+
+function remember(key: string, value: string) {
+  try { sessionStorage.setItem(key, value) } catch { /* Count again on the next page instead. */ }
+}
+
+export function funnelSource() {
+  const source = new URLSearchParams(window.location.search).get('utm_source')?.toLowerCase() ?? ''
+  if (/^[a-z0-9_.-]{1,40}$/.test(source)) remember(sourceKey, source)
+  return remembered(sourceKey)
+}
+
+export function trackFunnel(step: FunnelStep) {
+  const seen = remembered(seenKey).split(',')
+  if (seen.includes(step)) return
+  remember(seenKey, [...seen.filter(Boolean), step].join(','))
+  void fetch('/api/funnel', {
+    method: 'POST', keepalive: true, credentials: 'omit',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ step, source: funnelSource() }),
+  }).catch(() => {})
+}

@@ -1,0 +1,63 @@
+.invitations-page { --studio-line: #e6dccf; --studio-card: #fffefa; --studio-muted: #6b5d55; }
+.invitations-page :focus-visible { outline: 2px solid #a35821; outline-offset: 3px; }
+.invitations-page .public-hero-copy :focus-visible { outline-color: #ffc981; }
+.invitations-page > section { margin-top: clamp(1.5rem, 4vw, 2.5rem); }
+.invitations-page h2 { font: 700 clamp(1.35rem, 3vw, 1.75rem)/1.15 Georgia, serif; margin: 0 0 .6rem; }
+.invitations-page .public-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border: 0;
+  background: #fff9ed; color: #20372f; font-weight: 750; text-decoration: none; border-radius: .65rem; padding: .65rem 1rem; }
+.invitations-page .public-primary:disabled { opacity: .6; }
+.invitations-page .focus-actions button { min-height: 2.75rem; font-weight: 700; }
+.invitations-page .focus-secondary { background: #fffdf7; color: var(--planner-accent); }
+
+/* Hero */
+.invitations-hero { align-items: start; }
+.invitations-try { margin-top: 1.4rem; padding: 1rem; border: 1px solid #ffffff2e; border-radius: .9rem; background: #ffffff0f; }
+.invitations-try h2 { font: 700 1.1rem/1.2 Georgia, serif; color: #fff9ed; }
+.invitations-try-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .6rem; }
+.invitations-try label { display: grid; gap: .25rem; font-size: .85rem; font-weight: 650; color: #e2e7d8; }
+.invitations-try input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 2.75rem; padding: .45rem .65rem; border: 1px solid #c9d3bd; border-radius: .55rem; background: #fffdf7; color: #20372f; }
+.invitations-try .public-actions { margin-top: .9rem; }
+.invitations-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: .8rem; }
+.invitations-steps li { counter-increment: step; display: grid; grid-template-columns: 2.4rem 1fr; gap: .1rem .8rem; padding: 1rem;
+  border-radius: .9rem; background: #fff8e9; color: #30202a; }
+.invitations-steps li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 2.4rem; height: 2.4rem;
+  border-radius: 50%; background: #a35821; color: #fff; font: 700 1.1rem Georgia, serif; }
+.invitations-steps span { color: #64564d; font-size: .92rem; }
+
+/* Preview */
+.invitations-preview { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(1rem, 4vw, 2.5rem); align-items: start;
+  scroll-margin-top: 1rem; }
+.invitations-preview-copy { display: grid; gap: .7rem; align-content: start; position: sticky; top: 1rem; }
+.invitations-preview-copy p { margin: 0; }
+.invitations-preview .public-primary.invitations-start { background: var(--planner-accent); color: #fff; justify-self: start; }
+.invitations-preview .public-primary.invitations-start:hover { background: var(--planner-accent-hover); }
+.invitations-hint, .invitations-price { color: #64564d; font-size: .9rem; }
+.invitations-price del { color: #8a7b70; }
+.invitations-page .studio-dialog-palettes { display: flex; flex-wrap: wrap; gap: .4rem; }
+.invitations-page .studio-dialog-palettes button { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem;
+  background: #fffdf7; color: inherit; border: 1px solid var(--studio-line); border-radius: 999px; padding: .3rem .8rem .3rem .4rem; }
+.invitations-page .studio-dialog-palettes button[aria-pressed="true"] { border-color: var(--planner-accent); box-shadow: 0 0 0 2px var(--planner-accent-tint); }
+
+/* Designs */
+.invitations-designs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-bottom: 1rem; }
+.invitations-page .studio-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.invitations-page .studio-chips button { min-height: 2.5rem; border: 1px solid var(--studio-line); background: var(--studio-card); color: inherit;
+  border-radius: 999px; padding: .4rem .9rem; font-weight: 650; }
+.invitations-page .studio-chips button[aria-pressed="true"] { background: var(--planner-accent); border-color: var(--planner-accent); color: #fff; }
+.invitations-page .studio-card-placeholder { background: linear-gradient(135deg, #f5e6d3, #e8c9a0); }
+
+/* Included */
+.invitations-included ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.invitations-included li { padding: 1.1rem; border: 1px solid #deded2; border-radius: 1rem; background: #fffefa; }
+.invitations-included li strong { display: block; margin-bottom: .3rem; font: 700 1.05rem/1.25 Georgia, serif; }
+.invitations-cta { margin-top: 1.2rem; padding: clamp(1rem, 3vw, 1.5rem); border-radius: 1rem; background: #20372f; color: #fff9ed; }
+.invitations-cta p { margin: 0; max-width: 60ch; }
+.invitations-cta del { color: #d3dfbd; }
+
+@media (max-width: 740px) {
+  .invitations-preview { grid-template-columns: minmax(0, 1fr); }
+  .invitations-preview-copy { position: static; }
+  /* On phones, show the invitation first; the design notes and button follow. */
+  .invitations-preview .studio-preview { order: -1; }
+}
+.invitations-hero h1 { font-size: clamp(2.3rem, 4.2vw, 3.6rem); }

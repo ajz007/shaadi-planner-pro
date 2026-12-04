@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	_ "embed"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -97,6 +98,9 @@ var delegatedFamilyInvitesMigration string
 //go:embed migrations/027_payment_payers.sql
 var paymentPayersMigration string
 
+//go:embed migrations/028_invitation_funnel.sql
+var invitationFunnelMigration string
+
 var (
 	errWorkspaceNotFound    = errors.New("record not found or access denied")
 	errWorkspaceConflict    = errors.New("record changed or no longer available")
@@ -143,7 +147,7 @@ func (s *workspaceStore) migrate(ctx context.Context) error {
 		workspaceGuestPageMigration, workspaceReusableScheduleMigration, workspaceFunctionVisibilityMigration,
 		workspaceGuestLabelsMigration, workspaceBudgetMigration, workspaceInvitationMigration, workspaceInvitationPublishingMigration, familyPassMigration, familyPassAccessMigration,
 		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration, weddingTeamAccessMigration, delegatedFamilyInvitesMigration,
-		paymentPayersMigration,
+		paymentPayersMigration, invitationFunnelMigration,
 	}
 	for i, migration := range migrations {
 		version := i + 1
@@ -205,6 +209,31 @@ type weddingDraft struct {
 	Bride, Groom, Function, FunctionTime string
 	// Older browser tabs sent the date both here and on the request.
 	Date string
+	// The design and palette chosen on the public invitations page, if any.
+	Template, Palette string
+}
+
+// design returns the draft's chosen design, or the default design when the
+// draft names none. An unknown design or palette rejects the draft.
+func (d *weddingDraft) design() (id string, version int, options []byte, ok bool) {
+	name := d.Template
+	if name == "" {
+		name = defaultInvitationTemplate
+	}
+	template, known := invitationTemplates[name]
+	if !known {
+		return "", 0, nil, false
+	}
+	chosen := map[string]any{}
+	if d.Palette != "" {
+		chosen["palette"] = d.Palette
+	}
+	normalized, valid := template.normalize(chosen, true)
+	if !valid {
+		return "", 0, nil, false
+	}
+	options, err := json.Marshal(normalized)
+	return template.ID, template.Version, options, err == nil
 }
 
 func (s *workspaceStore) createWeddingFromDraft(ctx context.Context, account, name, date, zone string, draft *weddingDraft) (string, error) {
@@ -214,10 +243,15 @@ func (s *workspaceStore) createWeddingFromDraft(ctx context.Context, account, na
 		return "", errWorkspaceInput
 	}
 	var startsAt time.Time
+	var templateID string
+	var templateVersion int
+	var templateOptions []byte
 	if draft != nil {
 		var err error
+		var designed bool
 		startsAt, err = time.ParseInLocation("2006-01-02T15:04", date+"T"+draft.FunctionTime, location)
-		if err != nil || (draft.Date != "" && draft.Date != date) ||
+		templateID, templateVersion, templateOptions, designed = draft.design()
+		if err != nil || !designed || (draft.Date != "" && draft.Date != date) ||
 			!validLabel(draft.Bride, 56) || !validLabel(draft.Groom, 56) || !validLabel(draft.Function, 120) {
 			return "", errWorkspaceInput
 		}
@@ -232,9 +266,10 @@ func (s *workspaceStore) createWeddingFromDraft(ctx context.Context, account, na
 		return "", err
 	}
 	if draft != nil {
-		_, err = tx.ExecContext(ctx, `INSERT INTO wedding_invitations (wedding_id, content)
+		_, err = tx.ExecContext(ctx, `INSERT INTO wedding_invitations (wedding_id, content, template_id, template_version, template_options)
 			VALUES ($1, jsonb_build_object('bride', jsonb_build_object('name', $2::text),
-			'groom', jsonb_build_object('name', $3::text)))`, id, strings.TrimSpace(draft.Bride), strings.TrimSpace(draft.Groom))
+			'groom', jsonb_build_object('name', $3::text)), $4, $5, $6::jsonb)`, id, strings.TrimSpace(draft.Bride), strings.TrimSpace(draft.Groom),
+			templateID, templateVersion, string(templateOptions))
 		if err != nil {
 			return "", err
 		}
