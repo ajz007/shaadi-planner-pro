@@ -85,7 +85,8 @@ func (s *Shop) familyPassStatus(ctx context.Context, db passReader, account stri
 		), COALESCE(p.razorpay_order_id, ''), COALESCE(p.bundle, $4), COALESCE(p.amount_paise,0),
        NOT EXISTS (SELECT 1 FROM family_passes WHERE account_id=$1 AND mode=$2
          AND (consumed_at IS NOT NULL OR source='first-wedding:' || $2 || ':' || $1::uuid::text))
-       AND NOT EXISTS (SELECT 1 FROM wedding_memberships m WHERE m.account_id=$1 AND m.role='owner'
+       AND NOT EXISTS (SELECT 1 FROM wedding_memberships m JOIN weddings w ON w.id=m.wedding_id
+         WHERE m.account_id=$1 AND m.role='owner' AND w.plan='family'
          AND NOT EXISTS (SELECT 1 FROM family_passes f WHERE f.wedding_id=m.wedding_id))
 		FROM (SELECT 1) AS anchor LEFT JOIN pending p ON true`,
 		account, s.mode, familyPassID, s.availableFamilyPassBundle()).Scan(&status.Available, &order, &status.BundleProduct, &pendingAmount, &first)

@@ -124,7 +124,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const canEditFinance = owner || (coOrganizer && wedding.financeAccess === 'edit')
   const canViewFinance = canEditFinance || (coOrganizer && wedding.financeAccess === 'view')
   const inviteURL = invite ? window.location.origin + '/' + inviteRoute(invite) : ''
-  const imported = useImportedPlanningRecords(wedding.id, owner)
+  const imported = useImportedPlanningRecords(wedding.id, owner && !invitationOnly)
   const [guests, setGuests] = useState<Guest[]>()
   const [planning, setPlanning] = useState<Planning>()
   const [planningError, setPlanningError] = useState('')
