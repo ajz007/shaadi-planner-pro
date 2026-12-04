@@ -62,7 +62,7 @@ func TestInvitationPackCheckout(t *testing.T) {
 		}
 		return id
 	}
-	invitation, planner := wedding("invitation"), wedding("family")
+	invitation := wedding("invitation")
 
 	var current atomic.Pointer[payment]
 	var orders atomic.Int32
@@ -145,7 +145,6 @@ func TestInvitationPackCheckout(t *testing.T) {
 
 	// Only organizers of an invitation-only wedding are offered the pack.
 	status(stranger, invitation, http.StatusNotFound)
-	status(owner, planner, http.StatusNotFound)
 	status(owner, "not-a-wedding", http.StatusNotFound)
 	if s := status(owner, invitation, http.StatusOK); s.Amount != 99900 || s.OnSale || s.Paid || s.OrderCode != "" {
 		t.Fatalf("pack before sale: %+v", s)
@@ -155,6 +154,9 @@ func TestInvitationPackCheckout(t *testing.T) {
 	if firstOffer() != 149950 {
 		t.Fatalf("first-wedding offer before the pack: %d", firstOffer())
 	}
+	// A planner wedding isn't offered the pack. It is made after the offer
+	// check, since a planner wedding made without a pass also ends the offer.
+	status(owner, wedding("family"), http.StatusNotFound)
 	buy(`{"email":"pack@example.test","expectedAmount":49900}`, http.StatusConflict)
 	buy(`{"email":"not an email"}`, http.StatusBadRequest)
 	code := buy(`{"email":"pack@example.test","expectedAmount":99900}`, http.StatusCreated).OrderCode

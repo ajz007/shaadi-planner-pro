@@ -350,6 +350,10 @@ func (s *Shop) download(w http.ResponseWriter, r *http.Request) {
 		s.fail(w)
 		return
 	}
+	if p.Product == invitationPackID {
+		httpx.Fail(w, 403, "The Invitation Pack has no download. Open your invitation in the planner.")
+		return
+	}
 	downloadID := p.Product
 	if p.Product == familyPassID {
 		if p.RefundedAt.Valid || p.BundleProduct == "" {
