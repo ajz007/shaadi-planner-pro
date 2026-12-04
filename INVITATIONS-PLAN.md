@@ -46,6 +46,52 @@ Reference for turning Shaadi Planner Pro's guest page into a full digital invita
 5. **Languages.** English labels only. Hindi and Gujarati label sets next.
 6. **Opened tracking.** Record first open per link so organizers see who hasn't opened the invitation.
 
+### Invitation Pack launch: open items (2026-12-05)
+
+Phases A–F are built. Merged: #78 (invitation-only weddings), #79 (share link), #80 (pack checkout), #81 (stale page after deploy), #82 (landing copy, policy pages, Google Analytics purchase events), #83 (₹2,000 upgrade), #84 (link cards), #85 (link and QR at the end of the invite video, deployed to Lambda on merge). #86 (shared invitation views in the funnel) is ready to merge.
+
+**Before launch (owner)**
+
+1. **Merge #86.** Its funnel-step conflict with #83 is resolved; both steps are kept.
+2. **Refund rules to approve** (wording in `web/src/PublicPages.tsx`):
+   - **Invitation Pack (#82):** refundable within 7 days if the invitation hasn't been published and no clean video has been downloaded.
+   - **Upgrade (#83):** refundable within 7 days if no guests have been added since the upgrade.
+3. **Railway settings, all four together.** Pack orders refuse to start in live mode without the policy flag, or while the discount is still 100%.
+   - `SHAADI_FIRST_WEDDING_DISCOUNT_PERCENT=50`
+   - `SHAADI_INVITATION_PACK=1`
+   - `SHAADI_INVITATION_PACK_POLICY_READY=1`
+   - `SHAADI_INVITATION_PACK_ACCEPT_ORDERS=1`
+
+   Then check that `/api/excel/shop` shows `"discountPercent":50` and `"invitationPackOnSale":true`.
+4. **Google Ads.**
+   - Finish advertiser verification; the account is paused until then.
+   - Link Google Analytics `G-8LJYGKMCYH`.
+   - Mark `purchase` as a key event and import it as the primary conversion.
+   - Create the invitations search campaign pointing at `/invitations`.
+5. **Razorpay test-mode walkthrough.** Signed out, go through each step:
+   - `/invitations`, choose a design, sign in, add details, open the studio.
+   - Make a watermarked video, then buy the pack and publish.
+   - Paste the `/i/…` link into WhatsApp and check its card.
+   - Download the clean invite video and check the QR code at the end.
+   - Upgrade, then create a household RSVP link.
+   - Refund the upgrade: the household link must stop and the share link keep working.
+   - Refund the pack: the share link must stop.
+   - Check the funnel report counts each step once.
+
+**Support runbook**
+
+- **Pack refunded after an upgrade.** The whole wedding closes, because its pass came from the pack. Refund the upgrade too, by hand in Razorpay; the refund policy promises this.
+- **Upgrade paid after its pack was refunded.** If the pack was refunded while an upgrade payment was pending, the capture grants nothing and the payment stays recorded. Refund it by hand.
+- **Upgrade sales.** The upgrade is on sale whenever pack orders are, even if Family Pass sales are paused.
+
+**Not built yet**
+
+- **Sample videos on `/invitations`.** These need a public-read prefix in the video S3 bucket, then a script and workflow to render one sample per design (save-the-date and invite, with posters) and upload them.
+- **Rate limiting.** No public endpoint has any, guest pages included. Share links can only be found with their unguessable slug. If needed, add limits at Railway or a CDN rather than inside the app.
+- **Translation review.** The video labels in Hindi, Tamil and Telugu, including the new "Scan to open the invitation", are first drafts that need a native speaker's review.
+- **Share-view counts include organizers.** The `share_view` funnel step also counts organizers opening their own link. Read it as reach, not as guests reached.
+- **Pricing decision rule.** After about 300 studio opens, if fewer than 2% reach payment, test ₹699. If fewer than 10% of people who try names go on to sign in, revisit the sign-in step.
+
 ## Templates: one content model, many designs
 
 Indian wedding cards share a structure: invocation, blessings, hosts, the couple with parents, the functions, family, contacts and RSVP, and a closing. Communities change the wording and symbols (Bismillah instead of a Ganesh shloka, Anand Karaj instead of pheras), not the shape. Roughly 85–90% of any card fits the same sections, so families type their details once and every template renders them.
