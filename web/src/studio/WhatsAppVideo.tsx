@@ -4,8 +4,9 @@ import { trackFunnel } from '../funnel'
 
 type Kind = 'save-the-date' | 'invite'
 type Language = 'english' | 'hindi' | 'tamil' | 'telugu'
-type Video = { kind: Kind; language: Language; status: 'rendering' | 'ready' | 'failed'; progress: number; hasFile: boolean; bytes: number; requestedAt: string; finishedAt?: string }
-type State = { enabled: boolean; published: boolean; videos: Video[] }
+type Video = { kind: Kind; language: Language; status: 'rendering' | 'ready' | 'failed'; progress: number; hasFile: boolean; bytes: number; requestedAt: string; finishedAt?: string; watermarked?: boolean }
+// paid is false for an unpaid invitation-only wedding: its videos are watermarked previews of the draft.
+type State = { enabled: boolean; published: boolean; paid?: boolean; videos: Video[] }
 
 const kinds: { kind: Kind; title: string; hint: string }[] = [
   { kind: 'save-the-date', title: 'Save-the-date', hint: '15 seconds · your design opening, then the couple and the date' },
@@ -21,9 +22,12 @@ const sizeLabel = (bytes: number) => (bytes / 1048576).toFixed(1) + ' MB'
 // Status and Instagram. A worker renders them in the background; this panel
 // asks for a video, polls until it is ready, then plays, downloads or shares it.
 // Renders run on AWS Lambda and usually take under a minute.
-export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref }: { path: string; publishedAt?: string; weddingName: string; photoHref: string }) {
+export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref, invitationOnly = false }: {
+  path: string; publishedAt?: string; weddingName: string; photoHref?: string; invitationOnly?: boolean
+}) {
   const { request } = useWorkspaceData()
   const [state, setState] = useState<State>()
+  const preview = state?.paid === false
   const [language, setLanguage] = useState<Language>('english')
   const [error, setError] = useState('')
   const [sharing, setSharing] = useState<Kind>()
@@ -85,25 +89,30 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref }: { p
     navigator.canShare({ files: [new File([''], 'test.mp4', { type: 'video/mp4' })] })
 
   return <section className="focus-card studio-video" aria-labelledby="studio-video-title">
-    <p className="studio-video-badge">Included with your Family Pass</p>
+    <p className="studio-video-badge">{preview ? 'Free preview' : invitationOnly ? 'Included with your Invitation Pack' : 'Included with your Family Pass'}</p>
     <h2 id="studio-video-title">WhatsApp videos</h2>
-    <p>Vertical videos of your published invitation for WhatsApp chats, Status and Instagram. Send the video to everyone, then each guest’s
-      own RSVP link as you do now: the video asks guests to reply using that link.</p>
+    {preview ? <p>Preview videos of your draft invitation, with a PREVIEW mark. Watch them here to see how your design moves.
+      Downloading and sharing clean videos comes with the Invitation Pack.</p>
+      : <p>Vertical videos of your published invitation for WhatsApp chats, Status and Instagram. Send the video to everyone, then each guest’s
+      own RSVP link as you do now: the video asks guests to reply using that link.</p>}
     {!state ? <p role="status">{error || 'Loading videos…'}</p> : !state.enabled
       ? <p className="studio-video-note">WhatsApp videos aren’t switched on yet. They’ll appear here soon.</p>
-      : !state.published
+      : !state.published && !preview
       ? <p className="studio-video-note">Publish the invitation first. Videos use what guests see.</p>
       : <>
         <label className="focus-field studio-video-language">Closing card language
           <select value={language} onChange={event => setLanguage(event.target.value as Language)}>
             {languages.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
-          <small>The video shows your invitation exactly as guests see it, then a closing card in this language.</small>
+          <small>{preview ? 'The video shows your saved draft, then a closing card in this language.'
+            : 'The video shows your invitation exactly as guests see it, then a closing card in this language.'}</small>
         </label>
         <div className="studio-video-grid">
           {kinds.map(({ kind, title, hint }) => {
             const video = state.videos.find(item => item.kind === kind)
-            const outdated = video?.finishedAt && publishedAt && new Date(publishedAt) > new Date(video.finishedAt)
+            const outdated = !preview && video?.finishedAt && publishedAt && new Date(publishedAt) > new Date(video.finishedAt)
+            // A preview made before paying stays watermarked until it is made again.
+            const sendable = video?.hasFile && !preview && !video.watermarked
             return <article key={kind} className="studio-video-item" data-kind={kind}>
               <h3>{title}</h3>
               <p className="studio-video-hint">{hint}</p>
@@ -112,19 +121,21 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref }: { p
                 Making your video{video && video.progress > 0 ? ' · ' + Math.round(video.progress * 100) + '%' : ''}. This usually takes under a minute.</p>}
               {video?.status === 'failed' && <p className="studio-video-status" role="alert">We couldn’t make this video. Try again.</p>}
               {outdated && !busy(video) && <p className="studio-video-status">Made before your latest publish. Make it again to include the changes.</p>}
+              {!preview && video?.hasFile && video.watermarked && !busy(video) && <p className="studio-video-status">This is your preview. Make it again for a clean video to send.</p>}
               <div className="focus-actions">
                 <button type="button" className={video?.hasFile ? 'focus-secondary' : undefined} disabled={busy(video) || starting === kind} onClick={() => void make(kind)}>
                   {busy(video) || starting === kind ? 'Making…' : video?.hasFile ? 'Make again' : 'Make video'}</button>
-                {video?.hasFile && <a className={canShareFiles ? 'focus-secondary' : undefined} href={fileURL(video, 'download')}>
+                {sendable && <a className={canShareFiles ? 'focus-secondary' : undefined} href={fileURL(video, 'download')}>
                   Download · {sizeLabel(video.bytes)}</a>}
-                {video?.hasFile && canShareFiles && <button type="button" disabled={sharing === kind} onClick={() => void share(video)}>
+                {sendable && canShareFiles && <button type="button" disabled={sharing === kind} onClick={() => void share(video)}>
                   {sharing === kind ? 'Opening…' : 'Share to WhatsApp'}</button>}
               </div>
             </article>
           })}
         </div>
-        <p className="inv-editor-hint">The couple photo comes from <a href={photoHref}>Guest RSVP → Customize the wedding page</a>.
-          After you change the invitation, publish and make the video again.</p>
+        <p className="inv-editor-hint">The couple photo comes from {photoHref ? <a href={photoHref}>Guest RSVP → Customize the wedding page</a>
+          : 'Customize the wedding page, below the studio'}. {preview ? 'After you change the draft, save it and make the video again.'
+          : 'After you change the invitation, publish and make the video again.'}</p>
       </>}
     {error && state && <p role="alert">{error}</p>}
   </section>

@@ -101,6 +101,9 @@ var paymentPayersMigration string
 //go:embed migrations/028_invitation_funnel.sql
 var invitationFunnelMigration string
 
+//go:embed migrations/029_invitation_plan.sql
+var invitationPlanMigration string
+
 var (
 	errWorkspaceNotFound    = errors.New("record not found or access denied")
 	errWorkspaceConflict    = errors.New("record changed or no longer available")
@@ -112,6 +115,8 @@ var (
 type workspaceStore struct {
 	db       *sql.DB
 	passMode string
+	// invitationPack lets accounts create free invitation-only weddings.
+	invitationPack bool
 }
 
 func openWorkspace(ctx context.Context, connection string) (*workspaceStore, error) {
@@ -147,7 +152,7 @@ func (s *workspaceStore) migrate(ctx context.Context) error {
 		workspaceGuestPageMigration, workspaceReusableScheduleMigration, workspaceFunctionVisibilityMigration,
 		workspaceGuestLabelsMigration, workspaceBudgetMigration, workspaceInvitationMigration, workspaceInvitationPublishingMigration, familyPassMigration, familyPassAccessMigration,
 		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration, weddingTeamAccessMigration, delegatedFamilyInvitesMigration,
-		paymentPayersMigration, invitationFunnelMigration,
+		paymentPayersMigration, invitationFunnelMigration, invitationPlanMigration,
 	}
 	for i, migration := range migrations {
 		version := i + 1
@@ -237,6 +242,15 @@ func (d *weddingDraft) design() (id string, version int, options []byte, ok bool
 }
 
 func (s *workspaceStore) createWeddingFromDraft(ctx context.Context, account, name, date, zone string, draft *weddingDraft) (string, error) {
+	return s.createPlannedWedding(ctx, account, name, date, zone, draft, false)
+}
+
+// createPlannedWedding creates a full planner wedding, which uses a Family
+// Pass when passes are required, or a free invitation-only wedding.
+func (s *workspaceStore) createPlannedWedding(ctx context.Context, account, name, date, zone string, draft *weddingDraft, invitationOnly bool) (string, error) {
+	if invitationOnly && (!s.invitationPack || draft == nil) {
+		return "", errWorkspaceInput
+	}
 	_, dateErr := time.Parse(time.DateOnly, date)
 	location, zoneErr := time.LoadLocation(zone)
 	if !validLabel(name, 120) || dateErr != nil || zoneErr != nil || zone == "" || zone == "Local" {
@@ -261,7 +275,12 @@ func (s *workspaceStore) createWeddingFromDraft(ctx context.Context, account, na
 		return "", err
 	}
 	defer tx.Rollback()
-	id, err := s.createWeddingWithPass(ctx, tx, account, name, date, zone)
+	var id string
+	if invitationOnly {
+		id, err = createInvitationWedding(ctx, tx, account, name, date, zone)
+	} else {
+		id, err = s.createWeddingWithPass(ctx, tx, account, name, date, zone)
+	}
 	if err != nil {
 		return "", err
 	}

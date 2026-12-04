@@ -43,7 +43,7 @@ function normalize(result: Settings): Settings {
     template: { id: design.id, version: design.version, options: optionsFor(design, result.template?.options) } }
 }
 
-export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding']; rsvpHref: string }) {
+export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding']; rsvpHref?: string }) {
   const { request } = useWorkspaceData()
   const path = '/weddings/' + wedding.id + '/guest-rsvp'
   const [settings, setSettings] = useState<Settings>()
@@ -177,6 +177,8 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
   const index = steps.indexOf(current)
   const unused = current.section && !design.sections.includes(current.section)
   const canPublish = dirty || settings.unpublishedChanges || !settings.live
+  // An unpaid invitation-only wedding can design and preview, not publish.
+  const mayPublish = wedding.paid !== false
   const status = !settings.everPublished ? ['Not published yet', '']
     : !settings.live ? ['Hidden from guests', '']
       : settings.unpublishedChanges || dirty ? ['Live · unpublished changes', ' is-pending'] : ['Live for guests', ' is-live']
@@ -200,7 +202,8 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
       <PersonFields title="Bride" person={content.bride} onChange={bride => set({ bride })} />
       <label className="inv-editor-toggle"><input type="checkbox" checked={content.brideFirst} onChange={event => set({ brideFirst: event.target.checked })} />
         Show the bride first (for invitations from the bride’s family)</label>
-      <p className="inv-editor-hint">The couple photo is the cover photo under <a href={rsvpHref}>Guest RSVP → Customize the wedding page</a>.</p>
+      <p className="inv-editor-hint">The couple photo is the cover photo under {rsvpHref
+        ? <a href={rsvpHref}>Guest RSVP → Customize the wedding page</a> : 'Customize the wedding page, below the studio'}.</p>
     </>,
     blessing: <>
       <fieldset className="inv-editor-box">
@@ -274,8 +277,8 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
         {dirty && <span className="studio-unsaved">Unsaved changes</span>}
         <button type="button" className="focus-secondary" onClick={openFullPreview}>Preview draft</button>
         <button type="button" className="focus-secondary" disabled={busy || !dirty} onClick={() => void save()}>{busy ? 'Working…' : 'Save draft'}</button>
-        <button type="button" disabled={busy || !canPublish} onClick={() => void change('publish')}>
-          {settings.everPublished && settings.live ? 'Publish changes' : 'Publish'}</button>
+        {mayPublish && <button type="button" disabled={busy || !canPublish} onClick={() => void change('publish')}>
+          {settings.everPublished && settings.live ? 'Publish changes' : 'Publish'}</button>}
       </div>
     </div>
     {settings.revision > 0 && view !== 'publish' && <p className="studio-draft-note">
@@ -318,9 +321,12 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
       <div className="studio-publish-main">
       <section className="focus-card">
         <h2>Publish to guests</h2>
-        <p>Guests see the <strong>published</strong> version when they open their RSVP or schedule link, with their own RSVP inside.
+        {rsvpHref ? <p>Guests see the <strong>published</strong> version when they open their RSVP or schedule link, with their own RSVP inside.
           Saving keeps your changes in a draft that only you see, until you publish. Publishing doesn’t message anyone: share the links
           from <a href={rsvpHref}>Guest RSVP</a>.</p>
+          : <p>Guests see the <strong>published</strong> version. Saving keeps your changes in a draft that only you see, until you publish.</p>}
+        {!mayPublish && <p className="studio-video-note">Publishing comes with the Invitation Pack. Until then, keep designing and make
+          preview videos below. They carry a PREVIEW mark.</p>}
         <dl className="studio-state">
           <div><dt>Guests see</dt><dd>{settings.live ? 'This invitation' : 'The simple RSVP page'}</dd></div>
           <div><dt>Last published</dt><dd>{settings.publishedAt ? publishedTime.format(new Date(settings.publishedAt)) : 'Never'}</dd></div>
@@ -332,10 +338,10 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
             <span className="studio-sr">{done ? 'Done: ' : 'To do: '}</span>{label}</li>)}
         </ul>
         <div className="focus-actions">
-          <button type="button" disabled={busy || !canPublish} onClick={() => void change('publish')}>
-            {!settings.everPublished ? 'Publish invitation' : settings.live ? (canPublish ? 'Publish changes' : 'Published') : 'Publish again'}</button>
+          {mayPublish && <button type="button" disabled={busy || !canPublish} onClick={() => void change('publish')}>
+            {!settings.everPublished ? 'Publish invitation' : settings.live ? (canPublish ? 'Publish changes' : 'Published') : 'Publish again'}</button>}
           <button type="button" className="focus-secondary" onClick={openFullPreview}>Open full-screen preview</button>
-          <a className="focus-secondary" href={rsvpHref}>Go to Guest RSVP links</a>
+          {rsvpHref && <a className="focus-secondary" href={rsvpHref}>Go to Guest RSVP links</a>}
         </div>
         {(settings.unpublishedChanges || settings.live) && <div className="focus-actions studio-quiet-actions">
           {settings.unpublishedChanges && !dirty && <button type="button" className="focus-secondary" disabled={busy} onClick={() => {
@@ -346,7 +352,8 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
           }}>Stop showing to guests</button>}
         </div>}
       </section>
-      <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name} photoHref={rsvpHref} />
+      <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name} photoHref={rsvpHref}
+        invitationOnly={wedding.plan === 'invitation'} />
       </div>
       <div className="studio-preview-column"><PreviewFrame draft={draft} /></div>
     </div>}

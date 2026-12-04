@@ -25,6 +25,8 @@ export type PlannerSnapshot = {
   language: VideoLanguage
   // When the render was requested (Unix ms): the countdown counts from it.
   renderedAt?: number
+  // Previews made before the family has paid carry a visible preview mark.
+  watermark?: boolean
 }
 
 export const locales: Record<VideoLanguage, string> = { english: 'en-IN', hindi: 'hi-IN', tamil: 'ta-IN', telugu: 'te-IN' }
