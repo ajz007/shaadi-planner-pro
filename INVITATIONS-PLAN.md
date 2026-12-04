@@ -47,11 +47,11 @@ Reference for turning Shaadi Planner Pro's guest page into a full digital invita
 
 ### Invitation Pack launch: open items (2026-12-05)
 
-Phases A–F are built. Merged: #78 (invitation-only weddings), #79 (share link), #80 (pack checkout), #81 (stale page after deploy), #82 (landing copy, policy pages, Google Analytics purchase events). Open for review: #83 (₹2,000 upgrade), #84 (link cards), #85 (link and QR at the end of the invite video), #86 (shared invitation views in the funnel).
+Phases A–F are built. Merged: #78 (invitation-only weddings), #79 (share link), #80 (pack checkout), #81 (stale page after deploy), #82 (landing copy, policy pages, Google Analytics purchase events), #83 (₹2,000 upgrade), #84 (link cards), #85 (link and QR at the end of the invite video, deployed to Lambda on merge). #86 (shared invitation views in the funnel) is ready to merge.
 
 **Before launch (owner)**
 
-1. **Merge order.** Merge #83 first. #83 and #86 both add a funnel step on the same line of `internal/workspace/workspace_funnel.go`, so #86 needs both lines kept once #83 is in. #84 and #85 merge cleanly in any order. Merging #85 (and #84, which adds files under `web/src/invitation/`) runs the video Lambda deploy.
+1. **Merge #86.** Its funnel-step conflict with #83 is resolved; both steps are kept.
 2. **Refund rules to approve** (wording in `web/src/PublicPages.tsx`):
    - **Invitation Pack (#82):** refundable within 7 days if the invitation hasn't been published and no clean video has been downloaded.
    - **Upgrade (#83):** refundable within 7 days if no guests have been added since the upgrade.
