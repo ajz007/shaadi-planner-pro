@@ -248,6 +248,24 @@ func TestInvitationOnlyWeddings(t *testing.T) {
 		t.Fatalf("family wedding plan %q paid %v (%v)", plan, paid, err)
 	}
 	request("GET", "/api/workspace/weddings/"+family+"/guests", "", owner, http.StatusOK)
+	// Household links belong to the full planner. When a refunded Family Pass
+	// upgrade turns a wedding back into an invitation-only one, they stop.
+	secret := strings.Repeat("u", 43)
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_rsvp_links (wedding_id, label, token_hash, expires_at)
+		VALUES ($1, 'Household', $2, now() + interval '30 days')`, family, inviteHash(secret)); err != nil {
+		t.Fatal(err)
+	}
+	guest := `{"token":"` + secret + `"}`
+	request("POST", "/api/guest-rsvp", guest, nil, http.StatusOK)
+	if _, err := store.db.ExecContext(ctx, "UPDATE weddings SET plan = 'invitation' WHERE id = $1", family); err != nil {
+		t.Fatal(err)
+	}
+	request("POST", "/api/guest-rsvp", guest, nil, http.StatusNotFound)
+	request("POST", "/api/guest-rsvp", `{"token":"`+secret+`","id":"00000000-0000-4000-8000-000000000001","reply":{"status":"attending","revision":1}}`, nil, http.StatusNotFound)
+	if _, err := store.db.ExecContext(ctx, "UPDATE weddings SET plan = 'family' WHERE id = $1", family); err != nil {
+		t.Fatal(err)
+	}
+	request("POST", "/api/guest-rsvp", guest, nil, http.StatusOK)
 	if _, err := store.createPlannedWedding(ctx, ownerID, "No draft", "2027-03-01", "Asia/Kolkata", nil, true); !errors.Is(err, errWorkspaceInput) {
 		t.Fatalf("invitation wedding without a draft: %v", err)
 	}
