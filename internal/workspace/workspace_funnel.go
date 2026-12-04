@@ -25,6 +25,7 @@ var funnelSteps = []struct{ Key, Label string }{
 	{"video_render", "Made a WhatsApp video"},
 	{"pack_checkout", "Started Invitation Pack checkout"},
 	{"invitation_published", "Published an invitation"},
+	{"upgrade_checkout", "Started the Family Pass upgrade"},
 }
 
 var funnelSource = regexp.MustCompile(`^[a-z0-9_.-]{1,40}$`)

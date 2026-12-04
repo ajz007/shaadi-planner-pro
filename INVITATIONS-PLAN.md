@@ -17,6 +17,7 @@ Reference for turning Shaadi Planner Pro's guest page into a full digital invita
 | 2026-12-05 | The invitation funnel is counted on our own server as daily totals per step and campaign source (`invitation_funnel_daily`), shown on `/admin`. Decision rules: if fewer than 2% of studio opens reach payment after about 300 studio opens, test ₹699; if fewer than 10% of visitors who try their names choose to make one, look again at the sign-in step. |
 | 2026-12-05 | Launch blocker for the pack: `SHAADI_FIRST_WEDDING_DISCOUNT_PERCENT` defaults to 100, which makes the first Family Pass free. Lower it or limit it to pilot accounts before taking pack orders. |
 | 2026-12-05 | Buying the Invitation Pack uses up the account's first-wedding Family Pass offer; after the pack, the way to the planner is the ₹2,000 upgrade. When pack orders open, the first-wedding discount goes to 50% (first Family Pass ₹1,499). The server refuses to open pack orders while the discount is 100%. |
+| 2026-12-05 | The ₹2,000 upgrade turns the pack's pass and wedding into the Family Pass in place and includes the All-in-One download. Refunding the upgrade turns the wedding back into an Invitation Pack wedding (planner records kept but locked); refunding the pack closes the whole wedding, so support refunds both together. Upgrades are open whenever pack orders are. |
 
 ## Status
 

@@ -37,10 +37,10 @@ type purchaseStatus struct {
 
 func (s *Shop) purchaseState(p purchase, state, payment string) purchaseStatus {
 	out := purchaseStatus{State: state, Test: s.mode == "test", Payment: payment, Product: p.Product, Amount: p.Amount}
-	if p.Product == familyPassID && state != "refunded" {
+	if (p.Product == familyPassID || p.Product == invitationUpgradeID) && state != "refunded" {
 		out.BundleProduct = p.BundleProduct
 	}
-	if p.Product == invitationPackID {
+	if p.Product == invitationPackID || p.Product == invitationUpgradeID {
 		out.Wedding = p.Wedding
 	}
 	return out
@@ -122,7 +122,8 @@ func (s *Shop) status(w http.ResponseWriter, r *http.Request) {
 	out := s.purchaseState(p, "pending", "")
 	if !waiting && ((s.acceptOrders && p.Product != product && s.packages[p.Product] != nil) ||
 		(p.Product == familyPassID && s.acceptFamilyPass && (p.BundleProduct == "" || s.packages[p.BundleProduct] != nil)) ||
-		(p.Product == invitationPackID && s.acceptInvitationPack)) {
+		(p.Product == invitationPackID && s.acceptInvitationPack) ||
+		(p.Product == invitationUpgradeID && s.acceptInvitationPack && (p.BundleProduct == "" || s.packages[p.BundleProduct] != nil))) {
 		out.Checkout = &checkoutInfo{Key: s.gateway.key, Order: id, Email: p.Email, Amount: p.Amount, Currency: p.Currency}
 	}
 	httpx.Reply(w, 200, out)

@@ -19,6 +19,7 @@ import { WeddingNavigation } from './WeddingNavigation'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceGuestPage } from './WorkspaceGuestPage'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
+import { InvitationPackCheckout } from './studio/InvitationPackCheckout'
 import { EmergencyContacts, WeddingTeamAccess } from './WeddingTeamAccess'
 import type { FinanceAccess } from './WeddingTeamAccess'
 
@@ -285,7 +286,8 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     {invitationOnly && <p className="wedding-preview-note"><strong>{wedding.paid ? 'Invitation Pack.' : 'Free to design.'}</strong>{' '}
       {wedding.paid ? 'Your invitation, its link and WhatsApp videos are ready to share.'
         : 'Try every design and make preview videos. Publishing and clean videos come with the Invitation Pack.'}
-      {' '}Guest lists, household RSVPs and your family’s plan come with the <a href="/shop/wedding-pass">Family Pass</a>.</p>}
+      {' '}Guest lists, household RSVPs and your family’s plan come with the {wedding.paid ? 'Family Pass upgrade below' : <a href="/shop/wedding-pass">Family Pass</a>}.</p>}
+    {invitationOnly && wedding.paid && organizer && !preview && section === 'Digital Invitation' && <InvitationPackCheckout weddingId={wedding.id} upgrade />}
     {feedback && <p role="alert">{feedback}</p>}
     {section && !canSee(section) ? <p role="status">This page is unavailable for your role. <a href={href()}>Return to overview</a>.</p>
       : section === 'Guest List' ? <WorkspaceGuests key={JSON.stringify([wedding.id, wedding.personId, guestSearch, awaitingReply])} wedding={wedding}

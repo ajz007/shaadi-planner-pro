@@ -17,7 +17,7 @@ func (s *Shop) confirmFamilyRefund(w http.ResponseWriter, r *http.Request, pay p
 	}
 	ctx := r.Context()
 	p, err := s.purchase(ctx, pay.OrderID)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && ((p.Product != familyPassID && p.Product != invitationPackID) || p.RefundedAt.Valid ||
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && ((p.Product != familyPassID && p.Product != invitationPackID && p.Product != invitationUpgradeID) || p.RefundedAt.Valid ||
 		(p.Payment != "" && p.Payment != pay.ID))) {
 		w.WriteHeader(http.StatusNoContent)
 		return
@@ -67,6 +67,10 @@ func (s *Shop) confirmFamilyRefund(w http.ResponseWriter, r *http.Request, pay p
 	}
 	_, err = tx.ExecContext(ctx, `UPDATE family_passes SET revoked_at=$3
 		WHERE source=$1 AND mode=$2 AND revoked_at IS NULL`, pay.OrderID, s.mode, refundedAt)
+	if err == nil && p.Product == invitationUpgradeID {
+		// A refunded upgrade leaves the Invitation Pack the family paid for.
+		err = revertInvitationUpgrade(ctx, tx, pay.OrderID)
+	}
 	if err != nil || tx.Commit() != nil {
 		s.fail(w)
 		return

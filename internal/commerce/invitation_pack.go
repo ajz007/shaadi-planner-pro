@@ -77,8 +77,20 @@ func (s *Shop) InvitationPackStatus(w http.ResponseWriter, r *http.Request, acco
 }
 
 func (s *Shop) CreateInvitationPackOrder(w http.ResponseWriter, r *http.Request, account string) {
+	s.createWeddingOrder(w, r, account, weddingProduct{id: invitationPackID, label: "Invitation Pack",
+		paid: "This invitation already has its pack. Refresh to publish it.", status: (*Shop).invitationPackStatus})
+}
+
+// A weddingProduct is bought for one wedding: the Invitation Pack, or the
+// upgrade from it to the Family Pass.
+type weddingProduct struct {
+	id, label, paid string
+	status          func(*Shop, context.Context, passReader, string, string) (invitationPackStatus, error)
+}
+
+func (s *Shop) createWeddingOrder(w http.ResponseWriter, r *http.Request, account string, product weddingProduct) {
 	if s == nil {
-		httpx.Fail(w, 503, "Invitation Pack orders are paused.")
+		httpx.Fail(w, 503, product.label+" orders are paused.")
 		return
 	}
 	var input struct {
@@ -97,11 +109,11 @@ func (s *Shop) CreateInvitationPackOrder(w http.ResponseWriter, r *http.Request,
 	}
 	defer tx.Rollback()
 	// Two organizers, or two tabs, reuse one order for the wedding.
-	if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", "invitation-pack:"+wedding); err != nil {
+	if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", "wedding-order:"+wedding); err != nil {
 		s.fail(w)
 		return
 	}
-	status, err := s.invitationPackStatus(ctx, tx, account, wedding)
+	status, err := product.status(s, ctx, tx, account, wedding)
 	if errors.Is(err, errNotInvitationWedding) {
 		httpx.Fail(w, 404, "This record is unavailable.")
 		return
@@ -111,16 +123,16 @@ func (s *Shop) CreateInvitationPackOrder(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	if status.Paid {
-		httpx.Fail(w, 409, "This invitation already has its pack. Refresh to publish it.")
+		httpx.Fail(w, 409, product.paid)
 		return
 	}
 	if input.ExpectedAmount != nil && *input.ExpectedAmount != status.Amount {
-		httpx.Fail(w, 409, "The Invitation Pack price has changed. Refresh to see the current price.")
+		httpx.Fail(w, 409, "The "+product.label+" price has changed. Refresh to see the current price.")
 		return
 	}
 	if status.OrderCode == "" {
 		if !status.OnSale {
-			httpx.Fail(w, http.StatusServiceUnavailable, "Invitation Pack orders are paused.")
+			httpx.Fail(w, http.StatusServiceUnavailable, product.label+" orders are paused.")
 			return
 		}
 		if s.mode == "test" && s.testAccess != "" && !hmac.Equal([]byte(s.testAccess), []byte(input.TestAccess)) {
@@ -132,7 +144,7 @@ func (s *Shop) CreateInvitationPackOrder(w http.ResponseWriter, r *http.Request,
 			httpx.Fail(w, 400, "Enter a valid email for your receipt.")
 			return
 		}
-		order, err := s.openOrder(ctx, tx, catalog[invitationPackID], email, &account, s.orderAttribution(input.Meta, r.UserAgent()))
+		order, err := s.openOrder(ctx, tx, catalog[product.id], email, &account, s.orderAttribution(input.Meta, r.UserAgent()))
 		if err == nil {
 			_, err = tx.ExecContext(ctx, `UPDATE excel_orders SET wedding_id=$2 WHERE razorpay_order_id=$1`, order, wedding)
 		}

@@ -1,7 +1,7 @@
 // Counts steps of the invitation funnel on our own server. Each step is
 // reported at most once per browser tab, with the campaign source that
 // brought the visitor (utm_source), and nothing else about them.
-export type FunnelStep = 'landing_view' | 'design_preview' | 'try_names' | 'start_click' | 'wedding_created' | 'studio_open' | 'video_render' | 'pack_checkout' | 'invitation_published'
+export type FunnelStep = 'landing_view' | 'design_preview' | 'try_names' | 'start_click' | 'wedding_created' | 'studio_open' | 'video_render' | 'pack_checkout' | 'invitation_published' | 'upgrade_checkout'
 
 const sourceKey = 'spp-funnel-source'
 const seenKey = 'spp-funnel-seen'
