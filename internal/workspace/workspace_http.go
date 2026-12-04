@@ -238,6 +238,15 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/snapshot.xlsx", a.protected(a.weddingSnapshot))
 }
 
+// RegisterInvitationPack adds the Invitation Pack checkout for an
+// invitation-only wedding. The shop checks that the account organizes it.
+func (a *workspaceHTTP) RegisterInvitationPack(mux *http.ServeMux, status, create func(http.ResponseWriter, *http.Request, string)) {
+	if a != nil {
+		mux.HandleFunc("GET /api/workspace/weddings/{wedding}/invitation-pack", a.protected(status))
+		mux.HandleFunc("POST /api/workspace/weddings/{wedding}/invitation-pack", a.protected(create))
+	}
+}
+
 func (a *workspaceHTTP) RegisterFamilyPass(mux *http.ServeMux, status, create func(http.ResponseWriter, *http.Request, string)) {
 	if a != nil {
 		mux.HandleFunc("GET /api/workspace/family-pass", a.protected(status))

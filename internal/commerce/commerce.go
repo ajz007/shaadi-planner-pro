@@ -49,6 +49,7 @@ type Shop struct {
 	mailer                                  receiptMailer
 	packages                                map[string][]byte
 	acceptOrders, acceptFamilyPass          bool
+	acceptInvitationPack                    bool
 	firstWeddingDiscount                    int
 }
 
@@ -67,6 +68,14 @@ func Configure(ctx context.Context, origin string) (*Shop, error) {
 	discount, err := firstWeddingDiscount(os.Getenv("SHAADI_FIRST_WEDDING_DISCOUNT_PERCENT"), os.Getenv("SHAADI_FAMILY_PASS_REQUIRED") == "1")
 	if err != nil {
 		return nil, err
+	}
+	acceptInvitationPack := os.Getenv("SHAADI_INVITATION_PACK_ACCEPT_ORDERS") == "1"
+	if acceptInvitationPack && mode == "live" && os.Getenv("SHAADI_INVITATION_PACK_POLICY_READY") != "1" {
+		return nil, errors.New("confirm Invitation Pack launch policies before opening live orders")
+	}
+	if acceptInvitationPack && discount == 100 {
+		// Nobody pays for the pack while the first Family Pass is free.
+		return nil, errors.New("lower SHAADI_FIRST_WEDDING_DISCOUNT_PERCENT below 100 before opening Invitation Pack orders")
 	}
 	testAccess := os.Getenv("SHAADI_EXCEL_TEST_ACCESS")
 	if mode == "test" && origin != "" && len(testAccess) < 32 {
@@ -112,7 +121,8 @@ func Configure(ctx context.Context, origin string) (*Shop, error) {
 		mailer:     receiptMailer{client: sesv2.NewFromConfig(cfg), from: emailFrom, replyTo: replyTo},
 		testAccess: testAccess, firstWeddingDiscount: discount,
 		packages: packages, acceptOrders: os.Getenv("SHAADI_EXCEL_ACCEPT_ORDERS") == "1",
-		acceptFamilyPass: os.Getenv("SHAADI_FAMILY_PASS_REQUIRED") == "1" && os.Getenv("SHAADI_FAMILY_PASS_ACCEPT_ORDERS") == "1",
+		acceptFamilyPass:     os.Getenv("SHAADI_FAMILY_PASS_REQUIRED") == "1" && os.Getenv("SHAADI_FAMILY_PASS_ACCEPT_ORDERS") == "1",
+		acceptInvitationPack: acceptInvitationPack,
 	}, nil
 }
 
@@ -263,10 +273,10 @@ func (s *Shop) openOrder(ctx context.Context, db orderWriter, item listing, emai
 }
 
 type purchase struct {
-	Email, Payment, Product, Currency string
-	Amount                            int
-	PaidAt, RefundedAt                sql.NullTime
-	BundleProduct                     string
+	Email, Payment, Product, Currency, Wedding string
+	Amount                                     int
+	PaidAt, RefundedAt                         sql.NullTime
+	BundleProduct                              string
 }
 
 // The original Essentials orders used a boolean before we started recording the bundle product.
@@ -275,8 +285,9 @@ const familyBundleSQL = `COALESCE(bundle_product, CASE WHEN includes_essentials 
 func (s *Shop) purchase(ctx context.Context, id string) (purchase, error) {
 	var p purchase
 	err := s.db.QueryRowContext(ctx, `SELECT buyer_email, COALESCE(razorpay_payment_id, ''), product,
-		amount_paise, currency, paid_at, refunded_at, `+familyBundleSQL+` FROM excel_orders WHERE razorpay_order_id=$1 AND mode=$2`, id, s.mode).
-		Scan(&p.Email, &p.Payment, &p.Product, &p.Amount, &p.Currency, &p.PaidAt, &p.RefundedAt, &p.BundleProduct)
+		amount_paise, currency, paid_at, refunded_at, `+familyBundleSQL+`, COALESCE(wedding_id::text, '')
+		FROM excel_orders WHERE razorpay_order_id=$1 AND mode=$2`, id, s.mode).
+		Scan(&p.Email, &p.Payment, &p.Product, &p.Amount, &p.Currency, &p.PaidAt, &p.RefundedAt, &p.BundleProduct, &p.Wedding)
 	return p, err
 }
 
@@ -303,6 +314,11 @@ func (s *Shop) markPaid(ctx context.Context, id string, p purchase, pay payment)
 		_, err = tx.ExecContext(ctx, `INSERT INTO family_passes (account_id, source, mode)
 			SELECT workspace_account_id, razorpay_order_id, mode FROM excel_orders WHERE razorpay_order_id=$1`, id)
 		if err != nil {
+			return false, err
+		}
+	}
+	if updated == 1 && p.Product == invitationPackID {
+		if err := grantInvitationPass(ctx, tx, id); err != nil {
 			return false, err
 		}
 	}

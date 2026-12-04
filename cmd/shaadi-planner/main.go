@@ -87,6 +87,7 @@ func main() {
 	shop.Register(mux)
 	app.RegisterAdmin(mux, shop)
 	app.RegisterFamilyPass(mux, shop.FamilyPassStatus, shop.CreateFamilyPassOrder)
+	app.RegisterInvitationPack(mux, shop.InvitationPackStatus, shop.CreateInvitationPackOrder)
 	server := &http.Server{
 		Addr: address, Handler: handler,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,

@@ -23,6 +23,7 @@ var funnelSteps = []struct{ Key, Label string }{
 	{"wedding_created", "Created a wedding"},
 	{"studio_open", "Opened the invitation studio"},
 	{"video_render", "Made a WhatsApp video"},
+	{"pack_checkout", "Started Invitation Pack checkout"},
 	{"invitation_published", "Published an invitation"},
 }
 

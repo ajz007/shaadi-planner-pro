@@ -11,7 +11,7 @@ import { useShopPixel } from './ShopMeasurement'
 import './excel-kit.css'
 
 type Checkout = { key: string; order: string; email: string; amount: number; currency: string }
-type Purchase = { state: 'pending' | 'paid' | 'refunded'; test: boolean; bundleProduct?: string; checkout?: Checkout; payment?: string; product: string }
+type Purchase = { state: 'pending' | 'paid' | 'refunded'; test: boolean; bundleProduct?: string; checkout?: Checkout; payment?: string; product: string; wedding?: string }
 type ShopStatus = { firstWeddingOffer?: WeddingQuote; products: Record<string, boolean>; test: boolean; testAccessRequired?: boolean; familyPassBundleProduct?: string }
 type Confirmation = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }
 type Razorpay = new (options: {
@@ -308,7 +308,12 @@ export function ShopPurchase({ code }: { code: string }) {
         <a className="shop-primary" href="/#workspace">My weddings</a>
       </> : purchase?.state === 'paid' ? <>
         <h2>Payment confirmed</h2>
-        {purchase.product === 'wedding-pass' ? <>
+        {purchase.product === 'invitation-pack' ? <>
+          <p>Your Invitation Pack is ready. Open your invitation with the Google account you bought it with, then publish it and send its WhatsApp videos.</p>
+          <div className="excel-status-actions">
+            <a className="shop-primary" href={'/#workspace' + (purchase.wedding ? '/' + purchase.wedding : '')}>Open my invitation</a>
+          </div>
+        </> : purchase.product === 'wedding-pass' ? <>
           <p>Your Family Pass is ready. Open wedding setup with the Google account used to purchase it.</p>
           <div className="excel-status-actions">
             <a className="shop-primary" href="/#workspace/setup">Continue wedding setup</a>

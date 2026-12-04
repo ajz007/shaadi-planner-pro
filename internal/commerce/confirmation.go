@@ -29,12 +29,17 @@ type purchaseStatus struct {
 	Product       string        `json:"product"`
 	Checkout      *checkoutInfo `json:"checkout,omitempty"`
 	BundleProduct string        `json:"bundleProduct,omitempty"`
+	// Wedding is the invitation an Invitation Pack was bought for.
+	Wedding string `json:"wedding,omitempty"`
 }
 
 func (s *Shop) purchaseState(p purchase, state, payment string) purchaseStatus {
 	out := purchaseStatus{State: state, Test: s.mode == "test", Payment: payment, Product: p.Product}
 	if p.Product == familyPassID && state != "refunded" {
 		out.BundleProduct = p.BundleProduct
+	}
+	if p.Product == invitationPackID {
+		out.Wedding = p.Wedding
 	}
 	return out
 }
@@ -114,7 +119,8 @@ func (s *Shop) status(w http.ResponseWriter, r *http.Request) {
 	}
 	out := s.purchaseState(p, "pending", "")
 	if !waiting && ((s.acceptOrders && p.Product != product && s.packages[p.Product] != nil) ||
-		(p.Product == familyPassID && s.acceptFamilyPass && (p.BundleProduct == "" || s.packages[p.BundleProduct] != nil))) {
+		(p.Product == familyPassID && s.acceptFamilyPass && (p.BundleProduct == "" || s.packages[p.BundleProduct] != nil)) ||
+		(p.Product == invitationPackID && s.acceptInvitationPack)) {
 		out.Checkout = &checkoutInfo{Key: s.gateway.key, Order: id, Email: p.Email, Amount: p.Amount, Currency: p.Currency}
 	}
 	httpx.Reply(w, 200, out)

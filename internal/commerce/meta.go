@@ -147,8 +147,12 @@ func (s *Shop) sendMetaOrderEvent(ctx context.Context, eventName string) (bool, 
 	if eventName == "InitiateCheckout" {
 		dedupID = "spp-start-" + order
 	}
+	page := "/shop/" + catalog[productID].Slug
+	if catalog[productID].Hidden {
+		page = "/invitations"
+	}
 	event := map[string]any{"event_name": eventName, "event_time": paid.Unix(), "event_id": dedupID, "action_source": "website",
-		"event_source_url": s.origin + "/shop/" + catalog[productID].Slug, "user_data": user,
+		"event_source_url": s.origin + page, "user_data": user,
 		"custom_data": map[string]any{"currency": currency, "value": float64(amount) / 100, "content_ids": []string{productID}, "content_type": "product"}}
 	body, err := json.Marshal(map[string]any{"data": []any{event}})
 	if err != nil {
