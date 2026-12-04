@@ -77,8 +77,10 @@ func TestInvitationFunnelAndDesignedDraft(t *testing.T) {
 		t.Fatalf("unusual source not folded into direct: %d then %d", before, after)
 	}
 
+	// The report counts whole days in India time, from the start day up to
+	// but not including the end day, as /admin passes them.
 	now := time.Now()
-	steps, sources, err := store.funnelAnalytics(ctx, now.Add(-time.Hour), now.Add(time.Hour))
+	steps, sources, err := store.funnelAnalytics(ctx, now.AddDate(0, 0, -1), now.AddDate(0, 0, 2))
 	if err != nil {
 		t.Fatal(err)
 	}
