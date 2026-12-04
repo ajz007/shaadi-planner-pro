@@ -216,6 +216,7 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/public-invitation/{slug}/music", a.publicInvitationMusic)
 	mux.HandleFunc("GET /i/{slug}", a.sharePage)
 	mux.HandleFunc("GET /i/{slug}/photo.jpg", a.sharedPhoto)
+	mux.HandleFunc("GET /share-cards/{file}", shareCardFile)
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/guest-rsvp/videos", a.protected(a.weddingVideos))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/videos", a.protected(a.requestWeddingVideo))
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/guest-rsvp/videos/{kind}", a.protected(a.weddingVideoFile))
@@ -244,6 +245,15 @@ func (a *workspaceHTTP) RegisterInvitationPack(mux *http.ServeMux, status, creat
 	if a != nil {
 		mux.HandleFunc("GET /api/workspace/weddings/{wedding}/invitation-pack", a.protected(status))
 		mux.HandleFunc("POST /api/workspace/weddings/{wedding}/invitation-pack", a.protected(create))
+	}
+}
+
+// RegisterInvitationUpgrade adds the upgrade from an Invitation Pack wedding
+// to the Family Pass. The shop checks that the account organizes it.
+func (a *workspaceHTTP) RegisterInvitationUpgrade(mux *http.ServeMux, status, create func(http.ResponseWriter, *http.Request, string)) {
+	if a != nil {
+		mux.HandleFunc("GET /api/workspace/weddings/{wedding}/invitation-upgrade", a.protected(status))
+		mux.HandleFunc("POST /api/workspace/weddings/{wedding}/invitation-upgrade", a.protected(create))
 	}
 }
 

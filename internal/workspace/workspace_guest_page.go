@@ -108,8 +108,12 @@ type guestScheduleLink struct {
 }
 
 const activeSchedule = `revoked_at IS NULL AND expires_at>now()`
+
+// Household links belong to the full planner: if a Family Pass upgrade is
+// refunded, the wedding is invitation-only again and its links stop working.
 const activeGuestWedding = `NOT EXISTS (SELECT 1 FROM family_wedding_access a
-	WHERE a.wedding_id=l.wedding_id AND (a.revoked_at IS NOT NULL OR a.delete_at <= now()))`
+	WHERE a.wedding_id=l.wedding_id AND (a.revoked_at IS NOT NULL OR a.delete_at <= now()))
+	AND EXISTS (SELECT 1 FROM weddings pw WHERE pw.id=l.wedding_id AND pw.plan='family')`
 
 func (a *workspaceHTTP) scheduleURL(token string) string {
 	return a.origin + "/wedding-schedule#" + token

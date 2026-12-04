@@ -190,7 +190,7 @@ func TestInvitationOnlyWeddings(t *testing.T) {
 		t.Fatalf("unpaid video list: %s", body)
 	}
 	request("POST", videos, `{"kind":"invite","language":"english"}`, owner, http.StatusAccepted)
-	if !renderer.props.Watermark || renderer.props.TemplateID != "royal-scroll" || renderer.props.Content.Bride.Name != "Meera" {
+	if !renderer.props.Watermark || renderer.props.TemplateID != "royal-scroll" || renderer.props.Content.Bride.Name != "Meera" || renderer.props.ShareURL != "" {
 		t.Fatalf("unpaid preview rendered %+v", renderer.props)
 	}
 	renderer.state = videoProgress{Done: true, Key: "renders/preview.mp4", Bytes: 3}
@@ -219,8 +219,9 @@ func TestInvitationOnlyWeddings(t *testing.T) {
 	request("POST", wedding+"/guest-rsvp/invitation/publish", `{"action":"publish","revision":`+strconv.Itoa(settings.Revision)+`}`, owner, http.StatusOK)
 	request("GET", videos+"/invite?download=1", "", owner, http.StatusFound)
 	request("POST", videos, `{"kind":"invite","language":"english"}`, owner, http.StatusAccepted)
-	if renderer.props.Watermark {
-		t.Fatal("paid video was watermarked")
+	// A published pack wedding's invite video ends with its public link.
+	if renderer.props.Watermark || !strings.HasPrefix(renderer.props.ShareURL, origin+"/i/") {
+		t.Fatalf("paid video was watermarked or has no share link: %+v", renderer.props)
 	}
 	request("GET", wedding+"/guests", "", owner, http.StatusPaymentRequired)
 	if err := json.Unmarshal(request("GET", wedding, "", owner, http.StatusOK).Body.Bytes(), &view); err != nil || !view.Wedding.Paid {
@@ -248,6 +249,33 @@ func TestInvitationOnlyWeddings(t *testing.T) {
 		t.Fatalf("family wedding plan %q paid %v (%v)", plan, paid, err)
 	}
 	request("GET", "/api/workspace/weddings/"+family+"/guests", "", owner, http.StatusOK)
+	// Household links belong to the full planner. When a refunded Family Pass
+	// upgrade turns a wedding back into an invitation-only one, they stop.
+	secret := strings.Repeat("u", 43)
+	// A link opens only with at least one guest invited to a function on it.
+	if _, err := store.db.ExecContext(ctx, `WITH link AS (
+			INSERT INTO wedding_rsvp_links (wedding_id, label, token_hash, expires_at)
+			VALUES ($1, 'Household', $2, now() + interval '30 days') RETURNING id
+		), guest AS (
+			INSERT INTO wedding_guests (wedding_id, workbook_id, name) VALUES ($1, 'G-plan', 'Guest') RETURNING id
+		), function AS (
+			INSERT INTO wedding_functions (wedding_id, name, starts_at) VALUES ($1, 'Reception', '2027-03-01T13:30:00Z') RETURNING id
+		)
+		INSERT INTO wedding_rsvp_invitations (wedding_id, link_id, guest_id, function_id)
+		SELECT $1, link.id, guest.id, function.id FROM link, guest, function`, family, inviteHash(secret)); err != nil {
+		t.Fatal(err)
+	}
+	guest := `{"token":"` + secret + `"}`
+	request("POST", "/api/guest-rsvp", guest, nil, http.StatusOK)
+	if _, err := store.db.ExecContext(ctx, "UPDATE weddings SET plan = 'invitation' WHERE id = $1", family); err != nil {
+		t.Fatal(err)
+	}
+	request("POST", "/api/guest-rsvp", guest, nil, http.StatusNotFound)
+	request("POST", "/api/guest-rsvp", `{"token":"`+secret+`","id":"00000000-0000-4000-8000-000000000001","reply":{"status":"attending","revision":1}}`, nil, http.StatusNotFound)
+	if _, err := store.db.ExecContext(ctx, "UPDATE weddings SET plan = 'family' WHERE id = $1", family); err != nil {
+		t.Fatal(err)
+	}
+	request("POST", "/api/guest-rsvp", guest, nil, http.StatusOK)
 	if _, err := store.createPlannedWedding(ctx, ownerID, "No draft", "2027-03-01", "Asia/Kolkata", nil, true); !errors.Is(err, errWorkspaceInput) {
 		t.Fatalf("invitation wedding without a draft: %v", err)
 	}

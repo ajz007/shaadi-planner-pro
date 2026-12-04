@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ajz007/shaadi-planner-pro/internal/httpx"
+	"github.com/ajz007/shaadi-planner-pro/web"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -113,10 +114,12 @@ func (a *workspaceHTTP) saveInvitationShare(w http.ResponseWriter, r *http.Reque
 type sharedInvitation struct {
 	Wedding, Name, Date, TimeZone string
 	Contacts, Photo               bool
+	// Design is the published invitation's design, for the link card.
+	Design string
 }
 
 const sharedInvitationQuery = `SELECT w.id,w.name,w.wedding_date::text,w.time_zone,i.share_contacts,
-	i.share_photo AND w.guest_page_photo IS NOT NULL
+	i.share_photo AND w.guest_page_photo IS NOT NULL, COALESCE(i.published->>'templateId','')
 	FROM wedding_invitations i JOIN weddings w ON w.id=i.wedding_id
 	WHERE i.share_slug=$1 AND i.share_enabled AND i.enabled AND i.published IS NOT NULL
 	AND (w.plan='family' OR EXISTS (SELECT 1 FROM family_passes p WHERE p.wedding_id=w.id AND p.revoked_at IS NULL))
@@ -129,7 +132,7 @@ func findSharedInvitation(ctx context.Context, db workspaceQueryer, slug string)
 		return shared, errWorkspaceNotFound
 	}
 	err := scanWorkspace(db.QueryRowContext(ctx, sharedInvitationQuery, slug),
-		&shared.Wedding, &shared.Name, &shared.Date, &shared.TimeZone, &shared.Contacts, &shared.Photo)
+		&shared.Wedding, &shared.Name, &shared.Date, &shared.TimeZone, &shared.Contacts, &shared.Photo, &shared.Design)
 	return shared, err
 }
 
@@ -262,6 +265,10 @@ func (a *workspaceHTTP) sharePage(w http.ResponseWriter, r *http.Request) {
 			`<meta property="og:url" content="`+html.EscapeString(a.shareURL(slug))+`" />`)
 		if shared.Photo {
 			tags = append(tags, `<meta property="og:image" content="`+html.EscapeString(a.shareURL(slug)+"/photo.jpg")+`" />`)
+		} else if card := shareCard(shared.Design); card != nil {
+			// Without the couple's photo, the card shows the invitation's design.
+			tags = append(tags, `<meta property="og:image" content="`+html.EscapeString(a.origin+"/share-cards/"+shared.Design+".jpg")+`" />`,
+				`<meta property="og:image:width" content="1200" />`, `<meta property="og:image:height" content="630" />`)
 		}
 	}
 	tags = append(tags, `<meta name="robots" content="noindex" />`,
@@ -273,4 +280,35 @@ func (a *workspaceHTTP) sharePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	w.Write([]byte(page))
+}
+
+var shareCardName = regexp.MustCompile(`^([a-z0-9-]{1,40})\.jpg$`)
+
+// shareCard is a design's link card, or nil if the design has none.
+func shareCard(design string) []byte {
+	if !shareCardName.MatchString(design + ".jpg") {
+		return nil
+	}
+	card, err := web.ShareCards.ReadFile("src/invitation/templates/" + design + "/card.jpg")
+	if err != nil {
+		return nil
+	}
+	return card
+}
+
+// shareCardFile serves a design's link card. The cards show no wedding's
+// details, so apps and browsers may cache them.
+func shareCardFile(w http.ResponseWriter, r *http.Request) {
+	match := shareCardName.FindStringSubmatch(r.PathValue("file"))
+	var card []byte
+	if match != nil {
+		card = shareCard(match[1])
+	}
+	if card == nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.Write(card)
 }

@@ -22,6 +22,7 @@ import type { SectionKey, TemplateManifest } from '../../../web/src/invitation/m
 import { coupleNames } from '../../../web/src/invitation/names'
 import type { TemplateProps } from '../../../web/src/invitation/types'
 import { Glints, LightSweep, Petals, seekCssAnimations } from '../engine/motion'
+import { QrCode } from '../engine/QrCode'
 import { addIndicFallback, loadIndicFonts } from './indicFonts'
 import { labels } from './labels'
 import { locales, mainPlace } from './snapshot'
@@ -606,7 +607,11 @@ function ClosingCard({ loaded, kind, snapshot, look, at }: { loaded: Loaded; kin
       </div>
       <div style={{ ...rise(20), fontSize: 18, lineHeight: 1.3 }}>{date}</div>
       {place && <div style={{ ...rise(25), fontSize: 15, fontStyle: 'italic', opacity: 0.85 }}>{place}</div>}
-      {kind === 'invite' ? <>
+      {kind === 'invite' && snapshot.shareUrl ? <>
+        <div style={{ ...rise(32), marginTop: 6 }}><QrCode value={snapshot.shareUrl} size={104} color="#1d1d1b" /></div>
+        <div style={{ ...rise(36), fontSize: 13, lineHeight: 1.4 }}>{text.openInvite}</div>
+        <div style={{ ...rise(40), fontSize: 11, letterSpacing: '.02em', color: accent, wordBreak: 'break-all' }}>{snapshot.shareUrl.replace(/^https?:\/\//, '')}</div>
+      </> : kind === 'invite' ? <>
         <div style={{ ...rise(34), fontSize: 15, lineHeight: 1.45, marginTop: 10 }}>{text.replyNote}</div>
         {rsvpBy && <div style={{ ...rise(40), ...caps(text.replyBy), fontSize: 11, fontWeight: 600, color: accent }}>{`${text.replyBy} ${rsvpBy}`}</div>}
       </> : <div style={{ ...rise(34), ...caps(text.toFollow), fontSize: 12, fontWeight: 600, color: accent, marginTop: 10 }}>{text.toFollow}</div>}

@@ -54,6 +54,10 @@ type videoSnapshot struct {
 	RenderedAt int64 `json:"renderedAt"`
 	// Previews for unpaid invitation-only weddings carry a "made with" mark.
 	Watermark bool `json:"watermark,omitempty"`
+	// ShareURL is the invitation's public link. Invitation-only weddings
+	// have no household RSVP links, so their invite video ends with it and a
+	// QR code instead of "reply using the link we sent you".
+	ShareURL string `json:"shareUrl,omitempty"`
 }
 
 type weddingVideo struct {
@@ -185,7 +189,7 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	ctx, wedding := r.Context(), r.PathValue("wedding")
-	_, paid, err := a.store.weddingPlan(ctx, wedding)
+	plan, paid, err := a.store.weddingPlan(ctx, wedding)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
@@ -208,13 +212,15 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 	var template string
 	var version int
 	var hasPhoto bool
-	err = a.store.db.QueryRowContext(ctx, `WITH i AS (SELECT wedding_id, CASE WHEN $2 THEN published ELSE `+draftSnapshot+` END AS shown
+	var shareSlug string
+	err = a.store.db.QueryRowContext(ctx, `WITH i AS (SELECT wedding_id, CASE WHEN $2 THEN published ELSE `+draftSnapshot+` END AS shown,
+			CASE WHEN $2 AND share_enabled AND enabled THEN COALESCE(share_slug,'') ELSE '' END AS share
 			FROM wedding_invitations WHERE wedding_id=$1)
 		SELECT w.name,w.guest_page_heading,w.wedding_date::text,w.time_zone,w.guest_page_photo IS NOT NULL,
-		i.shown->'content',i.shown->>'templateId',(i.shown->>'templateVersion')::integer,i.shown->'templateOptions'
+		i.shown->'content',i.shown->>'templateId',(i.shown->>'templateVersion')::integer,i.shown->'templateOptions',i.share
 		FROM weddings w JOIN i ON i.wedding_id=w.id
 		WHERE w.id=$1 AND i.shown IS NOT NULL`, wedding, paid).
-		Scan(&snapshot.WeddingName, &snapshot.Heading, &snapshot.WeddingDate, &snapshot.TimeZone, &hasPhoto, &raw, &template, &version, &options)
+		Scan(&snapshot.WeddingName, &snapshot.Heading, &snapshot.WeddingDate, &snapshot.TimeZone, &hasPhoto, &raw, &template, &version, &options, &shareSlug)
 	if errors.Is(err, sql.ErrNoRows) {
 		httpx.Fail(w, http.StatusConflict, "Publish the invitation first. The video uses what guests see.")
 		return
@@ -224,6 +230,9 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	snapshot.Content = decodeInvitationContent(raw)
+	if plan == "invitation" {
+		snapshot.ShareURL = a.shareURL(shareSlug)
+	}
 	// Videos get posted to WhatsApp Status and Instagram, so they leave out
 	// the family's phone numbers. Templates hide the section when it's empty.
 	snapshot.Content.Contacts = []invitationContact{}

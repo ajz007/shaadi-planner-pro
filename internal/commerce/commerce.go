@@ -265,7 +265,8 @@ func (s *Shop) openOrder(ctx context.Context, db orderWriter, item listing, emai
 		return "", errors.New("could not create Razorpay order")
 	}
 	var bundle *string
-	if item.ID == familyPassID {
+	// The Family Pass, and the upgrade to it, include the All-in-One download.
+	if item.ID == familyPassID || (item.ID == invitationUpgradeID && s.packages[allInOneID] != nil) {
 		id := allInOneID
 		bundle = &id
 	}
@@ -325,6 +326,11 @@ func (s *Shop) markPaid(ctx context.Context, id string, p purchase, pay payment)
 			return false, err
 		}
 	}
+	if updated == 1 && p.Product == invitationUpgradeID {
+		if err := grantInvitationUpgrade(ctx, tx, id); err != nil {
+			return false, err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return false, err
 	}
@@ -358,7 +364,7 @@ func (s *Shop) download(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	downloadID := p.Product
-	if p.Product == familyPassID {
+	if p.Product == familyPassID || p.Product == invitationUpgradeID {
 		if p.RefundedAt.Valid || p.BundleProduct == "" {
 			httpx.Fail(w, 403, "The bundled download is unavailable for this Family Pass order.")
 			return

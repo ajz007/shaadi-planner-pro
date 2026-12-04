@@ -23,6 +23,8 @@ export type VideoLabels = {
   // Shown instead of a QR code when one video goes to every guest.
   replyNote: string
   replyBy: string
+  // Beside the QR code of an invitation-only wedding's public link.
+  openInvite: string
 }
 
 export type PaletteKey = 'rose-gold' | 'marigold' | 'royal'

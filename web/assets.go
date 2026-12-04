@@ -15,3 +15,9 @@ var ShopCatalog []byte
 //
 //go:embed src/invitation/templates/*/manifest.json
 var InvitationTemplates embed.FS
+
+// ShareCards holds each design's link card (card.jpg, made by
+// scripts/share-cards.mjs), shown when an invitation link is shared.
+//
+//go:embed src/invitation/templates/*/card.jpg
+var ShareCards embed.FS

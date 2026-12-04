@@ -125,6 +125,7 @@ export function PublicInfoPage({ path }: { path: keyof typeof publicPages }) {
       <p>The Family Pass is a one-time payment for one wedding and its functions. After payment is confirmed, the pass appears in wedding setup for the Google account used to purchase it. You can create a wedding from your private draft or import a supported workbook. Guests can reply through their private links.</p>
       <p>Access lasts through the 90th day after the wedding in its time zone. The owner can export the plan until access ends. Guest links can expire earlier, as shown when you share them. Contact support before the current access deadline if your wedding is postponed.</p>
       <p>The Invitation Pack is a one-time payment for the digital invitation of one wedding. You can design an invitation and make preview videos for free. The pack lets you publish that invitation, share it by link, and download its WhatsApp videos without the preview mark. It doesn’t include household RSVP links or the rest of the planner. Access lasts through the 90th day after the wedding in its time zone, and the invitation’s share link stops working when access ends.</p>
+      <p>An Invitation Pack wedding can be upgraded to the Family Pass for the difference in price. The same wedding gets the full planner, and its access deadline doesn’t change.</p>
       <p>See the <a href="/refunds">Refund Policy</a> for eligibility and what happens to your workspace after a full refund.</p>
       <p>For help with an account or a wedding, see <a href="/contact">Contact & Support</a>.</p>
     </> : path === '/refunds' ? <>
@@ -133,7 +134,8 @@ export function PublicInfoPage({ path }: { path: keyof typeof publicPages }) {
       <h2>After a full refund</h2>
       <p>An unused pass can no longer be activated. For an activated wedding, editing and all guest and collaborator access end. The owner can export the workbook from My weddings for 30 days from the refund, or until the original access deadline if that comes first. The live workspace is then scheduled for removal.</p>
       <p>After a full refund of an Invitation Pack, the invitation can no longer be edited or published, its share link stops working, and the wedding is scheduled for removal.</p>
-      <p>This policy applies to the Family Pass and the Invitation Pack. Any rights that apply under applicable law continue to apply.</p>
+      <p>A Family Pass upgrade can be refunded within seven days of purchase if no guests have been added to the wedding since the upgrade. After a full refund of the upgrade, the wedding goes back to an Invitation Pack wedding: the invitation and its link keep working, and planner records are kept but can’t be opened. If the Invitation Pack itself is refunded, its upgrade is refunded with it.</p>
+      <p>This policy applies to the Family Pass, the Invitation Pack and the Family Pass upgrade. Any rights that apply under applicable law continue to apply.</p>
     </> : <>
       <h2>Get help with the planner</h2>
       <p>Shaadi Planner Pro is operated by {sellerName}.</p>
