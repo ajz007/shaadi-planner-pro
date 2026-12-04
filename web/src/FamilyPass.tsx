@@ -84,9 +84,13 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
     if (valid && !busy) void create()
   }
 
-  const [invitationOpen, setInvitationOpen] = useState(false)
+  // Visitors who chose a design on the invitations page came for the
+  // invitation, so it comes first and opens ready to fill in.
+  const invitationFirst = invitationPack && Boolean(chosen)
+  const [invitationOpen, setInvitationOpen] = useState(invitationFirst)
   const invitationOnly = invitationPack && <section className="focus-card family-pass-invitation" aria-labelledby="family-pass-invitation-title">
-    <h2 id="family-pass-invitation-title">Just need the invitation?</h2>
+    <h2 id="family-pass-invitation-title">{invitationFirst ? 'Start your invitation' : 'Just need the invitation?'}</h2>
+    {invitationFirst && chosen && <p className="family-pass-chosen">You chose <strong>{chosen.name}</strong>. Add your wedding details to start designing.</p>}
     <p>Design it free: try every design with your names and functions, and watch preview videos. Get the Invitation Pack only when you’re
       ready to publish and send it. Guest lists and household RSVPs stay with the Family Pass.</p>
     {!invitationOpen ? <button type="button" className="focus-secondary" onClick={() => setInvitationOpen(true)}>Start my free invitation</button>
@@ -117,9 +121,10 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
   </>
 
   return <div className="family-pass-entry">
+    {invitationFirst && invitationOnly}
     <section className="focus-card family-pass-checkout">
-      <h2>Family Pass {status?.quote && <>· <WeddingPrice quote={status.quote} /></>}</h2>
-      {chosen && <p className="family-pass-chosen">You chose <strong>{chosen.name}</strong>. It’s ready in your invitation studio, with your WhatsApp videos, as soon as your wedding is set up.</p>}
+      <h2>{invitationFirst ? 'Or plan the whole wedding: Family Pass' : 'Family Pass'} {status?.quote && <>· <WeddingPrice quote={status.quote} /></>}</h2>
+      {chosen && !invitationFirst && <p className="family-pass-chosen">You chose <strong>{chosen.name}</strong>. It’s ready in your invitation studio, with your WhatsApp videos, as soon as your wedding is set up.</p>}
       {status?.quote?.discountPercent ? <p>First-wedding offer. Additional weddings cost {rupees(status.quote.listAmount)} each.</p> : <p>One Family Pass creates one online wedding planner.</p>}
       <p>Share invitations, collect RSVPs, and coordinate your guest list, rooms, pickups and budget with your family.</p>
       {bundle && <p><strong>{bundle.name} included at no extra cost.</strong>{bundle.slug === 'complete' &&
@@ -138,7 +143,7 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
       {error && <p role="alert">{error}</p>}
       <p><a href="/contact">Get purchase help</a></p>
     </section>
-    {invitationOnly}
+    {!invitationFirst && invitationOnly}
     <section className="focus-card family-pass-preview" aria-label="Optional invitation preview">
       <button type="button" className="focus-secondary" aria-expanded={previewOpen} aria-controls="family-pass-preview"
         onClick={() => setPreviewOpen(open => !open)}>

@@ -56,6 +56,8 @@ export function InvitationsLanding() {
   const [design, setDesign] = useState({ id: featured.id, palette: '' })
   const [moods, setMoods] = useState<string[]>([])
   const [offer, setOffer] = useState<WeddingQuote>()
+  // The Invitation Pack's price, once it is on sale. Until then the page sells the Family Pass.
+  const [pack, setPack] = useState<number>()
   const preview = useRef<HTMLDivElement>(null)
   const template = templates.find(item => item.id === design.id) ?? featured
   const usedMoods = useMemo(() => [...new Set(templates.flatMap(item => item.tags.mood))], [])
@@ -69,7 +71,10 @@ export function InvitationsLanding() {
     const controller = new AbortController()
     fetch('/api/excel/shop', { signal: controller.signal })
       .then(response => response.ok ? response.json() : undefined)
-      .then(shop => { if (shop?.firstWeddingOffer) setOffer(shop.firstWeddingOffer) })
+      .then(shop => {
+        if (shop?.firstWeddingOffer) setOffer(shop.firstWeddingOffer)
+        if (shop?.invitationPackOnSale && shop.invitationPackAmount > 0) setPack(shop.invitationPackAmount)
+      })
       .catch(() => {})
     return () => controller.abort()
   }, [])
@@ -122,7 +127,7 @@ export function InvitationsLanding() {
       <ol className="invitations-steps" aria-label="How it works">
         <li><strong>Pick a design</strong><span>Royal, regional, minimal or playful, each with its own opening.</span></li>
         <li><strong>Add your details</strong><span>Functions, venues with maps, family blessings, dress code and music.</span></li>
-        <li><strong>Send it on WhatsApp</strong><span>A private link for every household, plus a 15-second save-the-date and a 30-second invite video.</span></li>
+        <li><strong>Send it on WhatsApp</strong><span>{pack ? 'One link for everyone' : 'A private link for every household'}, plus a 15-second save-the-date and a 30-second invite video.</span></li>
       </ol>
     </header>
 
@@ -140,7 +145,8 @@ export function InvitationsLanding() {
         <p className="invitations-hint">{personal ? 'Tap the invitation to open it. Your own functions, venues and family details go in once you start.'
           : 'Tap the invitation to open it. Add your names above to see them in this design.'}</p>
         <button type="button" className="public-primary invitations-start" onClick={() => start()}>Make my invitation with {template.name}</button>
-        <p className="invitations-price">Included in the Family Pass · {price} for one wedding</p>
+        <p className="invitations-price">{pack ? <>Design free · <strong>{rupees(pack)}</strong> once to publish and send your videos</>
+          : <>Included in the Family Pass · {price} for one wedding</>}</p>
       </div>
       <PreviewFrame draft={draft} label={template.name + ' preview'} />
     </section>
@@ -184,13 +190,16 @@ export function InvitationsLanding() {
       <ul>
         <li><strong>An invitation that opens like a card.</strong> Each design has its own opening, then your blessings, the couple, a countdown, every function with times and maps, family blessings and dress code.</li>
         <li><strong>WhatsApp videos made from your design.</strong> A 15-second save-the-date and a 30-second invite, upright for phones, with a closing card in English, Hindi, Tamil or Telugu.</li>
-        <li><strong>A private link for every household.</strong> Each family sees the functions they’re invited to and replies on the same page, so you know who is coming to what.</li>
+        {pack ? <li><strong>One link for everyone.</strong> Share it in family groups. It opens on any phone with a WhatsApp preview card, and guests reply to your contacts on WhatsApp.</li>
+          : <li><strong>A private link for every household.</strong> Each family sees the functions they’re invited to and replies on the same page, so you know who is coming to what.</li>}
         <li><strong>Change anything, any time.</strong> Edit names, timings or the whole design. Guests see the new version when you publish it.</li>
       </ul>
       <div className="invitations-cta">
-        <p>Invitations, videos, RSVPs and your family’s wedding plan come together in the Family Pass: {price} for one wedding.</p>
+        {pack ? <p>Design free with your own names. When it’s ready, the Invitation Pack is <strong>{rupees(pack)}</strong> once to publish it and send
+          its videos without the preview mark. Need household RSVPs and your family’s wedding plan too? The Family Pass has everything: {price}.</p>
+          : <p>Invitations, videos, RSVPs and your family’s wedding plan come together in the Family Pass: {price} for one wedding.</p>}
         <div className="public-actions">
-          <button type="button" className="public-primary" onClick={() => start()}>Make my invitation</button>
+          <button type="button" className="public-primary" onClick={() => start()}>{pack ? 'Start designing free' : 'Make my invitation'}</button>
           <a className="public-sample-link" href="/shop/wedding-pass">See everything in the Family Pass</a>
         </div>
       </div>

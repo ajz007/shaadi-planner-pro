@@ -33,7 +33,8 @@ func firstWeddingDiscount(raw string, required bool) (int, error) {
 
 func weddingPrice(percent int) weddingQuote {
 	list := catalog[familyPassID].Amount
-	return weddingQuote{ListAmount: list, Amount: (list*(100-percent) + 50) / 100, DiscountPercent: percent}
+	// Discounted prices are rounded down to whole rupees, so 50% off ₹2,999 is ₹1,499, not ₹1,499.50.
+	return weddingQuote{ListAmount: list, Amount: list * (100 - percent) / 100 / 100 * 100, DiscountPercent: percent}
 }
 
 func (s *Shop) publicFirstWeddingOffer() *weddingQuote {

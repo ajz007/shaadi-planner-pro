@@ -20,7 +20,7 @@ import (
 )
 
 func TestConfiguredFirstWeddingPrice(t *testing.T) {
-	for raw, want := range map[string]int{"": 0, "0": 299900, "50": 149950, "100": 0} {
+	for raw, want := range map[string]int{"": 0, "0": 299900, "50": 149900, "100": 0} {
 		percent, err := firstWeddingDiscount(raw, true)
 		if err != nil || weddingPrice(percent).Amount != want {
 			t.Errorf("setting %q: percent=%d, error=%v", raw, percent, err)
@@ -141,7 +141,7 @@ func TestFamilyPassPaymentRecoveryAndRefund(t *testing.T) {
 			percent := 0
 			if fixture.suffix == "Discounted" {
 				percent = 50
-				amount = 149950
+				amount = 149900
 			}
 			var account string
 			if err := db.QueryRowContext(ctx, "INSERT INTO workspace_accounts (identity_subject, display_name) VALUES ($1, 'Checkout fixture') RETURNING id", order).Scan(&account); err != nil {

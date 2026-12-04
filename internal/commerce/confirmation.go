@@ -29,12 +29,14 @@ type purchaseStatus struct {
 	Product       string        `json:"product"`
 	Checkout      *checkoutInfo `json:"checkout,omitempty"`
 	BundleProduct string        `json:"bundleProduct,omitempty"`
+	// Amount is what the order costs, for the storefront's purchase event.
+	Amount int `json:"amount"`
 	// Wedding is the invitation an Invitation Pack was bought for.
 	Wedding string `json:"wedding,omitempty"`
 }
 
 func (s *Shop) purchaseState(p purchase, state, payment string) purchaseStatus {
-	out := purchaseStatus{State: state, Test: s.mode == "test", Payment: payment, Product: p.Product}
+	out := purchaseStatus{State: state, Test: s.mode == "test", Payment: payment, Product: p.Product, Amount: p.Amount}
 	if p.Product == familyPassID && state != "refunded" {
 		out.BundleProduct = p.BundleProduct
 	}
