@@ -15,7 +15,7 @@ import { trackFunnel } from '../funnel'
 import './studio.css'
 
 type Status = { live: boolean; everPublished: boolean; publishedAt?: string; savedAt?: string; unpublishedChanges: boolean }
-type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[]; share: InvitationShare }
+type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[]; share?: InvitationShare }
 type View = 'designs' | 'edit' | 'publish'
 type Step = { key: string; title: string; section?: SectionKey; hint: string }
 
@@ -354,8 +354,8 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
           }}>Stop showing to guests</button>}
         </div>}
       </section>
-      <ShareLink path={path} share={settings.share} live={settings.live} weddingName={wedding.name}
-        onChange={share => setSettings(current => current && { ...current, share })} />
+      {settings.share && <ShareLink path={path} share={settings.share} live={settings.live} weddingName={wedding.name}
+        onChange={share => setSettings(current => current && { ...current, share })} />}
       <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name} photoHref={rsvpHref}
         invitationOnly={wedding.plan === 'invitation'} />
       </div>
