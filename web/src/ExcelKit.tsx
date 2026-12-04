@@ -332,6 +332,15 @@ export function ShopPurchase({ code }: { code: string }) {
           <div className="excel-status-actions">
             <a className="shop-primary" href={'/#workspace' + (purchase.wedding ? '/' + purchase.wedding : '')}>Open my invitation</a>
           </div>
+        </> : purchase.product === 'invitation-upgrade' ? <>
+          <p>Your wedding now has the full Family Pass planner: guest lists, household RSVP links and your family’s tasks. Your invitation and its link stay as they are.</p>
+          <div className="excel-status-actions">
+            <a className="shop-primary" href={'/#workspace' + (purchase.wedding ? '/' + purchase.wedding : '')}>Open my planner</a>
+            {bundle && <button className="secondary" disabled={Boolean(busy)} onClick={download}>
+              Download {bundle.name}
+            </button>}
+          </div>
+          {bundle && <p>{bundle.name} is included with your upgrade. Your receipt links back to this download.</p>}
         </> : purchase.product === 'wedding-pass' ? <>
           <p>Your Family Pass is ready. Open wedding setup with the Google account used to purchase it.</p>
           <div className="excel-status-actions">
