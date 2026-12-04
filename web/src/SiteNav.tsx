@@ -34,6 +34,7 @@ export function SiteNav({ shop = false, plannerDemoHref }: { shop?: boolean; pla
   return <nav className="site-nav" aria-label="Site">
     <a className="site-brand" href="/">Shaadi Planner Pro</a>
     <div>
+      <a href="/invitations">Invitations</a>
       <a href="/shop">Shop</a>
       {shop ? <a href="/shop/purchase">Find a purchase</a> : plannerDemoHref
         ? <PlannerExploreLink className="site-nav-optional" href={plannerDemoHref}>Demo</PlannerExploreLink>

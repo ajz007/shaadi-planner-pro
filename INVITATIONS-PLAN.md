@@ -12,6 +12,10 @@ Reference for turning Shaadi Planner Pro's guest page into a full digital invita
 | 2026-11-19 | Later, Ad Studio becomes the creative engine for rendered media (video, image card, PDF, AI art). The interactive web invite and all guest and RSVP data stay in the planner. |
 | 2026-11-19 | Phase 0 and the first version of Phase 1 built on branch `feature/digital-invitation`. See [Status](#status). |
 | 2026-11-19 | One content model and one form for every template. Templates differ in look, section order and a few declared options. See [Templates](#templates-one-content-model-many-designs). |
+| 2026-12-05 | Sell invitations on their own: a ₹999 Invitation Pack (all designs, studio, a public share link and both WhatsApp videos, no household RSVP). Upgrading to the Family Pass costs the ₹2,000 difference and converts the same wedding. Designing and previewing are free; payment is asked at publish or clean-video download. |
+| 2026-12-05 | A public `/invitations` page lets visitors try any design with their own names before signing in. The chosen design and names carry through sign-in into wedding setup. Until the pack exists, it sells the Family Pass. |
+| 2026-12-05 | The invitation funnel is counted on our own server as daily totals per step and campaign source (`invitation_funnel_daily`), shown on `/admin`. Decision rules: if fewer than 2% of studio opens reach payment after about 300 studio opens, test ₹699; if fewer than 10% of visitors who try their names choose to make one, look again at the sign-in step. |
+| 2026-12-05 | Launch blocker for the pack: `SHAADI_FIRST_WEDDING_DISCOUNT_PERCENT` defaults to 100, which makes the first Family Pass free. Lower it or limit it to pilot accounts before taking pack orders. |
 
 ## Status
 

@@ -10,6 +10,7 @@ import { ContactEditor, DesignOptions, FamilyEditor, Field, PersonFields, timeFo
 import { Gallery } from './Gallery'
 import { PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
+import { trackFunnel } from '../funnel'
 import './studio.css'
 
 type Status = { live: boolean; everPublished: boolean; publishedAt?: string; savedAt?: string; unpublishedChanges: boolean }
@@ -65,6 +66,7 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
         setSaved(snapshot(loaded))
         setPage(guestPage)
         setView(result.revision > 0 ? 'edit' : 'designs')
+        trackFunnel('studio_open')
       })
       .catch(error => { if (!controller.signal.aborted) setError(errorText(error)) })
     return () => controller.abort()
@@ -130,6 +132,7 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
   const change = (action: 'publish' | 'unpublish' | 'discard') => run(async () => {
     const revision = action === 'publish' && dirty ? await saveDraft() : settings!.revision
     await request(path + '/invitation/publish', { action, revision })
+    if (action === 'publish') trackFunnel('invitation_published')
     await reload()
     return action === 'publish' ? 'Published. Guests now see this version on their RSVP and schedule links.'
       : action === 'unpublish' ? 'Hidden from guests. Their links show the simple RSVP page until you publish again.'

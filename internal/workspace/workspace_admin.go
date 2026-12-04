@@ -48,6 +48,8 @@ type analyticsReport struct {
 	Days           []analyticsDay
 	Products       []analyticsProduct
 	GoogleAccounts []analyticsGoogleAccount
+	Funnel         []analyticsFunnelStep
+	FunnelSources  []analyticsFunnelSource
 }
 
 func (a *workspaceHTTP) RegisterAdmin(mux *http.ServeMux, shop *commerce.Shop) {
@@ -130,6 +132,9 @@ func (s *workspaceStore) analytics(ctx context.Context, shop *commerce.Shop, now
 		return report, err
 	}
 	report.GoogleAccounts = accounts
+	if report.Funnel, report.FunnelSources, err = s.funnelAnalytics(ctx, start, end); err != nil {
+		return report, err
+	}
 	if shop == nil {
 		return report, nil
 	}

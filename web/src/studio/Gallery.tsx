@@ -4,22 +4,7 @@ import type { InvitationDesign, TemplateManifest } from '../invitation/model'
 import type { PreviewDraft } from '../invitation/InvitationPreview'
 import { PreviewFrame } from './PreviewFrame'
 import { Swatch } from './fields'
-
-// Each template folder ships a phone screenshot of the opened invitation.
-const thumbnails = import.meta.glob<string>('../invitation/templates/*/preview.png', { eager: true, query: '?url', import: 'default' })
-const thumbnailFor = (id: string) => thumbnails['../invitation/templates/' + id + '/preview.png']
-
-const moodLabels: Record<string, string> = {
-  festive: 'Festive', royal: 'Royal', minimal: 'Minimal', romantic: 'Romantic', serene: 'Serene',
-  playful: 'Playful', glamorous: 'Glamorous', heritage: 'Heritage',
-}
-const regionLabels: Record<string, string> = { 'all-india': 'All of India', north: 'North', south: 'South', east: 'East', west: 'West' }
-const timeLabels: Record<string, string> = { day: 'Daytime', night: 'Evening', any: 'Day or evening' }
-
-const palettesOf = (template: TemplateManifest) => {
-  const option = template.options.find(option => option.key === 'palette')
-  return option?.type === 'choice' ? option.choices : []
-}
+import { moodLabels, palettesOf, regionLabels, thumbnailFor, timeLabels } from './designs'
 
 export function Gallery({ current, draftFor, onUse }: {
   current: string

@@ -4,13 +4,15 @@ import './family-pass.css'
 import { productByID, rupees, WeddingPrice, type WeddingQuote } from './Shop'
 import { marketingChoice, attribution } from './shopMeta'
 import { workspaceRequest } from './WorkspaceData'
+import { trackFunnel } from './funnel'
+import { templates } from './invitation/model'
 import { WorkspaceImport } from './WorkspaceImport'
 import { useWeddingDraft, WeddingDetailsFields, WeddingInvitationPreview } from './WeddingInvitationPreview'
 
 type Status = { quote: WeddingQuote; available: boolean; onSale: boolean; testCodeRequired: boolean; bundleProduct?: string; orderCode?: string }
 const checkoutURL = (code: string) => '/shop/purchase#' + code
 
-export function FamilyPass({ accountId, onCreated }: { accountId: string; onCreated: (id: string) => Promise<void> }) {
+export function FamilyPass({ accountId, onCreated }: { accountId: string; onCreated: (id: string, section?: string) => Promise<void> }) {
   const { draft, valid, change, clear } = useWeddingDraft(accountId)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [status, setStatus] = useState<Status>()
@@ -20,6 +22,7 @@ export function FamilyPass({ accountId, onCreated }: { accountId: string; onCrea
   const bundle = productByID(status?.bundleProduct)
   const passReady = status?.available === true
   const free = Boolean(status?.quote?.listAmount) && status?.quote?.amount === 0
+  const chosen = draft.template ? templates.find(template => template.id === draft.template) : undefined
 
   useEffect(() => {
     const controller = new AbortController()
@@ -43,9 +46,9 @@ export function FamilyPass({ accountId, onCreated }: { accountId: string; onCrea
     }
   }
 
-  async function finish(id: string) {
+  async function finish(id: string, section?: string) {
     clear()
-    await onCreated(id)
+    await onCreated(id, section)
     // The parent stays mounted when navigating between weddings.
     setStatus(undefined)
     setRevision(current => current + 1)
@@ -57,9 +60,12 @@ export function FamilyPass({ accountId, onCreated }: { accountId: string; onCrea
     try {
       const result = await workspaceRequest<{ id: string }>('/weddings', {
         name: draft.bride.trim() + ' & ' + draft.groom.trim(), date: draft.date, timeZone: 'Asia/Kolkata',
-        draft: { bride: draft.bride, groom: draft.groom, function: draft.function, functionTime: draft.functionTime },
+        draft: { bride: draft.bride, groom: draft.groom, function: draft.function, functionTime: draft.functionTime,
+          template: draft.template, palette: draft.palette },
       })
-      await finish(result.id)
+      trackFunnel('wedding_created')
+      // A design chosen on the invitations page opens straight in the studio.
+      await finish(result.id, draft.template ? 'Digital Invitation' : undefined)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'The wedding could not be created.')
     } finally {
@@ -76,6 +82,7 @@ export function FamilyPass({ accountId, onCreated }: { accountId: string; onCrea
     <section className="focus-card">
       <h2>Create your wedding</h2>
       <p>Your Family Pass is ready. Enter your wedding details to start from scratch.</p>
+      {chosen && <p>Your invitation will start with the <strong>{chosen.name}</strong> design. You can change it at any time.</p>}
       <form onSubmit={submitSetup}>
         <fieldset className="workspace-fields" disabled={busy}>
           <WeddingDetailsFields draft={draft} change={change} />
@@ -90,6 +97,7 @@ export function FamilyPass({ accountId, onCreated }: { accountId: string; onCrea
   return <div className="family-pass-entry">
     <section className="focus-card family-pass-checkout">
       <h2>Family Pass {status?.quote && <>· <WeddingPrice quote={status.quote} /></>}</h2>
+      {chosen && <p className="family-pass-chosen">You chose <strong>{chosen.name}</strong>. It’s ready in your invitation studio, with your WhatsApp videos, as soon as your wedding is set up.</p>}
       {status?.quote?.discountPercent ? <p>First-wedding offer. Additional weddings cost {rupees(status.quote.listAmount)} each.</p> : <p>One Family Pass creates one online wedding planner.</p>}
       <p>Share invitations, collect RSVPs, and coordinate your guest list, rooms, pickups and budget with your family.</p>
       {bundle && <p><strong>{bundle.name} included at no extra cost.</strong>{bundle.slug === 'complete' &&

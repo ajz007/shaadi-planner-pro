@@ -76,6 +76,25 @@
       {{else}}<p class="note">No live order activity in this period.</p>{{end}}
     </section>
     {{else}}<p class="note">Commerce analytics are unavailable while checkout is unconfigured.</p>{{end}}
+    <section aria-labelledby="funnel">
+      <h2 id="funnel">Invitation funnel</h2>
+      <p class="note">Visits that reached each step, counted once per browser tab. Percentages are of visits to the invitations page. Steps from the studio onwards include people who came another way.</p>
+      <div class="scroll" role="region" aria-labelledby="funnel" tabindex="0">
+        <table aria-labelledby="funnel">
+          <thead><tr><th scope="col">Step</th><th scope="col">Visits</th><th scope="col">Of page visits</th></tr></thead>
+          <tbody>{{range .Funnel}}<tr><th scope="row">{{.Label}}</th><td>{{.Sessions}}</td><td>{{.OfFirst}}</td></tr>{{end}}</tbody>
+        </table>
+      </div>
+      {{if .FunnelSources}}
+      <h2 id="funnel-sources" style="margin-top:1.2rem">By campaign source</h2>
+      <div class="scroll limited-height" role="region" aria-labelledby="funnel-sources" tabindex="0">
+        <table aria-labelledby="funnel-sources">
+          <thead><tr><th scope="col">Source</th><th scope="col">Page visits</th><th scope="col">Chose to make one</th><th scope="col">Made a video</th></tr></thead>
+          <tbody>{{range .FunnelSources}}<tr><th scope="row">{{.Source}}</th><td>{{.Views}}</td><td>{{.Starts}}</td><td>{{.Videos}}</td></tr>{{end}}</tbody>
+        </table>
+      </div>
+      {{end}}
+    </section>
     <section aria-labelledby="accounts">
       <h2 id="accounts">Google accounts</h2>
       <p class="note">All registered Google accounts, across all dates. Owners and co-organizers count as managers.</p>

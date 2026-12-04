@@ -46,11 +46,20 @@ func TestPaidKitCannotBeServedAsStaticFile(t *testing.T) {
 		"/Shaadi_WhatsApp_Vendor_Message_Pack.pdf":                  404,
 		"/downloads/Shaadi_Planner_Pro_All_in_One_English_v1.0.zip": 404,
 		"/shop": 200, "/shop/purchase": 200, "/shop/wedding-pass": 200, "/shop/all-in-one": 200, "/shop/unknown": 404,
+		"/invitations": 200,
 	} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if w.Code != want {
 			t.Errorf("%s returned %d, want %d", path, w.Code, want)
+		}
+	}
+	// Public sales pages can be found in search; private and checkout pages cannot.
+	for path, indexed := range map[string]bool{"/invitations": true, "/shop": true, "/invitation-preview": false, "/shop/purchase": false} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if got := w.Header().Get("X-Robots-Tag") == ""; got != indexed {
+			t.Errorf("%s indexable = %v, want %v", path, got, indexed)
 		}
 	}
 }

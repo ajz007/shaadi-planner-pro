@@ -78,7 +78,8 @@ export function Shop() {
       <h2 id="shop-online">Online planner</h2>
       <div className="shop-online-showcase">
         <div><p className="shop-format">INVITATIONS · RSVPS · FAMILY COORDINATION</p><h3>An invitation they’ll love.<br /><em>A plan your family can share.</em></h3>
-          <p>{weddingPass.summary}</p><a href={productURL(weddingPass)}>Discover the online planner <span aria-hidden="true">↗</span></a></div>
+          <p>{weddingPass.summary}</p><a href={productURL(weddingPass)}>Discover the online planner <span aria-hidden="true">↗</span></a>
+          <br /><a href="/invitations">See every invitation design <span aria-hidden="true">→</span></a></div>
         <a href={productURL(weddingPass)} className="shop-online-invite" aria-label="Preview the Online Planner invitation">
           <span>You’re invited</span><strong>Meera <em>&amp;</em> Aarav</strong><span>15 February 2027 · Varanasi</span><span className="shop-online-seal">M &amp; A</span>
         </a>

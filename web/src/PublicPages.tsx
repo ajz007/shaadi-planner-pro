@@ -76,6 +76,11 @@ export function PublicHome() {
           <a href="/#demo/family-responsibilities">See family tasks <span aria-hidden="true">→</span></a></article>
       </div>
     </section>
+    <section className="public-workbook" aria-labelledby="public-invitations">
+      <div><h2 id="public-invitations">Wedding invitations for WhatsApp</h2>
+        <p>Pick one of our Indian designs, see it with your own names, and send it with a save-the-date video.</p></div>
+      <div><a href="/invitations">See the invitation designs <span aria-hidden="true">→</span></a></div>
+    </section>
     <section className="public-workbook" aria-labelledby="public-workbook">
       <div><h2 id="public-workbook">Already planning in Excel?</h2>
         <p>Bring your Shaadi Planner workbook into your wedding and export an updated copy as plans change.</p></div>
