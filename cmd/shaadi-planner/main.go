@@ -143,6 +143,9 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 			http.NotFound(w, r)
 			return
 		}
+		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
 		files.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("GET /excel-kit", func(w http.ResponseWriter, r *http.Request) {
@@ -157,6 +160,9 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 			if path != "/shop" && path != "/invitations" && (path != "/shop/{page}" || r.PathValue("page") == "purchase") {
 				w.Header().Set("X-Robots-Tag", "noindex")
 			}
+			// The app page names this deploy's script files, which the next
+			// deploy removes, so browsers must check for a new page each time.
+			w.Header().Set("Cache-Control", "no-cache")
 			if path == "/rsvp" || path == "/wedding-schedule" || path == "/invitation-preview" || path == "/excel-kit/purchase" || r.PathValue("page") == "purchase" {
 				w.Header().Set("Cache-Control", "no-store")
 			}
@@ -167,6 +173,7 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 	mux.HandleFunc("POST /api/workbook-snapshot", workbook.SnapshotHandler)
 	if sandbox {
 		mux.Handle("GET /r/{token}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-cache")
 			r.URL.Path = "/"
 			files.ServeHTTP(w, r)
 		}))
