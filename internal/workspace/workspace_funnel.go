@@ -25,6 +25,8 @@ var funnelSteps = []struct{ Key, Label string }{
 	{"video_render", "Made a WhatsApp video"},
 	{"pack_checkout", "Started Invitation Pack checkout"},
 	{"invitation_published", "Published an invitation"},
+	// Guests, not organizers: how far shared invitations travel.
+	{"share_view", "Guests opened a shared invitation"},
 }
 
 var funnelSource = regexp.MustCompile(`^[a-z0-9_.-]{1,40}$`)
@@ -50,7 +52,8 @@ func (a *workspaceHTTP) countFunnelStep(w http.ResponseWriter, r *http.Request) 
 	if !httpx.ReadJSON(w, r, &input) {
 		return
 	}
-	if !knownFunnelStep(input.Step) {
+	// Shared invitation views are counted by the server only.
+	if !knownFunnelStep(input.Step) || input.Step == "share_view" {
 		httpx.Fail(w, http.StatusBadRequest, "Unknown step.")
 		return
 	}
