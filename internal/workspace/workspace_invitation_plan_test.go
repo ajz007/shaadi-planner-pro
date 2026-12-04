@@ -251,8 +251,17 @@ func TestInvitationOnlyWeddings(t *testing.T) {
 	// Household links belong to the full planner. When a refunded Family Pass
 	// upgrade turns a wedding back into an invitation-only one, they stop.
 	secret := strings.Repeat("u", 43)
-	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_rsvp_links (wedding_id, label, token_hash, expires_at)
-		VALUES ($1, 'Household', $2, now() + interval '30 days')`, family, inviteHash(secret)); err != nil {
+	// A link opens only with at least one guest invited to a function on it.
+	if _, err := store.db.ExecContext(ctx, `WITH link AS (
+			INSERT INTO wedding_rsvp_links (wedding_id, label, token_hash, expires_at)
+			VALUES ($1, 'Household', $2, now() + interval '30 days') RETURNING id
+		), guest AS (
+			INSERT INTO wedding_guests (wedding_id, workbook_id, name) VALUES ($1, 'G-plan', 'Guest') RETURNING id
+		), function AS (
+			INSERT INTO wedding_functions (wedding_id, name, starts_at) VALUES ($1, 'Reception', '2027-03-01T13:30:00Z') RETURNING id
+		)
+		INSERT INTO wedding_rsvp_invitations (wedding_id, link_id, guest_id, function_id)
+		SELECT $1, link.id, guest.id, function.id FROM link, guest, function`, family, inviteHash(secret)); err != nil {
 		t.Fatal(err)
 	}
 	guest := `{"token":"` + secret + `"}`
