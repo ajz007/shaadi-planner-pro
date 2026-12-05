@@ -149,6 +149,13 @@ func TestInvitationPackCheckout(t *testing.T) {
 	if s := status(owner, invitation, http.StatusOK); s.Amount != 99900 || s.OnSale || s.Paid || s.OrderCode != "" {
 		t.Fatalf("pack before sale: %+v", s)
 	}
+	// The organizer's Google email is offered as the receipt email.
+	if _, err := db.ExecContext(ctx, "UPDATE workspace_accounts SET google_email='owner@example.test' WHERE id=$1", owner); err != nil {
+		t.Fatal(err)
+	}
+	if s := status(owner, invitation, http.StatusOK); s.Email != "owner@example.test" {
+		t.Fatalf("receipt email: %+v", s)
+	}
 	buy(`{"email":"pack@example.test"}`, http.StatusServiceUnavailable)
 	shop.acceptInvitationPack = true
 	if firstOffer() != 149900 {

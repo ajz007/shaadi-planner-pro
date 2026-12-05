@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { trackStorefrontEvent } from './shopAnalytics'
+import { payOrder, shopRequest, trackPurchase, type Purchase } from './razorpay'
 import { plannerShowcaseURL, productByID, rupees, weddingPass, WeddingPrice, type WeddingQuote } from './Shop'
 import { PlannerExploreLink } from './PlannerExploreLink'
 import { SiteNav } from './SiteNav'
@@ -11,59 +11,26 @@ import { attribution, trackProduct } from './shopMeta'
 import { useShopPixel } from './ShopMeasurement'
 import './excel-kit.css'
 
-type Checkout = { key: string; order: string; email: string; amount: number; currency: string }
-type Purchase = { state: 'pending' | 'paid' | 'refunded'; test: boolean; bundleProduct?: string; checkout?: Checkout; payment?: string; product: string; wedding?: string; amount?: number }
 type ShopStatus = { firstWeddingOffer?: WeddingQuote; products: Record<string, boolean>; test: boolean; testAccessRequired?: boolean; familyPassBundleProduct?: string }
-type Confirmation = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }
-type Razorpay = new (options: {
-  key: string; order_id: string; amount: number; currency: string
-  name: string; description: string; prefill: { email: string }
-  modal: { ondismiss: () => void }; handler: (payment: Confirmation) => void
-}) => { open: () => void }
 
 const purchasePath = '/shop/purchase'
 const lastPurchase = 'shaadi-excel-purchase'
 const upgradeProducts = new Set(['excel-english-v1.3.1', 'essentials-en-v1', 'planner-gu-v1.3.1', 'complete-en-v1', 'all-in-one-en-v1'])
 
+// Set by the invitation studio before payment (studio/InvitationPackCheckout.tsx).
+function studioReturn() {
+  try { return sessionStorage.getItem('spp-pack-return') } catch { return null }
+}
+
 function rememberedPurchase() {
   try { return localStorage.getItem(lastPurchase) || '' } catch { return '' }
 }
 
-async function request<T>(path: string, body?: object): Promise<T> {
-  const response = await fetch('/api/excel/' + path, body && {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  })
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.error)
-  return data
-}
+const request = shopRequest
 
 function errorText(error: unknown) {
   return error instanceof Error && !(error instanceof SyntaxError)
     ? error.message : 'Something went wrong. Please try again.'
-}
-
-let checkoutScript: Promise<Razorpay> | undefined
-function loadCheckout() {
-  const read = () => (window as Window & { Razorpay?: Razorpay }).Razorpay
-  checkoutScript ??= new Promise<Razorpay>((resolve, reject) => {
-    const script = document.createElement('script')
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
-    const failed = () => {
-      script.remove()
-      reject(new Error('Razorpay could not load. Check your connection and try again.'))
-    }
-    const timeout = window.setTimeout(failed, 10_000)
-    script.onload = () => {
-      window.clearTimeout(timeout)
-      const checkout = read()
-      if (checkout) resolve(checkout)
-      else failed()
-    }
-    script.onerror = () => { window.clearTimeout(timeout); failed() }
-    document.head.append(script)
-  }).catch(error => { checkoutScript = undefined; throw error })
-  return checkoutScript
 }
 
 export function DownloadProduct({ item }: { item: ShopProduct }) {
@@ -195,24 +162,16 @@ export function ShopPurchase({ code }: { code: string }) {
   const bundle = productByID(purchase?.bundleProduct)
   const plannerBundle = productByID(shop?.familyPassBundleProduct)
   const canUpgrade = plannerBundle && purchase?.state === 'paid' && upgradeProducts.has(purchase.product)
-  // Checkout starts and confirmed purchases go to Google Analytics, for
-  // visitors who allowed it, once per order. Test purchases are left out.
+  // Checkout starts and confirmed purchases go to Google Analytics, once per order.
+  useEffect(() => { if (purchase) trackPurchase(purchase, code) }, [purchase, code])
+  // Paid for the Invitation Pack from the studio: this page records the
+  // purchase, then goes back to the invitation by itself.
+  const returning = purchase?.state === 'paid' && purchase.product === 'invitation-pack' && !!purchase.wedding && studioReturn() === purchase.wedding
   useEffect(() => {
-    if (!purchase || purchase.test) return
-    const order = code.split('.')[0]
-    const event = purchase.state === 'paid' ? 'purchase' : purchase.state === 'pending' && purchase.checkout ? 'begin_checkout' : ''
-    const amount = purchase.state === 'paid' ? purchase.amount : purchase.checkout?.amount
-    if (!event || !amount) return
-    const key = 'spp-ga-' + event + ':' + order
-    try {
-      if (localStorage.getItem(key)) return
-      localStorage.setItem(key, '1')
-    } catch { return }
-    trackStorefrontEvent(event, {
-      transaction_id: order, value: amount / 100, currency: 'INR',
-      items: [{ item_id: purchase.product, item_name: productByID(purchase.product)?.name ?? purchase.product, price: amount / 100, quantity: 1 }],
-    })
-  }, [purchase, code])
+    if (!returning) return
+    const timer = window.setTimeout(() => window.location.assign('/#workspace/' + purchase!.wedding), 4000)
+    return () => window.clearTimeout(timer)
+  }, [returning, purchase])
   useEffect(() => {
     document.title = 'Your purchase | ShaadiPlannerPro'
     let active = true
@@ -247,45 +206,19 @@ export function ShopPurchase({ code }: { code: string }) {
     setError('')
     setNotice('')
     try {
-      // Recheck this order before every retry, including after a tab was closed.
-      const latest = await request<Purchase>('status', { code })
-      setPurchase(latest)
-      const info = latest.checkout
-      if (!info) {
-        setBusy('')
-        return
-      }
-      const RazorpayCheckout = await loadCheckout()
-      const attempt = window.crypto?.randomUUID?.()
-      const record = (event: string) => {
-        if (attempt) void request('checkout-event', { code, event, attempt }).catch(() => {})
-      }
-      new RazorpayCheckout({
-        key: info.key, order_id: info.order, amount: info.amount, currency: info.currency,
-        name: 'ShaadiPlannerPro', description: productByID(latest.product)?.name ?? 'Digital download', prefill: { email: info.email },
-        modal: { ondismiss: () => {
-          record('checkout_dismissed')
+      // Rechecks this order before every retry, including after a tab was closed.
+      const opened = await payOrder(code, {
+        latest: setPurchase,
+        verifying: () => setBusy('Verifying payment…'),
+        paid: () => setBusy(''),
+        pending: message => { setNotice(message); setBusy('') },
+        dismissed: () => {
           setNotice('Checkout was closed. Check payment status before trying again if your bank shows a debit.')
           void refresh()
-        } },
-        handler: async payment => {
-          setBusy('Verifying payment…')
-          try {
-            const result = await request<Purchase>('confirm', {
-              code, order: payment.razorpay_order_id, payment: payment.razorpay_payment_id,
-              signature: payment.razorpay_signature,
-            })
-            setPurchase(result)
-            if (result.state !== 'paid') setNotice('Razorpay is still confirming the payment. Check payment status in a moment.')
-          } catch (failure) {
-            setError(errorText(failure))
-          } finally {
-            setBusy('')
-          }
         },
-      }).open()
-      record('checkout_opened')
-      setBusy('Checkout is open…')
+        failed: message => { setError(message); setBusy('') },
+      })
+      if (opened) setBusy('Checkout is open…')
     } catch (failure) {
       setError(errorText(failure))
       setBusy('')
@@ -329,6 +262,7 @@ export function ShopPurchase({ code }: { code: string }) {
         <h2>Payment confirmed</h2>
         {purchase.product === 'invitation-pack' ? <>
           <p>Your Invitation Pack is ready. Open your invitation with the Google account you bought it with, then publish it and send its WhatsApp videos.</p>
+          {returning && <p role="status">Taking you back to your invitation…</p>}
           <div className="excel-status-actions">
             <a className="shop-primary" href={'/#workspace' + (purchase.wedding ? '/' + purchase.wedding : '')}>Open my invitation</a>
           </div>

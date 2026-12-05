@@ -11,7 +11,7 @@ import { Gallery } from './Gallery'
 import { PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
 import { ShareLink, type InvitationShare } from './ShareLink'
-import { InvitationPackCheckout, packReturnKey } from './InvitationPackCheckout'
+import { InvitationPackCheckout, packReturnKey, payment } from './InvitationPackCheckout'
 import { trackFunnel } from '../funnel'
 import './studio.css'
 
@@ -20,6 +20,9 @@ type Settings = Status & { template: InvitationDesign; content: InvitationConten
   // namesKept: the couple's names are fixed now that this paid wedding has published or made a video.
   namesKept?: boolean }
 type View = 'designs' | 'edit' | 'publish' | 'videos'
+// The studio's four steps. On phones they sit in a bar at the bottom of the screen, with the short names.
+const views: [View, string, string][] = [['designs', '1. Choose a design', 'Design'], ['edit', '2. Personalise', 'Edit'],
+  ['publish', '3. Publish', 'Publish'], ['videos', '4. WhatsApp videos', 'Videos']]
 type Step = { key: string; title: string; section?: SectionKey; hint: string }
 
 const steps: Step[] = [
@@ -70,8 +73,9 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [paidNow, setPaidNow] = useState(false)
-  // Leaving for payment after saving: the unsaved-changes warning stays quiet.
-  const leaving = useRef(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const editorRef = useRef<HTMLDivElement>(null)
+  const messageRef = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -98,10 +102,31 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
   const dirty = !!settings && snapshot(settings) !== saved
   useEffect(() => {
     if (!dirty) return
-    const warn = (event: BeforeUnloadEvent) => { if (!leaving.current) event.preventDefault() }
+    const warn = (event: BeforeUnloadEvent) => { if (!payment.leaving) event.preventDefault() }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
+
+  // A new section: its button scrolls into view in the row, and the section starts at its top
+  // when the page had scrolled past it (after "Next" at the bottom of a long section, say).
+  useEffect(() => {
+    const editor = editorRef.current
+    if (!editor) return
+    const chip = editor.querySelector<HTMLElement>('.studio-steps [aria-current="step"]')
+    const row = chip?.closest('ol')
+    if (chip && row && row.scrollWidth > row.clientWidth) row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: 'smooth' })
+    if (editor.getBoundingClientRect().top < 0) editor.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [step])
+  // Save and Publish sit at the bottom on phones, but their messages show at the top: bring them into view.
+  useEffect(() => {
+    const message = messageRef.current
+    if (message && message.getBoundingClientRect().top < 0) message.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [error, notice])
+  // A new step starts at the top of the studio, when the page had scrolled past it.
+  useEffect(() => {
+    const root = rootRef.current
+    if (root && root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: 'start' })
+  }, [view])
 
   const guestEvents = useMemo(() => settings?.events.filter(event => !event.familyOnly) ?? [], [settings?.events])
   const draftFor = (template: InvitationDesign): PreviewDraft => ({
@@ -139,11 +164,10 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     setSaved(snapshot(next))
     return result.revision
   }
-  // Before leaving for payment: keep the draft, then let the page go without a warning.
+  // Before payment: keep the draft, so the paid version is the latest one.
   async function beforeCheckout() {
     setError('')
     if (dirty) await saveDraft()
-    leaving.current = true
   }
   async function run(work: () => Promise<string>) {
     setBusy(true)
@@ -297,19 +321,23 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     </>,
   }
 
-  return <div className="studio">
+  return <div className={'studio is-' + view} ref={rootRef}>
     <div className="studio-bar">
       <nav className="studio-tabs" aria-label="Invitation studio">
-        {([['designs', '1. Choose a design'], ['edit', '2. Personalise'], ['publish', '3. Publish'], ['videos', '4. WhatsApp videos']] as [View, string][]).map(([key, label]) =>
-          <button key={key} type="button" aria-current={view === key ? 'step' : undefined} onClick={() => setView(key)}>{label}</button>)}
+        {views.map(([key, label, short], number) =>
+          <button key={key} type="button" aria-current={view === key ? 'step' : undefined} onClick={() => setView(key)}>
+            <span className="studio-tab-label">{label}</span>
+            <span className="studio-tab-short" aria-hidden="true"><b>{number + 1}</b>{short}</span></button>)}
       </nav>
       <div className="studio-status">
         <span className={'studio-pill' + status[1]}>{status[0]}</span>
         {dirty && <span className="studio-unsaved">Unsaved changes</span>}
-        <button type="button" className="focus-secondary" onClick={openFullPreview}>Preview draft</button>
-        <button type="button" className="focus-secondary" disabled={busy || !dirty} onClick={() => void save()}>{busy ? 'Working…' : 'Save draft'}</button>
+        <button type="button" className="focus-secondary studio-status-preview" onClick={openFullPreview}>Preview draft</button>
+        <button type="button" className="focus-secondary" disabled={busy || !dirty} onClick={() => void save()}>{busy ? 'Working…'
+          : <><span className="studio-full">Save draft</span><span className="studio-brief" aria-hidden="true">Save</span></>}</button>
         {mayPublish && <button type="button" disabled={busy || !canPublish} onClick={() => void change('publish')}>
-          {settings.everPublished && settings.live ? 'Publish changes' : 'Publish'}</button>}
+          {settings.everPublished && settings.live ? <><span className="studio-full">Publish changes</span><span className="studio-brief" aria-hidden="true">Publish</span></>
+            : 'Publish'}</button>}
       </div>
     </div>
     {settings.revision > 0 && view !== 'publish' && <p className="studio-draft-note">
@@ -319,8 +347,8 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
           : settings.unpublishedChanges || dirty ? 'Guests see an earlier published version.' : 'Guests see this version.'}
       {' '}<button type="button" className="studio-link" onClick={openFullPreview}>Open full-screen preview</button>
     </p>}
-    {error && <p role="alert" className="studio-message">{error}</p>}
-    {notice && <p role="status" className="studio-message">{notice}</p>}
+    {error && <p role="alert" className="studio-message" ref={messageRef}>{error}</p>}
+    {notice && !error && <p role="status" className="studio-message" ref={messageRef}>{notice}</p>}
     {paidNow && <p role="status" className="studio-paid">
       <strong>Payment received. Thank you!</strong>{' '}
       {settings.everPublished ? 'Make your WhatsApp videos again for copies without the PREVIEW mark.'
@@ -329,7 +357,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     {view === 'designs' && <Gallery current={settings.template.id} draftFor={draftFor} onUse={useDesign} />}
 
     {view === 'edit' && <div className={'studio-workspace' + (showPreview ? ' is-previewing' : '')}>
-      <div className="studio-editor">
+      <div className="studio-editor" ref={editorRef}>
         <ol className="studio-steps">
           {steps.map(item => <li key={item.key}>
             <button type="button" aria-current={item.key === step ? 'step' : undefined} onClick={() => setStep(item.key)}
@@ -348,7 +376,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
         </fieldset>
       </div>
       <button type="button" className="studio-preview-toggle focus-secondary" aria-expanded={showPreview}
-        onClick={() => setShowPreview(value => !value)}>{showPreview ? 'Hide preview' : 'Show live preview'}</button>
+        onClick={() => setShowPreview(value => !value)}>{showPreview ? 'Close preview' : <><span className="studio-full">Show live preview</span><span className="studio-brief" aria-hidden="true">Preview</span></>}</button>
       <div className="studio-preview-column"><PreviewFrame draft={draft} focus={current.section} /></div>
     </div>}
 

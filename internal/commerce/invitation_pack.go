@@ -23,6 +23,8 @@ type invitationPackStatus struct {
 	Paid      bool   `json:"paid"`
 	TestCode  bool   `json:"testCodeRequired"`
 	OrderCode string `json:"orderCode,omitempty"`
+	// Email is the organizer's Google email, offered as the receipt email.
+	Email string `json:"email,omitempty"`
 }
 
 var errNotInvitationWedding = errors.New("not an invitation-only wedding the account organizes")
@@ -44,8 +46,9 @@ func (s *Shop) invitationPackStatus(ctx context.Context, db passReader, account,
 		COALESCE((SELECT plan='invitation' FROM weddings WHERE id=$1), false),
 		EXISTS (SELECT 1 FROM family_passes WHERE wedding_id=$1),
 		COALESCE((SELECT razorpay_order_id FROM excel_orders WHERE wedding_id=$1 AND mode=$3 AND product=$4
-			AND paid_at IS NULL AND refunded_at IS NULL ORDER BY created_at DESC LIMIT 1), '')`,
-		wedding, account, s.mode, invitationPackID).Scan(&organizer, &invitation, &passed, &order)
+			AND paid_at IS NULL AND refunded_at IS NULL ORDER BY created_at DESC LIMIT 1), ''),
+		COALESCE((SELECT google_email FROM workspace_accounts WHERE id=$2), '')`,
+		wedding, account, s.mode, invitationPackID).Scan(&organizer, &invitation, &passed, &order, &status.Email)
 	if err != nil {
 		return status, err
 	}
