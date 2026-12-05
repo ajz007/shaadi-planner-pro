@@ -100,24 +100,33 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
     setError('')
     const key = video.kind + ':' + (video.finishedAt ?? video.requestedAt)
     let file = shareFiles.current.get(key)
+    // Kept from an earlier tap: a refusal now is the phone's answer, not a slow fetch.
+    const kept = Boolean(file)
     setSharing(video.kind)
     try {
       if (!file) {
-        const response = await fetch(fileURL(video, 'share'))
-        if (!response.ok) throw new Error('fetch')
-        const name = (weddingName.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'wedding') + '-' + video.kind + '.mp4'
-        file = new File([await response.blob()], name, { type: 'video/mp4' })
+        try {
+          const response = await fetch(fileURL(video, 'share'))
+          if (!response.ok) throw new Error()
+          const name = (weddingName.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'wedding') + '-' + video.kind + '.mp4'
+          file = new File([await response.blob()], name, { type: 'video/mp4' })
+        } catch {
+          setError('Couldn’t load the video. Check your connection and try again.')
+          return
+        }
         shareFiles.current.set(key, file)
       }
       if (typeof navigator.canShare === 'function' && !navigator.canShare({ files: [file] })) throw new Error('unsupported')
       await navigator.share({ files: [file] })
       setShareReady(undefined)
     } catch (failure) {
-      const name = failure instanceof DOMException ? failure.name : failure instanceof Error ? failure.message : ''
+      const name = failure instanceof DOMException ? failure.name : ''
       if (name === 'AbortError') setShareReady(undefined)
-      else if (name === 'NotAllowedError') setShareReady(video.kind)
-      else if (name === 'fetch' || failure instanceof TypeError) setError('Couldn’t load the video. Check your connection and try again.')
-      else setError('Sharing didn’t work on this device. Download the video and send it from WhatsApp.')
+      else if (name === 'NotAllowedError' && !kept) setShareReady(video.kind)
+      else {
+        setShareReady(undefined)
+        setError('Sharing didn’t work on this device. Download the video and send it from WhatsApp.')
+      }
     } finally { setSharing(undefined) }
   }
   const canShareFiles = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' &&
