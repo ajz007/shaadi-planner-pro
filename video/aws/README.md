@@ -13,6 +13,7 @@ Everything this project creates in AWS starts with `spp-`, so it stays separate 
 
 **Bucket layout:**
 - `sites/spp-video/` holds the compiled video templates. The render's headless browser loads them over HTTPS, so only `sites/` is publicly readable. It contains no family data.
+- `samples/` holds each design's sample save-the-date and invite videos, from the fictional Aarav & Meera wedding, at `samples/<design>/v<version>/<kind>.mp4`. The public pages play them, so `samples/` is publicly readable too. The app sends `/sample-videos/...` on to these files.
 - `renders/` holds the finished videos. It is private: the app hands out 15-minute signed links, and a lifecycle rule deletes renders after 30 days.
 - ACLs are disabled. Couple photos never reach S3: the render fetches each one from the app through a one-time link.
 
@@ -44,6 +45,7 @@ In the policy files, replace `ACCOUNT_ID` with your AWS account ID.
 
 ## Afterwards
 
+- **Sample videos.** After uploading the compositions, the workflow renders sample videos for any design that doesn't have them at its current manifest version (about 15 seconds of Lambda time each). Bump a design's `version` in its manifest to render its samples again. After an art change that kept the version, run the workflow by hand with **Render every design's sample videos again** ticked.
 - **Design changes.** A push to `main` that changes `video/` or the shared invitation art redeploys automatically. The site URL stays the same, so the app needs no change.
 - **Remotion upgrades.** Upgrading Remotion creates a new `spp-video-render-<version>` function. Update `SHAADI_VIDEO_LAMBDA_FUNCTION` from the workflow summary, then delete the old function. The Go SDK in `go.mod` must be pinned to the same Remotion version.
 - **Cost tracking.** The bucket is tagged `project=spp`, so you can filter it in Cost Explorer once you activate that tag as a cost allocation tag.

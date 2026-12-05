@@ -25,6 +25,11 @@ on:
       # The planner's videos bundle every invitation design.
       - 'web/src/invitation/**'
   workflow_dispatch:
+    inputs:
+      rerender_samples:
+        description: Render every design's sample videos again (after an art change that kept the version)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -58,7 +63,8 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The first run renders two sample videos for every design.
+    timeout-minutes: 60
     environment: production
     defaults:
       run:
@@ -87,3 +93,8 @@ jobs:
             exit 1
           fi
           node scripts/deploy-lambda.mjs
+      - name: Render sample videos for new or changed designs
+        env:
+          AWS_VIDEO_REGION: ${{ vars.AWS_VIDEO_REGION }}
+          SPP_RERENDER_SAMPLES: ${{ inputs.rerender_samples && '1' || '' }}
+        run: node scripts/render-samples.mjs

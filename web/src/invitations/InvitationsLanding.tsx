@@ -6,6 +6,7 @@ import { optionsFor, templates } from '../invitation/model'
 import type { InvitationContent, TemplateManifest } from '../invitation/model'
 import type { PreviewDraft } from '../invitation/InvitationPreview'
 import { PreviewFrame } from '../studio/PreviewFrame'
+import { SampleVideo, sampleLength, type SampleKind } from '../studio/SampleVideo'
 import { Swatch } from '../studio/fields'
 import { moodLabels, palettesOf, thumbnailFor, timeLabels } from '../studio/designs'
 import { invitationStartKey, type InvitationStart } from '../WeddingInvitationPreview'
@@ -60,6 +61,7 @@ export function InvitationsLanding() {
   })
   const [design, setDesign] = useState({ id: featured.id, palette: '' })
   const [moods, setMoods] = useState<string[]>([])
+  const [videoKind, setVideoKind] = useState<SampleKind>('invite')
   const [offer, setOffer] = useState<WeddingQuote>()
   // The Invitation Pack's price, once it is on sale. Until then the page sells the Family Pass.
   const [pack, setPack] = useState<number>()
@@ -129,11 +131,27 @@ export function InvitationsLanding() {
           <p className="public-sample-note">No sign-in needed to try. Your names stay in this browser until you start.</p>
         </form>
       </div>
+      <div className="invitations-hero-side">
+      <figure className="invitations-video" aria-labelledby="invitations-video-title">
+        <div className="invitations-video-screen">
+          <SampleVideo key={template.id + videoKind} id={template.id} kind={videoKind}
+            label={template.name + (videoKind === 'invite' ? ' invite video' : ' save-the-date video')} />
+        </div>
+        <figcaption>
+          <strong id="invitations-video-title">The video you send on WhatsApp</strong>
+          <span>{template.name}, as a {videoKind === 'invite' ? '30-second invite' : '15-second save-the-date'}. Yours is made from your own names, date and functions.</span>
+        </figcaption>
+        <div className="studio-chips" role="group" aria-label="Video">
+          {(['invite', 'save-the-date'] as const).map(kind => <button key={kind} type="button" aria-pressed={videoKind === kind}
+            onClick={() => setVideoKind(kind)}>{kind === 'invite' ? 'Invite' : 'Save the date'} · {sampleLength[kind]}</button>)}
+        </div>
+      </figure>
       <ol className="invitations-steps" aria-label="How it works">
         <li><strong>Pick a design</strong><span>Royal, regional, minimal or playful, each with its own opening.</span></li>
         <li><strong>Add your details</strong><span>Functions, venues with maps, family blessings, dress code and music.</span></li>
         <li><strong>Send it on WhatsApp</strong><span>{pack ? 'One link for everyone' : 'A private link for every household'}, plus a 15-second save-the-date and a 30-second invite video.</span></li>
       </ol>
+      </div>
     </header>
 
     <section className="invitations-preview" ref={preview} aria-labelledby="invitations-preview-title">

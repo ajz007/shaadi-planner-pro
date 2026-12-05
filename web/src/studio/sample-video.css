@@ -1,0 +1,10 @@
+/* Sample videos (SampleVideo.tsx), inside a phone-shaped box with position: relative. */
+.sample-video-toggle {
+  position: absolute; right: .5rem; bottom: .5rem; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 50%;
+  background: rgb(0 0 0 / .45); box-shadow: 0 0 0 2px rgb(255 255 255 / .7); cursor: pointer;
+}
+.sample-video-toggle::before, .sample-video-toggle::after { content: ''; position: absolute; top: .65rem; width: .28rem; height: .9rem; background: #fff; border-radius: 1px; }
+.sample-video-toggle::before { left: .72rem; }
+.sample-video-toggle::after { right: .72rem; }
+.sample-video-toggle.is-paused::after { display: none; }
+.sample-video-toggle.is-paused::before { left: .85rem; width: 0; height: 0; background: none; border-radius: 0; border: .48rem solid transparent; border-left: .75rem solid #fff; border-right: 0; top: .62rem; }

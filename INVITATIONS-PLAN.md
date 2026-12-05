@@ -86,7 +86,7 @@ Phases A–F are built. Merged: #78 (invitation-only weddings), #79 (share link)
 
 **Not built yet**
 
-- **Sample videos on `/invitations`.** These need a public-read prefix in the video S3 bucket, then a script and workflow to render one sample per design (save-the-date and invite, with posters) and upload them.
+- **Sample videos on `/invitations`.** Done: the video workflow renders each design's save-the-date and invite into the public `samples/` folder, and `/invitations` and the home page play them (see `video/aws/README.md`).
 - **Rate limiting.** No public endpoint has any, guest pages included. Share links can only be found with their unguessable slug. If needed, add limits at Railway or a CDN rather than inside the app.
 - **Translation review.** The video labels in Hindi, Tamil and Telugu, including the new "Scan to open the invitation", are first drafts that need a native speaker's review.
 - **Share-view counts include organizers.** The `share_view` funnel step also counts organizers opening their own link. Read it as reach, not as guests reached.
