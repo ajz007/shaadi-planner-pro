@@ -63,8 +63,10 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: check
     runs-on: ubuntu-latest
-    # The first run renders two sample videos for every design.
-    timeout-minutes: 60
+    # A full sample render (two videos for every design, one at a time so
+    # families' renders keep their share of the account's Lambda limit)
+    # takes about 3 minutes a video. Later runs only render new designs.
+    timeout-minutes: 120
     environment: production
     defaults:
       run:
