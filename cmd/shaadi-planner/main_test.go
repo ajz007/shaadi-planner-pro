@@ -34,6 +34,7 @@ func TestPaidKitCannotBeServedAsStaticFile(t *testing.T) {
 		"downloads/Shaadi_Planner_Pro_V1_3_1_English_Launch_Package.zip": {Data: []byte("private")},
 		"Shaadi-Planner-Pro-English-Blank.xlsx":                          {Data: []byte("private")},
 		"sample.csv":                                                     {Data: []byte("public")},
+		"assets/index-abc123.js":                                         {Data: []byte("script")},
 		"Shaadi_WhatsApp_Vendor_Message_Pack.pdf":                        {Data: []byte("private")},
 		"downloads/Shaadi_Planner_Pro_All_in_One_English_v1.0.zip":       {Data: []byte("private")},
 	}
@@ -65,7 +66,10 @@ func TestPaidKitCannotBeServedAsStaticFile(t *testing.T) {
 	// The app page lists this deploy's script files, so browsers must check
 	// for a new copy each time; a stale copy loads files the deploy removed.
 	for path, want := range map[string]string{"/": "no-cache", "/invitations": "no-cache", "/shop": "no-cache",
-		"/shop/all-in-one": "no-cache", "/rsvp": "no-store", "/sample.csv": ""} {
+		"/shop/all-in-one": "no-cache", "/rsvp": "no-store", "/sample.csv": "",
+		// Built files are named by content, so they are kept for a year; a
+		// missing one is not cached, or a stale page could never recover.
+		"/assets/index-abc123.js": "public, max-age=31536000, immutable", "/assets/index-gone99.js": "", "/assets/": ""} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if got := w.Header().Get("Cache-Control"); got != want {
