@@ -25,7 +25,7 @@ import {
   CreateBucketCommand, HeadBucketCommand, PutBucketLifecycleConfigurationCommand, PutBucketOwnershipControlsCommand,
   PutBucketPolicyCommand, PutBucketTaggingCommand, PutPublicAccessBlockCommand, S3Client,
 } from '@aws-sdk/client-s3'
-import { deleteFunction, deployFunction, deploySite, getFunctions } from '@remotion/lambda'
+import { deleteFunction, deployFunction, deploySite, getFunctionInfo } from '@remotion/lambda'
 import { webpackOverride } from '../webpack-override.mjs'
 import { videoResources } from './aws-names.mjs'
 
@@ -77,7 +77,11 @@ const settings = { memorySizeInMb: 3008, diskSizeInMb: 2048, timeoutInSeconds: 9
 // settings, and the deploy user may not edit one. Replace it under the same
 // name, so the app's SHAADI_VIDEO_LAMBDA_FUNCTION stays right. Renders that
 // start in the few seconds between fail and can be made again.
-const existing = (await getFunctions({ region, compatibleOnly: false })).find(fn => fn.functionName === functionName)
+// (getFunctions lists only remotion-render-* names, so look ours up by name.)
+const existing = await getFunctionInfo({ region, functionName }).catch(error => {
+  if (error?.name === 'ResourceNotFoundException') return undefined
+  throw error
+})
 if (existing && Object.entries(settings).some(([key, value]) => existing[key] !== value)) {
   await deleteFunction({ region, functionName })
   console.log(`replacing ${functionName}: its memory, disk or time limit changed`)
