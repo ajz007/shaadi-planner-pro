@@ -52,7 +52,12 @@ function previewFor(template: TemplateManifest, palette: string, names: Names): 
 }
 
 export function InvitationsLanding() {
-  const [names, setNames] = useState<Names>({ bride: '', groom: '', date: '' })
+  // Names typed on the home page arrive as ?bride=&groom=.
+  const [names, setNames] = useState<Names>(() => {
+    const query = new URLSearchParams(window.location.search)
+    const name = (key: string) => (query.get(key) ?? '').trim().slice(0, 56)
+    return { bride: name('bride'), groom: name('groom'), date: '' }
+  })
   const [design, setDesign] = useState({ id: featured.id, palette: '' })
   const [moods, setMoods] = useState<string[]>([])
   const [offer, setOffer] = useState<WeddingQuote>()
@@ -107,7 +112,7 @@ export function InvitationsLanding() {
         <p className="public-kicker">WEDDING INVITATIONS FOR WHATSAPP</p>
         <h1>Your wedding invitation, ready to send tonight.</h1>
         <p className="public-intro">Choose from {templates.length} Indian designs, add your names and functions, and send each family a link and a WhatsApp video they’ll want to forward.</p>
-        <form className="invitations-try" onSubmit={tryNames} aria-labelledby="invitations-try-title">
+        <form className="invitations-try" id="invitations-try" onSubmit={tryNames} aria-labelledby="invitations-try-title">
           <h2 id="invitations-try-title">See it with your names</h2>
           <div className="invitations-try-fields">
             <label>Bride<input value={names.bride} maxLength={56} autoComplete="off" placeholder="Meera"
