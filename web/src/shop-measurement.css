@@ -17,7 +17,15 @@
   box-shadow: 0 4px 20px #20372e22;
 }
 .shop-measurement p { margin: .25rem 0 0; font-size: .875rem; }
-.shop-measurement-actions { display: flex; gap: .5rem; }
-.shop-measurement-actions button { background: #fffaf2; border: 1px solid #20372e; color: #20372e; }
+.shop-measurement form { display: grid; gap: .6rem; width: 100%; }
+.shop-measurement-choice { display: flex; gap: .6rem; align-items: flex-start; font-size: .875rem; line-height: 1.45; cursor: pointer; }
+.shop-measurement-choice input { width: 1.15rem; height: 1.15rem; margin-top: .15rem; flex: none; accent-color: #20372e; }
+.shop-measurement-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.shop-measurement form .shop-measurement-actions { justify-content: flex-end; }
+.shop-measurement-actions button { min-height: 44px; min-width: 6.5rem; background: #fffaf2; border: 1px solid #20372e; color: #20372e; }
 .shop-measurement-settings { text-align: center; padding: .5rem 1rem 1rem; }
 .shop-measurement-settings button { background: transparent; color: inherit; text-decoration: underline; }
+@media (max-width: 30rem) {
+  .shop-measurement-actions { width: 100%; flex-wrap: nowrap; }
+  .shop-measurement-actions button { flex: 1 1 0; min-width: 0; padding-inline: .5rem; }
+}

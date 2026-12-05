@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { analyticsChoice, pauseAnalytics, rememberAnalytics, trackStorefrontPage } from './shopAnalytics'
 import { marketingChoice, rememberAttribution, rememberMarketing, setPixelConsent, trackPage, trackProduct } from './shopMeta'
 import './shop-measurement.css'
@@ -21,7 +21,7 @@ export function ShopMeasurement({ pageKey, analyticsPath, item, demo, children }
   const [choice, setChoice] = useState(marketingChoice)
   const [analyticsID, setAnalyticsID] = useState('')
   const [googleChoice, setGoogleChoice] = useState(analyticsChoice)
-  const [editing, setEditing] = useState<'meta' | 'google'>()
+  const [choosing, setChoosing] = useState(false)
   const lastPage = useRef('')
   const enabled = Boolean(pageKey)
   const pixelID = enabled && choice === 'yes' ? id : ''
@@ -81,48 +81,67 @@ export function ShopMeasurement({ pageKey, analyticsPath, item, demo, children }
     if (item) trackProduct(pixelID, item, 'ViewContent')
   }, [pixelID, pageKey, demo, item])
 
-  function select(allow: boolean) {
-    rememberMarketing(allow)
-    setChoice(allow ? 'yes' : 'no')
-    setEditing(undefined)
-  }
-
-  function selectAnalytics(allow: boolean) {
-    rememberAnalytics(allow)
-    setGoogleChoice(allow ? 'yes' : 'no')
-    setEditing(undefined)
-  }
-
   const showMeta = enabled && Boolean(id)
   const showGoogle = analyticsEnabled && Boolean(analyticsID)
-  const promptMeta = showMeta && (editing === 'meta' || (!editing && choice === null))
-  const promptGoogle = showGoogle && (editing === 'google' || (!editing && !promptMeta && googleChoice === null))
-  const metaSettings = showMeta && choice !== null
-  const googleSettings = showGoogle && googleChoice !== null
+  // Purposes on this page the visitor hasn't answered yet; the banner asks only about these.
+  const askMeta = showMeta && choice === null
+  const askGoogle = showGoogle && googleChoice === null
+  const answered = (showMeta && choice !== null) || (showGoogle && googleChoice !== null)
+
+  function decide(meta: boolean | undefined, google: boolean | undefined) {
+    if (meta !== undefined) { rememberMarketing(meta); setChoice(meta ? 'yes' : 'no') }
+    if (google !== undefined) { rememberAnalytics(google); setGoogleChoice(google ? 'yes' : 'no') }
+    setChoosing(false)
+  }
+
+  // One answer for everything the banner asked about.
+  function answerAll(allow: boolean) {
+    decide(askMeta ? allow : undefined, askGoogle ? allow : undefined)
+  }
+
+  function saveChoices(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    decide(showMeta ? form.has('meta') : undefined, showGoogle ? form.has('google') : undefined)
+  }
+
+  const asking = askMeta || askGoogle
+  const purposes = askGoogle && askMeta ? 'see which pages help families, and which of our ads brought you here'
+    : askGoogle ? 'see which pages help families' : 'see which of our ads brought you here'
 
   return <ShopPixel.Provider value={pixelID}>
     {children}
-    {promptGoogle && <aside className="shop-measurement" aria-label="Store analytics">
-      <div><strong>Store analytics</strong>
-        <p>Allow Google Analytics to measure store and payment page visits. <a href="/privacy">Privacy details</a></p>
+    {choosing && (showMeta || showGoogle) && <aside className="shop-measurement" aria-labelledby="privacy-choices-title">
+      <form onSubmit={saveChoices}>
+        <strong id="privacy-choices-title">Your privacy choices</strong>
+        <p>Nothing below runs unless you switch it on. Your wedding details are never shared. <a href="/privacy">Privacy details</a></p>
+        {showGoogle && <label className="shop-measurement-choice">
+          <input type="checkbox" name="google" defaultChecked={googleChoice === 'yes'} />
+          <span><strong>Site analytics</strong> (Google Analytics): which pages and steps people use on the home page, shop and payment pages.</span>
+        </label>}
+        {showMeta && <label className="shop-measurement-choice">
+          <input type="checkbox" name="meta" defaultChecked={choice === 'yes'} />
+          <span><strong>Ad measurement</strong> (Meta): which ads lead to visits, demo views and purchases. A purchase can be matched using a scrambled (hashed) copy of the receipt email.</span>
+        </label>}
+        <div className="shop-measurement-actions">
+          <button type="button" onClick={() => setChoosing(false)}>Cancel</button>
+          <button type="submit">Save choices</button>
+        </div>
+      </form>
+    </aside>}
+    {!choosing && asking && <aside className="shop-measurement" aria-labelledby="privacy-banner-title">
+      <div>
+        <strong id="privacy-banner-title">Your privacy choices</strong>
+        <p>We’d like to {purposes}. Nothing runs unless you allow it, and your wedding details are never shared. <a href="/privacy">Privacy details</a></p>
       </div>
       <div className="shop-measurement-actions">
-        <button type="button" onClick={() => selectAnalytics(false)}>Decline</button>
-        <button type="button" onClick={() => selectAnalytics(true)}>Allow</button>
+        <button type="button" onClick={() => answerAll(false)}>No thanks</button>
+        <button type="button" onClick={() => setChoosing(true)}>Choose</button>
+        <button type="button" onClick={() => answerAll(true)}>Allow</button>
       </div>
     </aside>}
-    {promptMeta && <aside className="shop-measurement" aria-label="Ad measurement">
-      <div><strong>Ad measurement</strong>
-        <p>Allow Meta to measure store visits, demo views and checkout. Confirmed purchases can be matched using a hashed email. <a href="/privacy">Privacy details</a></p>
-      </div>
-      <div className="shop-measurement-actions">
-        <button type="button" onClick={() => select(false)}>Decline</button>
-        <button type="button" onClick={() => select(true)}>Allow</button>
-      </div>
-    </aside>}
-    {(metaSettings || googleSettings) && <div className="shop-measurement-settings">
-      {metaSettings && <button type="button" onClick={() => setEditing('meta')}>Ad measurement settings</button>}
-      {googleSettings && <button type="button" onClick={() => setEditing('google')}>Store analytics settings</button>}
+    {!choosing && !asking && answered && <div className="shop-measurement-settings">
+      <button type="button" onClick={() => setChoosing(true)}>Privacy choices</button>
     </div>}
   </ShopPixel.Provider>
 }

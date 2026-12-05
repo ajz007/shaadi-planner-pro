@@ -162,7 +162,7 @@ Run the workflow test with `go test ./...`.
 
 ### Deploy to Railway
 
-For optional storefront analytics, set `GA4_MEASUREMENT_ID` in the Railway app service to the `G-…` ID of the Google Analytics web stream. Turn off Enhanced measurement for this stream so Google does not send automatic events alongside the application's manually scoped page views. Verify in GA4 Realtime by opening a tagged storefront URL, allowing Store analytics, and continuing to the payment page.
+For optional storefront analytics, set `GA4_MEASUREMENT_ID` in the Railway app service to the `G-…` ID of the Google Analytics web stream. Turn off Enhanced measurement for this stream so Google does not send automatic events alongside the application's manually scoped page views. Verify in GA4 Realtime by opening a tagged storefront URL, allowing Site analytics under Privacy choices, and continuing to the payment page.
 
 The public homepage is at `/`, the sample wedding at `/#demo`, the Excel workbook example at `/#dashboard`, and the private planner at `/#workspace`. Privacy, Terms and Contact are draft previews at `/privacy`, `/terms` and `/contact`. Set `VITE_SELLER_NAME` and `VITE_SUPPORT_EMAIL` on the app service to override the defaults of Ajit Shukla and support@shaadiplannerpro.com. These are public values compiled into the frontend during the build, so changes require a rebuild.
 
