@@ -279,6 +279,13 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	snapshot.Content = decodeInvitationContent(raw)
+	// A clean video is for the couple who paid (workspace_names.go).
+	if paid {
+		if err := a.store.keepCoupleNames(ctx, wedding, snapshot.Content); err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+	}
 	if plan == "invitation" {
 		snapshot.ShareURL = a.shareURL(shareSlug)
 	}

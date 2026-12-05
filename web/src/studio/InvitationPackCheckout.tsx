@@ -63,6 +63,7 @@ export function InvitationPackCheckout({ weddingId, upgrade = false }: { wedding
         <li>Publish this invitation with a link anyone can open, and a WhatsApp preview card.</li>
         <li>Both WhatsApp videos without the PREVIEW mark, to download and send.</li>
         <li>Update times, venues and details, and publish again whenever plans change.</li>
+        <li>For one couple: once you publish or make a video, the names stay fixed, apart from spelling fixes.</li>
       </ul>
     </>}
     {!status && !error && <p role="status">Checking the price…</p>}

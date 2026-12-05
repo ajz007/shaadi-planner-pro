@@ -182,11 +182,11 @@ func testInvitationHTTP(t *testing.T, request testRequest, handler http.Handler,
 	}
 
 	// Edits after publishing stay in the draft until published again.
-	save("Arjun", "rose-gold", 2, 200)
+	save("Aaru", "rose-gold", 2, 200)
 	if invitation := guest(); invitation.Content.Groom.ShortName != "Aarav" || invitation.Template.Options["palette"] != "royal" {
 		t.Fatal("guests must keep seeing the published version while the draft changes")
 	}
-	if settings = readSettings(); !settings.UnpublishedChanges || settings.Content.Groom.ShortName != "Arjun" {
+	if settings = readSettings(); !settings.UnpublishedChanges || settings.Content.Groom.ShortName != "Aaru" {
 		t.Fatalf("the organizer should see the draft and its unpublished changes: %+v", settings)
 	}
 	publish("discard", 3, 200)
@@ -194,9 +194,9 @@ func testInvitationHTTP(t *testing.T, request testRequest, handler http.Handler,
 		settings.Template.Options["palette"] != "royal" {
 		t.Fatalf("discarding should restore the published version: %+v", settings)
 	}
-	save("Arjun", "rose-gold", 4, 200)
+	save("Aaru", "rose-gold", 4, 200)
 	publish("publish", 5, 200)
-	if invitation := guest(); invitation.Content.Groom.ShortName != "Arjun" || invitation.Template.Options["palette"] != "rose-gold" {
+	if invitation := guest(); invitation.Content.Groom.ShortName != "Aaru" || invitation.Template.Options["palette"] != "rose-gold" {
 		t.Fatal("publishing again should show the new version")
 	}
 
@@ -242,7 +242,7 @@ func testInvitationHTTP(t *testing.T, request testRequest, handler http.Handler,
 	if rec := request("POST", "/api/guest-schedule", `{"token":"`+scheduleSecret+`"}`, origin, nil, 200); strings.Contains(rec.Body.String(), `"invitation"`) {
 		t.Fatal("stopping the invitation should restore the simple page")
 	}
-	if settings = readSettings(); settings.Live || !settings.EverPublished || settings.Content.Groom.ShortName != "Arjun" {
+	if settings = readSettings(); settings.Live || !settings.EverPublished || settings.Content.Groom.ShortName != "Aaru" {
 		t.Fatalf("stopping keeps the draft and the published snapshot: %+v", settings)
 	}
 	upload(nil, "", 8, 200)

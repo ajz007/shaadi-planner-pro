@@ -224,6 +224,30 @@ func TestInvitationOnlyWeddings(t *testing.T) {
 	if renderer.props.Watermark || !strings.HasPrefix(renderer.props.ShareURL, origin+"/i/") {
 		t.Fatalf("paid video was watermarked or has no share link: %+v", renderer.props)
 	}
+	// One payment is for one couple: the first paid publish kept the names.
+	var kept struct{ NamesKept bool }
+	if err := json.Unmarshal(request("GET", wedding+"/guest-rsvp/invitation", "", owner, http.StatusOK).Body.Bytes(), &kept); err != nil || !kept.NamesKept {
+		t.Fatalf("names not kept after the paid publish (%v)", err)
+	}
+	rename := func(groom string) string {
+		var revision int
+		if err := store.db.QueryRowContext(ctx, `UPDATE wedding_invitations SET content = jsonb_set(content, '{groom,name}', to_jsonb($2::text)),
+			revision = revision + 1 WHERE wedding_id = $1 RETURNING revision`, created.ID, groom).Scan(&revision); err != nil {
+			t.Fatal(err)
+		}
+		return strconv.Itoa(revision)
+	}
+	if body := request("POST", wedding+"/guest-rsvp/invitation/publish", `{"action":"publish","revision":`+rename("Rohan")+`}`, owner, http.StatusConflict).Body.String(); !strings.Contains(body, "fixed once you’ve paid") {
+		t.Fatalf("another groom published: %s", body)
+	}
+	// A save-the-date made from the draft is checked too.
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_invitations SET published = NULL WHERE wedding_id = $1`, created.ID); err != nil {
+		t.Fatal(err)
+	}
+	request("POST", videos, `{"kind":"save-the-date","language":"english"}`, owner, http.StatusConflict)
+	// Spelling fixes are fine.
+	request("POST", wedding+"/guest-rsvp/invitation/publish", `{"action":"publish","revision":`+rename("Aaruv Sharma")+`}`, owner, http.StatusOK)
+	request("POST", videos, `{"kind":"save-the-date","language":"english"}`, owner, http.StatusAccepted)
 	request("GET", wedding+"/guests", "", owner, http.StatusPaymentRequired)
 	if err := json.Unmarshal(request("GET", wedding, "", owner, http.StatusOK).Body.Bytes(), &view); err != nil || !view.Wedding.Paid {
 		t.Fatalf("paid invitation wedding is %+v (%v)", view.Wedding, err)

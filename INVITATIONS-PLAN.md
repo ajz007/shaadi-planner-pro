@@ -80,6 +80,9 @@ Phases A–F are built. Merged: #78 (invitation-only weddings), #79 (share link)
 
 **Support runbook**
 
+- **Couple names locked.** A paid wedding's couple names are kept at its first publish or clean video, so one payment covers one couple. Later, each name may change by a spelling fix (2 letters, or 3 for names of 7+ letters), not to another name. For a genuine bigger correction (a family name change, a name written in another script), clear the lock; the next publish or video keeps the new names:
+  `UPDATE wedding_invitations SET couple_names = NULL WHERE wedding_id = '<wedding id>';`
+
 - **Pack refunded after an upgrade.** The whole wedding closes, because its pass came from the pack. Refund the upgrade too, by hand in Razorpay; the refund policy promises this.
 - **Upgrade paid after its pack was refunded.** If the pack was refunded while an upgrade payment was pending, the capture grants nothing and the payment stays recorded. Refund it by hand.
 - **Upgrade sales.** The upgrade is on sale whenever pack orders are, even if Family Pass sales are paused.

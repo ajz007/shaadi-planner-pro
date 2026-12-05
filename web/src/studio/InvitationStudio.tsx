@@ -16,8 +16,10 @@ import { trackFunnel } from '../funnel'
 import './studio.css'
 
 type Status = { live: boolean; everPublished: boolean; publishedAt?: string; savedAt?: string; unpublishedChanges: boolean }
-type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[]; share?: InvitationShare }
-type View = 'designs' | 'edit' | 'publish'
+type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[]; share?: InvitationShare
+  // namesKept: the couple's names are fixed now that this paid wedding has published or made a video.
+  namesKept?: boolean }
+type View = 'designs' | 'edit' | 'publish' | 'videos'
 type Step = { key: string; title: string; section?: SectionKey; hint: string }
 
 const steps: Step[] = [
@@ -205,6 +207,9 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
       <PersonFields title="Bride" person={content.bride} onChange={bride => set({ bride })} />
       <label className="inv-editor-toggle"><input type="checkbox" checked={content.brideFirst} onChange={event => set({ brideFirst: event.target.checked })} />
         Show the bride first (for invitations from the bride’s family)</label>
+      {wedding.paid !== false && <p className="inv-editor-hint">{settings.namesKept
+        ? 'The couple’s names are now fixed for this wedding. Small spelling fixes are fine.'
+        : 'Once you publish or make a video, the couple’s names are fixed for this wedding. Small spelling fixes stay possible.'}</p>}
     </>,
     blessing: <>
       <fieldset className="inv-editor-box">
@@ -270,7 +275,7 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
   return <div className="studio">
     <div className="studio-bar">
       <nav className="studio-tabs" aria-label="Invitation studio">
-        {([['designs', '1. Choose a design'], ['edit', '2. Personalise'], ['publish', '3. Publish']] as [View, string][]).map(([key, label]) =>
+        {([['designs', '1. Choose a design'], ['edit', '2. Personalise'], ['publish', '3. Publish'], ['videos', '4. WhatsApp videos']] as [View, string][]).map(([key, label]) =>
           <button key={key} type="button" aria-current={view === key ? 'step' : undefined} onClick={() => setView(key)}>{label}</button>)}
       </nav>
       <div className="studio-status">
@@ -327,7 +332,8 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
           from <a href={rsvpHref}>Guest RSVP</a>.</p>
           : <p>Guests see the <strong>published</strong> version. Saving keeps your changes in a draft that only you see, until you publish.</p>}
         {!mayPublish && <p className="studio-video-note">Publishing comes with the Invitation Pack. Until then, keep designing and make
-          preview videos below. They carry a PREVIEW mark.</p>}
+          preview videos in <button type="button" className="studio-link" onClick={() => setView('videos')}>4. WhatsApp videos</button>.
+          They carry a PREVIEW mark.</p>}
         <dl className="studio-state">
           <div><dt>Guests see</dt><dd>{settings.live ? 'This invitation' : 'The simple RSVP page'}</dd></div>
           <div><dt>Last published</dt><dd>{settings.publishedAt ? publishedTime.format(new Date(settings.publishedAt)) : 'Never'}</dd></div>
@@ -356,10 +362,19 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
       {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} />}
       {settings.share && <ShareLink path={path} share={settings.share} live={settings.live} weddingName={wedding.name}
         onChange={share => setSettings(current => current && { ...current, share })} />}
-      <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name}
-        invitationOnly={wedding.plan === 'invitation'} />
+      <section className="focus-card studio-next">
+        <h2>Next: WhatsApp videos</h2>
+        <p>A 15-second save-the-date and a 30-second invite, made from your invitation, to send on WhatsApp.</p>
+        <button type="button" onClick={() => setView('videos')}>Make your videos</button>
+      </section>
       </div>
       <div className="studio-preview-column"><PreviewFrame draft={draft} /></div>
+    </div>}
+
+    {view === 'videos' && <div className="studio-videos">
+      <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name}
+        invitationOnly={wedding.plan === 'invitation'} onPublish={() => setView('publish')} />
+      {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} />}
     </div>}
   </div>
 }

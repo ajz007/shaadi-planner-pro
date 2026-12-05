@@ -317,6 +317,8 @@ type invitationSettings struct {
 	Revision           int               `json:"revision"`
 	Events             []invitationEvent `json:"events"`
 	Share              invitationShare   `json:"share"`
+	// NamesKept: a paid wedding's couple names are fixed (workspace_names.go).
+	NamesKept bool `json:"namesKept"`
 }
 
 func (a *workspaceHTTP) invitationSettings(w http.ResponseWriter, r *http.Request, actor string) {
@@ -333,11 +335,11 @@ func (a *workspaceHTTP) invitationSettings(w http.ResponseWriter, r *http.Reques
 	err := a.store.db.QueryRowContext(ctx, `SELECT enabled AND published IS NOT NULL,published IS NOT NULL,published_at,
 		published IS NOT NULL AND published IS DISTINCT FROM `+draftSnapshot+`,
 		content,template_id,template_version,template_options,music IS NOT NULL,music_name,revision,updated_at,
-		COALESCE(share_slug,''),share_enabled,share_contacts,share_photo
+		COALESCE(share_slug,''),share_enabled,share_contacts,share_photo,couple_names IS NOT NULL
 		FROM wedding_invitations WHERE wedding_id=$1`, wedding).
 		Scan(&settings.Live, &settings.EverPublished, &publishedAt, &settings.UnpublishedChanges,
 			&raw, &template, &version, &options, &settings.HasMusic, &settings.MusicName, &settings.Revision, &savedAt,
-			&slug, &settings.Share.Enabled, &settings.Share.Contacts, &settings.Share.Photo)
+			&slug, &settings.Share.Enabled, &settings.Share.Contacts, &settings.Share.Photo, &settings.NamesKept)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		workspaceFailure(w, err)
 		return
@@ -566,6 +568,18 @@ func (a *workspaceHTTP) publishInvitation(w http.ResponseWriter, r *http.Request
 		}
 		if !paid {
 			workspaceFailure(w, errInvitationUnpaid)
+			return
+		}
+		// One payment is for one couple. A stale revision skips the check
+		// here; the update below then fails on it.
+		var raw []byte
+		err = a.store.db.QueryRowContext(r.Context(), `SELECT content FROM wedding_invitations WHERE wedding_id=$1 AND revision=$2`,
+			r.PathValue("wedding"), input.Revision).Scan(&raw)
+		if err == nil {
+			err = a.store.keepCoupleNames(r.Context(), r.PathValue("wedding"), decodeInvitationContent(raw))
+		}
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			workspaceFailure(w, err)
 			return
 		}
 	}

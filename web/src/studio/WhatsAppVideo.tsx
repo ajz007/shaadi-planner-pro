@@ -27,8 +27,8 @@ const sizeLabel = (bytes: number) => (bytes / 1048576).toFixed(1) + ' MB'
 // Status and Instagram. A worker renders them in the background; this panel
 // asks for a video, polls until it is ready, then plays, downloads or shares it.
 // Renders run on AWS Lambda and usually take under a minute.
-export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly = false }: {
-  path: string; publishedAt?: string; weddingName: string; invitationOnly?: boolean
+export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly = false, onPublish }: {
+  path: string; publishedAt?: string; weddingName: string; invitationOnly?: boolean; onPublish?: () => void
 }) {
   const { request } = useWorkspaceData()
   const [state, setState] = useState<State>()
@@ -110,9 +110,22 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
   return <section className="focus-card studio-video" aria-labelledby="studio-video-title">
     <p className="studio-video-badge">{preview ? 'Free preview' : invitationOnly ? 'Included with your Invitation Pack' : 'Included with your Family Pass'}</p>
     <h2 id="studio-video-title">WhatsApp videos</h2>
-    {preview ? <p>Preview videos of your draft invitation, with a PREVIEW mark. Watch them here to see how your design moves.
-      Downloading and sharing clean videos comes with the Invitation Pack.</p>
-      : <p>Vertical videos for WhatsApp chats, Status and Instagram. The invitation video shows your published invitation; the
+    {preview || invitationOnly ? <>
+      {/* When the PREVIEW mark goes: the three stages, with this wedding's marked. */}
+      <ol className="studio-video-steps" aria-label="How your videos work">
+        <li className={preview ? 'is-current' : 'is-done'} aria-current={preview ? 'step' : undefined}>
+          <strong>Watch free previews</strong>
+          <span>Make both videos to see how your design moves. Previews carry a PREVIEW mark and can’t be downloaded.</span></li>
+        <li className={preview ? undefined : 'is-done'}>
+          <strong>Get the Invitation Pack</strong>
+          <span>{preview ? 'One payment for this wedding, below. It takes the mark away.' : 'Done. New videos have no PREVIEW mark.'}</span></li>
+        <li className={preview ? undefined : 'is-current'} aria-current={preview ? undefined : 'step'}>
+          <strong>Make them again, ready to send</strong>
+          <span>Download them or share straight to WhatsApp. Videos made before the pack keep their mark until you make them again.</span></li>
+      </ol>
+      <p>The save-the-date only needs your names and date, so it can go out first, in this design or another one. The invite video shows
+        {preview ? ' your draft for now, and your published invitation once you have the pack.' : ' your invitation as guests see it, once it’s published.'}</p>
+    </> : <p>Vertical videos for WhatsApp chats, Status and Instagram. The invitation video shows your published invitation; the
       save-the-date can go out first, in the same design or another one, so guests don’t get the same film twice.</p>}
     {!state ? <p role="status">{error || 'Loading videos…'}</p> : !state.enabled
       ? <p className="studio-video-note">WhatsApp videos aren’t switched on yet. They’ll appear here soon.</p>
@@ -153,7 +166,8 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
               {busy(video) && <p className="studio-video-status" role="status"><span className="studio-video-spinner" aria-hidden="true" />
                 Making your video{video && video.progress > 0 ? ' · ' + Math.round(video.progress * 100) + '%' : ''}. This usually takes under a minute.</p>}
               {video?.status === 'failed' && <p className="studio-video-status" role="alert">We couldn’t make this video. Try again.</p>}
-              {waiting && <p className="studio-video-status">Publish the invitation to make this video. It shows what guests see.</p>}
+              {waiting && <p className="studio-video-status">Publish the invitation to make this video. It shows what guests see.
+                {onPublish && <> <button type="button" className="studio-link" onClick={onPublish}>Go to 3. Publish</button></>}</p>}
               {otherDesign && !busy(video) && <p className="studio-video-status">Made with {designName(video?.templateId)}. Make it again to use {designName(design)}.</p>}
               {outdated && !busy(video) && <p className="studio-video-status">Made before your latest publish. Make it again to include the changes.</p>}
               {reused === kind && !busy(video) && <p className="studio-video-status" role="status">Nothing has changed since this video was made, so here it is again.</p>}
