@@ -20,6 +20,11 @@ var analyticsHTML string
 
 var analyticsPage = template.Must(template.New("analytics").Funcs(template.FuncMap{
 	"rupees": func(paise int64) string { return fmt.Sprintf("₹%d.%02d", paise/100, paise%100) },
+	// Cloudflare hides addresses behind a script, which this page's CSP blocks;
+	// these markers tell it to leave the address as written.
+	"emailOff": func(email string) template.HTML {
+		return template.HTML("<!--email_off-->" + template.HTMLEscapeString(email) + "<!--/email_off-->")
+	},
 }).Parse(analyticsHTML))
 
 var indiaTime = time.FixedZone("IST", 5*60*60+30*60)

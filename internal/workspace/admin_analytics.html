@@ -31,7 +31,7 @@
     .limited-height { max-height: 27rem; }
     table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .875rem; }
     th, td { padding: .65rem .75rem; text-align: right; white-space: nowrap; border-bottom: 1px solid #ede8f2; font-variant-numeric: tabular-nums; }
-    th:first-child { text-align: left; }
+    th:first-child, .text { text-align: left; }
     tbody th { font-weight: 550; }
     thead th { color: #49375a; background: #f4eff8; position: sticky; top: 0; }
   </style>
@@ -101,9 +101,9 @@
       {{if .GoogleAccounts}}
       <div class="scroll limited-height" role="region" aria-labelledby="accounts" tabindex="0">
         <table aria-labelledby="accounts">
-          <thead><tr><th scope="col">Google account</th><th scope="col">Weddings managed</th></tr></thead>
+          <thead><tr><th scope="col">Name</th><th scope="col" class="text">Email</th><th scope="col">Weddings managed</th></tr></thead>
           <tbody>{{range .GoogleAccounts}}
-            <tr><th scope="row">{{if .Email}}{{.Email}}{{else}}{{.Name}} <span class="note">(email pending next sign-in)</span>{{end}}</th><td>{{.Weddings}}</td></tr>
+            <tr><th scope="row">{{.Name}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{else}}<span class="note">pending next sign-in</span>{{end}}</td><td>{{.Weddings}}</td></tr>
           {{end}}</tbody>
         </table>
       </div>

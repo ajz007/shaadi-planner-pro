@@ -126,9 +126,9 @@ func TestAdminAnalyticsAccessAndAccountCounts(t *testing.T) {
 		t.Fatal("dashboard content or private cache header missing")
 	}
 	for _, row := range []string{
-		"owner@example.test</th><td>2</td>",
-		"returning@example.test</th><td>0</td>",
-		"Legacy co-organizer <span class=\"note\">(email pending next sign-in)</span></th><td>1</td>",
+		"<td class=\"text\"><!--email_off-->owner@example.test<!--/email_off--></td><td>2</td>",
+		"<td class=\"text\"><!--email_off-->returning@example.test<!--/email_off--></td><td>0</td>",
+		"Legacy co-organizer</th><td class=\"text\"><span class=\"note\">pending next sign-in</span></td><td>1</td>",
 	} {
 		if strings.Count(page.Body.String(), row) != 1 {
 			t.Errorf("expected one account row matching %q", row)
