@@ -30,8 +30,9 @@ func (s *Shop) invitationUpgradeStatus(ctx context.Context, db passReader, accou
 			WHERE p.wedding_id=$1 AND p.kind='invitation' AND p.revoked_at IS NULL AND w.plan='invitation'),
 		EXISTS (SELECT 1 FROM family_passes WHERE wedding_id=$1 AND upgrade_source IS NOT NULL AND revoked_at IS NULL),
 		COALESCE((SELECT razorpay_order_id FROM excel_orders WHERE wedding_id=$1 AND mode=$3 AND product=$4
-			AND paid_at IS NULL AND refunded_at IS NULL ORDER BY created_at DESC LIMIT 1), '')`,
-		wedding, account, s.mode, invitationUpgradeID).Scan(&organizer, &pack, &upgraded, &order)
+			AND paid_at IS NULL AND refunded_at IS NULL ORDER BY created_at DESC LIMIT 1), ''),
+		COALESCE((SELECT google_email FROM workspace_accounts WHERE id=$2), '')`,
+		wedding, account, s.mode, invitationUpgradeID).Scan(&organizer, &pack, &upgraded, &order, &status.Email)
 	if err != nil {
 		return status, err
 	}

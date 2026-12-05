@@ -187,3 +187,47 @@
 .studio-upgrade > summary strong { color: var(--planner-accent); }
 .studio-upgrade[open] > summary { border-bottom: 1px solid var(--studio-line, #ecdcc4); }
 .studio-upgrade .studio-pack { padding: 1rem 1.2rem 1.2rem; }
+
+/* Step names: the full name, or on phones the short one in the bottom bar. */
+.studio-tab-short, .studio-brief { display: none; }
+
+/* Phones: the four steps in a bar fixed to the bottom of the screen, and
+   while personalising, Save and Publish just above it with a floating
+   preview button, so nobody scrolls back up to find them. */
+@media (max-width: 760px) {
+  .studio { padding-bottom: 5.5rem; }
+  .studio.is-edit { padding-bottom: 10rem; }
+  .studio-bar { display: contents; }
+  .studio-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+    padding: .3rem .3rem calc(.3rem + env(safe-area-inset-bottom)); background: #fffdf8; border-top: 1px solid var(--studio-line);
+    box-shadow: 0 -6px 18px rgb(60 30 20 / .08); }
+  .studio-tabs button { display: grid; justify-items: center; gap: .1rem; min-height: 3.2rem; padding: .3rem .2rem; border: 0; border-radius: .7rem;
+    background: transparent; font-size: .8rem; }
+  .studio-tabs button[aria-current="step"] { background: var(--planner-accent-tint); color: var(--planner-accent); }
+  .studio-tab-short { display: contents; }
+  .studio-tab-short b { display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; border: 1.5px solid currentColor; font-size: .75rem; }
+  .studio-tabs button[aria-current="step"] .studio-tab-short b { background: var(--planner-accent); border-color: var(--planner-accent); color: #fff; }
+  /* Short button names on phones; screen readers keep the full ones. */
+  .studio-tab-label, .studio-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .studio-brief { display: inline; }
+
+  /* Save and Publish, above the step bar, only while personalising: the other steps have their own buttons. */
+  .studio-status { display: none; }
+  .studio.is-edit .studio-status { position: fixed; left: 0; right: 0; bottom: calc(3.8rem + env(safe-area-inset-bottom)); z-index: 29; display: flex;
+    flex-wrap: nowrap; justify-content: flex-end; gap: .5rem; padding: .5rem .75rem .5rem 7.5rem; background: color-mix(in srgb, #fbf7f2 94%, transparent);
+    border-top: 1px solid var(--studio-line); backdrop-filter: blur(6px); }
+  .studio.is-edit .studio-status :is(.studio-pill, .studio-unsaved, .studio-status-preview) { display: none; }
+  .studio.is-edit .studio-status button { min-height: 2.6rem; padding: .4rem .9rem; }
+  .studio-draft-note { display: none; }
+
+  /* Sections: one row to swipe sideways. */
+  .studio-steps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding: .1rem 1rem .3rem; scroll-padding-inline: 1rem; }
+  .studio-steps::-webkit-scrollbar { display: none; }
+  .studio-steps li { flex: none; }
+
+  /* The live preview: a floating button, opening the preview over the whole screen. */
+  /* It sits at the left of the Save and Publish row, so it never covers the form. */
+  .studio .studio-preview-toggle { position: fixed; left: .75rem; bottom: calc(4.3rem + env(safe-area-inset-bottom)); z-index: 41; min-height: 2.6rem;
+    padding: .4rem 1rem; border-radius: 999px; box-shadow: 0 4px 12px rgb(60 30 20 / .2); background: var(--planner-accent); color: #fff; border-color: var(--planner-accent); }
+  .studio-workspace.is-previewing .studio-preview-column { position: fixed; inset: 0; z-index: 40; overflow: auto; padding: 1rem 1rem 11rem; background: #fbf7f2; }
+}
