@@ -17,6 +17,13 @@
 .invitations-try label { display: grid; gap: .25rem; font-size: .85rem; font-weight: 650; color: #e2e7d8; }
 .invitations-try input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 2.75rem; padding: .45rem .65rem; border: 1px solid #c9d3bd; border-radius: .55rem; background: #fffdf7; color: #20372f; }
 .invitations-try .public-actions { margin-top: .9rem; }
+.invitations-hero-side { display: grid; gap: .8rem; }
+.invitations-video { margin: 0; display: grid; grid-template-columns: 9.5rem 1fr; grid-template-rows: 1fr auto; gap: .6rem 1rem; align-items: center; padding: 1rem; border-radius: 1rem; background: #fff8ea; color: #2b211c; }
+.invitations-video-screen { grid-row: span 2; position: relative; aspect-ratio: 9 / 16; border-radius: 1.1rem; overflow: hidden; border: 5px solid #2b211c; background: #efe3cf; }
+.invitations-video-screen video, .invitations-video-screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.invitations-video figcaption { display: grid; gap: .5rem; align-self: end; }
+.invitations-video figcaption > span { color: #64564d; font-size: .92rem; line-height: 1.45; }
+.invitations-video .studio-chips { display: flex; flex-wrap: wrap; gap: .4rem; align-self: start; }
 .invitations-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: .8rem; }
 .invitations-steps li { counter-increment: step; display: grid; grid-template-columns: 2.4rem 1fr; gap: .1rem .8rem; padding: 1rem;
   border-radius: .9rem; background: #fff8e9; color: #30202a; }
@@ -61,3 +68,10 @@
   .invitations-preview .studio-preview { order: -1; }
 }
 .invitations-hero h1 { font-size: clamp(2.3rem, 4.2vw, 3.6rem); }
+@media (max-width: 26rem) {
+  .invitations-video { grid-template-columns: 7.5rem 1fr; grid-template-rows: auto; gap: .8rem; padding: .8rem; }
+  .invitations-video-screen { grid-row: auto; }
+  .invitations-video figcaption { align-self: center; }
+  .invitations-video .studio-chips { grid-column: 1 / -1; }
+  .invitations-video .studio-chips button { flex: 1 1 auto; white-space: nowrap; font-size: .85rem; padding-inline: .5rem; }
+}

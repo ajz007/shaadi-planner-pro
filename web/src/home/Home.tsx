@@ -4,6 +4,7 @@ import { SiteNav, useAccountLink } from '../SiteNav'
 import { WeddingPrice, rupees, weddingPass, type WeddingQuote } from '../Shop'
 import { templates } from '../invitation/model'
 import { regionLabels, thumbnailFor } from '../studio/designs'
+import { SampleVideo, type SampleKind } from '../studio/SampleVideo'
 import { sampleOverview } from '../WorkspaceDemo'
 import { Diya, Kalash, Rangoli, Toran } from './art'
 import '../public.css'
@@ -118,12 +119,12 @@ function Chapter({ number, title, kicker, children, art, link }: {
   </article>
 }
 
-function Phone({ id, label, play }: { id: string; label: string; play?: string }) {
+function Phone({ id, label, video }: { id: string; label: string; video?: SampleKind }) {
   const thumbnail = thumbnailFor(id)
   return <figure className="home-phone">
-    <div className="home-phone-screen">
-      {thumbnail && <img src={thumbnail} alt="" loading="lazy" decoding="async" width={390} height={844} />}
-      {play && <span className="home-play"><span className="home-play-button" />{play}</span>}
+    <div className={'home-phone-screen' + (video ? ' is-video' : '')}>
+      {video ? <SampleVideo key={id + video} id={id} kind={video} label={label + ' sample video'} />
+        : thumbnail && <img src={thumbnail} alt="" loading="lazy" decoding="async" width={390} height={844} />}
     </div>
     <figcaption>{label}</figcaption>
   </figure>
@@ -259,7 +260,7 @@ export function PublicHome() {
 
       <Chapter number="01" kicker="Roka & save the date" title="Tell everyone first, in fifteen seconds"
         link={{ href: '/invitations', label: 'Make a save-the-date' }}
-        art={<div className="home-art-pair"><Phone id="celestial-night" label="Save the date · 0:15" play="0:15" /><Phone id="marigold-mandap" label="Invite video · 0:30" play="0:30" /></div>}>
+        art={<div className="home-art-pair"><Phone id="celestial-night" label="Save the date · 0:15" video="save-the-date" /><Phone id="marigold-mandap" label="Invite video · 0:30" video="invite" /></div>}>
         <p>Your invitation becomes a short video for WhatsApp and Status: the opening, your names and functions, and a closing card with a QR code to the invitation.</p>
       </Chapter>
 

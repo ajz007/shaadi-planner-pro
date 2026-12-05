@@ -117,9 +117,9 @@ main.home { width: auto; margin: 0; }
 .home-phone-screen { position: relative; width: 11rem; aspect-ratio: 390 / 844; border-radius: 1.6rem; overflow: hidden; border: 6px solid #2b1a14; background: #f3e7d3; box-shadow: 0 18px 36px rgb(60 20 10 / .22); }
 .home-phone-screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .home-phone figcaption { font-size: .82rem; color: var(--muted); margin-top: .5rem; }
-.home-play { position: absolute; inset: auto 0 .7rem; display: flex; align-items: center; justify-content: center; gap: .4rem; color: #fff; font-weight: 700; font-size: .8rem; text-shadow: 0 1px 3px #0008; }
-.home-play-button { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: rgb(0 0 0 / .45); position: relative; box-shadow: 0 0 0 2px #fff9; }
-.home-play-button::after { content: ''; position: absolute; left: 1.02rem; top: .78rem; border: .52rem solid transparent; border-left: .8rem solid #fff; border-right: 0; }
+/* Sample videos are 9:16; the posters are cropped to fit. */
+.home-phone-screen.is-video { aspect-ratio: 9 / 16; }
+.home-phone-screen video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .home-art-pair { display: flex; gap: 1rem; align-items: flex-end; }
 .home-art-pair .home-phone:last-child .home-phone-screen { width: 9.5rem; }
 

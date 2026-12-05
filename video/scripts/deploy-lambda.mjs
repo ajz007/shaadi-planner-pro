@@ -12,8 +12,9 @@
 //   site      spp-video (the uploaded compositions)
 //
 // 1. Creates the bucket if needed and (re)applies its settings: no ACLs,
-//    compositions under sites/ readable by the render's browser, renders/
-//    private and deleted after 30 days.
+//    compositions under sites/ readable by the render's browser, sample
+//    videos under samples/ readable by anyone, renders/ private and deleted
+//    after 30 days.
 // 2. Deploys the render function (reused if it already exists).
 // 3. Uploads the compositions over the previous upload, so new designs go
 //    live without an app deploy.
@@ -24,22 +25,13 @@ import {
   CreateBucketCommand, HeadBucketCommand, PutBucketLifecycleConfigurationCommand, PutBucketOwnershipControlsCommand,
   PutBucketPolicyCommand, PutBucketTaggingCommand, PutPublicAccessBlockCommand, S3Client,
 } from '@aws-sdk/client-s3'
-import { GetCallerIdentityCommand, STSClient } from '@aws-sdk/client-sts'
 import { deployFunction, deploySite } from '@remotion/lambda'
-import { VERSION } from 'remotion/version'
 import { webpackOverride } from '../webpack-override.mjs'
+import { videoResources } from './aws-names.mjs'
 
-const region = process.env.AWS_VIDEO_REGION || process.env.AWS_REGION
-if (!region) throw new Error('Set AWS_REGION (the shop bucket region, for example us-west-1).')
-const prefix = 'spp-video'
-const roleName = `${prefix}-lambda-role`
-const siteName = prefix
-const functionName = `${prefix}-render-${VERSION.replaceAll('.', '-')}`
+const { region, account, bucketName, roleName, siteName, functionName } = await videoResources()
 // How long finished videos are kept. The app treats older files as gone.
 const keepDays = 30
-
-const { Account: account } = await new STSClient({ region }).send(new GetCallerIdentityCommand({}))
-const bucketName = `${prefix}-${account}-${region}`
 const tags = [{ Key: 'project', Value: 'spp' }, { Key: 'purpose', Value: 'whatsapp-video' }]
 
 const s3 = new S3Client({ region })
@@ -56,12 +48,18 @@ await s3.send(new PutBucketOwnershipControlsCommand({ Bucket: bucketName,
 // ACLs stay blocked; the bucket policy below is the only public access.
 await s3.send(new PutPublicAccessBlockCommand({ Bucket: bucketName, PublicAccessBlockConfiguration: {
   BlockPublicAcls: true, IgnorePublicAcls: true, BlockPublicPolicy: false, RestrictPublicBuckets: false } }))
-// The render's headless browser loads the compositions over HTTPS, so only
-// sites/ is public. It holds the compiled video templates, no family data.
+// The render's headless browser loads the compositions over HTTPS, and the
+// public pages play the sample videos (scripts/render-samples.mjs), so
+// sites/ and samples/ are public. Neither holds family data: the samples are
+// the fictional Aarav & Meera wedding.
 await s3.send(new PutBucketPolicyCommand({ Bucket: bucketName, Policy: JSON.stringify({
   Version: '2012-10-17',
-  Statement: [{ Sid: 'PublicVideoTemplates', Effect: 'Allow', Principal: '*', Action: 's3:GetObject',
-    Resource: `arn:aws:s3:::${bucketName}/sites/*` }],
+  Statement: [
+    { Sid: 'PublicVideoTemplates', Effect: 'Allow', Principal: '*', Action: 's3:GetObject',
+      Resource: `arn:aws:s3:::${bucketName}/sites/*` },
+    { Sid: 'PublicSampleVideos', Effect: 'Allow', Principal: '*', Action: 's3:GetObject',
+      Resource: `arn:aws:s3:::${bucketName}/samples/*` },
+  ],
 }) }))
 await s3.send(new PutBucketLifecycleConfigurationCommand({ Bucket: bucketName, LifecycleConfiguration: { Rules: [
   { ID: 'expire-renders', Status: 'Enabled', Filter: { Prefix: 'renders/' }, Expiration: { Days: keepDays },

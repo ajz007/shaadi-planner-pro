@@ -7,7 +7,8 @@
     "studio": "remotion studio src/index.ts",
     "typecheck": "tsc --noEmit",
     "render": "node scripts/render.mjs",
-    "deploy:lambda": "node scripts/deploy-lambda.mjs"
+    "deploy:lambda": "node scripts/deploy-lambda.mjs",
+    "render:samples": "node scripts/render-samples.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.986.0",
