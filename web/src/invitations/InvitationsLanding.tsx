@@ -15,6 +15,8 @@ import { trackFunnel } from '../funnel'
 import sample from '../invitation/sample-wedding.json'
 import { Toran } from '../home/art'
 import { Faq, useReveal, useWeddingFonts } from '../home/shared'
+import '../public.css'
+import '../home/home.css'
 import '../studio/studio.css'
 import './invitations.css'
 
