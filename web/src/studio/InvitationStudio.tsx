@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { useWorkspaceData } from '../WorkspaceData'
 import type { Plan } from '../Workspace'
@@ -11,7 +11,7 @@ import { Gallery } from './Gallery'
 import { PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
 import { ShareLink, type InvitationShare } from './ShareLink'
-import { InvitationPackCheckout } from './InvitationPackCheckout'
+import { InvitationPackCheckout, packReturnKey } from './InvitationPackCheckout'
 import { trackFunnel } from '../funnel'
 import './studio.css'
 
@@ -47,7 +47,17 @@ function normalize(result: Settings): Settings {
     template: { id: design.id, version: design.version, options: optionsFor(design, result.template?.options) } }
 }
 
-export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding']; rsvpHref?: string }) {
+// Back from paying for the Invitation Pack: true once, for this wedding.
+function backFromPayment(weddingId: string) {
+  try {
+    if (sessionStorage.getItem(packReturnKey) !== weddingId) return false
+    sessionStorage.removeItem(packReturnKey)
+    return true
+  } catch { return false }
+}
+
+// upgradable: a paid Invitation Pack wedding's organizer, offered the Family Pass upgrade.
+export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { wedding: Plan['wedding']; rsvpHref?: string; upgradable?: boolean }) {
   const { request } = useWorkspaceData()
   const path = '/weddings/' + wedding.id + '/guest-rsvp'
   const [settings, setSettings] = useState<Settings>()
@@ -59,6 +69,9 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [paidNow, setPaidNow] = useState(false)
+  // Leaving for payment after saving: the unsaved-changes warning stays quiet.
+  const leaving = useRef(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -69,17 +82,21 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
         setSettings(loaded)
         setSaved(snapshot(loaded))
         setPage(guestPage)
-        setView(result.revision > 0 ? 'edit' : 'designs')
+        // A paid Invitation Pack wedding comes here to publish and share, so it opens on Publish.
+        const returned = backFromPayment(wedding.id) && wedding.paid !== false
+        setPaidNow(returned)
+        setView(returned || (result.revision > 0 && wedding.plan === 'invitation' && wedding.paid !== false) ? 'publish'
+          : result.revision > 0 ? 'edit' : 'designs')
         trackFunnel('studio_open')
       })
       .catch(error => { if (!controller.signal.aborted) setError(errorText(error)) })
     return () => controller.abort()
-  }, [path, request])
+  }, [path, request, wedding.id, wedding.paid, wedding.plan])
 
   const dirty = !!settings && snapshot(settings) !== saved
   useEffect(() => {
     if (!dirty) return
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault() }
+    const warn = (event: BeforeUnloadEvent) => { if (!leaving.current) event.preventDefault() }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
@@ -119,6 +136,12 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
     setSettings(next)
     setSaved(snapshot(next))
     return result.revision
+  }
+  // Before leaving for payment: keep the draft, then let the page go without a warning.
+  async function beforeCheckout() {
+    setError('')
+    if (dirty) await saveDraft()
+    leaving.current = true
   }
   async function run(work: () => Promise<string>) {
     setBusy(true)
@@ -296,6 +319,10 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
     </p>}
     {error && <p role="alert" className="studio-message">{error}</p>}
     {notice && <p role="status" className="studio-message">{notice}</p>}
+    {paidNow && <p role="status" className="studio-paid">
+      <strong>Payment received. Thank you!</strong>{' '}
+      {settings.everPublished ? 'Make your WhatsApp videos again for copies without the PREVIEW mark.'
+        : 'Your invitation is ready: publish it below to get its share link, then make your WhatsApp videos.'}</p>}
 
     {view === 'designs' && <Gallery current={settings.template.id} draftFor={draftFor} onUse={useDesign} />}
 
@@ -359,7 +386,7 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
           }}>Stop showing to guests</button>}
         </div>}
       </section>
-      {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} />}
+      {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} beforeCheckout={beforeCheckout} />}
       {settings.share && <ShareLink path={path} share={settings.share} live={settings.live} weddingName={wedding.name}
         onChange={share => setSettings(current => current && { ...current, share })} />}
       <section className="focus-card studio-next">
@@ -367,6 +394,7 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
         <p>A 15-second save-the-date and a 30-second invite, made from your invitation, to send on WhatsApp.</p>
         <button type="button" onClick={() => setView('videos')}>Make your videos</button>
       </section>
+      {upgradable && <InvitationPackCheckout weddingId={wedding.id} upgrade beforeCheckout={beforeCheckout} />}
       </div>
       <div className="studio-preview-column"><PreviewFrame draft={draft} /></div>
     </div>}
@@ -374,7 +402,7 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
     {view === 'videos' && <div className="studio-videos">
       <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name}
         invitationOnly={wedding.plan === 'invitation'} onPublish={() => setView('publish')} />
-      {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} />}
+      {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} beforeCheckout={beforeCheckout} />}
     </div>}
   </div>
 }

@@ -272,7 +272,7 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 	case errors.Is(err, errFamilyWeddingExpired):
 		httpx.Fail(w, http.StatusUnprocessableEntity, "Choose a wedding date within the Family Pass access period.")
 	case errors.Is(err, errInvitationDraftLimit):
-		httpx.Fail(w, http.StatusConflict, "You already have an invitation in progress. Finish it, or get the Invitation Pack for it, before starting another.")
+		httpx.Fail(w, http.StatusConflict, "You already have a free invitation in progress. Open it from My weddings: you can still change its names, date and design there.")
 	case errors.Is(err, errCoupleNamesChanged):
 		httpx.Fail(w, http.StatusConflict, "The couple’s names are fixed once you’ve paid, so one payment is for one wedding. Small spelling fixes are fine. Need a bigger correction? Write to us at support@shaadiplannerpro.com.")
 	case errors.Is(err, errInvitationUnpaid):

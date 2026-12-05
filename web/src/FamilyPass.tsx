@@ -7,13 +7,18 @@ import { workspaceRequest } from './WorkspaceData'
 import { trackFunnel } from './funnel'
 import { templates } from './invitation/model'
 import { WorkspaceImport } from './WorkspaceImport'
+import { focusLink } from './FocusPages'
 import { useWeddingDraft, WeddingDetailsFields, WeddingInvitationPreview } from './WeddingInvitationPreview'
 
 type Status = { quote: WeddingQuote; available: boolean; onSale: boolean; testCodeRequired: boolean; bundleProduct?: string; orderCode?: string }
 const checkoutURL = (code: string) => '/shop/purchase#' + code
+// The account's weddings, as the wedding list has them.
+type OwnWedding = { id: string; name: string; role: string; plan?: 'family' | 'invitation'; paid?: boolean; exportOnly?: boolean }
+const studioLink = (id: string) => '#workspace/' + id + '/' + focusLink('Digital Invitation').slice(7)
 
-export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
+export function FamilyPass({ accountId, onCreated, invitationPack = false, weddings = [] }: {
   accountId: string; onCreated: (id: string, section?: string) => Promise<void>
+  weddings?: OwnWedding[]
   // Offer a free invitation-only wedding beside the Family Pass.
   invitationPack?: boolean
 }) {
@@ -22,6 +27,8 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
   const [status, setStatus] = useState<Status>()
   const [revision, setRevision] = useState(0)
   const [error, setError] = useState('')
+  // The free invitation's own error, so a refused invitation doesn't show under the Family Pass too.
+  const [inviteError, setInviteError] = useState('')
   const [busy, setBusy] = useState(false)
   const bundle = productByID(status?.bundleProduct)
   const passReady = status?.available === true
@@ -59,8 +66,10 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
   }
 
   async function create(invitationOnly = false) {
+    const fail = invitationOnly ? setInviteError : setError
     setBusy(true)
     setError('')
+    setInviteError('')
     try {
       const result = await workspaceRequest<{ id: string }>('/weddings', {
         name: draft.bride.trim() + ' & ' + draft.groom.trim(), date: draft.date, timeZone: 'Asia/Kolkata',
@@ -73,7 +82,7 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
       // wedding, opens straight in the studio.
       await finish(result.id, draft.template || invitationOnly ? 'Digital Invitation' : undefined)
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'The wedding could not be created.')
+      fail(failure instanceof Error ? failure.message : 'The wedding could not be created.')
     } finally {
       setBusy(false)
     }
@@ -88,8 +97,28 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
   // invitation, so it comes first and opens ready to fill in.
   const invitationFirst = invitationPack && Boolean(chosen)
   const [invitationOpen, setInvitationOpen] = useState(invitationFirst)
+  // Below the invitation, the Family Pass starts folded to one line on phones, so the invitation stays the clear next step.
+  const [passOpen, setPassOpen] = useState(() => !invitationFirst || typeof window.matchMedia !== 'function'
+    || window.matchMedia('(min-width: 46rem)').matches)
+  // One free invitation draft per account: someone who has one is sent back to it, where the names, date
+  // and design can all still change. A wedding with the planner already includes the invitation studio.
+  const draftWedding = weddings.find(wedding => wedding.plan === 'invitation' && wedding.paid === false && wedding.role === 'owner' && !wedding.exportOnly)
+  const plannerWedding = weddings.find(wedding => wedding.plan !== 'invitation' && !wedding.exportOnly
+    && (wedding.role === 'owner' || wedding.role === 'co-organizer'))
   const invitationOnly = invitationPack && <section className="focus-card family-pass-invitation" aria-labelledby="family-pass-invitation-title">
-    <h2 id="family-pass-invitation-title">{invitationFirst ? 'Start your invitation' : 'Just need the invitation?'}</h2>
+    <h2 id="family-pass-invitation-title">{draftWedding ? 'Continue your invitation' : invitationFirst ? 'Start your invitation' : 'Just need the invitation?'}</h2>
+    {draftWedding ? <>
+      <p>You’re already designing a free invitation for <strong>{draftWedding.name}</strong>. Carry on there: you can still change the names,
+        date and design{chosen ? <>, including switching to <strong>{chosen.name}</strong></> : ''}.</p>
+      <div className="focus-actions"><a className="package-button" href={studioLink(draftWedding.id)}>Continue designing</a></div>
+      <p className="family-pass-aside">Making invitations for two couples? Get the Invitation Pack for this one when it’s ready, and
+        you can start the next one free.</p>
+    </> : <>
+    {plannerWedding && <div className="family-pass-included">
+      <p><strong>{plannerWedding.name}</strong> already includes the invitation studio and WhatsApp videos with its Family Pass.</p>
+      <a className="package-button" href={studioLink(plannerWedding.id)}>Open its invitation studio</a>
+      <p className="family-pass-aside">Making one for another couple? Start a separate invitation below.</p>
+    </div>}
     {invitationFirst && chosen && <p className="family-pass-chosen">You chose <strong>{chosen.name}</strong>. Add your wedding details to start designing.</p>}
     <p>Design it free: try every design with your names and functions, and watch preview videos. Get the Invitation Pack only when you’re
       ready to publish and send it. Guest lists and household RSVPs stay with the Family Pass.</p>
@@ -99,8 +128,9 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
           <WeddingDetailsFields draft={draft} change={change} />
           <div className="focus-actions"><button disabled={!valid || busy}>{busy ? 'Starting…' : 'Start designing'}</button></div>
         </fieldset>
-        {error && <p role="alert">{error}</p>}
+        {inviteError && <p role="alert">{inviteError}</p>}
       </form>}
+    </>}
   </section>
 
   if (passReady) return <>
@@ -121,9 +151,13 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
   </>
 
   return <div className="family-pass-entry">
-    {invitationFirst && invitationOnly}
-    <section className="focus-card family-pass-checkout">
-      <h2>{invitationFirst ? 'Or plan the whole wedding: Family Pass' : 'Family Pass'} {status?.quote && <>· <WeddingPrice quote={status.quote} /></>}</h2>
+    {invitationFirst && <>{invitationOnly}<p className="family-pass-or"><span>or</span></p></>}
+    {invitationFirst && !passOpen ? <section className="focus-card family-pass-checkout family-pass-folded">
+      <h2>Plan the whole wedding: Family Pass {status?.quote && <>· <WeddingPrice quote={status.quote} /></>}</h2>
+      <p>Guest lists, household RSVPs, rooms, pickups and budget with your family, with the invitation included.</p>
+      <button type="button" className="focus-secondary" onClick={() => setPassOpen(true)}>See the Family Pass</button>
+    </section> : <section className="focus-card family-pass-checkout">
+      <h2>{invitationFirst ? 'Plan the whole wedding: Family Pass' : 'Family Pass'} {status?.quote && <>· <WeddingPrice quote={status.quote} /></>}</h2>
       {chosen && !invitationFirst && <p className="family-pass-chosen">You chose <strong>{chosen.name}</strong>. It’s ready in your invitation studio, with your WhatsApp videos, as soon as your wedding is set up.</p>}
       {status?.quote?.discountPercent ? <p>First-wedding offer. Additional weddings cost {rupees(status.quote.listAmount)} each.</p> : <p>One Family Pass creates one online wedding planner.</p>}
       <p>Share invitations, collect RSVPs, and coordinate your guest list, rooms, pickups and budget with your family.</p>
@@ -142,7 +176,7 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false }: {
         </form> : status && <p>Family Pass sales are currently paused.</p>}
       {error && <p role="alert">{error}</p>}
       <p><a href="/contact">Get purchase help</a></p>
-    </section>
+    </section>}
     {!invitationFirst && invitationOnly}
     <section className="focus-card family-pass-preview" aria-label="Optional invitation preview">
       <button type="button" className="focus-secondary" aria-expanded={previewOpen} aria-controls="family-pass-preview"
