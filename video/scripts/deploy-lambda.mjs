@@ -25,7 +25,7 @@ import {
   CreateBucketCommand, HeadBucketCommand, PutBucketLifecycleConfigurationCommand, PutBucketOwnershipControlsCommand,
   PutBucketPolicyCommand, PutBucketTaggingCommand, PutPublicAccessBlockCommand, S3Client,
 } from '@aws-sdk/client-s3'
-import { deployFunction, deploySite } from '@remotion/lambda'
+import { deleteFunction, deployFunction, deploySite, getFunctionInfo } from '@remotion/lambda'
 import { webpackOverride } from '../webpack-override.mjs'
 import { videoResources } from './aws-names.mjs'
 
@@ -68,16 +68,30 @@ await s3.send(new PutBucketLifecycleConfigurationCommand({ Bucket: bucketName, L
 await s3.send(new PutBucketTaggingCommand({ Bucket: bucketName, Tagging: { TagSet: tags } }))
 console.log(`bucket ready: ${bucketName}`)
 
+// 3 GB memory and 2 GB disk per invocation. A render is split across several
+// invocations; the heaviest designs' invites ran past a 4-minute limit, so
+// each may take up to 15 minutes (Lambda's maximum). Only time used is billed.
+const settings = { memorySizeInMb: 3008, diskSizeInMb: 2048, timeoutInSeconds: 900 }
+
+// Remotion won't redeploy over a function of the same name with other
+// settings, and the deploy user may not edit one. Replace it under the same
+// name, so the app's SHAADI_VIDEO_LAMBDA_FUNCTION stays right. Renders that
+// start in the few seconds between fail and can be made again.
+// (getFunctions lists only remotion-render-* names, so look ours up by name.)
+const existing = await getFunctionInfo({ region, functionName }).catch(error => {
+  if (error?.name === 'ResourceNotFoundException') return undefined
+  throw error
+})
+if (existing && Object.entries(settings).some(([key, value]) => existing[key] !== value)) {
+  await deleteFunction({ region, functionName })
+  console.log(`replacing ${functionName}: its memory, disk or time limit changed`)
+}
+
 const { alreadyExisted } = await deployFunction({
   region,
   functionName,
   customRoleArn: `arn:aws:iam::${account}:role/${roleName}`,
-  // 3 GB memory and 2 GB disk per invocation, 4-minute limit. A render is
-  // split across several invocations, so a 30-second video takes well under
-  // a minute.
-  memorySizeInMb: 3008,
-  diskSizeInMb: 2048,
-  timeoutInSeconds: 240,
+  ...settings,
   createCloudWatchLogGroup: true,
   cloudWatchLogRetentionPeriodInDays: 14,
 })

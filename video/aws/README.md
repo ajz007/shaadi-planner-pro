@@ -45,7 +45,7 @@ In the policy files, replace `ACCOUNT_ID` with your AWS account ID.
 
 ## Afterwards
 
-- **Sample videos.** After uploading the compositions, the workflow renders sample videos for any design that doesn't have them at its current manifest version (about 3 minutes each, one at a time). Bump a design's `version` in its manifest to render its samples again. After an art change that kept the version, run the workflow by hand with **Render every design's sample videos again** ticked.
+- **Sample videos.** After uploading the compositions, the workflow renders sample videos for any design that doesn't have them at its current manifest version (about 3 minutes each, one at a time; each render function may run up to 15 minutes). Bump a design's `version` in its manifest to render its samples again. After an art change that kept the version, run the workflow by hand with **Render every design's sample videos again** ticked.
 - **Design changes.** A push to `main` that changes `video/` or the shared invitation art redeploys automatically. The site URL stays the same, so the app needs no change.
 - **Remotion upgrades.** Upgrading Remotion creates a new `spp-video-render-<version>` function. Update `SHAADI_VIDEO_LAMBDA_FUNCTION` from the workflow summary, then delete the old function. The Go SDK in `go.mod` must be pinned to the same Remotion version.
 - **Cost tracking.** The bucket is tagged `project=spp`, so you can filter it in Cost Explorer once you activate that tag as a cost allocation tag.
