@@ -378,7 +378,8 @@ export function ShopPurchase({ code }: { code: string }) {
         <a href="/?entry=post_purchase#workspace/setup">See my Family Pass price</a>
       </div>
     </section>}
-    {shop?.recovery && <Recovery />}
+    {/* While an order is open, its payment is the only thing on the page; "Find a purchase" stays in the menu. */}
+    {shop?.recovery && (!code || (error && !purchase)) && <Recovery />}
     {!shop?.recovery && !code && <p>Open the private link from your receipt or <a href="/contact">contact support</a> for help.</p>}
   </main>
 }

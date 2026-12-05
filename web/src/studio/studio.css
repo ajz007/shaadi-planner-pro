@@ -178,3 +178,12 @@
 .studio-video-steps li.is-current::before { background: var(--planner-accent); color: #fff; }
 .studio-video-steps li.is-done::before { content: '✓'; background: #2f7a4f; color: #fff; }
 .studio-video-steps span { color: var(--studio-muted); font-size: .88rem; line-height: 1.45; }
+
+/* Back from paying for the Invitation Pack. */
+.studio-paid { margin: 0; padding: .8rem 1rem; border-radius: .8rem; background: #e7f4ea; border: 1px solid #9ccfa8; color: #1d4d2b; line-height: 1.5; }
+/* The Family Pass upgrade, folded to one line until opened. */
+.studio-upgrade { padding: 0; }
+.studio-upgrade > summary { cursor: pointer; padding: 1rem 1.2rem; line-height: 1.45; color: var(--studio-muted, #6e5a4e); }
+.studio-upgrade > summary strong { color: var(--planner-accent); }
+.studio-upgrade[open] > summary { border-bottom: 1px solid var(--studio-line, #ecdcc4); }
+.studio-upgrade .studio-pack { padding: 1rem 1.2rem 1.2rem; }

@@ -17,9 +17,7 @@ import type { Planning } from './WorkspacePlanning'
 import { useWorkspaceData, workspaceRequest } from './WorkspaceData'
 import { WeddingNavigation } from './WeddingNavigation'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
-import { WorkspaceGuestPage } from './WorkspaceGuestPage'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
-import { InvitationPackCheckout } from './studio/InvitationPackCheckout'
 import { EmergencyContacts, WeddingTeamAccess } from './WeddingTeamAccess'
 import type { FinanceAccess } from './WeddingTeamAccess'
 
@@ -286,17 +284,15 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     {invitationOnly && <p className="wedding-preview-note"><strong>{wedding.paid ? 'Invitation Pack.' : 'Free to design.'}</strong>{' '}
       {wedding.paid ? 'Your invitation, its link and WhatsApp videos are ready to share.'
         : 'Try every design and make preview videos. Publishing and clean videos come with the Invitation Pack.'}
-      {' '}Guest lists, household RSVPs and your family’s plan come with the {wedding.paid ? 'Family Pass upgrade below' : <a href="/shop/wedding-pass">Family Pass</a>}.</p>}
-    {invitationOnly && wedding.paid && organizer && !preview && section === 'Digital Invitation' && <InvitationPackCheckout weddingId={wedding.id} upgrade />}
+      {!wedding.paid && <>{' '}Guest lists, household RSVPs and your family’s plan come with the <a href="/shop/wedding-pass">Family Pass</a>.</>}</p>}
     {feedback && <p role="alert">{feedback}</p>}
     {section && !canSee(section) ? <p role="status">This page is unavailable for your role. <a href={href()}>Return to overview</a>.</p>
       : section === 'Guest List' ? <WorkspaceGuests key={JSON.stringify([wedding.id, wedding.personId, guestSearch, awaitingReply])} wedding={wedding}
         initialSearch={guestSearch} awaitingReply={awaitingReply} workbookView={workbookView} />
       : section === 'Digital Invitation' ? <Suspense fallback={<p role="status">Opening the invitation studio…</p>}>
-        <InvitationStudio key={wedding.id} wedding={wedding} rsvpHref={invitationOnly ? undefined : href('Guest RSVP')} />
-        {/* Without the Guest RSVP page, the cover photo is set here. */}
-        {invitationOnly && <WorkspaceGuestPage path={'/weddings/' + wedding.id + '/guest-rsvp'} wedding={wedding} functions={functions}
-          onSavedDesign={() => undefined} invitationHref={href('Digital Invitation')} />}</Suspense>
+        {/* A paid Invitation Pack wedding's organizers are offered the Family Pass upgrade in the publish step. */}
+        <InvitationStudio key={wedding.id} wedding={wedding} rsvpHref={invitationOnly ? undefined : href('Guest RSVP')}
+          upgradable={invitationOnly && wedding.paid && organizer && !preview} /></Suspense>
       : section === 'Guest RSVP' ? <WorkspaceRSVP key={rsvpHousehold} wedding={wedding} functions={functions}
         invitationHref={href('Digital Invitation')} guestsHref={href('Guest List')} functionsHref={href('Functions & Events')} followUpHref={href('RSVP Follow-up')} initialHousehold={rsvpHousehold} />
       : section === 'Transportation' ? <WorkspaceTransport wedding={wedding} people={people} workbookView={workbookView}
@@ -671,7 +667,8 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
         </section>}
       </> : <div className="focus-record-grid">
         {session.familyPassRequired && session.accountId ? <Suspense fallback={<p role="status">Opening wedding setup.</p>}>
-          <FamilyPass key={session.accountId} accountId={session.accountId} onCreated={refreshList} invitationPack={session.invitationPack} />
+          <FamilyPass key={session.accountId} accountId={session.accountId} onCreated={refreshList} invitationPack={session.invitationPack}
+            weddings={weddings} />
         </Suspense> : <>
         <WorkspaceForm title="Create a wedding" label="Create wedding" voice onSave={async data => {
           const result = await workspaceRequest<{ id: string }>('/weddings', {

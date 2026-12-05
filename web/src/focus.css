@@ -191,3 +191,11 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .wedding-list-actions { margin-top: 1rem; }
 .wedding-list-preview { margin-top: 1rem; }
 .wedding-list-preview .studio-preview { margin-top: 1.5rem; }
+
+/* Errors in the workspace and invitation studio: a tinted box with a mark,
+   so a refused action stands out from the text around it. */
+:is(.focus-card, .studio, .focus-record-grid) p[role="alert"] { display: flex; gap: .55rem; align-items: flex-start; margin: .75rem 0 0;
+  padding: .7rem .9rem; border: 1px solid #e3a3a3; border-left: 4px solid #b3261e; border-radius: .6rem;
+  background: #fdeeee; color: #8a1c17; font-weight: 600; line-height: 1.45; }
+:is(.focus-card, .studio, .focus-record-grid) p[role="alert"]::before { content: '!'; flex: none; display: grid; place-items: center;
+  width: 1.3rem; height: 1.3rem; margin-top: .05rem; border-radius: 50%; background: #b3261e; color: #fff; font-size: .8rem; font-weight: 800; }
