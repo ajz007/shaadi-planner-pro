@@ -215,8 +215,20 @@ func TestWeddingVideos(t *testing.T) {
 	request("GET", path+"/invite", "", relative, http.StatusNotFound)
 
 	// A failed start is recorded, and the previous file stays available.
+	countRenders := func() (count int) {
+		t.Helper()
+		if err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM wedding_video_renders WHERE wedding_id=$1`, wedding).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+	started := countRenders()
 	renderer.startErr = errors.New("lambda unavailable")
 	request("POST", path, `{"kind":"invite","language":"english"}`, owner, http.StatusInternalServerError)
+	// A render that never started doesn't count towards the daily limit.
+	if after := countRenders(); after != started || started == 0 {
+		t.Fatalf("render log %d after a failed start, %d before", after, started)
+	}
 	if body := request("GET", path, "", owner, http.StatusOK).Body.String(); !strings.Contains(body, `"status":"failed"`) ||
 		!strings.Contains(body, `"hasFile":true`) {
 		t.Fatalf("after failure: %s", body)

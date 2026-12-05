@@ -342,12 +342,6 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		workspaceFailure(w, err)
 		return
 	}
-	// Only the last day counts towards the limit, so older entries go as new ones come.
-	if _, err := a.store.db.ExecContext(ctx, `WITH old AS (DELETE FROM wedding_video_renders WHERE wedding_id=$1 AND requested_at < now() - interval '2 days')
-		INSERT INTO wedding_video_renders (wedding_id,kind) VALUES ($1,$2)`, wedding, input.Kind); err != nil {
-		workspaceFailure(w, err)
-		return
-	}
 	renderID, bucket, err := a.video.start(ctx, videoCompositions[input.Kind], snapshot)
 	if err != nil {
 		log.Printf("could not start a video render: %v", err)
@@ -363,6 +357,13 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		token, renderID, bucket); err != nil {
 		workspaceFailure(w, err)
 		return
+	}
+	// Counted once the render has started, so a family retrying through a
+	// Lambda outage isn't held to the daily limit. Only the last day counts,
+	// so older entries go as new ones come.
+	if _, err := a.store.db.ExecContext(ctx, `WITH old AS (DELETE FROM wedding_video_renders WHERE wedding_id=$1 AND requested_at < now() - interval '2 days')
+		INSERT INTO wedding_video_renders (wedding_id,kind) VALUES ($1,$2)`, wedding, input.Kind); err != nil {
+		log.Printf("could not count a video render: %v", err)
 	}
 	httpx.Reply(w, http.StatusAccepted, map[string]string{"status": "rendering"})
 }
