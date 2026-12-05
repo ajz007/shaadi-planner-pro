@@ -73,6 +73,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [paidNow, setPaidNow] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<HTMLDivElement>(null)
   const messageRef = useRef<HTMLParagraphElement>(null)
 
@@ -121,8 +122,11 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     const message = messageRef.current
     if (message && message.getBoundingClientRect().top < 0) message.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [error, notice])
-  // A new step starts at the top of the page.
-  useEffect(() => { if (settings) window.scrollTo({ top: 0 }) }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A new step starts at the top of the studio, when the page had scrolled past it.
+  useEffect(() => {
+    const root = rootRef.current
+    if (root && root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: 'start' })
+  }, [view])
 
   const guestEvents = useMemo(() => settings?.events.filter(event => !event.familyOnly) ?? [], [settings?.events])
   const draftFor = (template: InvitationDesign): PreviewDraft => ({
@@ -317,7 +321,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     </>,
   }
 
-  return <div className={'studio is-' + view}>
+  return <div className={'studio is-' + view} ref={rootRef}>
     <div className="studio-bar">
       <nav className="studio-tabs" aria-label="Invitation studio">
         {views.map(([key, label, short], number) =>

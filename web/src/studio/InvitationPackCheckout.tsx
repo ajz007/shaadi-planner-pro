@@ -15,6 +15,8 @@ export const packReturnKey = 'spp-pack-return'
 // Set just before the page reloads or leaves for payment, so the studio's
 // unsaved-changes warning stays quiet: the draft was saved first.
 export const payment = { leaving: false }
+// Back to this page from the purchase page's history entry: the page is live again.
+if (typeof window !== 'undefined') window.addEventListener('pageshow', () => { payment.leaving = false })
 
 // Shown in the publish step of an unpaid invitation-only wedding. Razorpay
 // opens over the studio. Once paid, the shop's purchase page records the
@@ -122,7 +124,18 @@ export function InvitationPackCheckout({ weddingId, upgrade = false, beforeCheck
     {status?.orderCode ? <div className="studio-pack-resume">
       <button type="button" disabled={busy} onClick={() => void resume(status.orderCode!)}>
         {busy ? 'Opening payment…' : (upgrade ? 'Upgrade' : 'Pay') + ' · ' + rupees(status.amount)}</button>
-      <a href={checkoutURL(status.orderCode)} onClick={() => { payment.leaving = true }}>Check an earlier payment</a>
+      <a href={checkoutURL(status.orderCode)} onClick={event => {
+        // A plain click saves the draft first; a new tab leaves this page as it is.
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        if (busy) return
+        setBusy(true)
+        setError('')
+        void (beforeCheckout?.() ?? Promise.resolve()).then(() => leave(status.orderCode!), failure => {
+          setError(failure instanceof Error ? failure.message : 'Could not save your draft.')
+          setBusy(false)
+        })
+      }}>Check an earlier payment</a>
     </div>
       : status?.onSale ? <form className="workspace-fields" onSubmit={event => void buy(event)}>
         <p>One payment for this wedding. Read the <a href="/terms" target="_blank" rel="noreferrer">terms</a> and <a href="/refunds" target="_blank" rel="noreferrer">refund

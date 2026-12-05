@@ -190,13 +190,19 @@
 
 /* Step names: the full name, or on phones the short one in the bottom bar. */
 .studio-tab-short, .studio-brief { display: none; }
+/* After "Next", the section starts below the sticky step bar. */
+.studio-editor { scroll-margin-top: 9rem; }
+.studio-pack-resume { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
 
 /* Phones: the four steps in a bar fixed to the bottom of the screen, and
    while personalising, Save and Publish just above it with a floating
    preview button, so nobody scrolls back up to find them. */
 @media (max-width: 760px) {
-  .studio { padding-bottom: 5.5rem; }
-  .studio.is-edit { padding-bottom: 10rem; }
+  .studio { padding-bottom: 1rem; }
+  .studio.is-edit { padding-bottom: 5rem; }
+  /* The page's footer, below the studio, clears the step bar too. */
+  body:has(.studio) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+  .studio-editor { scroll-margin-top: 1rem; }
   .studio-bar { display: contents; }
   .studio-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
     padding: .3rem .3rem calc(.3rem + env(safe-area-inset-bottom)); background: #fffdf8; border-top: 1px solid var(--studio-line);

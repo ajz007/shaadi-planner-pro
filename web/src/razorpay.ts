@@ -77,7 +77,7 @@ export async function payOrder(code: string, on: {
   on.latest?.(latest)
   if (latest.state === 'paid') { on.paid(latest); return false }
   const info = latest.checkout
-  if (!info) { on.pending('Razorpay is still confirming an earlier payment. Check again in a moment.'); return false }
+  if (!info) { on.pending('This payment can’t be opened right now. If you’ve just paid, it may still be confirming: check again in a moment.'); return false }
   const RazorpayCheckout = await loadCheckout()
   const attempt = window.crypto?.randomUUID?.()
   const record = (event: string) => {
