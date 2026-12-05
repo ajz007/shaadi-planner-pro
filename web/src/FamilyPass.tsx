@@ -156,6 +156,7 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
       <h2>Plan the whole wedding: Family Pass {status?.quote && <>· <WeddingPrice quote={status.quote} /></>}</h2>
       <p>Guest lists, household RSVPs, rooms, pickups and budget with your family, with the invitation included.</p>
       <button type="button" className="focus-secondary" onClick={() => setPassOpen(true)}>See the Family Pass</button>
+      {error && <p role="alert">{error}</p>}
     </section> : <section className="focus-card family-pass-checkout">
       <h2>{invitationFirst ? 'Plan the whole wedding: Family Pass' : 'Family Pass'} {status?.quote && <>· <WeddingPrice quote={status.quote} /></>}</h2>
       {chosen && !invitationFirst && <p className="family-pass-chosen">You chose <strong>{chosen.name}</strong>. It’s ready in your invitation studio, with your WhatsApp videos, as soon as your wedding is set up.</p>}
