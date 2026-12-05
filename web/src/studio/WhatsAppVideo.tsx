@@ -27,8 +27,8 @@ const sizeLabel = (bytes: number) => (bytes / 1048576).toFixed(1) + ' MB'
 // Status and Instagram. A worker renders them in the background; this panel
 // asks for a video, polls until it is ready, then plays, downloads or shares it.
 // Renders run on AWS Lambda and usually take under a minute.
-export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref, invitationOnly = false }: {
-  path: string; publishedAt?: string; weddingName: string; photoHref?: string; invitationOnly?: boolean
+export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly = false }: {
+  path: string; publishedAt?: string; weddingName: string; invitationOnly?: boolean
 }) {
   const { request } = useWorkspaceData()
   const [state, setState] = useState<State>()
@@ -169,8 +169,7 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref, invit
             </article>
           })}
         </div>
-        <p className="inv-editor-hint">The couple photo comes from {photoHref ? <a href={photoHref}>Guest RSVP → Customize the wedding page</a>
-          : 'Customize the wedding page, below the studio'}. {preview ? 'After you change the draft, save it and make the video again.'
+        <p className="inv-editor-hint">{preview ? 'After you change the draft, save it and make the video again.'
           : 'After you change the invitation, publish and make the video again.'}</p>
       </>}
     {error && state && <p role="alert">{error}</p>}

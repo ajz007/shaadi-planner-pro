@@ -30,7 +30,7 @@ const showcase = templates.find(template => template.id === 'marigold-mandap') ?
 
 const questions: [string, ReactNode][] = [
   ['Do guests need to install anything?', 'No. Guests open the invitation link on any phone. It works in WhatsApp’s own browser.'],
-  ['Can I change it after sending?', 'Yes. Edit names, timings or the whole design and publish again; the same link shows the latest version. Make the videos again to match.'],
+  ['Can I change it after sending?', 'Yes. Update timings, venues or the design and publish again; the same link shows the latest version. Make the videos again to match.'],
   ['Can the save-the-date look different from the invitation?', 'Yes. Choose any design for the save-the-date video, so guests don’t get the same film twice. The invitation video always matches the invitation link.'],
   ['Can I try before paying?', 'Yes. Try every design with your own names, add your functions and watch preview videos. You pay only when you’re ready to send.'],
   ['Which payment methods work?', 'UPI, cards and net banking through Razorpay. It is a one-time payment, not a subscription.'],
@@ -247,7 +247,7 @@ export function InvitationsLanding() {
         <li><strong>Two WhatsApp videos.</strong> A 15-second save-the-date, in this design or another, and a 30-second invite, upright for phones, with a closing card in English, Hindi, Tamil or Telugu.</li>
         {pack ? <li><strong>One link for everyone.</strong> Share it in family groups. It opens on any phone with a WhatsApp preview card, and guests reply to your contacts on WhatsApp.</li>
           : <li><strong>A private link for every household.</strong> Each family sees the functions they’re invited to and replies on the same page, so you know who is coming to what.</li>}
-        <li><strong>Change anything, any time.</strong> Edit names, timings or the whole design. Guests see the new version when you publish it.</li>
+        <li><strong>Update it when plans change.</strong> Edit timings, venues, blessings or the design. Guests see the new version when you publish it.</li>
       </ul>
       <div className="inv-cta">
         {pack ? <p>Design free with your own names. When it’s ready, the Invitation Pack is <strong>{rupees(pack)}</strong> once to publish it and send

@@ -107,7 +107,7 @@ export function Pricing({ prices }: { prices: Prices }) {
 
 export const questions: [string, ReactNode][] = [
   ['Do guests need to install anything?', 'No. Guests open the invitation link on any phone. It works in WhatsApp’s own browser.'],
-  ['Can I change the invitation after sending it?', 'Yes. Edit and publish again as often as you like; the same link shows the latest version.'],
+  ['Can I change the invitation after sending it?', 'Yes. Update it and publish again; the same link shows the latest version.'],
   ['Can I try before paying?', 'Yes. Try every design with your own names, add your functions and watch preview videos. You pay only when you’re ready to send.'],
   ['Which payment methods work?', 'UPI, cards and net banking through Razorpay. It is a one-time payment, not a subscription.'],
   ['We already plan in Excel. Can we keep it?', <>Yes. Import your Shaadi Planner workbook into the web planner and export an updated copy whenever plans change. <a href="/#dashboard">See the workbook example</a>.</>],

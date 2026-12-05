@@ -67,8 +67,8 @@ export function ShareLink({ path, share, live, weddingName, onChange }: {
         <legend>On the share link</legend>
         <label><input type="checkbox" checked={share.contacts} onChange={event => void save({ contacts: event.target.checked })} />
           Show your contacts’ phone numbers</label>
-        <label><input type="checkbox" checked={share.photo} onChange={event => void save({ photo: event.target.checked })} />
-          Show your couple photo, also in the WhatsApp preview</label>
+        {/* The couple-photo switch (share.photo) returns once invitations
+            have their own photo upload; it stays off until then. */}
       </fieldset>
     </>}
     {error && <p role="alert">{error}</p>}
