@@ -215,11 +215,92 @@ func TestWeddingVideos(t *testing.T) {
 	request("GET", path+"/invite", "", relative, http.StatusNotFound)
 
 	// A failed start is recorded, and the previous file stays available.
+	countRenders := func() (count int) {
+		t.Helper()
+		if err := store.db.QueryRowContext(ctx, `SELECT count(*) FROM wedding_video_renders WHERE wedding_id=$1`, wedding).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+	started := countRenders()
 	renderer.startErr = errors.New("lambda unavailable")
 	request("POST", path, `{"kind":"invite","language":"english"}`, owner, http.StatusInternalServerError)
+	// A render that never started doesn't count towards the daily limit.
+	if after := countRenders(); after != started || started == 0 {
+		t.Fatalf("render log %d after a failed start, %d before", after, started)
+	}
 	if body := request("GET", path, "", owner, http.StatusOK).Body.String(); !strings.Contains(body, `"status":"failed"`) ||
 		!strings.Contains(body, `"hasFile":true`) {
 		t.Fatalf("after failure: %s", body)
 	}
 	request("GET", path+"/invite", "", owner, http.StatusFound)
+	renderer.startErr = nil
+	finish := func(kind string) {
+		t.Helper()
+		renderer.state = videoProgress{Done: true, Progress: 1, Key: "renders/" + kind + ".mp4", Bytes: int64(len(mp4))}
+		if _, err := store.db.ExecContext(ctx, `UPDATE wedding_videos SET checked_at=now()-interval '1 minute' WHERE wedding_id=$1`, wedding); err != nil {
+			t.Fatal(err)
+		}
+		request("GET", path, "", owner, http.StatusOK)
+	}
+	saveTheDate := `{"kind":"save-the-date","language":"english"}`
+
+	// The save-the-date can have its own design; the invite keeps the invitation's.
+	request("POST", path+"/design", `{"templateId":"no-such-design"}`, owner, http.StatusUnprocessableEntity)
+	request("POST", path+"/design", `{"templateId":"royal-scroll"}`, relative, http.StatusNotFound)
+	request("POST", path+"/design", `{"templateId":"royal-scroll"}`, owner, http.StatusOK)
+	if body := request("GET", path, "", owner, http.StatusOK).Body.String(); !strings.Contains(body, `"saveTheDateDesign":"royal-scroll"`) ||
+		!strings.Contains(body, `"invitationDesign":"blush-envelope"`) {
+		t.Fatalf("designs: %s", body)
+	}
+	request("POST", path, saveTheDate, owner, http.StatusAccepted)
+	if renderer.composition != "template-save-the-date" || renderer.props.TemplateID != "royal-scroll" {
+		t.Fatalf("save-the-date rendered %q with design %q", renderer.composition, renderer.props.TemplateID)
+	}
+	finish("save-the-date")
+	if body := request("GET", path, "", owner, http.StatusOK).Body.String(); !strings.Contains(body, `"templateId":"royal-scroll"`) {
+		t.Fatalf("video design not recorded: %s", body)
+	}
+
+	// Asking again with nothing changed hands back the same file without a render.
+	renderer.composition = ""
+	if body := request("POST", path, saveTheDate, owner, http.StatusOK).Body.String(); !strings.Contains(body, `"reused":true`) || renderer.composition != "" {
+		t.Fatalf("identical request rendered again: %s", body)
+	}
+	// A change of design is a new video.
+	request("POST", path+"/design", `{"templateId":""}`, owner, http.StatusOK)
+	request("POST", path, saveTheDate, owner, http.StatusAccepted)
+	if renderer.props.TemplateID != "blush-envelope" {
+		t.Fatalf("back to the invitation's design, got %q", renderer.props.TemplateID)
+	}
+	finish("save-the-date")
+
+	// Before publishing, the save-the-date films the draft; the invite waits.
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_invitations SET published=NULL, template_id='kerala-kasavu' WHERE wedding_id=$1`, wedding); err != nil {
+		t.Fatal(err)
+	}
+	request("POST", path, `{"kind":"invite","language":"tamil"}`, owner, http.StatusConflict)
+	request("POST", path, `{"kind":"save-the-date","language":"tamil"}`, owner, http.StatusAccepted)
+	if renderer.props.TemplateID != "kerala-kasavu" {
+		t.Fatalf("draft save-the-date used %q", renderer.props.TemplateID)
+	}
+	finish("save-the-date")
+
+	// Fair use for paid weddings: so many a day, so many in all.
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_video_renders (wedding_id,kind)
+		SELECT $1,'invite' FROM generate_series(1,$2::int)`, wedding, paidVideoRendersPerDay); err != nil {
+		t.Fatal(err)
+	}
+	if body := request("POST", path, `{"kind":"save-the-date","language":"hindi"}`, owner, http.StatusTooManyRequests).Body.String(); !strings.Contains(body, "today") {
+		t.Fatalf("daily limit: %s", body)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_video_renders SET requested_at=now()-interval '2 days' WHERE wedding_id=$1`, wedding); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_videos SET renders=$2 WHERE wedding_id=$1 AND kind='invite'`, wedding, paidVideoRendersTotal); err != nil {
+		t.Fatal(err)
+	}
+	if body := request("POST", path, `{"kind":"save-the-date","language":"hindi"}`, owner, http.StatusTooManyRequests).Body.String(); !strings.Contains(body, "the most we include") {
+		t.Fatalf("total limit: %s", body)
+	}
 }

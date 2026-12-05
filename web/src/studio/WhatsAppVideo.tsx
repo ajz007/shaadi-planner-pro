@@ -1,21 +1,26 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useWorkspaceData } from '../WorkspaceData'
 import { trackFunnel } from '../funnel'
+import { templates } from '../invitation/model'
+import { thumbnailFor } from './designs'
 
 type Kind = 'save-the-date' | 'invite'
 type Language = 'english' | 'hindi' | 'tamil' | 'telugu'
-type Video = { kind: Kind; language: Language; status: 'rendering' | 'ready' | 'failed'; progress: number; hasFile: boolean; bytes: number; requestedAt: string; finishedAt?: string; watermarked?: boolean }
+type Video = { kind: Kind; language: Language; status: 'rendering' | 'ready' | 'failed'; progress: number; hasFile: boolean; bytes: number; requestedAt: string; finishedAt?: string; watermarked?: boolean; templateId?: string }
 // paid is false for an unpaid invitation-only wedding: its videos are watermarked previews of the draft.
-type State = { enabled: boolean; published: boolean; paid?: boolean; videos: Video[] }
+// drafted: the invitation has been started, so a save-the-date can be made before publishing.
+// saveTheDateDesign is empty when the save-the-date uses the invitation's design.
+type State = { enabled: boolean; published: boolean; drafted?: boolean; paid?: boolean; invitationDesign?: string; saveTheDateDesign?: string; videos: Video[] }
 
 const kinds: { kind: Kind; title: string; hint: string }[] = [
-  { kind: 'save-the-date', title: 'Save-the-date', hint: '15 seconds · your design opening, then the couple and the date' },
+  { kind: 'save-the-date', title: 'Save-the-date', hint: '15 seconds · the design opening, then the couple and the date. Send it early: it only needs your names and date.' },
   { kind: 'invite', title: 'Invitation', hint: '30 seconds · your whole invitation, then a reminder to reply' },
 ]
 const languages: { value: Language; label: string }[] = [
   { value: 'english', label: 'English' }, { value: 'hindi', label: 'हिंदी' }, { value: 'tamil', label: 'தமிழ்' }, { value: 'telugu', label: 'తెలుగు' },
 ]
 const busy = (video?: Video) => video?.status === 'rendering'
+const designName = (id?: string) => templates.find(template => template.id === id)?.name ?? 'your design'
 const sizeLabel = (bytes: number) => (bytes / 1048576).toFixed(1) + ' MB'
 
 // Vertical MP4s made from the published invitation, for WhatsApp chats,
@@ -32,6 +37,8 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref, invit
   const [error, setError] = useState('')
   const [sharing, setSharing] = useState<Kind>()
   const [starting, setStarting] = useState<Kind>()
+  const [reused, setReused] = useState<Kind>()
+  const [savingDesign, setSavingDesign] = useState(false)
   const base = path + '/videos'
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -59,13 +66,25 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref, invit
 
   async function make(kind: Kind) {
     setError('')
+    setReused(undefined)
     setStarting(kind)
     try {
-      await request(base, { kind, language })
-      trackFunnel('video_render')
+      const reply = await request<{ reused?: boolean }>(base, { kind, language })
+      if (reply?.reused) setReused(kind)
+      else trackFunnel('video_render')
       await load()
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not start the video.') }
     finally { setStarting(undefined) }
+  }
+
+  async function chooseDesign(templateId: string) {
+    setError('')
+    setSavingDesign(true)
+    try {
+      await request(base + '/design', { templateId })
+      setState(current => current && { ...current, saveTheDateDesign: templateId })
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not save the design.') }
+    finally { setSavingDesign(false) }
   }
 
   const fileURL = (video: Video, mode?: 'download' | 'share') => '/api/workspace' + base + '/' + video.kind +
@@ -93,37 +112,54 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, photoHref, invit
     <h2 id="studio-video-title">WhatsApp videos</h2>
     {preview ? <p>Preview videos of your draft invitation, with a PREVIEW mark. Watch them here to see how your design moves.
       Downloading and sharing clean videos comes with the Invitation Pack.</p>
-      : <p>Vertical videos of your published invitation for WhatsApp chats, Status and Instagram. Send the video to everyone, then each guest’s
-      own RSVP link as you do now: the video asks guests to reply using that link.</p>}
+      : <p>Vertical videos for WhatsApp chats, Status and Instagram. The invitation video shows your published invitation; the
+      save-the-date can go out first, in the same design or another one, so guests don’t get the same film twice.</p>}
     {!state ? <p role="status">{error || 'Loading videos…'}</p> : !state.enabled
       ? <p className="studio-video-note">WhatsApp videos aren’t switched on yet. They’ll appear here soon.</p>
-      : !state.published && !preview
-      ? <p className="studio-video-note">Publish the invitation first. Videos use what guests see.</p>
+      : !state.published && !preview && !state.drafted
+      ? <p className="studio-video-note">Add your names in the invitation studio first. The videos use them.</p>
       : <>
         <label className="focus-field studio-video-language">Closing card language
           <select value={language} onChange={event => setLanguage(event.target.value as Language)}>
             {languages.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
           <small>{preview ? 'The video shows your saved draft, then a closing card in this language.'
-            : 'The video shows your invitation exactly as guests see it, then a closing card in this language.'}</small>
+            : 'The invitation video shows your invitation as guests see it. Both end with a closing card in this language.'}</small>
         </label>
         <div className="studio-video-grid">
           {kinds.map(({ kind, title, hint }) => {
             const video = state.videos.find(item => item.kind === kind)
-            const outdated = !preview && video?.finishedAt && publishedAt && new Date(publishedAt) > new Date(video.finishedAt)
+            // Paid weddings' invitation videos film the published invitation.
+            const waiting = kind === 'invite' && !preview && !state.published
+            const design = kind === 'save-the-date' && state.saveTheDateDesign || state.invitationDesign
+            const otherDesign = Boolean(video?.hasFile && video.templateId && design && video.templateId !== design)
+            const outdated = !preview && !otherDesign && video?.finishedAt && publishedAt && new Date(publishedAt) > new Date(video.finishedAt)
             // A preview made before paying stays watermarked until it is made again.
             const sendable = video?.hasFile && !preview && !video.watermarked
             return <article key={kind} className="studio-video-item" data-kind={kind}>
               <h3>{title}</h3>
               <p className="studio-video-hint">{hint}</p>
+              {kind === 'save-the-date' && <label className="focus-field studio-video-design">Design
+                <span>
+                  {thumbnailFor(design ?? '') && <img src={thumbnailFor(design ?? '')} alt="" width={39} height={84} />}
+                  <select value={state.saveTheDateDesign ?? ''} disabled={savingDesign || busy(video)} onChange={event => void chooseDesign(event.target.value)}>
+                    <option value="">Same as your invitation ({designName(state.invitationDesign)})</option>
+                    {templates.filter(template => template.id !== state.invitationDesign).map(template =>
+                      <option key={template.id} value={template.id}>{template.name}</option>)}
+                  </select>
+                </span>
+              </label>}
               {video?.hasFile && <video className="studio-video-player" src={fileURL(video)} controls playsInline preload="metadata" />}
               {busy(video) && <p className="studio-video-status" role="status"><span className="studio-video-spinner" aria-hidden="true" />
                 Making your video{video && video.progress > 0 ? ' · ' + Math.round(video.progress * 100) + '%' : ''}. This usually takes under a minute.</p>}
               {video?.status === 'failed' && <p className="studio-video-status" role="alert">We couldn’t make this video. Try again.</p>}
+              {waiting && <p className="studio-video-status">Publish the invitation to make this video. It shows what guests see.</p>}
+              {otherDesign && !busy(video) && <p className="studio-video-status">Made with {designName(video?.templateId)}. Make it again to use {designName(design)}.</p>}
               {outdated && !busy(video) && <p className="studio-video-status">Made before your latest publish. Make it again to include the changes.</p>}
+              {reused === kind && !busy(video) && <p className="studio-video-status" role="status">Nothing has changed since this video was made, so here it is again.</p>}
               {!preview && video?.hasFile && video.watermarked && !busy(video) && <p className="studio-video-status">This is your preview. Make it again for a clean video to send.</p>}
               <div className="focus-actions">
-                <button type="button" className={video?.hasFile ? 'focus-secondary' : undefined} disabled={busy(video) || starting === kind} onClick={() => void make(kind)}>
+                <button type="button" className={video?.hasFile ? 'focus-secondary' : undefined} disabled={waiting || busy(video) || starting === kind} onClick={() => void make(kind)}>
                   {busy(video) || starting === kind ? 'Making…' : video?.hasFile ? 'Make again' : 'Make video'}</button>
                 {sendable && <a className={canShareFiles ? 'focus-secondary' : undefined} href={fileURL(video, 'download')}>
                   Download · {sizeLabel(video.bytes)}</a>}

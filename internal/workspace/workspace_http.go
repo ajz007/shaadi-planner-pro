@@ -221,6 +221,7 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/guest-rsvp/videos", a.protected(a.weddingVideos))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/videos", a.protected(a.requestWeddingVideo))
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/guest-rsvp/videos/{kind}", a.protected(a.weddingVideoFile))
+	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/videos/design", a.protected(a.saveVideoDesign))
 	mux.HandleFunc("GET /api/video-photo/{token}", a.videoPhoto)
 	mux.HandleFunc("POST /api/guest-invitation-music", a.guestInvitationMusic)
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/logistics/{section}", a.protected(a.logistics))
