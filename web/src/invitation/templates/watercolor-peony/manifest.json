@@ -1,0 +1,82 @@
+{
+  "id": "watercolor-peony",
+  "version": 1,
+  "order": 18,
+  "name": "Watercolour Peony",
+  "description": "Your invitation starts as a pencil sketch; one touch lets watercolour bleed in from the corners and peonies bloom over the lines, opening onto an airy, hand-painted page with washes that slowly shift colour behind your names.",
+  "premium": false,
+  "tags": {
+    "mood": [
+      "romantic",
+      "serene",
+      "minimal"
+    ],
+    "region": [
+      "all-india"
+    ],
+    "time": "any"
+  },
+  "sections": [
+    "blessing",
+    "hero",
+    "countdown",
+    "couple",
+    "events",
+    "rsvp",
+    "family",
+    "venue",
+    "contacts",
+    "closing"
+  ],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "peony-blush",
+      "choices": [
+        {
+          "value": "peony-blush",
+          "label": "Peony Blush",
+          "swatch": [
+            "#fbf6f1",
+            "#df7c8f",
+            "#4a2430"
+          ]
+        },
+        {
+          "value": "dusty-blue",
+          "label": "Dusty Blue",
+          "swatch": [
+            "#f5f7f8",
+            "#8aa3c6",
+            "#22354b"
+          ]
+        },
+        {
+          "value": "sage",
+          "label": "Sage",
+          "swatch": [
+            "#f7f6ee",
+            "#93a983",
+            "#2d3a29"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the water drop",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Touch the drop to paint your invitation”."
+    },
+    {
+      "key": "colourShift",
+      "label": "Washes slowly shift colour behind your names",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
