@@ -19,27 +19,37 @@ import (
 var errCoupleNamesChanged = errors.New("couple names changed after payment")
 
 // coupleNames are, for each person, the names guests read: the given name
-// (the first word of the full name, after honorifics like "Chi.") and the
-// short name designs show large, which falls back to the given name, as in
-// web/src/invitation/names.ts. Each is lower-cased letters only.
+// (the first word of the full name, after honorifics like "Chi."), the name
+// on the cover, which falls back to the given name as in
+// web/src/invitation/names.ts, and every word of the full name. Each is
+// lower-cased letters only.
 type coupleNames struct {
-	Groom []string `json:"groom"`
-	Bride []string `json:"bride"`
+	Groom keptPerson `json:"groom"`
+	Bride keptPerson `json:"bride"`
+}
+
+type keptPerson struct {
+	Given string   `json:"given"`
+	Cover string   `json:"cover"`
+	Words []string `json:"words"`
 }
 
 var leadingHonorifics = regexp.MustCompile(`(?i)^(chi\.|sau\.|ka\.|shri|smt\.|\s)+`)
 
-func personNames(person invitationPerson) []string {
-	given := ""
+func personNames(person invitationPerson) keptPerson {
 	// Words are split at anything but letters, so "Sameera-Patel" starts with Sameera.
-	if words := strings.FieldsFunc(leadingHonorifics.ReplaceAllString(person.Name, ""), notLetter); len(words) > 0 {
-		given = words[0]
+	var kept keptPerson
+	for _, word := range strings.FieldsFunc(leadingHonorifics.ReplaceAllString(person.Name, ""), notLetter) {
+		kept.Words = append(kept.Words, nameLetters(word))
 	}
-	short := strings.TrimSpace(person.ShortName)
-	if short == "" {
-		short = given
+	if len(kept.Words) > 0 {
+		kept.Given = kept.Words[0]
 	}
-	return []string{nameLetters(given), nameLetters(short)}
+	kept.Cover = nameLetters(person.ShortName)
+	if kept.Cover == "" {
+		kept.Cover = kept.Given
+	}
+	return kept
 }
 
 func notLetter(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsMark(r) }
@@ -60,29 +70,34 @@ func namesOf(content invitationContent) coupleNames {
 // complete is whether both people have a name to keep. An invitation without
 // both names isn't kept yet, so a later name can't slip past the check.
 func (n coupleNames) complete() bool {
-	return len(n.Groom) == 2 && len(n.Bride) == 2 && n.Groom[0] != "" && n.Bride[0] != ""
+	return n.Groom.Given != "" && n.Bride.Given != ""
 }
 
-// matches allows spelling fixes: each name may differ from the kept one by up
-// to 2 letters, or 3 for names of 7 letters or more (Sameer → Samir, Priya →
-// Priyaa), but not become a different name.
+// matches allows spelling fixes and the person's own other names: the given
+// name and the cover name must each be within 2 letters (3 for names of 7
+// letters or more) of one of the kept names, which include every word of
+// the kept full name. So Sameer → Samir, Priya → Priyaa, and a cover of
+// "Faisal" for Mohammed Faisal Khan pass; another person's name doesn't.
+// Surnames aren't checked.
 func (n coupleNames) matches(kept coupleNames) bool {
-	close := func(now, was []string) bool {
-		if len(now) != len(was) {
-			return false
-		}
-		for i := range was {
+	return n.Groom.matches(kept.Groom) && n.Bride.matches(kept.Bride)
+}
+
+func (p keptPerson) matches(kept keptPerson) bool {
+	known := append([]string{kept.Given, kept.Cover}, kept.Words...)
+	close := func(name string) bool {
+		for _, was := range known {
 			limit := 2
-			if len([]rune(was[i])) >= 7 {
+			if len([]rune(was)) >= 7 {
 				limit = 3
 			}
-			if editDistance(now[i], was[i]) > limit {
-				return false
+			if was != "" && editDistance(name, was) <= limit {
+				return true
 			}
 		}
-		return true
+		return false
 	}
-	return close(n.Groom, kept.Groom) && close(n.Bride, kept.Bride)
+	return close(p.Given) && close(p.Cover)
 }
 
 func editDistance(a, b string) int {

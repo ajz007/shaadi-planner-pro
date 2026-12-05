@@ -30,11 +30,18 @@ func TestCoupleNames(t *testing.T) {
 		{"another couple in the short names only", couple("Sameer Shah", "Rohan", "Sameera Patel", "Priya"), false},
 		{"names emptied", couple("", "", "", ""), false},
 		{"bride and groom swapped", couple("Sameera Patel", "", "Sameer Shah", ""), true},
+		{"cover name nicknamed by a spelling fix", couple("Sameer Shah", "Samee", "Sameera Patel", ""), true},
+		{"another groom with the kept groom's surname", couple("Rohan Shah", "Shah", "Sameera Patel", ""), false},
 	}
 	for _, c := range cases {
 		if got := namesOf(c.content).matches(kept); got != c.allowed {
 			t.Errorf("%s: allowed=%v, want %v", c.name, got, c.allowed)
 		}
+	}
+	// The cover may use another word of the kept full name.
+	faisal := namesOf(couple("Mohammed Faisal Khan", "", "Sameera Patel", ""))
+	if !namesOf(couple("Mohammed Faisal Khan", "Faisal", "Sameera Patel", "")).matches(faisal) {
+		t.Error("cover name from the full name refused")
 	}
 	if namesOf(couple("Sameer", "", "", "")).complete() {
 		t.Error("a missing bride's name was complete")
