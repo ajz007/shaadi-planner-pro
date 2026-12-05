@@ -154,6 +154,9 @@
 
 /* Share link */
 .studio-share { display: grid; gap: .7rem; }
+/* Just published: the share link glows for a moment. */
+.studio-share { transition: box-shadow .4s ease, border-color .4s ease; }
+.studio-share.is-new { border-color: var(--planner-accent); box-shadow: 0 0 0 4px var(--planner-accent-tint); }
 .studio-share h2, .studio-share p { margin: 0; }
 .studio-share-url input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .45rem .7rem; border: 1px solid var(--studio-line);
   border-radius: .55rem; background: #fff; font: inherit; }
@@ -237,3 +240,7 @@
     padding: .4rem 1rem; border-radius: 999px; box-shadow: 0 4px 12px rgb(60 30 20 / .2); background: var(--planner-accent); color: #fff; border-color: var(--planner-accent); }
   .studio-workspace.is-previewing .studio-preview-column { position: fixed; inset: 0; z-index: 40; overflow: auto; padding: 1rem 1rem 11rem; background: #fbf7f2; }
 }
+
+/* Paid, with previews made before: making them again comes first. */
+.studio-video-remake { margin: 0 0 1rem; padding: .8rem 1rem; border-radius: .8rem; background: #fff4df; border: 1px solid #f0c987; border-left: 4px solid #c27c0e;
+  color: #5c3a06; line-height: 1.5; }

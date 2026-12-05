@@ -76,6 +76,8 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
   const rootRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<HTMLDivElement>(null)
   const messageRef = useRef<HTMLParagraphElement>(null)
+  // Just published: the share link, not the message at the top, is what to look at next.
+  const showShare = useRef(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -119,6 +121,17 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
   }, [step])
   // Save and Publish sit at the bottom on phones, but their messages show at the top: bring them into view.
   useEffect(() => {
+    const share = showShare.current && rootRef.current?.querySelector<HTMLElement>('.studio-share')
+    showShare.current = false
+    if (share) {
+      // After the step's own scroll to the top of the studio, if publishing switched steps.
+      const timer = window.setTimeout(() => {
+        share.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        share.classList.add('is-new')
+        window.setTimeout(() => share.classList.remove('is-new'), 2500)
+      }, 50)
+      return () => window.clearTimeout(timer)
+    }
     const message = messageRef.current
     if (message && message.getBoundingClientRect().top < 0) message.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [error, notice])
@@ -187,6 +200,11 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     await request(path + '/invitation/publish', { action, revision })
     if (action === 'publish') trackFunnel('invitation_published')
     await reload()
+    if (action === 'publish') {
+      // The first publish shows its new share link; later ones show it when it's on screen.
+      showShare.current = true
+      if (!settings!.everPublished) setView('publish')
+    }
     return action === 'publish' ? (rsvpHref ? 'Published. Guests now see this version on their RSVP and schedule links, and the share link below.'
       : 'Published. Guests see this version on the share link below.')
       : action === 'unpublish' ? 'Hidden from guests. Their links show the simple RSVP page until you publish again.'
@@ -352,7 +370,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     {paidNow && <p role="status" className="studio-paid">
       <strong>Payment received. Thank you!</strong>{' '}
       {settings.everPublished ? 'Make your WhatsApp videos again for copies without the PREVIEW mark.'
-        : 'Your invitation is ready: publish it below to get its share link, then make your WhatsApp videos.'}</p>}
+        : 'Your invitation is ready: publish it below to get its share link. Then make your WhatsApp videos again: previews made before paying keep their PREVIEW mark until you do.'}</p>}
 
     {view === 'designs' && <Gallery current={settings.template.id} draftFor={draftFor} onUse={useDesign} />}
 
