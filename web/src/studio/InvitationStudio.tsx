@@ -205,8 +205,6 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
       <PersonFields title="Bride" person={content.bride} onChange={bride => set({ bride })} />
       <label className="inv-editor-toggle"><input type="checkbox" checked={content.brideFirst} onChange={event => set({ brideFirst: event.target.checked })} />
         Show the bride first (for invitations from the bride’s family)</label>
-      <p className="inv-editor-hint">The couple photo is the cover photo under {rsvpHref
-        ? <a href={rsvpHref}>Guest RSVP → Customize the wedding page</a> : 'Customize the wedding page, below the studio'}.</p>
     </>,
     blessing: <>
       <fieldset className="inv-editor-box">
@@ -358,7 +356,7 @@ export function InvitationStudio({ wedding, rsvpHref }: { wedding: Plan['wedding
       {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} />}
       {settings.share && <ShareLink path={path} share={settings.share} live={settings.live} weddingName={wedding.name}
         onChange={share => setSettings(current => current && { ...current, share })} />}
-      <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name} photoHref={rsvpHref}
+      <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name}
         invitationOnly={wedding.plan === 'invitation'} />
       </div>
       <div className="studio-preview-column"><PreviewFrame draft={draft} /></div>
