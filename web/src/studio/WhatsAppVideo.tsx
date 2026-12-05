@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useWorkspaceData } from '../WorkspaceData'
 import { trackFunnel } from '../funnel'
 import { templates } from '../invitation/model'
@@ -38,6 +38,9 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
   const [sharing, setSharing] = useState<Kind>()
   const [starting, setStarting] = useState<Kind>()
   const [reused, setReused] = useState<Kind>()
+  // Videos fetched for sharing, by kind and finish time, and a kind whose file is ready but whose share sheet didn't open.
+  const shareFiles = useRef(new Map<string, File>())
+  const [shareReady, setShareReady] = useState<Kind>()
   const [savingDesign, setSavingDesign] = useState(false)
   const base = path + '/videos'
 
@@ -90,18 +93,31 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
   const fileURL = (video: Video, mode?: 'download' | 'share') => '/api/workspace' + base + '/' + video.kind +
     '?v=' + encodeURIComponent(video.finishedAt ?? video.requestedAt) + (mode ? '&' + mode + '=1' : '')
 
-  // On phones, share the MP4 itself so WhatsApp gets a playable video.
+  // On phones, share the MP4 itself so WhatsApp gets a playable video. A phone opens the share sheet only
+  // within a few seconds of the tap, and a video can take longer to fetch on mobile data: then the file is
+  // kept, and the next tap shares it at once.
   async function share(video: Video) {
     setError('')
+    const key = video.kind + ':' + (video.finishedAt ?? video.requestedAt)
+    let file = shareFiles.current.get(key)
     setSharing(video.kind)
     try {
-      const response = await fetch(fileURL(video, 'share'))
-      if (!response.ok) throw new Error('Could not load the video.')
-      const name = (weddingName.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'wedding') + '-' + video.kind + '.mp4'
-      const file = new File([await response.blob()], name, { type: 'video/mp4' })
+      if (!file) {
+        const response = await fetch(fileURL(video, 'share'))
+        if (!response.ok) throw new Error('fetch')
+        const name = (weddingName.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'wedding') + '-' + video.kind + '.mp4'
+        file = new File([await response.blob()], name, { type: 'video/mp4' })
+        shareFiles.current.set(key, file)
+      }
+      if (typeof navigator.canShare === 'function' && !navigator.canShare({ files: [file] })) throw new Error('unsupported')
       await navigator.share({ files: [file] })
+      setShareReady(undefined)
     } catch (failure) {
-      if (!(failure instanceof DOMException && failure.name === 'AbortError')) setError('Sharing didn’t work on this device. Download the video and send it from WhatsApp.')
+      const name = failure instanceof DOMException ? failure.name : failure instanceof Error ? failure.message : ''
+      if (name === 'AbortError') setShareReady(undefined)
+      else if (name === 'NotAllowedError') setShareReady(video.kind)
+      else if (name === 'fetch' || failure instanceof TypeError) setError('Couldn’t load the video. Check your connection and try again.')
+      else setError('Sharing didn’t work on this device. Download the video and send it from WhatsApp.')
     } finally { setSharing(undefined) }
   }
   const canShareFiles = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' &&
@@ -132,6 +148,10 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
       : !state.published && !preview && !state.drafted
       ? <p className="studio-video-note">Add your names in the invitation studio first. The videos use them.</p>
       : <>
+        {/* Bought the pack after making previews: those keep their mark until they're made again. */}
+        {!preview && state.videos.some(video => video.hasFile && video.watermarked) && <p className="studio-video-remake" role="status">
+          <strong>Make your videos again to remove the PREVIEW mark.</strong> Videos made before the Invitation Pack are previews.
+          Tap “Make again without the mark” on each one for a clean copy you can download and share.</p>}
         <label className="focus-field studio-video-language">Closing card language
           <select value={language} onChange={event => setLanguage(event.target.value as Language)}>
             {languages.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -149,6 +169,8 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
             const outdated = !preview && !otherDesign && video?.finishedAt && publishedAt && new Date(publishedAt) > new Date(video.finishedAt)
             // A preview made before paying stays watermarked until it is made again.
             const sendable = video?.hasFile && !preview && !video.watermarked
+            // Paid, with a preview made before: making it again is the next step, so it's the main button.
+            const remake = Boolean(!preview && video?.hasFile && video.watermarked)
             return <article key={kind} className="studio-video-item" data-kind={kind}>
               <h3>{title}</h3>
               <p className="studio-video-hint">{hint}</p>
@@ -169,16 +191,17 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
               {waiting && <p className="studio-video-status">Publish the invitation to make this video. It shows what guests see.
                 {onPublish && <> <button type="button" className="studio-link" onClick={onPublish}>Go to 3. Publish</button></>}</p>}
               {otherDesign && !busy(video) && <p className="studio-video-status">Made with {designName(video?.templateId)}. Make it again to use {designName(design)}.</p>}
-              {outdated && !busy(video) && <p className="studio-video-status">Made before your latest publish. Make it again to include the changes.</p>}
+              {outdated && !remake && !busy(video) && <p className="studio-video-status">Made before your latest publish. Make it again to include the changes.</p>}
+              {shareReady === kind && <p className="studio-video-status" role="status">Your video is ready. Tap “Ready: tap to share” to open WhatsApp.</p>}
               {reused === kind && !busy(video) && <p className="studio-video-status" role="status">Nothing has changed since this video was made, so here it is again.</p>}
-              {!preview && video?.hasFile && video.watermarked && !busy(video) && <p className="studio-video-status">This is your preview. Make it again for a clean video to send.</p>}
+              {!preview && video?.hasFile && video.watermarked && !busy(video) && <p className="studio-video-status">This is your preview, with the PREVIEW mark. Make it again for a clean video to send.</p>}
               <div className="focus-actions">
-                <button type="button" className={video?.hasFile ? 'focus-secondary' : undefined} disabled={waiting || busy(video) || starting === kind} onClick={() => void make(kind)}>
-                  {busy(video) || starting === kind ? 'Making…' : video?.hasFile ? 'Make again' : 'Make video'}</button>
+                <button type="button" className={video?.hasFile && !remake ? 'focus-secondary' : undefined} disabled={waiting || busy(video) || starting === kind} onClick={() => void make(kind)}>
+                  {busy(video) || starting === kind ? 'Making…' : remake ? 'Make again without the mark' : video?.hasFile ? 'Make again' : 'Make video'}</button>
                 {sendable && <a className={canShareFiles ? 'focus-secondary' : undefined} href={fileURL(video, 'download')}>
                   Download · {sizeLabel(video.bytes)}</a>}
                 {sendable && canShareFiles && <button type="button" disabled={sharing === kind} onClick={() => void share(video)}>
-                  {sharing === kind ? 'Opening…' : 'Share to WhatsApp'}</button>}
+                  {sharing === kind ? 'Getting the video…' : shareReady === kind ? 'Ready: tap to share' : 'Share to WhatsApp'}</button>}
               </div>
             </article>
           })}
