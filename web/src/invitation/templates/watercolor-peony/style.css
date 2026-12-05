@@ -1,0 +1,394 @@
+/* Watercolour Peony. Every rule is scoped to .t-watercolor-peony; colours are
+   tokens per palette; motion uses only opacity and transform and switches off
+   for reduced motion. Washes and peonies are SVG, glazed with multiply. */
+
+.t-watercolor-peony {
+  --wp-paper: #fbf6f1;
+  --wp-paper-2: #f4e9e1;
+  --wp-card: rgb(255 252 249 / .84);
+  --wp-card-solid: #fffcf9;
+  --wp-ink: #4a2430;
+  --wp-text: #4f3a40;
+  --wp-muted: #6e555c;
+  --wp-accent: #ad4560;
+  --wp-accent-ink: #9c3b53;
+  --wp-on-accent: #fffaf8;
+  --wp-p1: #fbe1e4;
+  --wp-p2: #f2adb8;
+  --wp-p3: #df7c8f;
+  --wp-heart: #b5485f;
+  --wp-p1b: #fdf1e8;
+  --wp-p2b: #f8d4bf;
+  --wp-p3b: #eaa88e;
+  --wp-heart-b: #c47358;
+  --wp-stamen: #e0ad4c;
+  --wp-l1: #bccdc2;
+  --wp-l2: #7f9d8f;
+  --wp-l3: #557567;
+  --wp-wash-a: #f4bfc8;
+  --wp-wash-b: #cbdcd1;
+  --wp-wash-c: #f9d8c6;
+  --wp-wash-d: #e2cfe9;
+  --wp-line: #ecd9d6;
+  --wp-shadow: rgb(74 36 48 / .16);
+  --wp-pencil: #8f8782;
+  --wp-script: 'Mrs Saint Delafield', 'Segoe Script', cursive;
+  --wp-serif: 'Bellefair', 'Cormorant', Georgia, serif;
+  --wp-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --wp-deva: 'Noto Serif Devanagari', 'Tiro Devanagari Hindi', 'Nirmala UI', 'Kohinoor Devanagari', serif;
+
+  --inv-gold-light: var(--wp-p1);
+  --inv-gold: var(--wp-p2);
+  --inv-gold-deep: var(--wp-accent-ink);
+  --inv-medallion-face: var(--wp-card-solid);
+  --inv-sindoor: var(--wp-heart);
+  --invite-ink: var(--wp-text);
+  --invite-accent: var(--wp-accent);
+  --invite-line: var(--wp-line);
+  --invite-paper: var(--wp-card-solid);
+  --invite-gold: var(--wp-p3);
+
+  --wp-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .34 0 0 0 0 .3 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  position: relative; min-height: 100vh; overflow-x: hidden; overflow-x: clip;
+  background: var(--wp-grain), var(--wp-paper); color: var(--wp-text);
+  font: 500 1rem/1.65 var(--wp-sans); -webkit-font-smoothing: antialiased;
+}
+.t-watercolor-peony[data-palette="dusty-blue"] {
+  --wp-paper: #f5f7f8; --wp-paper-2: #e8eef2; --wp-card: rgb(253 254 255 / .84); --wp-card-solid: #fdfeff;
+  --wp-ink: #22354b; --wp-text: #33445a; --wp-muted: #526276; --wp-accent: #4c6b8f; --wp-accent-ink: #44638a; --wp-on-accent: #f9fbfd;
+  --wp-p1: #e4ecf6; --wp-p2: #b6c8e0; --wp-p3: #8aa3c6; --wp-heart: #5a759d;
+  --wp-p1b: #fbf1ec; --wp-p2b: #f2d6cd; --wp-p3b: #dfaea3; --wp-heart-b: #b97d72;
+  --wp-stamen: #d6ad55; --wp-l1: #c3d0cb; --wp-l2: #8ca39b; --wp-l3: #5d766e;
+  --wp-wash-a: #c6d5e8; --wp-wash-b: #d3dfdb; --wp-wash-c: #f2dad2; --wp-wash-d: #d9d4ec;
+  --wp-line: #d9e1e8; --wp-shadow: rgb(34 53 75 / .16); --wp-pencil: #858b91;
+}
+.t-watercolor-peony[data-palette="sage"] {
+  --wp-paper: #f7f6ee; --wp-paper-2: #ecefe2; --wp-card: rgb(254 254 249 / .84); --wp-card-solid: #fefef9;
+  --wp-ink: #2d3a29; --wp-text: #3a4535; --wp-muted: #565f50; --wp-accent: #557047; --wp-accent-ink: #4c653f; --wp-on-accent: #fbfcf7;
+  --wp-p1: #fdf2e6; --wp-p2: #f6d5bc; --wp-p3: #e8ad8b; --wp-heart: #c27a58;
+  --wp-p1b: #fbf7ef; --wp-p2b: #ede2cd; --wp-p3b: #d8c39c; --wp-heart-b: #a88e5e;
+  --wp-stamen: #d6a646; --wp-l1: #c9d6bb; --wp-l2: #93a983; --wp-l3: #607853;
+  --wp-wash-a: #dbe5cc; --wp-wash-b: #f5d9c4; --wp-wash-c: #e8e1c9; --wp-wash-d: #d2e2d6;
+  --wp-line: #e0e2d2; --wp-shadow: rgb(45 58 41 / .16); --wp-pencil: #8a8a7f;
+}
+
+html.t-watercolor-peony-locked, html.t-watercolor-peony-locked body { overflow: hidden; }
+.t-watercolor-peony *, .t-watercolor-peony *::before, .t-watercolor-peony *::after { box-sizing: border-box; }
+.t-watercolor-peony :where(h1, h2, h3, p, figure, ul, ol) { margin: 0; }
+.t-watercolor-peony svg { display: block; }
+.t-watercolor-peony :is(a, button):focus-visible { outline: 2.5px solid var(--wp-ink); outline-offset: 3px; }
+.t-watercolor-peony .wp-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------------- Art ---------------- */
+.t-watercolor-peony .wp-petal { stroke: var(--wp-heart); stroke-opacity: .22; stroke-width: 1.1; }
+.t-watercolor-peony .wp-creases path { fill: none; stroke: var(--wp-p1); stroke-opacity: .5; stroke-width: 1.4; stroke-linecap: round; }
+.t-watercolor-peony .wp-heart path { fill: none; stroke: var(--wp-heart); stroke-width: 2.2; stroke-linecap: round; opacity: .75; }
+.t-watercolor-peony .wp-heart circle { fill: var(--wp-stamen); }
+.t-watercolor-peony .wp-stem { fill: none; stroke: var(--wp-l3); stroke-width: 2.2; stroke-linecap: round; opacity: .7; }
+.t-watercolor-peony .wp-sepal { fill: var(--wp-l2); opacity: .8; }
+.t-watercolor-peony :is(.wp-round-leaf, .wp-leaf) { fill-opacity: .8; stroke: var(--wp-l3); stroke-opacity: .25; stroke-width: 1.2; mix-blend-mode: multiply; }
+.t-watercolor-peony .wp-vein { fill: none; stroke: var(--wp-l1); stroke-width: 1.3; stroke-linecap: round; opacity: .8; }
+.t-watercolor-peony .is-sketch :is(path, ellipse) { fill: none; stroke: var(--wp-pencil); stroke-width: 1; stroke-opacity: .75; vector-effect: non-scaling-stroke; mix-blend-mode: normal; }
+.t-watercolor-peony .is-sketch .wp-sepal { opacity: 1; }
+.t-watercolor-peony .wp-s-heart { stop-color: var(--wp-heart); }
+.t-watercolor-peony .wp-s-p3 { stop-color: var(--wp-p3); }
+.t-watercolor-peony .wp-s-p2 { stop-color: var(--wp-p2); }
+.t-watercolor-peony .wp-s-p1 { stop-color: var(--wp-p1); }
+.t-watercolor-peony .wp-s-heart-b { stop-color: var(--wp-heart-b); }
+.t-watercolor-peony .wp-s-p3b { stop-color: var(--wp-p3b); }
+.t-watercolor-peony .wp-s-p2b { stop-color: var(--wp-p2b); }
+.t-watercolor-peony .wp-s-p1b { stop-color: var(--wp-p1b); }
+.t-watercolor-peony .wp-s-l1 { stop-color: var(--wp-l1); }
+.t-watercolor-peony .wp-s-l2 { stop-color: var(--wp-l2); }
+.t-watercolor-peony .wp-wash { overflow: visible; pointer-events: none; }
+.t-watercolor-peony .wp-w { fill-opacity: .62; stroke-width: 3; stroke-opacity: .5; }
+.t-watercolor-peony .wp-w.is-a { fill: var(--wp-wash-a); stroke: var(--wp-wash-a); }
+.t-watercolor-peony .wp-w.is-b { fill: var(--wp-wash-b); stroke: var(--wp-wash-b); }
+.t-watercolor-peony .wp-w.is-c { fill: var(--wp-wash-c); stroke: var(--wp-wash-c); }
+.t-watercolor-peony .wp-w.is-d { fill: var(--wp-wash-d); stroke: var(--wp-wash-d); }
+.t-watercolor-peony .wp-stroke { width: 150px; height: 14px; margin-top: .1rem; overflow: visible; }
+.t-watercolor-peony .wp-stroke path { fill: var(--wp-p2); opacity: .85; }
+.t-watercolor-peony .wp-bouquet { width: 100%; height: auto; }
+
+@keyframes wp-bloom { from { opacity: 0; transform: scale(.2) rotate(-40deg); } to { opacity: 1; transform: none; } }
+@keyframes wp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wp-breathe { 0%, 100% { transform: scale(1); opacity: .7; } 50% { transform: scale(1.18); opacity: 0; } }
+@keyframes wp-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes wp-splash { from { transform: scale(1); opacity: .8; } to { transform: scale(4); opacity: 0; } }
+@keyframes wp-shift { 0%, 12% { opacity: 0; } 88%, 100% { opacity: 1; } }
+@keyframes wp-drift { from { transform: translate(0, 0) rotate(0); } to { transform: translate(3%, 2%) rotate(5deg); } }
+@keyframes wp-drip { 0% { transform: scaleY(.2); opacity: 0; } 40% { opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+@keyframes wp-attention { 50% { transform: scale(1.06); } }
+
+/* ---------------- Opening: a sketch that takes colour ---------------- */
+.t-watercolor-peony .wp-opening {
+  position: fixed; inset: 0; z-index: 40; overflow: hidden; display: grid; place-items: center;
+  padding: 1.5rem 16px 4.5rem; background: var(--wp-grain), var(--wp-paper);
+  transition: opacity .95s ease, transform .95s ease;
+}
+.t-watercolor-peony .wp-opening[data-stage="leaving"] { opacity: 0; transform: scale(1.04); pointer-events: none; }
+.t-watercolor-peony .wp-op-washes .wp-wash { position: absolute; width: clamp(340px, 100vw, 920px); opacity: 0;
+  transition: opacity 1.5s ease, transform 2.1s cubic-bezier(.2, .7, .2, 1); }
+.t-watercolor-peony .wp-op-washes .is-tl { left: -30%; top: -16%; transform: scale(.2); transform-origin: 0 0; }
+.t-watercolor-peony .wp-op-washes .is-tr { right: -42%; top: -18%; transform: scale(.2); transform-origin: 100% 0; transition-delay: .15s; }
+.t-watercolor-peony .wp-op-washes .is-bl { left: -42%; bottom: -20%; transform: scale(.2); transform-origin: 0 100%; transition-delay: .3s; }
+.t-watercolor-peony .wp-op-washes .is-br { right: -30%; bottom: -16%; transform: scale(.2); transform-origin: 100% 100%; transition-delay: .45s; }
+.t-watercolor-peony .wp-op-washes .is-mid { left: 50%; top: 50%; width: clamp(300px, 86vw, 720px); transform: translate(-50%, -50%) scale(.3); transition-delay: .2s; }
+.t-watercolor-peony .wp-opening:not([data-stage="closed"]) .wp-op-washes .wp-wash { opacity: .9; transform: scale(1); }
+.t-watercolor-peony .wp-opening:not([data-stage="closed"]) .wp-op-washes .is-mid { opacity: .5; transform: translate(-50%, -50%) scale(1); }
+
+.t-watercolor-peony .wp-op-corner { position: absolute; width: clamp(270px, 86vw, 560px); aspect-ratio: 32 / 30; pointer-events: none; }
+.t-watercolor-peony .wp-op-corner.is-tl { left: -19%; top: -6%; }
+.t-watercolor-peony .wp-op-corner.is-br { right: -19%; bottom: -6%; transform: rotate(180deg); }
+.t-watercolor-peony .wp-op-corner .wp-bouquet { position: absolute; inset: 0; }
+.t-watercolor-peony .wp-op-sketch { transition: opacity 1.4s ease .7s; }
+.t-watercolor-peony .wp-op-paint .wp-ring { opacity: 0; transform-box: view-box; transform-origin: 100px 100px; }
+.t-watercolor-peony .wp-op-paint :is(.wp-euc, .wp-leaves, .wp-bud) { opacity: 0; }
+.t-watercolor-peony .wp-opening:not([data-stage="closed"]) .wp-op-sketch { opacity: .28; }
+.t-watercolor-peony .wp-opening:not([data-stage="closed"]) .wp-op-paint .wp-ring {
+  animation: wp-bloom 1.15s cubic-bezier(.2, .8, .25, 1) forwards; animation-delay: calc(var(--d, 0s) + var(--k) * .13s + .35s); }
+.t-watercolor-peony .wp-opening:not([data-stage="closed"]) .wp-op-paint :is(.wp-euc, .wp-leaves, .wp-bud) {
+  animation: wp-fade 1s ease forwards; animation-delay: var(--d, .6s); }
+
+.t-watercolor-peony .wp-op-card { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: min(100%, 34rem); text-align: center; }
+.t-watercolor-peony .wp-op-dear { font: 400 clamp(2.3rem, 9vw, 3rem)/1.2 var(--wp-script); color: var(--wp-accent-ink); margin-bottom: .6rem; }
+.t-watercolor-peony .wp-op-title { font: 600 .78rem/1.4 var(--wp-sans); letter-spacing: .4em; padding-left: .4em; text-transform: uppercase; color: var(--wp-muted); }
+.t-watercolor-peony .wp-op-lettering { display: grid; width: 100%; margin: .3rem 0 .2rem; }
+.t-watercolor-peony .wp-op-names { grid-area: 1 / 1; display: grid; justify-items: center; width: 100%; font: 400 clamp(4.4rem, 21vw, 7.6rem)/1.08 var(--wp-script); }
+.t-watercolor-peony .wp-op-names span { display: block; max-width: 100%; white-space: nowrap; padding: 0 .2em; }
+.t-watercolor-peony .wp-op-names em { font: 400 .42em/1 var(--wp-serif); font-style: normal; margin: -.1em 0 -.05em; }
+.t-watercolor-peony .wp-op-names.is-pencil { color: var(--wp-pencil); opacity: .75; transition: opacity 1s ease .9s; }
+.t-watercolor-peony .wp-op-names.is-ink { color: var(--wp-ink); opacity: 0; transition: opacity 1.2s ease .8s; }
+.t-watercolor-peony .wp-op-names.is-ink em { color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-opening:not([data-stage="closed"]) .wp-op-names.is-pencil { opacity: 0; }
+.t-watercolor-peony .wp-opening:not([data-stage="closed"]) .wp-op-names.is-ink { opacity: 1; }
+.t-watercolor-peony .wp-op-date { font: 400 clamp(1.05rem, 4vw, 1.25rem)/1.3 var(--wp-serif); letter-spacing: .24em; padding-left: .24em; text-transform: uppercase; color: var(--wp-text); }
+.t-watercolor-peony .wp-op-drop { position: relative; display: grid; place-items: center; width: 84px; height: 84px; margin-top: 1.8rem; padding: 0;
+  border: 1px solid var(--wp-line); border-radius: 50%; background: var(--wp-card-solid); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 14px 30px -14px var(--wp-shadow); }
+.t-watercolor-peony .wp-drop { position: relative; width: 34px; height: auto; animation: wp-bob 3s ease-in-out infinite; transition: opacity .5s ease, transform .5s ease; }
+.t-watercolor-peony .wp-drop-shine { fill: none; stroke: #fff; stroke-opacity: .7; stroke-width: 3; stroke-linecap: round; }
+.t-watercolor-peony .wp-op-ripple { position: absolute; inset: -9px; border-radius: 50%; border: 1.5px solid var(--wp-p3); animation: wp-breathe 2.6s ease-out infinite; }
+.t-watercolor-peony .wp-opening:not([data-stage="closed"]) .wp-op-drop { background: transparent; border-color: transparent; box-shadow: none; transition: background .4s, border-color .4s, box-shadow .4s; }
+.t-watercolor-peony .wp-opening:not([data-stage="closed"]) .wp-drop { opacity: 0; transform: scale(.2) translateY(30px); animation: none; }
+.t-watercolor-peony .wp-opening:not([data-stage="closed"]) .wp-op-ripple { animation: wp-splash 1.1s ease-out forwards; }
+.t-watercolor-peony .wp-op-hint { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: max(4vh, 1.4rem); width: fit-content; max-width: calc(100% - 32px); margin: 0 auto; padding: .45rem 1rem; text-align: center;
+  border-radius: 999px; background: rgb(255 255 255 / .72);
+  font: 600 clamp(.92rem, 3.5vw, 1rem)/1.4 var(--wp-sans); color: var(--wp-ink); letter-spacing: .02em; }
+
+/* ---------------- Page frame ---------------- */
+.t-watercolor-peony .wp-preview { position: relative; z-index: 5; margin: 0; padding: .55rem 16px; text-align: center; background: var(--wp-ink); color: var(--wp-paper);
+  font: 600 .85rem/1.4 var(--wp-sans); }
+.t-watercolor-peony .wp-main { position: relative; display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
+.t-watercolor-peony:is([data-stage="closed"], [data-stage="bleeding"], [data-stage="bloomed"]) .wp-main { visibility: hidden; }
+.t-watercolor-peony .wp-greeting { position: relative; z-index: 2; padding: 2.4rem 16px 0; text-align: center; font: 400 clamp(2.3rem, 9vw, 3rem)/1.2 var(--wp-script); color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-section { position: relative; padding: clamp(3.5rem, 10vw, 6.5rem) 16px; }
+.t-watercolor-peony .wp-wrap { position: relative; z-index: 1; width: min(100%, 46rem); margin: 0 auto; }
+.t-watercolor-peony .wp-side-art { display: none; }
+.t-watercolor-peony .wp-section-wash { position: absolute; z-index: 0; top: 0; width: clamp(300px, 86vw, 760px); opacity: .7; }
+.t-watercolor-peony [data-side="l"] > .wp-section-wash { right: -24%; }
+.t-watercolor-peony [data-side="r"] > .wp-section-wash { left: -24%; }
+.t-watercolor-peony .wp-section-wash.is-halo { left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: .55; }
+.t-watercolor-peony [data-reveal] { opacity: 0; transform: translateY(20px); transition: opacity 1s ease, transform 1.1s cubic-bezier(.2, .7, .2, 1); }
+.t-watercolor-peony [data-reveal].is-in { opacity: 1; transform: none; }
+
+.t-watercolor-peony .wp-head { margin-bottom: clamp(1.6rem, 5vw, 2.4rem); }
+.t-watercolor-peony [data-side="r"] .wp-head { text-align: right; }
+.t-watercolor-peony [data-side="r"] .wp-head .wp-stroke { margin-left: auto; transform: scaleX(-1); }
+.t-watercolor-peony .wp-kicker { font: 600 .75rem/1.5 var(--wp-sans); letter-spacing: .28em; text-transform: uppercase; color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-head h2 { font: 400 clamp(3.1rem, 12.5vw, 4.8rem)/1.1 var(--wp-script); color: var(--wp-ink); padding-top: .1em; }
+.t-watercolor-peony .wp-label { font: 600 .74rem/1.5 var(--wp-sans); letter-spacing: .24em; text-transform: uppercase; color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-label.is-soft { color: var(--wp-muted); letter-spacing: .18em; }
+.t-watercolor-peony .wp-soft { font: 400 1.2rem/1.45 var(--wp-serif); color: var(--wp-muted); }
+.t-watercolor-peony .wp-center { text-align: center; }
+.t-watercolor-peony .wp-card { position: relative; border: 1px solid var(--wp-line); border-radius: 4px; background: var(--wp-card);
+  box-shadow: 0 22px 40px -30px var(--wp-shadow); }
+
+.t-watercolor-peony .wp-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .7rem 1.4rem;
+  border: 1.5px solid var(--wp-accent); border-radius: 999px; background: var(--wp-accent); color: var(--wp-on-accent);
+  font: 700 .92rem/1.1 var(--wp-sans); letter-spacing: .04em; text-decoration: none; cursor: pointer; transition: transform .2s ease; }
+.t-watercolor-peony .wp-button:hover { transform: translateY(-1px); }
+.t-watercolor-peony .wp-button.is-quiet { background: rgb(255 255 255 / .55); color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-button.is-small { min-height: 2.6rem; padding: .5rem 1rem; font-size: .86rem; }
+.t-watercolor-peony .wp-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin-top: 1.6rem; }
+.t-watercolor-peony :is(.wp-button, .wp-link, .wp-chip, .wp-swatch-place, .wp-music, .wp-place-pin) svg {
+  flex: 0 0 auto; width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------- Blessing ---------------- */
+.t-watercolor-peony .wp-blessing { text-align: center; padding-top: 2rem; }
+.t-watercolor-peony .wp-blessing .wp-wrap { display: grid; justify-items: center; gap: 1.3rem; }
+.t-watercolor-peony .wp-symbols { display: flex; align-items: center; justify-content: center; gap: clamp(.8rem, 4vw, 1.6rem); }
+.t-watercolor-peony .inv-medallion { width: clamp(64px, 17vw, 80px); height: auto; filter: drop-shadow(0 8px 12px var(--wp-shadow)); }
+.t-watercolor-peony .inv-medallion.is-large { width: clamp(88px, 24vw, 108px); }
+.t-watercolor-peony .wp-invocation { font: 600 clamp(1.1rem, 4.4vw, 1.3rem)/1.6 var(--wp-deva); color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-shloka { font: 500 clamp(1rem, 4vw, 1.15rem)/1.9 var(--wp-deva); color: var(--wp-text); }
+.t-watercolor-peony .wp-shloka span { display: block; }
+.t-watercolor-peony .wp-blessed { display: grid; gap: .15rem; }
+.t-watercolor-peony .wp-deity { font: 400 clamp(2.5rem, 10vw, 3.3rem)/1.2 var(--wp-script); color: var(--wp-ink); }
+.t-watercolor-peony .wp-elders { font: 400 clamp(1.3rem, 5vw, 1.55rem)/1.35 var(--wp-serif); color: var(--wp-ink); }
+.t-watercolor-peony .wp-note { font-size: .92rem; color: var(--wp-muted); }
+.t-watercolor-peony .wp-intro { max-width: 32rem; font: 400 clamp(1.2rem, 4.6vw, 1.4rem)/1.6 var(--wp-serif); color: var(--wp-text); }
+.t-watercolor-peony .wp-photo { position: relative; width: min(78%, 340px); margin: 1rem 0; }
+.t-watercolor-peony .wp-photo-wash { position: absolute; inset: -18%; width: 136%; height: 136%; }
+.t-watercolor-peony .wp-photo img { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 8px solid var(--wp-card-solid); box-shadow: 0 20px 40px -24px var(--wp-shadow); }
+.t-watercolor-peony .wp-photo-art { position: absolute; width: 46%; right: -18%; bottom: -10%; }
+
+/* ---------------- Hero ---------------- */
+.t-watercolor-peony .wp-hero { display: grid; align-items: center; min-height: 100vh; min-height: 100svh; padding-block: 6rem 3rem; text-align: center; }
+.t-watercolor-peony .wp-hero-washes, .t-watercolor-peony .wp-shift { position: absolute; inset: 0; pointer-events: none; }
+.t-watercolor-peony .wp-shift .wp-wash { position: absolute; width: clamp(360px, 105vw, 1000px); opacity: .9; }
+.t-watercolor-peony .wp-shift .is-1 { left: -30%; top: 2%; }
+.t-watercolor-peony .wp-shift .is-2 { right: -30%; bottom: 0; }
+.t-watercolor-peony .wp-shift.is-b { opacity: 0; }
+.t-watercolor-peony .is-shifting .wp-shift.is-a { animation: wp-drift 26s ease-in-out infinite alternate; }
+.t-watercolor-peony .is-shifting .wp-shift.is-b { animation: wp-shift 15s ease-in-out infinite alternate, wp-drift 31s ease-in-out infinite alternate-reverse; }
+.t-watercolor-peony .wp-hero-art { position: absolute; z-index: 1; width: clamp(230px, 62vw, 560px); pointer-events: none; }
+.t-watercolor-peony .wp-hero-art.is-top { top: -1rem; right: -17%; transform: scaleX(-1); }
+.t-watercolor-peony .wp-hero-art.is-low { bottom: -2rem; left: -18%; transform: rotate(180deg) scaleX(-1); }
+.t-watercolor-peony .wp-hero-words { z-index: 2; }
+.t-watercolor-peony .wp-hero-title { font: 600 .8rem/1.4 var(--wp-sans); letter-spacing: .4em; padding-left: .4em; text-transform: uppercase; color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-names { display: grid; margin: .6rem 0 .4rem; font: 400 clamp(4.6rem, 23vw, 9.5rem)/1.05 var(--wp-script); color: var(--wp-ink); }
+.t-watercolor-peony .wp-name-line { display: block; width: 100%; }
+.t-watercolor-peony .wp-name-line > span { display: inline-block; max-width: 100%; white-space: nowrap; padding: 0 .2em; }
+.t-watercolor-peony .wp-name-line.is-first { text-align: left; }
+.t-watercolor-peony .wp-name-line.is-second { text-align: right; }
+.t-watercolor-peony .wp-amp { font: 400 .4em/1 var(--wp-serif); color: var(--wp-accent-ink); margin: -.25em 0 -.15em; }
+.t-watercolor-peony .wp-date { font: 400 clamp(1.15rem, 4.4vw, 1.45rem)/1.3 var(--wp-serif); letter-spacing: .26em; padding-left: .26em; text-transform: uppercase; color: var(--wp-text); }
+.t-watercolor-peony .wp-scroll { display: grid; justify-items: center; gap: .6rem; margin-top: 2.4rem; font: 600 .7rem/1 var(--wp-sans); letter-spacing: .3em; text-transform: uppercase; color: var(--wp-muted); }
+.t-watercolor-peony .wp-scroll span { width: 2px; height: 36px; border-radius: 2px; background: linear-gradient(var(--wp-p3), transparent); transform-origin: top; animation: wp-drip 2.6s ease-in-out infinite; }
+
+/* ---------------- Countdown: a paint tin ---------------- */
+.t-watercolor-peony .wp-countdown { text-align: center; }
+.t-watercolor-peony .wp-tin { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.45rem, 2.4vw, 1rem); max-width: 32rem; margin: 1.1rem auto 0;
+  padding: clamp(.7rem, 3vw, 1.2rem); border-radius: 20px; background: var(--wp-card-solid); box-shadow: 0 0 0 1px var(--wp-line), 0 26px 44px -30px var(--wp-shadow); }
+.t-watercolor-peony .wp-pan { display: grid; justify-items: center; gap: .5rem; min-width: 0; }
+.t-watercolor-peony .wp-pan-well { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1 / 1.08; overflow: hidden; border-radius: 12px;
+  background: var(--wp-paper-2); box-shadow: inset 0 2px 6px var(--wp-shadow); }
+.t-watercolor-peony .wp-pan-paint { position: absolute; left: -15%; top: -15%; width: 130%; height: 130%; }
+.t-watercolor-peony .wp-pan strong { position: relative; font: 400 clamp(1.7rem, 7.5vw, 2.7rem)/1 var(--wp-serif); color: var(--wp-ink); }
+.t-watercolor-peony .wp-pan-label { font: 600 clamp(.6rem, 2.6vw, .72rem)/1 var(--wp-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--wp-muted); }
+
+/* ---------------- Couple ---------------- */
+.t-watercolor-peony .wp-pair { display: grid; gap: 2.6rem; padding-top: 1.4rem; }
+.t-watercolor-peony .wp-person { padding: 2.6rem 1.5rem 1.8rem; }
+.t-watercolor-peony .wp-person-wash { position: absolute; left: -12%; bottom: -16%; width: 62%; opacity: .7; }
+.t-watercolor-peony .wp-person-art { position: absolute; top: -2.6rem; right: -1rem; width: clamp(130px, 40vw, 170px); }
+.t-watercolor-peony .wp-person.is-1 .wp-person-art { transform: scaleX(-1); right: auto; left: -1rem; }
+.t-watercolor-peony .wp-person.is-1 { text-align: right; }
+.t-watercolor-peony .wp-person.is-1 .wp-person-wash { left: auto; right: -12%; }
+.t-watercolor-peony .wp-person > :not(svg) { position: relative; }
+.t-watercolor-peony .wp-honorific { margin-top: .9rem; font: 400 1.1rem/1.3 var(--wp-serif); color: var(--wp-muted); }
+.t-watercolor-peony .wp-person h3 { font: 400 clamp(2.7rem, 11vw, 3.5rem)/1.15 var(--wp-script); color: var(--wp-ink); overflow-wrap: anywhere; }
+.t-watercolor-peony .wp-person-parents { margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--wp-line); }
+.t-watercolor-peony .wp-parents { font: 400 1.2rem/1.45 var(--wp-serif); color: var(--wp-text); }
+
+/* ---------------- Functions: a swatch sheet ---------------- */
+.t-watercolor-peony .wp-chip { display: inline-flex; align-items: center; gap: .55rem; padding: .55rem 1rem; border: 1px solid var(--wp-line); border-radius: 999px;
+  background: var(--wp-card-solid); color: var(--wp-text); font-size: .92rem; text-decoration: none; }
+.t-watercolor-peony .wp-chip svg { color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-days { list-style: none; display: grid; gap: 2.8rem; margin-top: 2rem; padding: 0; }
+.t-watercolor-peony .wp-day-label { display: grid; margin-bottom: 1.2rem; }
+.t-watercolor-peony .wp-day-name { font: 400 clamp(2.8rem, 11vw, 3.6rem)/1.1 var(--wp-script); color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-day-date { font: 600 .76rem/1.5 var(--wp-sans); letter-spacing: .22em; text-transform: uppercase; color: var(--wp-muted); }
+.t-watercolor-peony .wp-day-date b { font-weight: 700; color: var(--wp-ink); }
+.t-watercolor-peony .wp-swatches { list-style: none; display: grid; gap: 1.1rem; padding: 0; }
+.t-watercolor-peony .wp-swatch { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.1rem; padding: 1.1rem 1.2rem; }
+.t-watercolor-peony .wp-swatch:nth-child(odd) { margin-right: 1.25rem; }
+.t-watercolor-peony .wp-swatch:nth-child(even) { margin-left: 1.25rem; }
+.t-watercolor-peony .wp-swatch-chip { position: relative; display: grid; place-items: center; width: 4.8rem; aspect-ratio: 1; }
+.t-watercolor-peony .wp-swatch-paint { position: absolute; left: -24%; top: -24%; width: 148%; height: 148%; }
+.t-watercolor-peony .wp-swatch-paint .wp-w { fill-opacity: .8; }
+.t-watercolor-peony .wp-swatch-chip .inv-event-icon { position: relative; width: 72%; height: auto; color: var(--wp-ink); }
+.t-watercolor-peony .inv-ic-a { fill: var(--wp-p2); fill-opacity: .9; }
+.t-watercolor-peony .inv-ic-b { fill: var(--wp-l1); fill-opacity: .95; }
+.t-watercolor-peony .wp-swatch-no { font: 600 .68rem/1.4 var(--wp-sans); letter-spacing: .24em; text-transform: uppercase; color: var(--wp-muted); }
+.t-watercolor-peony .wp-swatch h3 { font: 400 clamp(1.45rem, 5.6vw, 1.7rem)/1.2 var(--wp-serif); color: var(--wp-ink); }
+.t-watercolor-peony .wp-swatch-sub { font: 400 1.05rem/1.4 var(--wp-serif); color: var(--wp-muted); }
+.t-watercolor-peony .wp-time { display: inline-block; margin-top: .35rem; padding: 0 .3em; font: 700 .82rem/1.6 var(--wp-sans); letter-spacing: .12em; color: var(--wp-ink);
+  background: linear-gradient(176deg, transparent 38%, var(--wp-wash-a) 40%, var(--wp-wash-a) 88%, transparent 90%); }
+.t-watercolor-peony .wp-swatch-place { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin-top: .5rem; font-size: .9rem; }
+.t-watercolor-peony .wp-swatch-place a { color: var(--wp-accent-ink); font-weight: 700; }
+
+/* ---------------- RSVP panel ---------------- */
+.t-watercolor-peony .wp-rsvp-body { margin-top: 1.2rem; }
+.t-watercolor-peony .invite-panel { margin: 0; border: 1px solid var(--wp-line); border-radius: 6px; background: var(--wp-card-solid); color: var(--wp-text);
+  box-shadow: 0 26px 44px -30px var(--wp-shadow); font-family: var(--wp-sans); }
+.t-watercolor-peony .invite-panel h2 { font: 400 clamp(2.4rem, 9vw, 3rem)/1.15 var(--wp-script); color: var(--wp-ink); }
+.t-watercolor-peony .invite-panel button { border-radius: 999px; background: var(--wp-accent); border-color: var(--wp-accent); color: var(--wp-on-accent); font-family: var(--wp-sans); font-weight: 700; }
+.t-watercolor-peony .invite-panel .invite-secondary { color: var(--wp-accent-ink); background: transparent; }
+.t-watercolor-peony .invite-panel .invite-secondary[aria-pressed="true"] { color: var(--wp-on-accent); background: var(--wp-accent); }
+.t-watercolor-peony .invite-panel a { color: var(--wp-accent-ink); }
+.t-watercolor-peony .invite-toolbar :is(select, input) { background: var(--wp-paper); color: var(--wp-text); }
+.t-watercolor-peony .invite-feedback { background: var(--wp-card-solid); }
+
+/* ---------------- Family, venue, contacts ---------------- */
+.t-watercolor-peony .wp-grid { display: grid; gap: 1.6rem; }
+.t-watercolor-peony .wp-family { padding: 1.8rem 1.4rem 1.5rem; }
+.t-watercolor-peony .wp-family-art { position: absolute; top: -2rem; right: -.6rem; width: 104px; }
+.t-watercolor-peony .wp-family h3 { padding-right: 4.5rem; font: 400 1.45rem/1.25 var(--wp-serif); color: var(--wp-ink); }
+.t-watercolor-peony .wp-family-line { margin-top: .9rem; }
+.t-watercolor-peony .wp-name { font: 400 1.18rem/1.45 var(--wp-serif); color: var(--wp-text); }
+
+.t-watercolor-peony .wp-place-card { display: grid; gap: 1.1rem; padding: 2rem 1.5rem 1.6rem; }
+.t-watercolor-peony .wp-place-card > * { position: relative; }
+.t-watercolor-peony .wp-place-card > .wp-place-wash { position: absolute; top: -18%; right: -10%; width: 52%; opacity: .75; }
+.t-watercolor-peony .wp-place-pin { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--wp-p1); color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-place-pin svg { width: 1.4rem; height: 1.4rem; }
+.t-watercolor-peony .wp-place h3 { font: 400 1.5rem/1.25 var(--wp-serif); color: var(--wp-ink); }
+.t-watercolor-peony .wp-address { font: 400 1.18rem/1.5 var(--wp-serif); color: var(--wp-text); }
+.t-watercolor-peony .wp-place.is-attire { padding-top: 1rem; border-top: 1px solid var(--wp-line); }
+.t-watercolor-peony .wp-link { display: inline-flex; align-items: center; gap: .4rem; margin-top: .3rem; color: var(--wp-accent-ink); font-weight: 700; }
+.t-watercolor-peony .wp-place-card .wp-actions { justify-content: flex-start; margin-top: .3rem; }
+
+.t-watercolor-peony .wp-contact-list { list-style: none; display: grid; gap: 1rem; padding: 0; }
+.t-watercolor-peony .wp-contact { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .9rem 1rem; padding: 1.2rem; }
+.t-watercolor-peony .wp-initial { position: relative; display: grid; place-items: center; width: 3.4rem; aspect-ratio: 1; }
+.t-watercolor-peony .wp-initial-paint { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; }
+.t-watercolor-peony .wp-initial b { position: relative; font: 400 2.5rem/1 var(--wp-script); color: var(--wp-ink); padding-right: .1em; }
+.t-watercolor-peony .wp-contact h3 { font: 400 1.4rem/1.25 var(--wp-serif); color: var(--wp-ink); overflow-wrap: anywhere; }
+.t-watercolor-peony .wp-contact-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .6rem; }
+
+/* ---------------- Closing ---------------- */
+.t-watercolor-peony .wp-closing { text-align: center; padding-bottom: clamp(5rem, 12vw, 8rem); }
+.t-watercolor-peony .wp-closing .wp-wrap { display: grid; justify-items: center; gap: 1.2rem; }
+.t-watercolor-peony .wp-closing-art { width: min(100%, 440px); margin-bottom: -.6rem; }
+.t-watercolor-peony .wp-closing-line { max-width: 30rem; font: 400 clamp(1.25rem, 4.8vw, 1.5rem)/1.55 var(--wp-serif); color: var(--wp-text); }
+.t-watercolor-peony .wp-closing-names { max-width: 100%; white-space: nowrap; padding: 0 .2em; font: 400 clamp(3.4rem, 14vw, 5.4rem)/1.2 var(--wp-script); color: var(--wp-ink); }
+.t-watercolor-peony .wp-closing-names em { font: 400 .5em/1 var(--wp-serif); font-style: normal; color: var(--wp-accent-ink); }
+.t-watercolor-peony .wp-hosts { font: 400 clamp(1.25rem, 4.8vw, 1.45rem)/1.5 var(--wp-serif); color: var(--wp-ink); }
+
+.t-watercolor-peony .wp-music { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 26;
+  display: inline-flex; align-items: center; gap: .55rem; min-height: 3.1rem; padding: .6rem 1.25rem; border: 2px solid var(--wp-card-solid); border-radius: 999px;
+  background: var(--wp-accent); color: var(--wp-on-accent); font: 700 .95rem/1 var(--wp-sans); box-shadow: 0 12px 26px -10px var(--wp-shadow); cursor: pointer; }
+.t-watercolor-peony .wp-music.is-pulse { animation: wp-attention 1.6s ease-in-out infinite; }
+
+/* ---------------- Larger screens ---------------- */
+@media (min-width: 760px) {
+  .t-watercolor-peony .wp-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+  .t-watercolor-peony .wp-person.is-1 { margin-top: 4rem; }
+  .t-watercolor-peony .wp-person-art { width: 170px; }
+  .t-watercolor-peony .wp-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
+  .t-watercolor-peony .wp-swatch:nth-child(n) { margin: 0; }
+  .t-watercolor-peony .wp-swatches { align-items: start; }
+  .t-watercolor-peony .wp-swatch:nth-child(even) { margin-top: 2.2rem; }
+  .t-watercolor-peony .wp-grid, .t-watercolor-peony .wp-contact-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .t-watercolor-peony [data-side="l"] > .wp-wrap { margin-left: max(16px, calc(50% - 31rem)); }
+  .t-watercolor-peony [data-side="r"] > .wp-wrap { margin-right: max(16px, calc(50% - 31rem)); }
+  .t-watercolor-peony .wp-side-art { display: block; position: absolute; top: 8%; width: min(27vw, 420px); opacity: .95; pointer-events: none; }
+  .t-watercolor-peony [data-side="l"] > .wp-side-art { right: -3%; }
+  .t-watercolor-peony [data-side="r"] > .wp-side-art { left: -3%; transform: scaleX(-1); }
+  .t-watercolor-peony .wp-section-wash { width: min(56vw, 860px); }
+  .t-watercolor-peony .wp-hero-art { width: min(40vw, 600px); }
+  .t-watercolor-peony .wp-hero-art.is-top { right: -6%; }
+  .t-watercolor-peony .wp-hero-art.is-low { left: -6%; }
+  .t-watercolor-peony .wp-op-corner { width: min(44vw, 600px); }
+  .t-watercolor-peony .wp-op-corner.is-tl { left: -5%; top: -8%; }
+  .t-watercolor-peony .wp-op-corner.is-br { right: -5%; bottom: -8%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-watercolor-peony *, .t-watercolor-peony *::before, .t-watercolor-peony *::after { animation: none !important; transition: none !important; }
+  .t-watercolor-peony [data-reveal] { opacity: 1; transform: none; }
+}
