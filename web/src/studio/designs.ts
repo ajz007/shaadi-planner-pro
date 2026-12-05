@@ -2,8 +2,9 @@ import type { TemplateManifest } from '../invitation/model'
 
 // Shared by the studio gallery and the public invitations page.
 // Each template folder ships a phone screenshot of the opened invitation.
-const thumbnails = import.meta.glob<string>('../invitation/templates/*/preview.png', { eager: true, query: '?url', import: 'default' })
-export const thumbnailFor = (id: string) => thumbnails['../invitation/templates/' + id + '/preview.png']
+// WebP thumbnails, about a sixth of the PNG sources' size (scripts/preview-webp.mjs).
+const thumbnails = import.meta.glob<string>('../invitation/templates/*/preview.webp', { eager: true, query: '?url', import: 'default' })
+export const thumbnailFor = (id: string) => thumbnails['../invitation/templates/' + id + '/preview.webp']
 
 export const moodLabels: Record<string, string> = {
   festive: 'Festive', royal: 'Royal', minimal: 'Minimal', romantic: 'Romantic', serene: 'Serene',

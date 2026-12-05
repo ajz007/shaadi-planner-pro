@@ -148,6 +148,18 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
 			w.Header().Set("Cache-Control", "no-cache")
 		}
+		// Built files under /assets/ are named by their content, so a changed
+		// file gets a new name and browsers can keep each one for a year. Only
+		// files that exist: a missing one (asked for by a stale page after a
+		// deploy) must not be remembered.
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			if file, err := assets.Open(r.URL.Path); err == nil {
+				if info, err := file.Stat(); err == nil && !info.IsDir() {
+					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+				}
+				file.Close()
+			}
+		}
 		files.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("GET /excel-kit", func(w http.ResponseWriter, r *http.Request) {

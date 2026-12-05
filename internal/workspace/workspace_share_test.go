@@ -280,3 +280,18 @@ func TestShareCards(t *testing.T) {
 		}
 	}
 }
+
+// Every design has the WebP thumbnail the gallery shows (made from its
+// preview.png by web/scripts/preview-webp.mjs); without it the card is blank.
+func TestDesignThumbnails(t *testing.T) {
+	designs, err := web.InvitationTemplates.ReadDir("src/invitation/templates")
+	if err != nil || len(designs) == 0 {
+		t.Fatal(err)
+	}
+	for _, design := range designs {
+		thumbnail, err := os.ReadFile("../../web/src/invitation/templates/" + design.Name() + "/preview.webp")
+		if err != nil || len(thumbnail) < 12 || string(thumbnail[:4]) != "RIFF" || string(thumbnail[8:12]) != "WEBP" {
+			t.Errorf("%s: preview.webp missing or not WebP (%v); run node scripts/preview-webp.mjs %s", design.Name(), err, design.Name())
+		}
+	}
+}
