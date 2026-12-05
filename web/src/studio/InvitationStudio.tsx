@@ -91,7 +91,9 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       })
       .catch(error => { if (!controller.signal.aborted) setError(errorText(error)) })
     return () => controller.abort()
-  }, [path, request, wedding.id, wedding.paid, wedding.plan])
+  // Only path and request reload the studio. The plan reloads whenever the window regains focus, and its
+  // paid flag must not reload the draft over unsaved changes; the opening view is chosen once.
+  }, [path, request]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const dirty = !!settings && snapshot(settings) !== saved
   useEffect(() => {
