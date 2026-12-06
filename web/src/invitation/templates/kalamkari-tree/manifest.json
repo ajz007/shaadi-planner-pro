@@ -1,0 +1,20 @@
+{
+  "id": "kalamkari-tree",
+  "version": 1,
+  "order": 19,
+  "name": "Tree of Life",
+  "description": "Plant a seed and a hand-printed tree of life grows branch by branch until parrots and peacocks settle in it, then the invitation unfolds on block-printed cotton, with every function on a leaf and new branches growing as guests scroll.",
+  "premium": false,
+  "tags": { "mood": ["heritage", "serene", "festive"], "region": ["south", "all-india"], "time": "day" },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    { "key": "palette", "label": "Palette", "type": "choice", "default": "indigo-rust",
+      "choices": [
+        { "value": "indigo-rust", "label": "Indigo & Rust", "swatch": ["#f4ecdc", "#2b4278", "#1d1f2e"] },
+        { "value": "madder-mustard", "label": "Madder & Mustard", "swatch": ["#f6ecd6", "#9b2b22", "#2b1612"] }
+      ] },
+    { "key": "openingLine", "label": "Line under the seed", "type": "text", "max": 100, "default": "",
+      "help": "Leave empty for “Touch the seed to grow your invitation”." },
+    { "key": "birds", "label": "Birds fly in as guests scroll", "type": "boolean", "default": true }
+  ]
+}
