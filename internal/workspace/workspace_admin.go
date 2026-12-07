@@ -41,8 +41,8 @@ type analyticsProduct struct {
 }
 
 type analyticsGoogleAccount struct {
-	Name, Email string
-	Weddings    int64
+	Name, Email                  string
+	PlannerWeddings, Invitations int64
 }
 
 type analyticsReport struct {
@@ -169,12 +169,14 @@ func (s *workspaceStore) analytics(ctx context.Context, shop *commerce.Shop, now
 }
 
 func (s *workspaceStore) googleAccountAnalytics(ctx context.Context) ([]analyticsGoogleAccount, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT a.display_name, COALESCE(a.google_email, ''), COUNT(m.wedding_id)
+	rows, err := s.db.QueryContext(ctx, `SELECT a.display_name, COALESCE(a.google_email, ''),
+			COUNT(w.id) FILTER (WHERE w.plan = 'family'), COUNT(w.id) FILTER (WHERE w.plan = 'invitation')
 		FROM workspace_accounts a
 		LEFT JOIN wedding_memberships m ON m.account_id = a.id AND m.role IN ('owner', 'co-organizer')
+		LEFT JOIN weddings w ON w.id = m.wedding_id
 		WHERE a.identity_subject LIKE $1
 		GROUP BY a.id
-		ORDER BY COUNT(m.wedding_id) DESC, lower(a.google_email) NULLS LAST, lower(a.display_name), a.id`, googleSubjectPrefix+"%")
+		ORDER BY COUNT(w.id) DESC, lower(a.google_email) NULLS LAST, lower(a.display_name), a.id`, googleSubjectPrefix+"%")
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +184,7 @@ func (s *workspaceStore) googleAccountAnalytics(ctx context.Context) ([]analytic
 	var accounts []analyticsGoogleAccount
 	for rows.Next() {
 		var account analyticsGoogleAccount
-		if err := rows.Scan(&account.Name, &account.Email, &account.Weddings); err != nil {
+		if err := rows.Scan(&account.Name, &account.Email, &account.PlannerWeddings, &account.Invitations); err != nil {
 			return nil, err
 		}
 		accounts = append(accounts, account)
