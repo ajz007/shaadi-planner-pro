@@ -97,13 +97,13 @@
     </section>
     <section aria-labelledby="accounts">
       <h2 id="accounts">Google accounts</h2>
-      <p class="note">All registered Google accounts, across all dates. Owners and co-organizers count as managers.</p>
+      <p class="note">All registered Google accounts, across all dates. Owners and co-organizers count as managers. Planner weddings are full planners; invitations are invitation-only weddings, paid or not, and unpaid ones are removed after 60 days.</p>
       {{if .GoogleAccounts}}
       <div class="scroll limited-height" role="region" aria-labelledby="accounts" tabindex="0">
         <table aria-labelledby="accounts">
-          <thead><tr><th scope="col">Name</th><th scope="col" class="text">Email</th><th scope="col">Weddings managed</th></tr></thead>
+          <thead><tr><th scope="col">Name</th><th scope="col" class="text">Email</th><th scope="col">Planner weddings</th><th scope="col">Invitations</th></tr></thead>
           <tbody>{{range .GoogleAccounts}}
-            <tr><th scope="row">{{.Name}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{else}}<span class="note">pending next sign-in</span>{{end}}</td><td>{{.Weddings}}</td></tr>
+            <tr><th scope="row">{{.Name}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{else}}<span class="note">pending next sign-in</span>{{end}}</td><td>{{.PlannerWeddings}}</td><td>{{.Invitations}}</td></tr>
           {{end}}</tbody>
         </table>
       </div>

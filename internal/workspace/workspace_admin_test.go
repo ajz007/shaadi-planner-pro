@@ -106,12 +106,15 @@ func TestAdminAnalyticsAccessAndAccountCounts(t *testing.T) {
 	if err := store.db.QueryRowContext(ctx, "SELECT id FROM workspace_accounts WHERE identity_subject = $1", prefix+"owner").Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
-	for _, membership := range []struct{ subject, role string }{{"legacy", "co-organizer"}, {"returning", "family"}} {
+	for _, membership := range []struct{ subject, role, plan string }{{"legacy", "co-organizer", "family"}, {"returning", "family", "invitation"}} {
 		wedding, err := store.createWedding(ctx, ownerID, "Analytics wedding", "2027-12-01", "Asia/Kolkata")
 		if err != nil {
 			t.Fatal(err)
 		}
 		weddings = append(weddings, wedding)
+		if _, err := store.db.ExecContext(ctx, "UPDATE weddings SET plan = $2 WHERE id = $1", wedding, membership.plan); err != nil {
+			t.Fatal(err)
+		}
 		if _, err := store.db.ExecContext(ctx, `WITH person AS (
 			INSERT INTO wedding_people (wedding_id, name) VALUES ($1, 'Invitee') RETURNING id
 		) INSERT INTO wedding_memberships (wedding_id, account_id, person_id, role)
@@ -126,9 +129,9 @@ func TestAdminAnalyticsAccessAndAccountCounts(t *testing.T) {
 		t.Fatal("dashboard content or private cache header missing")
 	}
 	for _, row := range []string{
-		"<td class=\"text\"><!--email_off-->owner@example.test<!--/email_off--></td><td>2</td>",
-		"<td class=\"text\"><!--email_off-->returning@example.test<!--/email_off--></td><td>0</td>",
-		"Legacy co-organizer</th><td class=\"text\"><span class=\"note\">pending next sign-in</span></td><td>1</td>",
+		"<td class=\"text\"><!--email_off-->owner@example.test<!--/email_off--></td><td>1</td><td>1</td>",
+		"<td class=\"text\"><!--email_off-->returning@example.test<!--/email_off--></td><td>0</td><td>0</td>",
+		"Legacy co-organizer</th><td class=\"text\"><span class=\"note\">pending next sign-in</span></td><td>1</td><td>0</td>",
 	} {
 		if strings.Count(page.Body.String(), row) != 1 {
 			t.Errorf("expected one account row matching %q", row)
