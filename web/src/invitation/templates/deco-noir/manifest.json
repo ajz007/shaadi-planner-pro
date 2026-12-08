@@ -1,0 +1,46 @@
+{
+  "id": "deco-noir",
+  "version": 1,
+  "order": 20,
+  "name": "Deco Noir",
+  "description": "Brass art-deco doors slide apart on a golden sunburst, then the evening unfolds in black-and-gold stepped frames, fan motifs and a ticket for every function, with light glinting across the gold lines.",
+  "premium": false,
+  "tags": {
+    "mood": ["glamorous", "romantic"],
+    "region": ["all-india"],
+    "time": "night"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "noir",
+      "choices": [
+        { "value": "noir", "label": "Noir & Gold (dark)", "swatch": ["#0d0c0b", "#d4b26a", "#ebe3d1"] },
+        { "value": "champagne", "label": "Champagne & Black", "swatch": ["#f1e5cc", "#a37b2c", "#141210"] }
+      ]
+    },
+    {
+      "key": "doorLine",
+      "label": "Line under the doors",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the doors to open your invitation”."
+    },
+    {
+      "key": "lightSweep",
+      "label": "Light glinting across the gold lines",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "toast",
+      "label": "“Raise a Toast” button with rising bubbles",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
