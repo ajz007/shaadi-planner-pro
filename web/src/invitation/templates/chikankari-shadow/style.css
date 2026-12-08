@@ -1,0 +1,413 @@
+/* Chikankari Whisper. Every rule is scoped to .t-chikankari-shadow; colours are
+   tokens per palette; motion uses only opacity and transform and switches off
+   for reduced motion. White thread on sheer pastel muslin: running-stitch
+   outlines, shadow-work fills and French knots. */
+
+.t-chikankari-shadow {
+  --cs-ground: #f5e3e6;
+  --cs-ground-2: #eed0d7;
+  --cs-muslin: #ecc3cd;
+  --cs-muslin-2: #e3b1be;
+  --cs-thread: #ffffff;
+  --cs-white: #ffffff;
+  --cs-stitch: #cf8d9e;
+  --cs-sw-deep: #a24a62;
+  --cs-panel: rgb(255 249 250 / .66);
+  --cs-panel-2: rgb(255 246 248 / .42);
+  --cs-panel-solid: #fff8f9;
+  --cs-ink: #4a2230;
+  --cs-text: #57303d;
+  --cs-muted: #77505d;
+  --cs-accent: #a24a62;
+  --cs-accent-ink: #92405a;
+  --cs-on-accent: #ffffff;
+  --cs-shadow: rgb(110 40 62 / .22);
+  --cs-wood: #d8b07e;
+  --cs-wood-2: #b98953;
+  --cs-brass: #b7a07a;
+  --cs-serif: 'Cormorant Infant', 'Cormorant Garamond', Georgia, serif;
+  --cs-display: 'Gloock', 'Playfair Display', Georgia, serif;
+  --cs-script: 'Great Vibes', 'Segoe Script', cursive;
+  --cs-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --cs-deva: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Nirmala UI', 'Kohinoor Devanagari', serif;
+  --cs-tile-jaali: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-width='1.1' stroke-dasharray='3 2.4'%3E%3Cpath d='M0 32L32 0L64 32L32 64Z'/%3E%3C/g%3E%3Cg fill='%23000' fill-opacity='.55'%3E%3Cellipse cx='32' cy='28' rx='1.8' ry='3.2' transform='rotate(0 32 32)'/%3E%3Cellipse cx='32' cy='28' rx='1.8' ry='3.2' transform='rotate(90 32 32)'/%3E%3Cellipse cx='32' cy='28' rx='1.8' ry='3.2' transform='rotate(180 32 32)'/%3E%3Cellipse cx='32' cy='28' rx='1.8' ry='3.2' transform='rotate(270 32 32)'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Ccircle cx='32' cy='32' r='1.6'/%3E%3Ccircle cx='0' cy='0' r='1.6'/%3E%3Ccircle cx='64' cy='0' r='1.6'/%3E%3Ccircle cx='0' cy='64' r='1.6'/%3E%3Ccircle cx='64' cy='64' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  --cs-tile-vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='150'%3E%3Cpath d='M22 0C34 37 34 38 22 75C10 112 10 113 22 150' fill='none' stroke='%23000' stroke-linecap='round' stroke-width='1.8' stroke-dasharray='4.5 3'/%3E%3Cg transform='translate(30 34) rotate(-30)'%3E%3Cpath d='M0 0C5 -6 13 -6 19 0C13 6 5 6 0 0Z' fill='%23000' fill-opacity='.4'/%3E%3Cpath d='M0 0C5 -6 13 -6 19 0C13 6 5 6 0 0Z' fill='none' stroke='%23000' stroke-linecap='round' stroke-width='1.3' stroke-dasharray='2.6 2'/%3E%3C/g%3E%3Cg transform='translate(14 110) rotate(210)'%3E%3Cpath d='M0 0C5 -6 13 -6 19 0C13 6 5 6 0 0Z' fill='%23000' fill-opacity='.4'/%3E%3Cpath d='M0 0C5 -6 13 -6 19 0C13 6 5 6 0 0Z' fill='none' stroke='%23000' stroke-linecap='round' stroke-width='1.3' stroke-dasharray='2.6 2'/%3E%3C/g%3E%3Cg transform='translate(29 48) rotate(40)'%3E%3Cpath d='M0 0C5 -6 13 -6 19 0C13 6 5 6 0 0Z' fill='%23000' fill-opacity='.4'/%3E%3Cpath d='M0 0C5 -6 13 -6 19 0C13 6 5 6 0 0Z' fill='none' stroke='%23000' stroke-linecap='round' stroke-width='1.3' stroke-dasharray='2.6 2'/%3E%3C/g%3E%3Cg transform='translate(15 96) rotate(140)'%3E%3Cpath d='M0 0C5 -6 13 -6 19 0C13 6 5 6 0 0Z' fill='%23000' fill-opacity='.4'/%3E%3Cpath d='M0 0C5 -6 13 -6 19 0C13 6 5 6 0 0Z' fill='none' stroke='%23000' stroke-linecap='round' stroke-width='1.3' stroke-dasharray='2.6 2'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Ccircle cx='36' cy='70' r='1.7'/%3E%3Ccircle cx='9' cy='146' r='1.7'/%3E%3C/g%3E%3C/svg%3E");
+  --cs-tile-hem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M0 2A7 7 0 0 0 14 2A7 7 0 0 0 28 2' fill='none' stroke='%23000' stroke-linecap='round' stroke-width='1.3' stroke-dasharray='2.6 2'/%3E%3Ccircle cx='7' cy='5' r='1.4' fill='%23000'/%3E%3Ccircle cx='21' cy='5' r='1.4' fill='%23000'/%3E%3C/svg%3E");
+  --cs-tile-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M0 .5H6M.5 0V6' stroke='%23000' stroke-width='.6' stroke-opacity='.5'/%3E%3C/svg%3E");
+
+  --inv-gold-light: var(--cs-panel-solid);
+  --inv-gold: var(--cs-stitch);
+  --inv-gold-deep: var(--cs-accent-ink);
+  --inv-medallion-face: var(--cs-panel-solid);
+  --inv-sindoor: var(--cs-accent);
+  --invite-ink: var(--cs-text);
+  --invite-accent: var(--cs-accent);
+  --invite-line: var(--cs-stitch);
+  --invite-paper: var(--cs-panel-solid);
+  --invite-gold: var(--cs-stitch);
+
+  position: relative; min-height: 100vh; overflow-x: hidden; overflow-x: clip;
+  background: var(--cs-ground); color: var(--cs-text);
+  font: 400 1rem/1.65 var(--cs-sans); -webkit-font-smoothing: antialiased;
+}
+.t-chikankari-shadow[data-palette="mint"] {
+  --cs-ground: #e3f0ea; --cs-ground-2: #cfe5db; --cs-muslin: #c3dfd2; --cs-muslin-2: #afd3c3;
+  --cs-stitch: #7fb6a0; --cs-sw-deep: #3f806a;
+  --cs-panel: rgb(250 255 252 / .66); --cs-panel-2: rgb(246 253 249 / .42); --cs-panel-solid: #f8fdfa;
+  --cs-ink: #1e3b31; --cs-text: #2b4a3f; --cs-muted: #48685c; --cs-accent: #3a7a64; --cs-accent-ink: #336d59;
+  --cs-shadow: rgb(30 70 56 / .2);
+}
+.t-chikankari-shadow[data-palette="ivory"] {
+  --cs-ground: #f5efe3; --cs-ground-2: #ece2cd; --cs-muslin: #e9dcc2; --cs-muslin-2: #ddcca9;
+  --cs-stitch: #c1a67a; --cs-sw-deep: #8f6e3f;
+  --cs-panel: rgb(255 253 248 / .68); --cs-panel-2: rgb(255 251 243 / .44); --cs-panel-solid: #fffcf6;
+  --cs-ink: #3b2f22; --cs-text: #4a3d2e; --cs-muted: #6a5945; --cs-accent: #86663a; --cs-accent-ink: #785a31;
+  --cs-shadow: rgb(80 60 30 / .2);
+}
+
+html.t-chikankari-shadow-locked, html.t-chikankari-shadow-locked body { overflow: hidden; }
+.t-chikankari-shadow *, .t-chikankari-shadow *::before, .t-chikankari-shadow *::after { box-sizing: border-box; }
+.t-chikankari-shadow :where(h1, h2, h3, p, figure, ul, ol) { margin: 0; }
+.t-chikankari-shadow svg { display: block; }
+.t-chikankari-shadow :is(a, button):focus-visible { outline: 2.5px solid var(--cs-ink); outline-offset: 3px; }
+.t-chikankari-shadow .cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------------- Thread and stitches ---------------- */
+.t-chikankari-shadow .cs-art { overflow: visible; }
+.t-chikankari-shadow .cs-st { fill: none; stroke: var(--cs-thread); stroke-width: 1.35; stroke-dasharray: 3 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.t-chikankari-shadow .cs-st.is-stem { stroke-width: 1.7; stroke-dasharray: 4.2 2.8; }
+.t-chikankari-shadow .cs-st.is-fine { stroke-width: .9; stroke-dasharray: 2 1.8; }
+.t-chikankari-shadow .cs-sw { fill: var(--cs-thread); fill-opacity: .34; }
+.t-chikankari-shadow .cs-net { fill: var(--cs-thread); fill-opacity: .2; }
+.t-chikankari-shadow .cs-knot { fill: var(--cs-thread); }
+.t-chikankari-shadow .cs-dots { fill: none; stroke: var(--cs-thread); stroke-width: 2.8; stroke-dasharray: 0 7; stroke-linecap: round; }
+.t-chikankari-shadow .cs-trace { fill: none; stroke: var(--cs-muted); stroke-opacity: .45; stroke-width: .7; stroke-dasharray: 1 2; }
+.t-chikankari-shadow .cs-part { transform-box: fill-box; transform-origin: center; }
+
+/* Motifs stitch themselves in, part by part, as their section arrives. */
+.t-chikankari-shadow.is-stitching [data-reveal] { opacity: 0; transform: translateY(16px); transition: opacity .8s ease, transform .9s cubic-bezier(.2, .7, .3, 1); }
+.t-chikankari-shadow.is-stitching [data-reveal].is-in { opacity: 1; transform: none; }
+.t-chikankari-shadow.is-stitching [data-reveal] .cs-part { opacity: 0; transform: scale(.35) rotate(-14deg);
+  transition: opacity .35s ease, transform .55s cubic-bezier(.3, 1.5, .5, 1); transition-delay: calc(var(--i, 0) * 70ms + 200ms); }
+.t-chikankari-shadow.is-stitching [data-reveal].is-in .cs-part { opacity: 1; transform: none; }
+.t-chikankari-shadow.is-stitching [data-reveal]:not(.is-in) [data-reveal].is-in .cs-part { opacity: 0; }
+
+/* Shadow-work lettering: a deep fill seen through the muslin, outlined in white running stitch. */
+.t-chikankari-shadow .cs-stitched { display: block; width: auto; max-width: 100%; margin: 0 auto; overflow: visible; }
+.t-chikankari-shadow .cs-stitched text { font: 400 100px/1 var(--cs-display); fill: var(--cs-sw-deep); stroke: var(--cs-white); stroke-width: 2.4;
+  stroke-dasharray: 7 4.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------- Opening: hoop, needle, muslin ---------------- */
+.t-chikankari-shadow .cs-opening { position: fixed; inset: 0; z-index: 30; overflow: hidden; cursor: default; }
+.t-chikankari-shadow .cs-veil { position: absolute; inset: -4% -6% 0; transform-origin: 100% 0;
+  transition: transform 1.15s cubic-bezier(.62, .02, .32, 1), opacity 1s ease .2s; }
+.t-chikankari-shadow .cs-veil::before { content: ''; position: absolute; inset: 0; background: var(--cs-white); opacity: .16;
+  -webkit-mask: var(--cs-tile-weave); mask: var(--cs-tile-weave); }
+.t-chikankari-shadow .cs-veil.is-back { background: var(--cs-muslin-2); transform-origin: 0 0; }
+.t-chikankari-shadow .cs-veil.is-front { display: grid; place-items: center; padding: 4% 6% 0;
+  background: radial-gradient(120% 80% at 50% 42%, var(--cs-muslin) 30%, var(--cs-muslin-2) 100%);
+  box-shadow: 0 30px 60px -20px var(--cs-shadow); }
+.t-chikankari-shadow .cs-veil-jaali { position: absolute; inset: 0; background: var(--cs-white); opacity: .38;
+  -webkit-mask: var(--cs-tile-jaali); mask: var(--cs-tile-jaali);
+  -webkit-mask-image: var(--cs-tile-jaali), radial-gradient(closest-side, transparent 45%, #000 100%); mask-image: var(--cs-tile-jaali), radial-gradient(closest-side, transparent 45%, #000 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; -webkit-mask-size: 64px 64px, 100% 100%; mask-size: 64px 64px, 100% 100%;
+  -webkit-mask-repeat: repeat, no-repeat; mask-repeat: repeat, no-repeat; }
+.t-chikankari-shadow .cs-veil-frame { position: absolute; inset: calc(4% + 16px) calc(6% + 16px) 34px; border: 1.6px dashed var(--cs-white); border-radius: 6px; opacity: .9; }
+.t-chikankari-shadow .cs-veil-frame::after { content: ''; position: absolute; inset: 6px; border: 2.4px dotted var(--cs-white); border-radius: 3px; opacity: .7; }
+.t-chikankari-shadow .cs-veil-spray { position: absolute; width: clamp(120px, 34vw, 260px); }
+.t-chikankari-shadow .cs-veil-spray.is-tl { left: calc(6% + 4px); top: calc(4% + 4px); transform: scaleY(-1); }
+.t-chikankari-shadow .cs-veil-spray.is-br { right: calc(6% + 4px); bottom: 22px; transform: scaleX(-1); }
+.t-chikankari-shadow .cs-veil-hem { position: absolute; left: 0; right: 0; bottom: 6px; height: 14px; background: var(--cs-white); opacity: .85;
+  -webkit-mask: var(--cs-tile-hem) repeat-x center / 28px 14px; mask: var(--cs-tile-hem) repeat-x center / 28px 14px; }
+
+.t-chikankari-shadow .cs-op-body { position: relative; z-index: 1; display: grid; justify-items: center; gap: .7rem; width: min(100%, 640px); padding: 0 28px; text-align: center; }
+.t-chikankari-shadow .cs-op-dear { font: italic 500 1.25rem/1.3 var(--cs-serif); color: var(--cs-ink); }
+.t-chikankari-shadow .cs-op-title { font: 600 .78rem/1.4 var(--cs-sans); letter-spacing: .32em; text-transform: uppercase; color: var(--cs-ink); }
+.t-chikankari-shadow .cs-op-stage { display: grid; place-items: center; width: 100%; min-height: clamp(230px, 34vh, 320px); }
+.t-chikankari-shadow .cs-op-stage > * { grid-area: 1 / 1; }
+.t-chikankari-shadow .cs-op-hoop { position: relative; z-index: 2; width: clamp(170px, 46vw, 220px); padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
+  filter: drop-shadow(0 18px 22px var(--cs-shadow)); transition: transform .8s cubic-bezier(.5, 0, .3, 1), opacity .6s ease; animation: cs-breathe 3.2s ease-in-out infinite; }
+.t-chikankari-shadow .cs-op-hoop:hover { transform: scale(1.04) rotate(-2deg); }
+.t-chikankari-shadow .cs-op-hoop svg { width: 100%; height: auto; }
+.t-chikankari-shadow .cs-op-hoop .cs-st, .t-chikankari-shadow .cs-op-hoop .cs-knot, .t-chikankari-shadow .cs-op-hoop .cs-sw { stroke: var(--cs-white); }
+.t-chikankari-shadow .cs-op-hoop .cs-knot, .t-chikankari-shadow .cs-op-hoop .cs-sw { fill: var(--cs-white); stroke: none; }
+.t-chikankari-shadow .cs-hoop-cloth { fill: var(--cs-muslin); }
+.t-chikankari-shadow .cs-hoop-weave { fill: var(--cs-white); fill-opacity: .18; }
+.t-chikankari-shadow .cs-hoop-ring { fill: none; stroke: var(--cs-wood); stroke-width: 11; }
+.t-chikankari-shadow .cs-hoop-ring.is-inner { stroke: var(--cs-wood-2); stroke-width: 5; }
+.t-chikankari-shadow .cs-hoop-shine { fill: none; stroke: #fff; stroke-opacity: .35; stroke-width: 2; stroke-dasharray: 90 460; stroke-dashoffset: -330; }
+.t-chikankari-shadow .cs-hoop-screw { fill: var(--cs-wood-2); }
+.t-chikankari-shadow .cs-hoop-bolt { fill: var(--cs-brass); }
+.t-chikankari-shadow .cs-hoop-thread { fill: none; stroke: var(--cs-white); stroke-width: 1.3; }
+.t-chikankari-shadow .cs-hoop-needle { fill: #c9cdd2; stroke: #8b9097; stroke-width: .6; }
+.t-chikankari-shadow .cs-hoop-eye { fill: var(--cs-muslin); }
+
+.t-chikankari-shadow .cs-op-names { display: grid; justify-items: center; gap: .1rem; width: 100%; pointer-events: none; }
+.t-chikankari-shadow .cs-op-line { position: relative; display: block; width: fit-content; max-width: 100%; }
+.t-chikankari-shadow .cs-op-wipe { display: block; overflow: hidden; transform: translateX(-101%); }
+.t-chikankari-shadow .cs-op-wipe-in { display: block; transform: translateX(101%); }
+.t-chikankari-shadow .cs-op-name { height: clamp(70px, 19vw, 120px); }
+.t-chikankari-shadow .cs-veil-keri { position: absolute; top: 50%; width: clamp(110px, 30vw, 260px); opacity: .55; }
+.t-chikankari-shadow .cs-veil-keri.is-l { left: calc(6% - 40px); transform: translateY(-50%) rotate(-16deg); }
+.t-chikankari-shadow .cs-veil-keri.is-r { right: calc(6% - 40px); transform: translateY(-50%) scaleX(-1) rotate(-16deg); }
+.t-chikankari-shadow .cs-op-track { position: absolute; inset: 0; transform: translateX(-100%); opacity: 0; }
+.t-chikankari-shadow .cs-op-needle { position: absolute; right: -26px; top: 2%; width: 44px; height: 44px; }
+.t-chikankari-shadow .cs-op-amp { font: 400 clamp(2.2rem, 9vw, 3.2rem)/1 var(--cs-script); color: var(--cs-ink); opacity: 0; transform: scale(.6); }
+.t-chikankari-shadow .cs-op-date { font: 600 .9rem/1.4 var(--cs-sans); letter-spacing: .26em; text-transform: uppercase; color: var(--cs-ink); opacity: 0; transform: translateY(8px); }
+.t-chikankari-shadow .cs-op-bel { width: min(64vw, 240px); opacity: 0; }
+.t-chikankari-shadow .cs-op-hint { position: absolute; left: 16px; right: 16px; bottom: max(44px, calc(env(safe-area-inset-bottom) + 36px)); z-index: 2; text-align: center;
+  font: italic 500 1.12rem/1.4 var(--cs-serif); color: var(--cs-ink); transition: opacity .4s ease; }
+
+.t-chikankari-shadow .cs-opening:not([data-stage="closed"]) .cs-op-hoop { animation: none; transform: scale(2.6); opacity: 0; pointer-events: none; }
+.t-chikankari-shadow .cs-opening:not([data-stage="closed"]) .cs-op-wipe,
+.t-chikankari-shadow .cs-opening:not([data-stage="closed"]) .cs-op-wipe-in { animation: cs-wipe .85s cubic-bezier(.45, .05, .35, 1) .35s both; }
+.t-chikankari-shadow .cs-opening:not([data-stage="closed"]) .cs-op-wipe-in { animation-name: cs-wipe-in; }
+.t-chikankari-shadow .cs-opening:not([data-stage="closed"]) .cs-op-track { animation: cs-sew .85s cubic-bezier(.45, .05, .35, 1) .35s both; }
+.t-chikankari-shadow .cs-opening:not([data-stage="closed"]) .is-2 :is(.cs-op-wipe, .cs-op-wipe-in, .cs-op-track) { animation-delay: 1.35s; }
+.t-chikankari-shadow .cs-opening:not([data-stage="closed"]) .cs-op-amp { animation: cs-pop .5s cubic-bezier(.3, 1.5, .5, 1) 1.12s both; }
+.t-chikankari-shadow .cs-opening:not([data-stage="closed"]) .cs-op-date { animation: cs-rise .6s ease 2s both; }
+.t-chikankari-shadow .cs-opening:not([data-stage="closed"]) .cs-op-bel { animation: cs-fade .6s ease 2.05s both; }
+.t-chikankari-shadow .cs-opening[data-stage="stitching"] .cs-op-hint { opacity: 0; }
+.t-chikankari-shadow .cs-opening[data-stage="stitched"] { cursor: pointer; }
+.t-chikankari-shadow .cs-opening[data-stage="lifting"] { pointer-events: none; }
+.t-chikankari-shadow .cs-opening[data-stage="lifting"] .cs-veil.is-front { transform: translate(-8%, -116%) rotate(-9deg) skewX(6deg); }
+.t-chikankari-shadow .cs-opening[data-stage="lifting"] .cs-veil.is-back { transform: translate(10%, -118%) rotate(7deg) skewX(-5deg); transition-delay: .14s; opacity: 0; }
+.t-chikankari-shadow .cs-opening[data-stage="lifting"] .cs-op-hint { opacity: 0; }
+
+@keyframes cs-wipe { from { transform: translateX(-101%); } to { transform: none; } }
+@keyframes cs-wipe-in { from { transform: translateX(101%); } to { transform: none; } }
+@keyframes cs-sew { 0% { transform: translateX(-100%); opacity: 0; } 8% { opacity: 1; } 88% { opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes cs-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes cs-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes cs-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cs-breathe { 0%, 100% { transform: none; } 50% { transform: scale(1.035) rotate(-1.5deg); } }
+@keyframes cs-attention { 0%, 100% { transform: none; } 50% { transform: scale(1.06); } }
+@keyframes cs-nudge { 0%, 100% { transform: none; opacity: .5; } 50% { transform: translateY(6px); opacity: 1; } }
+
+/* ---------------- Ground and page ---------------- */
+.t-chikankari-shadow .cs-ground { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(90% 60% at 50% 0%, var(--cs-ground-2), transparent 70%), radial-gradient(80% 50% at 50% 100%, var(--cs-ground-2), transparent 70%); }
+.t-chikankari-shadow .cs-ground-jaali { position: absolute; inset: 0; background: var(--cs-white); opacity: .42;
+  -webkit-mask: var(--cs-tile-jaali) 0 0 / 64px 64px; mask: var(--cs-tile-jaali) 0 0 / 64px 64px; }
+.t-chikankari-shadow .cs-preview { position: relative; z-index: 5; margin: 0; padding: .55rem 16px; text-align: center; background: var(--cs-ink); color: var(--cs-panel-solid);
+  font: 600 .8rem/1.4 var(--cs-sans); letter-spacing: .04em; }
+.t-chikankari-shadow .cs-main { position: relative; z-index: 1; display: block; width: auto; max-width: none; margin: 0; padding: 0 0 2rem; }
+.t-chikankari-shadow .cs-section { position: relative; isolation: isolate; width: min(100% - 32px, 46rem); margin: 0 auto; padding: clamp(3.2rem, 9vw, 5rem) 0; }
+.t-chikankari-shadow .cs-center { text-align: center; }
+
+.t-chikankari-shadow .cs-head { display: grid; justify-items: center; gap: .35rem; margin-bottom: 1.8rem; text-align: center; }
+.t-chikankari-shadow .cs-kicker { font: 600 .74rem/1.5 var(--cs-sans); letter-spacing: .3em; text-transform: uppercase; color: var(--cs-muted); }
+.t-chikankari-shadow .cs-head h2 { font: 500 clamp(2.2rem, 9vw, 3.1rem)/1.1 var(--cs-serif); color: var(--cs-ink); overflow-wrap: anywhere; }
+.t-chikankari-shadow .cs-bel { width: min(62vw, 230px); margin-top: .4rem; }
+.t-chikankari-shadow .cs-section .cs-bel { --cs-thread: var(--cs-stitch); }
+.t-chikankari-shadow .cs-label { font: 600 .72rem/1.5 var(--cs-sans); letter-spacing: .2em; text-transform: uppercase; color: var(--cs-muted); }
+.t-chikankari-shadow .cs-soft { font: italic 500 1.15rem/1.45 var(--cs-serif); color: var(--cs-muted); }
+.t-chikankari-shadow .cs-note { font-size: .95rem; color: var(--cs-muted); }
+
+/* Translucent panels: two sheets of muslin, a stitched inner border, and
+   shadow-work motifs showing through from behind. */
+.t-chikankari-shadow .cs-panel { --cs-thread: var(--cs-stitch); position: relative; isolation: isolate; padding: 2.1rem 1.5rem 1.9rem; }
+.t-chikankari-shadow .cs-panel::before { content: ''; position: absolute; inset: 0; z-index: -2; border-radius: 3px; background: var(--cs-panel-2); transform: translate(9px, 11px) rotate(1.4deg); }
+.t-chikankari-shadow .cs-panel::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 3px; background: var(--cs-panel); pointer-events: none;
+  outline: 1.4px dashed var(--cs-stitch); outline-offset: -10px; box-shadow: 0 1px 0 var(--cs-white) inset, 0 30px 50px -38px var(--cs-shadow); }
+.t-chikankari-shadow .cs-panel > * { position: relative; }
+.t-chikankari-shadow .cs-panel > .cs-art { position: absolute; z-index: -1; pointer-events: none; }
+.t-chikankari-shadow .cs-panel.is-wide { padding: 2.6rem 1.5rem 2.4rem; }
+
+/* ---------------- Buttons ---------------- */
+.t-chikankari-shadow .cs-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+.t-chikankari-shadow .cs-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; padding: .6rem 1.35rem;
+  border: 1.5px solid var(--cs-accent); border-radius: 999px; background: var(--cs-accent); color: var(--cs-on-accent);
+  font: 700 .92rem/1 var(--cs-sans); letter-spacing: .02em; text-decoration: none; cursor: pointer; box-shadow: 0 0 0 3px var(--cs-panel), 0 0 0 4.5px var(--cs-accent);
+  outline-color: var(--cs-ink); transition: transform .25s ease; }
+.t-chikankari-shadow .cs-button:hover { transform: translateY(-2px); }
+.t-chikankari-shadow .cs-button.is-quiet { background: var(--cs-panel-solid); color: var(--cs-accent-ink); box-shadow: none; border-style: dashed; }
+.t-chikankari-shadow .cs-button.is-small { min-height: 2.6rem; padding: .5rem 1rem; font-size: .86rem; box-shadow: none; }
+.t-chikankari-shadow :is(.cs-button, .cs-link, .cs-chip, .cs-bloom-place, .cs-music) svg { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------- Blessing ---------------- */
+.t-chikankari-shadow .cs-blessing { padding-top: clamp(2.6rem, 8vw, 4rem); }
+.t-chikankari-shadow .cs-blessing .cs-panel { display: grid; justify-items: center; gap: 1.15rem; text-align: center; padding-top: 3rem; padding-bottom: 2.8rem; }
+.t-chikankari-shadow .cs-corner { width: clamp(96px, 28vw, 150px); }
+.t-chikankari-shadow .cs-corner.is-tl { left: 4px; top: 4px; transform: scaleY(-1); }
+.t-chikankari-shadow .cs-corner.is-br { right: 4px; bottom: 4px; transform: scaleX(-1); }
+.t-chikankari-shadow .cs-greeting { font: italic 500 1.4rem/1.3 var(--cs-serif); color: var(--cs-accent-ink); }
+.t-chikankari-shadow .cs-symbols { display: flex; align-items: center; justify-content: center; gap: clamp(.7rem, 4vw, 1.4rem); }
+.t-chikankari-shadow .inv-medallion { width: clamp(60px, 16vw, 76px); height: auto; filter: drop-shadow(0 8px 10px var(--cs-shadow)); }
+.t-chikankari-shadow .inv-medallion.is-large { width: clamp(80px, 22vw, 100px); }
+.t-chikankari-shadow .inv-glyph { font: 400 44px var(--cs-deva); fill: var(--cs-accent); }
+.t-chikankari-shadow .inv-glyph-shri { font-size: 30px; }
+.t-chikankari-shadow .cs-invocation { font: 400 clamp(1.25rem, 5vw, 1.5rem)/1.5 var(--cs-deva); color: var(--cs-accent-ink); }
+.t-chikankari-shadow .cs-shloka { display: grid; gap: .2rem; font: 400 clamp(1rem, 4.2vw, 1.2rem)/1.75 var(--cs-deva); color: var(--cs-text); }
+.t-chikankari-shadow .cs-blessed { display: grid; gap: .15rem; }
+.t-chikankari-shadow .cs-deity { font: 600 clamp(1.5rem, 6vw, 1.85rem)/1.2 var(--cs-serif); color: var(--cs-ink); letter-spacing: .04em; }
+.t-chikankari-shadow .cs-elders { font: 600 clamp(1.3rem, 5vw, 1.55rem)/1.3 var(--cs-serif); color: var(--cs-ink); }
+.t-chikankari-shadow .cs-intro { max-width: 32rem; font: 500 clamp(1.15rem, 4.5vw, 1.32rem)/1.55 var(--cs-serif); color: var(--cs-text); }
+.t-chikankari-shadow .cs-photo-hoop { display: block; width: min(72vw, 280px); aspect-ratio: 1; padding: 9px; border-radius: 50%; background: var(--cs-wood);
+  box-shadow: inset 0 0 0 3px var(--cs-wood-2), 0 18px 30px -16px var(--cs-shadow); }
+.t-chikankari-shadow .cs-photo-hoop img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+/* ---------------- Hero ---------------- */
+.t-chikankari-shadow .cs-hero { width: 100%; min-height: 100svh; display: grid; place-items: center; overflow: hidden; padding: 4.5rem 16px 4rem; }
+.t-chikankari-shadow .cs-hero-words { position: relative; z-index: 1; display: grid; justify-items: center; gap: .9rem; width: min(100%, 44rem); text-align: center; }
+.t-chikankari-shadow .cs-hero-title { font: 600 .82rem/1.4 var(--cs-sans); letter-spacing: .34em; text-transform: uppercase; color: var(--cs-ink); }
+.t-chikankari-shadow .cs-names { display: grid; justify-items: center; width: 100%; gap: .1rem; font-weight: 400; }
+.t-chikankari-shadow .cs-name { height: clamp(66px, 19vw, 136px); }
+.t-chikankari-shadow .cs-amp { font: 400 clamp(2.4rem, 10vw, 3.8rem)/1 var(--cs-script); color: var(--cs-accent-ink); }
+.t-chikankari-shadow .cs-bel.is-hero { width: min(70vw, 280px); }
+.t-chikankari-shadow .cs-date { font: 600 clamp(.9rem, 3.6vw, 1.05rem)/1.4 var(--cs-sans); letter-spacing: .28em; text-transform: uppercase; color: var(--cs-ink); }
+.t-chikankari-shadow .cs-hero .cs-actions { margin-top: .6rem; }
+.t-chikankari-shadow .cs-scroll { display: grid; justify-items: center; gap: .4rem; margin-top: 1.4rem; font: italic 500 1rem/1 var(--cs-serif); color: var(--cs-muted); }
+.t-chikankari-shadow .cs-scroll span { width: 1.5px; height: 30px; background: repeating-linear-gradient(var(--cs-accent) 0 4px, transparent 4px 7px); animation: cs-nudge 2.2s ease-in-out infinite; }
+.t-chikankari-shadow .cs-hero-keri { position: absolute; top: 50%; width: clamp(120px, 34vw, 300px); opacity: .9; pointer-events: none; }
+.t-chikankari-shadow .cs-hero-keri.is-l { left: clamp(-90px, -12vw, -30px); transform: translateY(-50%) rotate(-14deg); }
+.t-chikankari-shadow .cs-hero-keri.is-r { right: clamp(-90px, -12vw, -30px); transform: translateY(-50%) scaleX(-1) rotate(-14deg); }
+.t-chikankari-shadow .cs-hero-spray { position: absolute; width: clamp(130px, 36vw, 300px); pointer-events: none; }
+.t-chikankari-shadow .cs-hero-spray.is-tr { right: 0; top: 0; transform: scale(-1, -1); }
+.t-chikankari-shadow .cs-hero-spray.is-bl { left: 0; bottom: 0; }
+
+/* ---------------- Countdown: four little hoops ---------------- */
+.t-chikankari-shadow .cs-countdown { text-align: center; padding-top: 1rem; }
+.t-chikankari-shadow .cs-hoops { display: flex; justify-content: center; gap: clamp(.6rem, 3.6vw, 1.6rem); margin-top: 1.3rem; }
+.t-chikankari-shadow .cs-tick { display: grid; justify-items: center; gap: .55rem; }
+.t-chikankari-shadow .cs-tick-hoop { position: relative; display: grid; place-items: center; width: clamp(66px, 19vw, 96px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--cs-panel-solid); border: 5px solid var(--cs-wood); box-shadow: inset 0 0 0 2px var(--cs-wood-2), 0 14px 20px -14px var(--cs-shadow); }
+.t-chikankari-shadow .cs-tick-hoop::before { content: ''; position: absolute; top: -12px; left: 50%; width: 14px; height: 10px; margin-left: -7px; border-radius: 2px; background: var(--cs-wood-2); }
+.t-chikankari-shadow .cs-tick-hoop::after { content: ''; position: absolute; inset: 5px; border: 1.3px dashed var(--cs-stitch); border-radius: 50%; }
+.t-chikankari-shadow .cs-tick-hoop strong { font: 400 clamp(1.5rem, 6.4vw, 2.3rem)/1 var(--cs-display); color: var(--cs-ink); }
+.t-chikankari-shadow .cs-tick-label { font: 600 .68rem/1 var(--cs-sans); letter-spacing: .2em; text-transform: uppercase; color: var(--cs-muted); }
+
+/* ---------------- Couple ---------------- */
+.t-chikankari-shadow .cs-pair { display: grid; align-items: start; gap: 1.8rem; }
+.t-chikankari-shadow .cs-person { display: grid; justify-items: center; gap: .4rem; text-align: center; padding-top: 2.4rem; padding-bottom: 2.2rem; }
+.t-chikankari-shadow .cs-person-motif { right: -18px; top: -26px; width: 104px; opacity: .9; transform: rotate(18deg); }
+.t-chikankari-shadow .cs-person.is-1 .cs-person-motif { right: auto; left: -18px; transform: scaleX(-1) rotate(18deg); }
+.t-chikankari-shadow .cs-honorific { font: italic 500 1.1rem/1.2 var(--cs-serif); color: var(--cs-muted); }
+.t-chikankari-shadow .cs-person-name { max-width: 100%; white-space: nowrap; font: 500 clamp(1.9rem, 7.6vw, 2.5rem)/1.2 var(--cs-serif); color: var(--cs-ink); }
+.t-chikankari-shadow .cs-panel > .cs-person-buti { position: relative; z-index: auto; width: 30px; margin: .2rem 0; }
+.t-chikankari-shadow .cs-parents { font: 500 1.2rem/1.45 var(--cs-serif); color: var(--cs-text); }
+
+/* ---------------- Functions on one vine ---------------- */
+.t-chikankari-shadow .cs-chip { display: flex; align-items: center; justify-content: center; gap: .5rem; width: fit-content; max-width: 100%; margin: -.4rem auto 2rem; padding: .55rem 1.1rem;
+  border: 1.4px dashed var(--cs-stitch); border-radius: 999px; background: var(--cs-panel); color: var(--cs-text); text-decoration: none; font-size: .95rem; }
+.t-chikankari-shadow .cs-chip strong { color: var(--cs-ink); }
+.t-chikankari-shadow .cs-vine { position: relative; list-style: none; padding: .5rem 0 1rem; }
+.t-chikankari-shadow .cs-vine::before { content: ''; position: absolute; top: 0; bottom: 0; left: 6px; width: 44px; background: var(--cs-stitch); opacity: .9;
+  -webkit-mask: var(--cs-tile-vine) repeat-y 0 0 / 44px 150px; mask: var(--cs-tile-vine) repeat-y 0 0 / 44px 150px; }
+.t-chikankari-shadow .cs-vine ol { list-style: none; padding: 0; display: grid; gap: 1.3rem; }
+.t-chikankari-shadow .cs-vine-day ~ .cs-vine-day { margin-top: 2.2rem; }
+.t-chikankari-shadow .cs-day { position: relative; display: grid; gap: .1rem; margin: 0 0 1.1rem 72px; }
+.t-chikankari-shadow .cs-day::before { content: ''; position: absolute; left: -53px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%;
+  background: var(--cs-panel-solid); border: 2px dashed var(--cs-accent); box-shadow: 0 0 0 4px var(--cs-ground); }
+.t-chikankari-shadow .cs-day-no { font: 600 .7rem/1.4 var(--cs-sans); letter-spacing: .28em; text-transform: uppercase; color: var(--cs-accent-ink); }
+.t-chikankari-shadow .cs-day-date { font: 600 1.3rem/1.25 var(--cs-serif); color: var(--cs-ink); }
+.t-chikankari-shadow .cs-bloom { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 1rem; }
+.t-chikankari-shadow .cs-bloom-flower { position: relative; display: grid; place-items: center; width: 56px; height: 56px; color: var(--cs-ink); }
+.t-chikankari-shadow .cs-bloom-rosette { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); --cs-thread: var(--cs-accent); }
+.t-chikankari-shadow .cs-bloom-rosette .cs-face { fill: var(--cs-panel-solid); }
+.t-chikankari-shadow .cs-bloom-flower .inv-event-icon { position: relative; width: 66%; height: auto; }
+.t-chikankari-shadow .inv-ic-a { fill: var(--cs-ground-2); }
+.t-chikankari-shadow .inv-ic-b { fill: var(--cs-muslin); }
+.t-chikankari-shadow .cs-bloom-card { padding: 1.4rem 1.3rem 1.3rem; }
+.t-chikankari-shadow .cs-bloom-buti { right: 14px; top: 14px; width: 40px; opacity: .8; }
+.t-chikankari-shadow .cs-bloom-card h3 { font: 600 clamp(1.45rem, 5.8vw, 1.75rem)/1.15 var(--cs-serif); color: var(--cs-ink); overflow-wrap: anywhere; }
+.t-chikankari-shadow .cs-bloom-sub { margin-top: .15rem; font: italic 500 1.08rem/1.35 var(--cs-serif); color: var(--cs-muted); }
+.t-chikankari-shadow .cs-time { display: inline-block; margin-top: .55rem; padding: .2rem .7rem; border-radius: 999px; background: var(--cs-ground);
+  font: 700 .78rem/1.5 var(--cs-sans); letter-spacing: .14em; color: var(--cs-accent-ink); }
+.t-chikankari-shadow .cs-bloom-place { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; margin-top: .55rem; font-size: .92rem; }
+.t-chikankari-shadow .cs-bloom-place a { color: var(--cs-accent-ink); font-weight: 700; }
+.t-chikankari-shadow.is-stitching .cs-bloom .cs-bloom-flower { transform: scale(.4) rotate(-40deg); opacity: 0; transition: transform .7s cubic-bezier(.3, 1.5, .5, 1) .15s, opacity .4s ease .15s; }
+.t-chikankari-shadow.is-stitching .cs-bloom.is-in .cs-bloom-flower { transform: none; opacity: 1; }
+
+/* ---------------- RSVP panel ---------------- */
+.t-chikankari-shadow .cs-rsvp .cs-soft { margin: -.8rem 0 1.2rem; }
+.t-chikankari-shadow .invite-panel { position: relative; margin: 0; border: 1.4px dashed var(--cs-stitch); border-radius: 3px; background: var(--cs-panel-solid); color: var(--cs-text);
+  box-shadow: 0 0 0 7px var(--cs-panel), 0 30px 50px -36px var(--cs-shadow); font-family: var(--cs-sans); }
+.t-chikankari-shadow .invite-panel h2 { font: 500 clamp(1.8rem, 7vw, 2.3rem)/1.15 var(--cs-serif); color: var(--cs-ink); }
+.t-chikankari-shadow .invite-panel button { border-radius: 999px; background: var(--cs-accent); border-color: var(--cs-accent); color: var(--cs-on-accent); font-family: var(--cs-sans); font-weight: 700; }
+.t-chikankari-shadow .invite-panel .invite-secondary { color: var(--cs-accent-ink); background: transparent; }
+.t-chikankari-shadow .invite-panel .invite-secondary[aria-pressed="true"] { color: var(--cs-on-accent); background: var(--cs-accent); }
+.t-chikankari-shadow .invite-panel a { color: var(--cs-accent-ink); }
+.t-chikankari-shadow .invite-toolbar :is(select, input) { background: var(--cs-ground); color: var(--cs-text); }
+.t-chikankari-shadow .invite-feedback { background: var(--cs-panel-solid); }
+
+/* ---------------- Family, venue, contacts ---------------- */
+.t-chikankari-shadow .cs-grid { display: grid; gap: 1.8rem; }
+.t-chikankari-shadow .cs-family { text-align: center; }
+.t-chikankari-shadow .cs-family-buti { right: 16px; top: 16px; width: 42px; opacity: .9; }
+.t-chikankari-shadow .cs-family h3 { padding: 0 2.2rem; font: 600 1.45rem/1.25 var(--cs-serif); color: var(--cs-ink); }
+.t-chikankari-shadow .cs-family-line { margin-top: 1rem; }
+.t-chikankari-shadow .cs-name-line { font: 500 1.2rem/1.45 var(--cs-serif); color: var(--cs-text); }
+
+.t-chikankari-shadow .cs-place-card { display: grid; justify-items: center; gap: 1.1rem; text-align: center; }
+.t-chikankari-shadow .cs-place-motif { left: 50%; top: 50%; width: 150px; margin: -105px 0 0 -75px; opacity: .55; }
+.t-chikankari-shadow .cs-place h3 { font: 600 1.5rem/1.25 var(--cs-serif); color: var(--cs-ink); }
+.t-chikankari-shadow .cs-address { font: 500 1.2rem/1.5 var(--cs-serif); color: var(--cs-text); }
+.t-chikankari-shadow .cs-place.is-attire { padding-top: 1rem; border-top: 1.4px dashed var(--cs-stitch); }
+.t-chikankari-shadow .cs-link { display: inline-flex; align-items: center; gap: .4rem; margin-top: .3rem; color: var(--cs-accent-ink); font-weight: 700; }
+
+.t-chikankari-shadow .cs-contact-list { list-style: none; display: grid; gap: 1.6rem; padding: 0; }
+.t-chikankari-shadow .cs-contact { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; padding: 1.5rem 1.4rem; }
+.t-chikankari-shadow .cs-initial { display: grid; place-items: center; width: 3.2rem; aspect-ratio: 1; border-radius: 50%; border: 1.6px dashed var(--cs-accent); background: var(--cs-ground);
+  font: 400 1.5rem/1 var(--cs-display); color: var(--cs-accent-ink); }
+.t-chikankari-shadow .cs-contact h3 { font: 600 1.4rem/1.2 var(--cs-serif); color: var(--cs-ink); overflow-wrap: anywhere; }
+.t-chikankari-shadow .cs-contact-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .6rem; }
+
+/* ---------------- Closing ---------------- */
+.t-chikankari-shadow .cs-closing { display: grid; justify-items: center; gap: 1.1rem; text-align: center; padding-bottom: clamp(5rem, 12vw, 7rem); }
+.t-chikankari-shadow .cs-closing-spray { display: none; position: absolute; bottom: 3rem; width: min(22vw, 300px); --cs-thread: var(--cs-white); pointer-events: none; }
+.t-chikankari-shadow .cs-closing-spray.is-l { left: -12%; }
+.t-chikankari-shadow .cs-closing-spray.is-r { right: -12%; transform: scaleX(-1); }
+.t-chikankari-shadow .cs-closing-buti { width: 64px; --cs-thread: var(--cs-white); }
+.t-chikankari-shadow .cs-closing-line { max-width: 30rem; font: 500 clamp(1.25rem, 4.8vw, 1.5rem)/1.55 var(--cs-serif); color: var(--cs-text); }
+.t-chikankari-shadow .cs-closing-names { display: grid; justify-items: center; width: 100%; }
+.t-chikankari-shadow .cs-name.is-small { height: clamp(48px, 13vw, 84px); }
+.t-chikankari-shadow .cs-amp.is-small { font-size: clamp(1.9rem, 8vw, 2.6rem); }
+.t-chikankari-shadow .cs-hosts { font: 600 clamp(1.25rem, 4.8vw, 1.45rem)/1.5 var(--cs-serif); color: var(--cs-ink); }
+.t-chikankari-shadow .cs-hem { display: block; width: min(100%, 360px); height: 14px; margin-top: 1rem; background: var(--cs-accent); opacity: .7;
+  -webkit-mask: var(--cs-tile-hem) repeat-x center / 28px 14px; mask: var(--cs-tile-hem) repeat-x center / 28px 14px; }
+
+.t-chikankari-shadow .cs-music { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 26;
+  display: inline-flex; align-items: center; gap: .55rem; min-height: 3.1rem; padding: .6rem 1.25rem; border: 2px dashed var(--cs-panel-solid); border-radius: 999px;
+  background: var(--cs-accent); color: var(--cs-on-accent); font: 700 .95rem/1 var(--cs-sans); box-shadow: 0 12px 26px -10px var(--cs-shadow); cursor: pointer; }
+.t-chikankari-shadow .cs-music.is-pulse { animation: cs-attention 1.6s ease-in-out infinite; }
+
+/* ---------------- Larger screens ---------------- */
+@media (min-width: 760px) {
+  .t-chikankari-shadow .cs-section { width: min(100% - 64px, 60rem); }
+  .t-chikankari-shadow .cs-section.cs-hero { width: 100%; }
+  .t-chikankari-shadow .cs-blessing .cs-panel, .t-chikankari-shadow .cs-place-card { width: min(100%, 44rem); margin: 0 auto; padding-left: 3rem; padding-right: 3rem; }
+  .t-chikankari-shadow .cs-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem; }
+  .t-chikankari-shadow .cs-person.is-1 { margin-top: 3rem; }
+  .t-chikankari-shadow .cs-grid, .t-chikankari-shadow .cs-contact-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .t-chikankari-shadow .cs-rsvp-body { width: min(100%, 42rem); margin: 0 auto; }
+
+  .t-chikankari-shadow .cs-vine::before { left: calc(50% - 22px); }
+  .t-chikankari-shadow .cs-day { justify-items: center; width: fit-content; margin: 0 auto 1.6rem; padding: .5rem 1.4rem; text-align: center;
+    border: 1.4px dashed var(--cs-accent); border-radius: 999px; background: var(--cs-panel-solid); }
+  .t-chikankari-shadow .cs-day::before { display: none; }
+  .t-chikankari-shadow .cs-vine ol { gap: 0; }
+  .t-chikankari-shadow .cs-bloom ~ .cs-bloom { margin-top: -1.6rem; }
+  .t-chikankari-shadow .cs-bloom.is-l .cs-bloom-buti { right: auto; left: 14px; }
+  .t-chikankari-shadow .cs-bloom { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); gap: 1.4rem; }
+  .t-chikankari-shadow .cs-bloom-flower { grid-row: 1; grid-column: 2; justify-self: center; width: 64px; height: 64px; }
+  .t-chikankari-shadow .cs-bloom.is-l .cs-bloom-card { grid-row: 1; grid-column: 1; text-align: right; }
+  .t-chikankari-shadow .cs-bloom.is-l .cs-bloom-place { justify-content: flex-end; }
+  .t-chikankari-shadow .cs-bloom.is-r .cs-bloom-card { grid-row: 1; grid-column: 3; }
+}
+@media (min-width: 1100px) {
+  .t-chikankari-shadow .cs-closing-spray { display: block; }
+  .t-chikankari-shadow .cs-veil-spray { width: min(24vw, 340px); }
+  .t-chikankari-shadow .cs-veil-keri { width: min(18vw, 280px); }
+  .t-chikankari-shadow .cs-veil-keri.is-l { left: 16vw; }
+  .t-chikankari-shadow .cs-veil-keri.is-r { right: 16vw; }
+  .t-chikankari-shadow .cs-hero-keri { width: min(22vw, 330px); opacity: 1; }
+  .t-chikankari-shadow .cs-hero-keri.is-l { left: 6vw; }
+  .t-chikankari-shadow .cs-hero-keri.is-r { right: 6vw; }
+  .t-chikankari-shadow .cs-hero-spray { width: min(26vw, 380px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-chikankari-shadow *, .t-chikankari-shadow *::before, .t-chikankari-shadow *::after { animation: none !important; transition: none !important; }
+  .t-chikankari-shadow [data-reveal], .t-chikankari-shadow [data-reveal] .cs-part, .t-chikankari-shadow .cs-bloom-flower { opacity: 1 !important; transform: none !important; }
+}
