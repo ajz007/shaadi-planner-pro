@@ -1,0 +1,40 @@
+{
+  "id": "charbagh-fountains",
+  "version": 1,
+  "order": 23,
+  "name": "Charbagh Garden",
+  "description": "Seen from above, water runs into the four channels of a quartered garden, fountains rise and the pavilion opens on your names, then the invitation follows the water past cypress rows and flowerbeds, with fountains guests can tap.",
+  "premium": false,
+  "tags": {
+    "mood": ["royal", "serene", "heritage"],
+    "region": ["north", "all-india"],
+    "time": "any"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "sandstone",
+      "choices": [
+        { "value": "sandstone", "label": "Sandstone & Water", "swatch": ["#f4e8d6", "#2f7c85", "#3b2216"] },
+        { "value": "twilight", "label": "Twilight Garden (dark)", "swatch": ["#131d36", "#d8b46a", "#e3a0a8"] }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the garden",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Touch the pavilion to let the water run”."
+    },
+    {
+      "key": "fountains",
+      "label": "Fountains guests can tap",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
