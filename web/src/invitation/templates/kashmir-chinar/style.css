@@ -1,0 +1,626 @@
+/* Chinar & Snow. Every rule is scoped to .t-kashmir-chinar; colours are
+   tokens per palette; motion uses only opacity and transform and switches off
+   for reduced motion. A misty lake below snow peaks, papier-mâché panels,
+   walnut carving and a shikara for every function. */
+
+.t-kashmir-chinar {
+  --kc-paper: #f6eee2;
+  --kc-paper-2: #efe3d1;
+  --kc-card: #fffaf3;
+  --kc-lacquer: #3a2217;
+  --kc-paint-1: #c8502a;
+  --kc-paint-2: #e8b04c;
+  --kc-paint-leaf: #7b9450;
+  --kc-paint-gold: #e3c27a;
+  --kc-gold: #c79a46;
+  --kc-gold-light: #f0d79c;
+  --kc-gold-deep: #8a5f1e;
+  --kc-accent: #a8401b;
+  --kc-accent-ink: #983915;
+  --kc-on-accent: #fff6ec;
+  --kc-ink: #2f1d12;
+  --kc-text: #3d2a1e;
+  --kc-muted: #664c3c;
+  --kc-line: #e3cfb4;
+  --kc-leaf-1: #c2451e;
+  --kc-leaf-2: #e0862a;
+  --kc-leaf-3: #9e2f1a;
+  --kc-leaf-4: #e9ad45;
+  --kc-vein: rgb(70 22 6 / .45);
+  --kc-sky-1: #f1dcc6;
+  --kc-sky-2: #f3cfa9;
+  --kc-sky-3: #f8e2c4;
+  --kc-sun: #fdf0d8;
+  --kc-ridge-far: #b9a9a7;
+  --kc-ridge-mid: #8f8086;
+  --kc-ridge-near: #5d5458;
+  --kc-snow: #fffaf3;
+  --kc-poplar: #4f4a3c;
+  --kc-lake-1: #a9b8b3;
+  --kc-lake-2: #6f8788;
+  --kc-mist: rgb(255 249 240 / .8);
+  --kc-hull: #4a2c1c;
+  --kc-hull-line: #d9a85a;
+  --kc-canopy: #a8401b;
+  --kc-fringe-1: #e8b04c;
+  --kc-fringe-2: #fff2dc;
+  --kc-cushion: #e9cfa4;
+  --kc-wood-1: #70462d;
+  --kc-wood-2: #4b2e1d;
+  --kc-carve: #d6aa72;
+  --kc-on-wood: #fbedd6;
+  --kc-op-ink: #3a2116;
+  --kc-flake: #ffffff;
+  --kc-flake-edge: rgb(60 40 30 / .3);
+  --kc-pill: #f6dfcc;
+  --kc-pill-text: #7d2f12;
+  --kc-shadow: rgb(58 34 23 / .24);
+  --kc-display: 'Cormorant Upright', 'Cormorant Garamond', Georgia, serif;
+  --kc-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --kc-script: 'Parisienne', 'Segoe Script', cursive;
+  --kc-deva: 'Noto Serif Devanagari', 'Tiro Devanagari Hindi', 'Nirmala UI', 'Kohinoor Devanagari', serif;
+
+  /* The shared art and RSVP panel read these. */
+  --inv-gold-light: var(--kc-gold-light);
+  --inv-gold: var(--kc-gold);
+  --inv-gold-deep: var(--kc-gold-deep);
+  --inv-medallion-face: var(--kc-card);
+  --inv-sindoor: var(--kc-accent);
+  --invite-ink: var(--kc-text);
+  --invite-accent: var(--kc-accent);
+  --invite-line: var(--kc-line);
+  --invite-paper: var(--kc-card);
+  --invite-gold: var(--kc-gold-deep);
+
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--kc-text);
+  background: var(--kc-paper);
+  font-family: var(--kc-sans);
+  font-weight: 500;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+}
+.t-kashmir-chinar[data-palette="kani-blue"] {
+  --kc-paper: #13203a;
+  --kc-paper-2: #0f1a30;
+  --kc-card: #1b2b4a;
+  --kc-lacquer: #090f1d;
+  --kc-paint-1: #e6a23c;
+  --kc-paint-2: #efe2c8;
+  --kc-paint-leaf: #5f9480;
+  --kc-paint-gold: #d9b26a;
+  --kc-gold: #d9b26a;
+  --kc-gold-light: #f3dfae;
+  --kc-gold-deep: #e0bb72;
+  --kc-accent: #e6a23c;
+  --kc-accent-ink: #f0b65a;
+  --kc-on-accent: #1a1408;
+  --kc-ink: #f7efe0;
+  --kc-text: #e7ddcb;
+  --kc-muted: #bdb5a7;
+  --kc-line: #34497a;
+  --kc-leaf-1: #e6a23c;
+  --kc-leaf-2: #cf5f2e;
+  --kc-leaf-3: #f0cf86;
+  --kc-leaf-4: #b8402a;
+  --kc-vein: rgb(30 14 0 / .4);
+  --kc-sky-1: #0c1529;
+  --kc-sky-2: #1b2b4e;
+  --kc-sky-3: #3a4b73;
+  --kc-sun: #f1ead6;
+  --kc-ridge-far: #3d5079;
+  --kc-ridge-mid: #2b3b60;
+  --kc-ridge-near: #16233e;
+  --kc-snow: #e9eef7;
+  --kc-poplar: #0f192d;
+  --kc-lake-1: #23375b;
+  --kc-lake-2: #12203c;
+  --kc-mist: rgb(200 214 238 / .26);
+  --kc-hull: #6a442b;
+  --kc-hull-line: #e6a23c;
+  --kc-canopy: #b8402a;
+  --kc-fringe-1: #e6a23c;
+  --kc-fringe-2: #f3e7cf;
+  --kc-cushion: #d9b26a;
+  --kc-wood-1: #573826;
+  --kc-wood-2: #33211a;
+  --kc-carve: #d9b26a;
+  --kc-on-wood: #f7ead2;
+  --kc-op-ink: #f7efe0;
+  --kc-flake: #f4f7fc;
+  --kc-flake-edge: rgb(0 0 0 / .25);
+  --kc-pill: #2c4370;
+  --kc-pill-text: #f3dfae;
+  --kc-shadow: rgb(0 0 0 / .5);
+  color-scheme: dark;
+}
+.t-kashmir-chinar[data-palette="snowfall"] {
+  --kc-paper: #f4f6f8;
+  --kc-paper-2: #e7ecf1;
+  --kc-card: #ffffff;
+  --kc-lacquer: #2b3646;
+  --kc-paint-1: #c22a40;
+  --kc-paint-2: #f2f4f7;
+  --kc-paint-leaf: #7c9a94;
+  --kc-paint-gold: #cdb68c;
+  --kc-gold: #a88c5c;
+  --kc-gold-light: #ebdfc6;
+  --kc-gold-deep: #765d32;
+  --kc-accent: #a3192f;
+  --kc-accent-ink: #9a1a2e;
+  --kc-on-accent: #fff7f7;
+  --kc-ink: #1f2935;
+  --kc-text: #2d3846;
+  --kc-muted: #535e6c;
+  --kc-line: #d6dde6;
+  --kc-leaf-1: #a3192f;
+  --kc-leaf-2: #c8452f;
+  --kc-leaf-3: #7e1424;
+  --kc-leaf-4: #d98f4a;
+  --kc-vein: rgb(40 8 12 / .4);
+  --kc-sky-1: #dfe6ee;
+  --kc-sky-2: #cdd8e4;
+  --kc-sky-3: #eef2f6;
+  --kc-sun: #ffffff;
+  --kc-ridge-far: #bcc7d4;
+  --kc-ridge-mid: #8f9db0;
+  --kc-ridge-near: #5a6777;
+  --kc-snow: #ffffff;
+  --kc-poplar: #3e4957;
+  --kc-lake-1: #b4c2d1;
+  --kc-lake-2: #7b8fa4;
+  --kc-mist: rgb(255 255 255 / .8);
+  --kc-hull: #3b2b23;
+  --kc-hull-line: #cdb68c;
+  --kc-canopy: #a3192f;
+  --kc-fringe-1: #f2f4f7;
+  --kc-fringe-2: #c8452f;
+  --kc-cushion: #ebdfc6;
+  --kc-wood-1: #5c4233;
+  --kc-wood-2: #3d2b21;
+  --kc-carve: #cdb68c;
+  --kc-on-wood: #f7f1e6;
+  --kc-op-ink: #1f2935;
+  --kc-flake: #ffffff;
+  --kc-flake-edge: rgb(31 41 53 / .5);
+  --kc-pill: #f6e1e4;
+  --kc-pill-text: #7e1424;
+  --kc-shadow: rgb(31 41 53 / .2);
+}
+
+html.t-kashmir-chinar-locked, html.t-kashmir-chinar-locked body { overflow: hidden; }
+.t-kashmir-chinar *, .t-kashmir-chinar *::before, .t-kashmir-chinar *::after { box-sizing: border-box; }
+.t-kashmir-chinar :where(h1, h2, h3, p, figure, ul, ol) { margin: 0; }
+.t-kashmir-chinar svg { display: block; }
+.t-kashmir-chinar :is(a, button):focus-visible { outline: 2.5px solid var(--kc-accent-ink); outline-offset: 3px; }
+
+/* ---------------- Shared art ---------------- */
+.t-kashmir-chinar .kc-leaf { overflow: visible; }
+.t-kashmir-chinar .kc-leaf-body { fill: var(--kc-leaf-1); }
+.t-kashmir-chinar :is(.kc-leaf.is-2 .kc-leaf-body, .kc-leaf-body.is-2) { fill: var(--kc-leaf-2); }
+.t-kashmir-chinar :is(.kc-leaf.is-3 .kc-leaf-body, .kc-leaf-body.is-3) { fill: var(--kc-leaf-3); }
+.t-kashmir-chinar :is(.kc-leaf.is-4 .kc-leaf-body, .kc-leaf-body.is-4) { fill: var(--kc-leaf-4); }
+.t-kashmir-chinar .kc-leaf-veins { fill: none; stroke: var(--kc-vein); stroke-width: 2.2; stroke-linecap: round; }
+.t-kashmir-chinar .kc-twig { fill: none; stroke: var(--kc-hull); stroke-width: 2.4; stroke-linecap: round; }
+.t-kashmir-chinar .kc-twig.is-main { stroke-width: 5; }
+
+.t-kashmir-chinar .kc-ridge.is-far { fill: var(--kc-ridge-far); }
+.t-kashmir-chinar .kc-ridge.is-mid { fill: var(--kc-ridge-mid); }
+.t-kashmir-chinar .kc-ridge.is-mid-cap { fill: var(--kc-snow); opacity: .85; }
+.t-kashmir-chinar .kc-ridge.is-near { fill: var(--kc-ridge-near); }
+.t-kashmir-chinar .kc-snowcap { fill: var(--kc-snow); }
+.t-kashmir-chinar .kc-poplar { fill: var(--kc-poplar); }
+
+.t-kashmir-chinar .kc-shikara { overflow: visible; }
+.t-kashmir-chinar .kc-hull { fill: var(--kc-hull); }
+.t-kashmir-chinar .kc-hull-line { fill: none; stroke: var(--kc-hull-line); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.t-kashmir-chinar .kc-tip { fill: var(--kc-hull-line); }
+.t-kashmir-chinar .kc-canopy { fill: var(--kc-canopy); }
+.t-kashmir-chinar .kc-canopy-edge { fill: none; stroke: var(--kc-fringe-1); stroke-width: 2; }
+.t-kashmir-chinar .kc-fringe { fill: var(--kc-fringe-1); }
+.t-kashmir-chinar .kc-fringe.is-alt { fill: var(--kc-fringe-2); }
+.t-kashmir-chinar .kc-pole { stroke: var(--kc-hull); stroke-width: 2.4; }
+.t-kashmir-chinar .kc-curtain { fill: var(--kc-fringe-2); opacity: .9; }
+.t-kashmir-chinar .kc-cushion { fill: var(--kc-cushion); }
+.t-kashmir-chinar .kc-cushion-line { stroke: var(--kc-canopy); stroke-width: 1.4; opacity: .55; }
+.t-kashmir-chinar .kc-paddle { stroke: var(--kc-hull); stroke-width: 3; stroke-linecap: round; }
+.t-kashmir-chinar .kc-paddle-blade { fill: var(--kc-hull); }
+
+.t-kashmir-chinar .kc-lacquer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.t-kashmir-chinar .kc-lacquer-ground { fill: var(--kc-lacquer); }
+.t-kashmir-chinar .kc-paint-1 { fill: var(--kc-paint-1); }
+.t-kashmir-chinar .kc-paint-2 { fill: var(--kc-paint-2); }
+.t-kashmir-chinar .kc-paint-leaf { fill: var(--kc-paint-leaf); }
+.t-kashmir-chinar .kc-paint-gold { fill: var(--kc-paint-gold); }
+
+.t-kashmir-chinar .kc-paisley { overflow: visible; }
+.t-kashmir-chinar .kc-paisley-body { fill: var(--kc-accent); stroke: var(--kc-gold); stroke-width: 2; }
+.t-kashmir-chinar .kc-paisley-inner { fill: var(--kc-card); stroke: var(--kc-gold); stroke-width: 2.4; }
+.t-kashmir-chinar .kc-paisley-dot { fill: var(--kc-gold-light); }
+.t-kashmir-chinar .kc-paisley-petal { fill: var(--kc-leaf-1); }
+.t-kashmir-chinar .kc-paisley-core { fill: var(--kc-gold); }
+.t-kashmir-chinar .kc-paisley-vine { fill: none; stroke: var(--kc-paint-leaf); stroke-width: 2.4; stroke-linecap: round; }
+
+.t-kashmir-chinar .kc-rule { width: min(240px, 70%); height: auto; margin: .9rem auto 0; }
+.t-kashmir-chinar .kc-rule-line { fill: none; stroke: var(--kc-gold); stroke-width: 1.2; }
+.t-kashmir-chinar .kc-rule-dot { fill: var(--kc-gold); }
+.t-kashmir-chinar .kc-rule-paisley { fill: var(--kc-gold); }
+.t-kashmir-chinar .kc-rule-leaf { fill: var(--kc-leaf-1); }
+
+.t-kashmir-chinar .kc-carving { position: absolute; left: 0; right: 0; width: 100%; height: 22px; }
+.t-kashmir-chinar .kc-carve-line { fill: none; stroke: var(--kc-carve); stroke-width: 1.4; }
+.t-kashmir-chinar .kc-carve-leaf, .t-kashmir-chinar .kc-carve-rose { fill: var(--kc-carve); }
+.t-kashmir-chinar .kc-lattice { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.t-kashmir-chinar .kc-lattice-line { fill: none; stroke: var(--kc-gold); stroke-width: 1; opacity: .28; }
+
+.t-kashmir-chinar .kc-hb-sky { fill: var(--kc-sky-2); }
+.t-kashmir-chinar .kc-hb-lake { fill: var(--kc-lake-1); }
+.t-kashmir-chinar .kc-hb-roof { fill: var(--kc-canopy); }
+.t-kashmir-chinar .kc-hb-cabin { fill: var(--kc-wood-1); }
+.t-kashmir-chinar .kc-hb-window { fill: var(--kc-gold-light); stroke: var(--kc-wood-2); stroke-width: 1.5; }
+.t-kashmir-chinar .kc-hb-trim { fill: none; stroke: var(--kc-carve); stroke-width: 2; }
+.t-kashmir-chinar .kc-hb-rail { stroke: var(--kc-carve); stroke-width: 1.6; }
+.t-kashmir-chinar .kc-hb-ripple { fill: none; stroke: var(--kc-mist); stroke-width: 1.6; stroke-linecap: round; }
+
+/* Function icons and symbol medallions */
+.t-kashmir-chinar .inv-event-icon { color: var(--kc-gold-deep); }
+.t-kashmir-chinar .inv-ic-a { fill: var(--kc-pill); fill-opacity: .95; }
+.t-kashmir-chinar .inv-ic-b { fill: var(--kc-leaf-4); fill-opacity: .85; }
+.t-kashmir-chinar .inv-glyph { font: 600 44px var(--kc-deva); fill: var(--kc-gold-deep); }
+.t-kashmir-chinar .inv-glyph-shri { font-size: 30px; }
+
+/* ---------------- Opening: a shikara crosses the misty lake ---------------- */
+.t-kashmir-chinar .kc-opening {
+  position: fixed; inset: 0; z-index: 40; overflow: hidden; background: var(--kc-sky-1);
+  transition: opacity .9s ease, transform .9s ease;
+}
+.t-kashmir-chinar .kc-opening[data-stage="leaving"] { opacity: 0; transform: scale(1.03); pointer-events: none; }
+.t-kashmir-chinar .kc-op-sky { position: absolute; inset: 0 0 38% 0;
+  background: linear-gradient(180deg, var(--kc-sky-1) 0%, var(--kc-sky-2) 62%, var(--kc-sky-3) 100%); }
+.t-kashmir-chinar .kc-op-sun { position: absolute; left: 50%; bottom: 6%; width: 60vmin; height: 60vmin; margin-left: -30vmin; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--kc-sun), rgb(255 255 255 / 0)); opacity: .9; }
+.t-kashmir-chinar .kc-op-peaks { position: absolute; left: 0; right: 0; bottom: 38%; width: 100%; height: min(24vh, 40vw); }
+.t-kashmir-chinar .kc-op-lake { position: absolute; left: 0; right: 0; top: 62%; bottom: 0; overflow: hidden;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 13px, rgb(255 255 255 / .12) 13px 14px, transparent 14px 31px),
+    linear-gradient(180deg, var(--kc-lake-1), var(--kc-lake-2)); }
+.t-kashmir-chinar .kc-op-reflection { position: absolute; left: 0; top: 0; width: 100%; height: min(24vh, 40vw); transform: scaleY(-1); transform-origin: top; opacity: .28; }
+.t-kashmir-chinar .kc-op-mist { position: absolute; left: -30%; width: 160%; height: 14vh; pointer-events: none;
+  background: radial-gradient(50% 50% at 50% 50%, var(--kc-mist), rgb(255 255 255 / 0)); transition: transform 2.4s ease, opacity 2.4s ease; }
+.t-kashmir-chinar .kc-op-mist.is-a { top: calc(62% - 9vh); animation: kc-mist 16s ease-in-out infinite alternate; }
+.t-kashmir-chinar .kc-op-mist.is-b { top: calc(62% + 2vh); height: 10vh; animation: kc-mist 21s ease-in-out -6s infinite alternate-reverse; }
+@keyframes kc-mist { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+.t-kashmir-chinar .kc-opening:not([data-stage="closed"]) .kc-op-mist.is-a { opacity: .35; transform: translateX(-34%); animation: none; }
+.t-kashmir-chinar .kc-opening:not([data-stage="closed"]) .kc-op-mist.is-b { opacity: .35; transform: translateX(34%); animation: none; }
+
+.t-kashmir-chinar .kc-op-branch { position: absolute; right: -6%; top: -2%; width: min(44vw, 330px); height: auto; transform-origin: 100% 0; animation: kc-sway 7s ease-in-out infinite alternate; }
+@keyframes kc-sway { from { transform: rotate(-1.5deg); } to { transform: rotate(2deg); } }
+.t-kashmir-chinar .kc-op-drift { position: absolute; inset: 0; pointer-events: none; }
+.t-kashmir-chinar .kc-op-drift .kc-leaf { position: absolute; top: -40px; height: auto; opacity: 0; animation: kc-drift var(--t) linear var(--dl) infinite; }
+@keyframes kc-drift {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  8% { opacity: .95; }
+  50% { transform: translate(34px, 34vh) rotate(200deg); }
+  88% { opacity: .9; }
+  100% { opacity: 0; transform: translate(-10px, 64vh) rotate(380deg); }
+}
+
+.t-kashmir-chinar .kc-op-snow { position: absolute; inset: 0; pointer-events: none; display: none; }
+.t-kashmir-chinar:is([data-palette="snowfall"], [data-palette="kani-blue"]) .kc-op-snow { display: block; }
+.t-kashmir-chinar .kc-op-snow i { position: absolute; top: -10px; width: var(--s); height: var(--s); border-radius: 50%; background: var(--kc-flake);
+  box-shadow: 0 0 3px var(--kc-flake-edge); opacity: 0; animation: kc-snow var(--t) linear var(--dl) infinite; }
+@keyframes kc-snow {
+  0% { opacity: 0; transform: translate(0, 0); }
+  10% { opacity: .95; }
+  50% { transform: translate(18px, 45vh); }
+  90% { opacity: .9; }
+  100% { opacity: 0; transform: translate(-6px, 92vh); }
+}
+.t-kashmir-chinar[data-palette="snowfall"] .kc-op-drift .kc-leaf:nth-child(n+4) { display: none; }
+.t-kashmir-chinar .kc-op-words { position: absolute; z-index: 3; left: 16px; right: 16px; top: max(12vh, 4rem); display: grid; justify-items: center; text-align: center;
+  grid-template-columns: minmax(0, 1fr); }
+.t-kashmir-chinar .kc-op-dear { font: 400 clamp(1.9rem, 7.5vw, 2.6rem)/1.2 var(--kc-script); color: var(--kc-op-ink); margin-bottom: .6rem; }
+.t-kashmir-chinar .kc-op-wait, .t-kashmir-chinar .kc-op-names { grid-area: 2 / 1; }
+.t-kashmir-chinar .kc-op-wait { font: 600 clamp(.82rem, 3.2vw, .95rem)/1.7 var(--kc-sans); letter-spacing: .24em; padding-left: .24em; text-transform: uppercase; color: var(--kc-op-ink);
+  transition: opacity .5s ease, transform .6s ease; }
+.t-kashmir-chinar .kc-op-names { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: min(100%, 40rem); opacity: 0; transform: translateY(14px);
+  transition: opacity 1s ease 1.2s, transform 1.2s ease 1.2s; }
+.t-kashmir-chinar .kc-op-title { font: 700 .8rem/1.4 var(--kc-sans); letter-spacing: .36em; padding-left: .36em; text-transform: uppercase; color: var(--kc-op-ink); margin-bottom: .5rem; }
+.t-kashmir-chinar .kc-op-pair { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; font: 600 min(15vw, 9vh, 6rem)/.98 var(--kc-display); color: var(--kc-op-ink);
+  text-shadow: 0 0 22px var(--kc-sky-3), 0 0 6px var(--kc-sky-2); }
+.t-kashmir-chinar .kc-op-pair span { display: block; max-width: 100%; white-space: nowrap; }
+.t-kashmir-chinar .kc-op-pair em { font: 400 .55em/1.2 var(--kc-script); color: var(--kc-accent-ink); }
+.t-kashmir-chinar .kc-op-date { margin-top: .7rem; font: 600 clamp(.9rem, 3.4vw, 1.05rem)/1.3 var(--kc-sans); letter-spacing: .2em; text-transform: uppercase; color: var(--kc-op-ink); }
+.t-kashmir-chinar .kc-opening:not([data-stage="closed"]) .kc-op-wait { opacity: 0; transform: translateY(-10px); }
+.t-kashmir-chinar .kc-opening:not([data-stage="closed"]) .kc-op-names { opacity: 1; transform: none; }
+
+/* The shikara waits small at the far shore, then glides to the front. */
+.t-kashmir-chinar .kc-op-boat { position: absolute; z-index: 2; left: 50%; top: 76%; width: min(80vw, 460px); margin-left: calc(min(80vw, 460px) / -2);
+  transform: translate(34vw, -13vh) scale(.3); transform-origin: 50% 80%; transition: transform 2.3s cubic-bezier(.3, .6, .25, 1); }
+.t-kashmir-chinar .kc-op-boat .kc-shikara { width: 100%; height: auto; transform: translateY(-80%); }
+.t-kashmir-chinar .kc-op-boat > .kc-shikara:first-child { animation: kc-bob 4.6s ease-in-out infinite; }
+.t-kashmir-chinar .kc-op-boat .kc-op-boat-reflection { position: absolute; left: 0; top: 0; transform: translateY(-80%) scaleY(-.55); transform-origin: 50% 79%; opacity: .2; }
+@keyframes kc-bob { 0%, 100% { transform: translateY(-80%) rotate(-.4deg); } 50% { transform: translateY(-77%) rotate(.5deg); } }
+.t-kashmir-chinar .kc-opening:not([data-stage="closed"]) .kc-op-boat { transform: none; }
+.t-kashmir-chinar .kc-op-ripples { position: absolute; z-index: 1; left: 50%; top: 76%; width: 0; height: 0; }
+.t-kashmir-chinar .kc-op-ripples i { position: absolute; left: -160px; top: -22px; width: 320px; height: 44px; border-radius: 50%; border: 1.5px solid var(--kc-mist); opacity: 0; }
+.t-kashmir-chinar .kc-opening[data-stage="arrived"] .kc-op-ripples i { animation: kc-ring 3.6s ease-out infinite; }
+.t-kashmir-chinar .kc-opening[data-stage="arrived"] .kc-op-ripples i:nth-child(2) { animation-delay: 1.2s; }
+.t-kashmir-chinar .kc-opening[data-stage="arrived"] .kc-op-ripples i:nth-child(3) { animation-delay: 2.4s; }
+@keyframes kc-ring { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.5); } }
+
+/* The leaf on the water is the tap target. */
+.t-kashmir-chinar .kc-op-leaf { position: absolute; z-index: 4; left: 50%; top: 86%; width: clamp(104px, 28vw, 138px); aspect-ratio: 1; margin: calc(clamp(104px, 28vw, 138px) / -2) 0 0 calc(clamp(104px, 28vw, 138px) / -2);
+  padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform 1.5s cubic-bezier(.4, 0, .3, 1), opacity 1.2s ease .2s; }
+.t-kashmir-chinar .kc-op-leaf .kc-leaf { position: relative; width: 72%; height: auto; margin: 14%; filter: drop-shadow(0 10px 8px rgb(0 0 0 / .22)); animation: kc-float 4s ease-in-out infinite; }
+.t-kashmir-chinar .kc-op-leaf-glow { position: absolute; inset: -8%; border-radius: 50%; background: radial-gradient(closest-side, var(--kc-mist), rgb(255 255 255 / 0)); animation: kc-breathe 3.4s ease-in-out infinite; }
+@keyframes kc-float { 0%, 100% { transform: rotate(-14deg) translateY(0); } 50% { transform: rotate(-6deg) translateY(-5px); } }
+@keyframes kc-breathe { 0%, 100% { transform: scale(1); opacity: .7; } 50% { transform: scale(1.14); opacity: 1; } }
+.t-kashmir-chinar .kc-opening:not([data-stage="closed"]) .kc-op-leaf { transform: translate(-36vw, -62vh) rotate(-300deg) scale(.4); opacity: 0; }
+
+.t-kashmir-chinar .kc-op-hint { position: absolute; z-index: 5; left: 50%; bottom: max(2.5vh, 1rem); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
+  padding: .5rem 1.1rem; border-radius: 999px; background: color-mix(in srgb, var(--kc-card) 88%, transparent); color: var(--kc-ink); text-align: center;
+  font: 600 clamp(.92rem, 3.5vw, 1.02rem)/1.4 var(--kc-sans); box-shadow: 0 8px 18px -10px var(--kc-shadow); }
+.t-kashmir-chinar .kc-opening[data-stage="gliding"] .kc-op-hint { opacity: 0; }
+
+/* ---------------- Page frame ---------------- */
+.t-kashmir-chinar .kc-fall { position: fixed; inset: 0; z-index: 15; width: 100%; height: 100%; pointer-events: none; }
+.t-kashmir-chinar .kc-preview { position: relative; z-index: 5; margin: 0; padding: .55rem 16px; text-align: center; background: var(--kc-lacquer); color: var(--kc-gold-light);
+  font: 600 .85rem/1.4 var(--kc-sans); }
+.t-kashmir-chinar .kc-main { position: relative; display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
+.t-kashmir-chinar:is([data-stage="closed"], [data-stage="gliding"], [data-stage="arrived"]) .kc-main { visibility: hidden; }
+.t-kashmir-chinar .kc-wrap { position: relative; width: min(100% - 32px, 46rem); margin: 0 auto; }
+.t-kashmir-chinar .kc-section { position: relative; padding: clamp(3.5rem, 9vw, 5.5rem) 0; text-align: center; }
+.t-kashmir-chinar .kc-center { text-align: center; }
+
+.t-kashmir-chinar [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity .9s ease, transform 1s cubic-bezier(.2, .7, .2, 1); }
+.t-kashmir-chinar [data-reveal].is-in { opacity: 1; transform: none; }
+
+.t-kashmir-chinar .kc-head { margin-bottom: clamp(1.8rem, 5vw, 2.6rem); }
+.t-kashmir-chinar .kc-kicker { font: 700 .78rem/1.5 var(--kc-sans); letter-spacing: .26em; padding-left: .26em; text-transform: uppercase; color: var(--kc-accent-ink); }
+.t-kashmir-chinar .kc-head h2 { margin-top: .3rem; font: 600 clamp(2.2rem, 8.5vw, 3.3rem)/1.08 var(--kc-display); color: var(--kc-ink); overflow-wrap: anywhere; }
+.t-kashmir-chinar .kc-label { font: 700 .76rem/1.5 var(--kc-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--kc-muted); }
+.t-kashmir-chinar .kc-soft { font: italic 500 1.22rem/1.4 var(--kc-display); color: var(--kc-muted); }
+.t-kashmir-chinar .kc-note { font: 500 .95rem/1.5 var(--kc-sans); color: var(--kc-muted); }
+
+/* Buttons */
+.t-kashmir-chinar .kc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.6rem; }
+.t-kashmir-chinar .kc-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .7rem 1.45rem;
+  border: 2px solid var(--kc-accent); border-radius: 12px; background: var(--kc-accent); color: var(--kc-on-accent);
+  font: 700 1rem/1.2 var(--kc-sans); text-decoration: none; cursor: pointer; box-shadow: 0 12px 22px -14px var(--kc-shadow);
+  transition: transform .2s ease; }
+.t-kashmir-chinar .kc-button:hover { transform: translateY(-2px); }
+.t-kashmir-chinar .kc-button.is-quiet { background: var(--kc-card); color: var(--kc-accent-ink); }
+.t-kashmir-chinar .kc-button.is-small { min-height: 2.6rem; padding: .45rem 1rem; font-size: .92rem; }
+.t-kashmir-chinar :is(.kc-button, .kc-link, .kc-chip, .kc-boat-place, .kc-music) svg {
+  flex: 0 0 auto; width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* A papier-mâché panel: painted lacquer frame, paper centre, gold lines. */
+.t-kashmir-chinar .kc-panel { position: relative; padding: 13px; border-radius: 22px; overflow: hidden;
+  box-shadow: 0 0 0 1.5px var(--kc-gold), 0 28px 44px -30px var(--kc-shadow); }
+.t-kashmir-chinar .kc-panel-in { position: relative; border-radius: 12px; background: var(--kc-card);
+  padding: clamp(1.7rem, 5vw, 2.6rem) clamp(1.2rem, 5vw, 2.4rem);
+  box-shadow: inset 0 0 0 1.5px var(--kc-gold), inset 0 0 0 6px var(--kc-card), inset 0 0 0 7px color-mix(in srgb, var(--kc-gold) 55%, transparent); }
+
+/* ---------------- Hero: the lake below the peaks ---------------- */
+.t-kashmir-chinar .kc-hero { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding: clamp(2.6rem, 7vh, 4rem) 0 clamp(2.4rem, 6vh, 3.5rem); overflow: hidden; }
+.t-kashmir-chinar .kc-hero-scene { position: absolute; inset: 0; background: linear-gradient(180deg, var(--kc-sky-1) 0%, var(--kc-sky-2) 40%, var(--kc-sky-3) 56%); }
+.t-kashmir-chinar .kc-hero-sun { position: absolute; left: 50%; top: 30%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--kc-sun), rgb(255 255 255 / 0)); }
+.t-kashmir-chinar .kc-hero-peaks { position: absolute; left: 0; right: 0; top: calc(58% - min(26vh, 40vw)); width: 100%; height: min(26vh, 40vw); }
+.t-kashmir-chinar .kc-hero-lake { position: absolute; left: 0; right: 0; top: 58%; bottom: 0; overflow: hidden;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 15px, rgb(255 255 255 / .12) 15px 16px, transparent 16px 34px),
+    linear-gradient(180deg, var(--kc-lake-1), var(--kc-lake-2) 70%, var(--kc-paper)); }
+.t-kashmir-chinar .kc-hero-reflection { position: absolute; left: 0; top: 0; width: 100%; height: min(26vh, 40vw); transform: scaleY(-1); transform-origin: top; opacity: .25; }
+.t-kashmir-chinar .kc-hero-mist { position: absolute; left: -20%; right: -20%; top: calc(58% - 7vh); height: 12vh;
+  background: radial-gradient(50% 50% at 50% 50%, var(--kc-mist), rgb(255 255 255 / 0)); animation: kc-mist 18s ease-in-out infinite alternate; }
+.t-kashmir-chinar .kc-hero-branch { position: absolute; top: -1%; width: min(50vw, 330px); height: auto; transform-origin: 100% 0; animation: kc-sway 8s ease-in-out infinite alternate; }
+.t-kashmir-chinar .kc-hero-branch.is-r { right: -4%; }
+.t-kashmir-chinar .kc-hero-branch.is-l { left: -4%; width: min(36vw, 240px); transform-origin: 50% 0; scale: -1 1; animation-duration: 9.5s; }
+.t-kashmir-chinar .kc-hero-words { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .2rem; }
+.t-kashmir-chinar .kc-dear { font: 400 clamp(1.9rem, 7.5vw, 2.6rem)/1.2 var(--kc-script); color: var(--kc-op-ink); margin-bottom: .8rem; }
+
+/* The names on an oval papier-mâché lid. */
+.t-kashmir-chinar .kc-plaque { position: relative; width: min(100%, 31rem); padding: 14px; border-radius: 50%; overflow: hidden;
+  box-shadow: 0 0 0 2px var(--kc-gold), 0 34px 50px -30px var(--kc-shadow); }
+.t-kashmir-chinar .kc-plaque-in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; border-radius: 50%; background: var(--kc-card);
+  padding: clamp(3rem, 12vw, 4.2rem) clamp(2rem, 10vw, 3.6rem);
+  box-shadow: inset 0 0 0 1.5px var(--kc-gold), inset 0 0 0 7px var(--kc-card), inset 0 0 0 8px color-mix(in srgb, var(--kc-gold) 55%, transparent); }
+.t-kashmir-chinar .kc-hero-title { font: 700 .76rem/1.4 var(--kc-sans); letter-spacing: .34em; padding-left: .34em; text-transform: uppercase; color: var(--kc-accent-ink); }
+.t-kashmir-chinar .kc-names { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; margin: .5rem 0 .4rem; font: 600 clamp(2.7rem, 12vw, 4.6rem)/.98 var(--kc-display); color: var(--kc-ink); }
+.t-kashmir-chinar .kc-names > span:not(.kc-amp) { display: block; max-width: 100%; white-space: nowrap; }
+.t-kashmir-chinar .kc-amp { font: 400 .55em/1.25 var(--kc-script); color: var(--kc-accent-ink); }
+.t-kashmir-chinar .kc-date { font: 600 clamp(.86rem, 3.2vw, 1rem)/1.3 var(--kc-sans); letter-spacing: .18em; text-transform: uppercase; color: var(--kc-text); }
+.t-kashmir-chinar .kc-hero .kc-actions { margin-top: 1.8rem; }
+.t-kashmir-chinar .kc-drift-on { display: inline-flex; align-items: center; gap: .5rem; margin-top: 1.4rem; padding: .35rem .9rem .35rem .6rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--kc-card) 82%, transparent); font: 600 .9rem/1.3 var(--kc-sans); color: var(--kc-ink); }
+.t-kashmir-chinar .kc-drift-on .kc-leaf { width: 22px; height: auto; animation: kc-float 3.6s ease-in-out infinite; }
+
+/* ---------------- Blessing ---------------- */
+.t-kashmir-chinar .kc-blessing { padding-top: clamp(2.5rem, 7vw, 4rem); }
+.t-kashmir-chinar .kc-corner { position: absolute; top: 14px; width: 30px; height: auto; opacity: .9; }
+.t-kashmir-chinar .kc-corner.is-tl { left: 16px; transform: rotate(-28deg); }
+.t-kashmir-chinar .kc-corner.is-tr { right: 16px; transform: scaleX(-1) rotate(-28deg); }
+.t-kashmir-chinar .kc-symbols { display: flex; justify-content: center; align-items: center; gap: clamp(.8rem, 4vw, 1.6rem); margin: .4rem 0 1.4rem; }
+.t-kashmir-chinar .inv-medallion { position: relative; width: clamp(66px, 18vw, 82px); height: auto; filter: drop-shadow(0 8px 10px var(--kc-shadow)); }
+.t-kashmir-chinar .inv-medallion.is-large { width: clamp(90px, 25vw, 112px); }
+.t-kashmir-chinar .kc-invocation { font: 600 clamp(1.3rem, 5vw, 1.6rem)/1.5 var(--kc-deva); color: var(--kc-accent-ink); }
+.t-kashmir-chinar .kc-shloka { display: grid; gap: .2rem; margin-top: .8rem; font: 500 clamp(1rem, 3.9vw, 1.18rem)/1.8 var(--kc-deva); color: var(--kc-text); }
+.t-kashmir-chinar .kc-blessing-panel .kc-rule { margin: 1.4rem auto .2rem; }
+.t-kashmir-chinar .kc-blessed { margin-top: 1.4rem; display: grid; gap: .1rem; }
+.t-kashmir-chinar .kc-deity { font: 600 clamp(1.7rem, 6vw, 2.1rem)/1.2 var(--kc-display); color: var(--kc-ink); }
+.t-kashmir-chinar .kc-elders { font: 600 clamp(1.4rem, 5vw, 1.7rem)/1.3 var(--kc-display); color: var(--kc-ink); }
+.t-kashmir-chinar .kc-photo { margin: 1.8rem auto 0; width: min(100%, 22rem); padding: 8px; border-radius: 50% / 46%; background: var(--kc-gold); overflow: hidden; }
+.t-kashmir-chinar .kc-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 50% / 46%; }
+.t-kashmir-chinar .kc-intro { margin: 1.6rem auto 0; max-width: 30rem; font: italic 500 clamp(1.25rem, 4.6vw, 1.45rem)/1.45 var(--kc-display); color: var(--kc-text); }
+
+/* ---------------- Countdown: four painted lids ---------------- */
+.t-kashmir-chinar .kc-countdown { padding-top: 1rem; }
+.t-kashmir-chinar .kc-lids { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.5rem, 3vw, 1.6rem); max-width: 34rem; margin: 1.2rem auto 0; }
+.t-kashmir-chinar .kc-lid { display: grid; justify-items: center; gap: .5rem; }
+.t-kashmir-chinar .kc-lid-disc { position: relative; display: block; width: 100%; max-width: 6.6rem; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+  box-shadow: 0 0 0 1.5px var(--kc-gold), 0 14px 22px -14px var(--kc-shadow); }
+.t-kashmir-chinar .kc-lid-disc strong { position: absolute; inset: 15%; display: grid; place-items: center; border-radius: 50%; background: var(--kc-card);
+  box-shadow: inset 0 0 0 1.5px var(--kc-gold); font: 600 clamp(1.5rem, 6.4vw, 2.3rem)/1 var(--kc-display); color: var(--kc-ink); }
+.t-kashmir-chinar .kc-lid-label { font: 700 .72rem/1.3 var(--kc-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--kc-muted); }
+
+/* ---------------- Couple ---------------- */
+.t-kashmir-chinar .kc-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.6rem; }
+.t-kashmir-chinar .kc-person { position: relative; padding-top: 14px; }
+.t-kashmir-chinar .kc-person-paisley { position: absolute; z-index: 2; top: -16px; left: -4px; width: 50px; height: auto; transform: rotate(-30deg); filter: drop-shadow(0 6px 6px var(--kc-shadow)); }
+.t-kashmir-chinar .kc-person.is-r .kc-person-paisley { left: auto; right: -4px; transform: scaleX(-1) rotate(-30deg); }
+.t-kashmir-chinar .kc-person-panel { border-radius: 999px 999px 22px 22px; }
+.t-kashmir-chinar .kc-person-panel .kc-panel-in { border-radius: 999px 999px 12px 12px; padding-top: clamp(3rem, 10vw, 3.6rem); }
+.t-kashmir-chinar .kc-honorific { margin-top: .6rem; font: italic 500 1.15rem/1.3 var(--kc-display); color: var(--kc-muted); }
+.t-kashmir-chinar .kc-person h3 { margin-top: .15rem; font: 600 clamp(1.9rem, 7.4vw, 2.4rem)/1.1 var(--kc-display); color: var(--kc-ink); overflow-wrap: anywhere; }
+.t-kashmir-chinar .kc-person-parents { margin-top: 1.1rem; padding-top: 1rem; border-top: 1.5px dashed var(--kc-line); }
+.t-kashmir-chinar .kc-parents { margin-top: .2rem; font: 500 clamp(1.15rem, 4.2vw, 1.3rem)/1.4 var(--kc-display); color: var(--kc-text); }
+
+/* ---------------- Functions: shikaras on the lake ---------------- */
+.t-kashmir-chinar .kc-functions { padding-bottom: 0; }
+.t-kashmir-chinar .kc-chip { display: inline-flex; align-items: center; gap: .5rem; padding: .55rem 1.1rem; border-radius: 999px; background: var(--kc-pill); color: var(--kc-pill-text);
+  font: 600 .95rem/1.35 var(--kc-sans); text-decoration: none; }
+.t-kashmir-chinar .kc-water { position: relative; margin-top: 2rem; padding: clamp(3rem, 8vw, 4.5rem) 0 clamp(3.5rem, 9vw, 5rem);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 22px, rgb(255 255 255 / .13) 22px 23.5px, transparent 23.5px 47px),
+    linear-gradient(180deg, var(--kc-paper) 0, var(--kc-lake-1) 5rem, var(--kc-lake-2) 75%, var(--kc-lake-1) calc(100% - 4rem), var(--kc-paper)); }
+.t-kashmir-chinar .kc-lake { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+.t-kashmir-chinar .kc-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
+.t-kashmir-chinar .kc-ghat { display: flex; justify-content: center; isolation: isolate; }
+.t-kashmir-chinar .kc-ghat-board { position: relative; display: grid; gap: .05rem; padding: .7rem 1.4rem .75rem; border-radius: 6px;
+  background:
+    repeating-linear-gradient(180deg, rgb(255 255 255 / .05) 0 3px, transparent 3px 9px),
+    linear-gradient(180deg, var(--kc-wood-1), var(--kc-wood-2));
+  color: var(--kc-on-wood); box-shadow: inset 0 0 0 1.5px var(--kc-carve), 0 14px 20px -14px var(--kc-shadow); }
+.t-kashmir-chinar .kc-ghat-board::before, .t-kashmir-chinar .kc-ghat-board::after { content: ""; position: absolute; z-index: -1; top: 70%; width: 7px; height: 2.6rem;
+  border-radius: 2px; background: var(--kc-wood-2); }
+.t-kashmir-chinar .kc-ghat-board::before { left: 16%; }
+.t-kashmir-chinar .kc-ghat-board::after { right: 16%; }
+.t-kashmir-chinar .kc-ghat-n { font: 700 .72rem/1.4 var(--kc-sans); letter-spacing: .26em; text-transform: uppercase; color: var(--kc-carve); }
+.t-kashmir-chinar .kc-ghat-date { font: 600 clamp(1.2rem, 4.6vw, 1.45rem)/1.25 var(--kc-display); }
+.t-kashmir-chinar .kc-boats { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.6rem; }
+.t-kashmir-chinar .kc-boat { position: relative; width: min(100%, 25rem); margin: 0 auto; }
+.t-kashmir-chinar .kc-boat-float { position: relative; animation: kc-rock 5.4s ease-in-out var(--dl, 0s) infinite; }
+@keyframes kc-rock { 0%, 100% { transform: translateY(0) rotate(-.5deg); } 50% { transform: translateY(-5px) rotate(.6deg); } }
+.t-kashmir-chinar .kc-canopy-card { position: relative; display: flex; gap: 1rem; align-items: flex-start; text-align: left;
+  margin: 0 6%; padding: 1.9rem 1.2rem 1.2rem; border-radius: 14px; background: var(--kc-card); box-shadow: 0 0 0 1.5px var(--kc-gold); }
+/* The canopy roof and its fringe along the top of each card. */
+.t-kashmir-chinar .kc-canopy-card::before { content: ""; position: absolute; left: -10px; right: -10px; top: -14px; height: 26px;
+  border-radius: 50% 50% 8px 8px / 100% 100% 8px 8px; background: var(--kc-canopy); box-shadow: inset 0 -2px 0 var(--kc-fringe-1); }
+.t-kashmir-chinar .kc-canopy-card::after { content: ""; position: absolute; left: -4px; right: -4px; top: 11px; height: 9px;
+  background: radial-gradient(circle at 50% 0, var(--kc-fringe-1) 0 4.5px, transparent 5px) 0 0 / 13px 9px repeat-x; }
+.t-kashmir-chinar .kc-poles { display: block; height: 16px; margin: 0 10%;
+  background: linear-gradient(90deg, var(--kc-hull) 0 4px, transparent 4px calc(100% - 4px), var(--kc-hull) calc(100% - 4px)); }
+.t-kashmir-chinar .kc-hullart { display: block; width: 100%; height: clamp(36px, 10vw, 46px); }
+.t-kashmir-chinar .kc-hullart.is-reflection { height: clamp(22px, 6vw, 28px); margin-top: -1px; transform: scaleY(-1); opacity: .16; }
+.t-kashmir-chinar .kc-boat-icon { flex: 0 0 auto; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%;
+  background: var(--kc-paper-2); box-shadow: inset 0 0 0 1.5px var(--kc-gold); }
+.t-kashmir-chinar .kc-boat-icon .inv-event-icon { width: 78%; height: auto; }
+.t-kashmir-chinar .kc-boat-text { min-width: 0; }
+.t-kashmir-chinar .kc-boat-text h3 { font: 600 clamp(1.6rem, 6vw, 1.9rem)/1.1 var(--kc-display); color: var(--kc-ink); overflow-wrap: anywhere; }
+.t-kashmir-chinar .kc-boat-sub { margin-top: .1rem; font: italic 500 1.1rem/1.35 var(--kc-display); color: var(--kc-muted); }
+.t-kashmir-chinar .kc-time { display: inline-block; margin-top: .5rem; padding: .25rem .8rem; border-radius: 999px; background: var(--kc-pill); color: var(--kc-pill-text);
+  font: 700 .84rem/1.35 var(--kc-sans); }
+.t-kashmir-chinar .kc-boat-place { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .45rem; margin-top: .55rem; font: 600 .9rem/1.4 var(--kc-sans); color: var(--kc-muted); }
+.t-kashmir-chinar .kc-boat-place a, .t-kashmir-chinar .kc-link { color: var(--kc-accent-ink); font-weight: 700; }
+
+/* ---------------- RSVP ---------------- */
+.t-kashmir-chinar .kc-rsvp-body { margin-top: 1.2rem; text-align: left; }
+.t-kashmir-chinar .guest-wedding-page { width: auto; margin: 0; }
+.t-kashmir-chinar .invite-panel { margin: 0; border: 1.5px solid var(--kc-gold); border-radius: 16px; background: var(--kc-card); color: var(--kc-text);
+  box-shadow: 0 0 0 7px var(--kc-lacquer), 0 0 0 8.5px var(--kc-gold), 0 26px 40px -26px var(--kc-shadow); font-family: var(--kc-sans); }
+.t-kashmir-chinar .invite-panel h2 { font: 600 clamp(1.7rem, 5.6vw, 2.1rem)/1.15 var(--kc-display); color: var(--kc-ink); }
+.t-kashmir-chinar .invite-panel button { border-radius: 10px; background: var(--kc-accent); border-color: var(--kc-accent); color: var(--kc-on-accent); font-family: var(--kc-sans); font-weight: 700; }
+.t-kashmir-chinar .invite-panel .invite-secondary { color: var(--kc-accent-ink); background: transparent; }
+.t-kashmir-chinar .invite-panel .invite-secondary[aria-pressed="true"] { color: var(--kc-on-accent); background: var(--kc-accent); }
+.t-kashmir-chinar .invite-panel a { color: var(--kc-accent-ink); }
+.t-kashmir-chinar .invite-toolbar :is(select, input) { background: var(--kc-paper); color: var(--kc-text); }
+.t-kashmir-chinar .invite-feedback { background: var(--kc-card); }
+
+/* ---------------- Families: walnut carving ---------------- */
+.t-kashmir-chinar .kc-families { background: var(--kc-paper-2); overflow: hidden; }
+.t-kashmir-chinar .kc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.4rem; align-items: start; }
+.t-kashmir-chinar .kc-walnut { position: relative; padding: 22px 8px; border-radius: 8px;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .04) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, var(--kc-wood-1), var(--kc-wood-2));
+  box-shadow: 0 22px 34px -24px var(--kc-shadow); }
+.t-kashmir-chinar .kc-walnut .kc-carving.is-top { top: 0; }
+.t-kashmir-chinar .kc-walnut .kc-carving.is-bottom { bottom: 0; }
+.t-kashmir-chinar .kc-walnut-in { position: relative; border-radius: 3px; background: var(--kc-card); padding: 1.3rem clamp(1rem, 4vw, 1.6rem);
+  box-shadow: inset 0 0 0 1px var(--kc-gold); }
+.t-kashmir-chinar .kc-walnut h3 { font: 600 1.55rem/1.2 var(--kc-display); color: var(--kc-accent-ink); margin-bottom: .3rem; }
+.t-kashmir-chinar .kc-family-line { padding: .7rem 0; }
+.t-kashmir-chinar .kc-family-line ~ .kc-family-line { border-top: 1.5px dashed var(--kc-line); }
+.t-kashmir-chinar .kc-name { font: 500 clamp(1.18rem, 4.2vw, 1.32rem)/1.45 var(--kc-display); color: var(--kc-ink); }
+
+/* ---------------- Venue: a houseboat moored below the peaks ---------------- */
+.t-kashmir-chinar .kc-venue-panel .kc-panel-in { display: grid; gap: 1rem; justify-items: center; padding-top: 0; overflow: hidden; }
+.t-kashmir-chinar .kc-venue-art { width: calc(100% + 2 * clamp(1.2rem, 5vw, 2.4rem)); max-width: none; height: auto; margin: 0 calc(-1 * clamp(1.2rem, 5vw, 2.4rem)) .2rem;
+  border-radius: 12px 12px 0 0; }
+.t-kashmir-chinar .kc-place { display: grid; gap: .25rem; justify-items: center; }
+.t-kashmir-chinar .kc-place h3 { font: 600 1.6rem/1.2 var(--kc-display); color: var(--kc-ink); }
+.t-kashmir-chinar .kc-address { color: var(--kc-text); max-width: 28rem; }
+.t-kashmir-chinar .kc-place.is-attire { width: 100%; padding-top: 1rem; border-top: 1.5px dashed var(--kc-line); }
+.t-kashmir-chinar .kc-link { display: inline-flex; align-items: center; gap: .35rem; }
+.t-kashmir-chinar .kc-venue-panel .kc-actions { margin-top: .4rem; }
+
+/* ---------------- Contacts ---------------- */
+.t-kashmir-chinar .kc-contacts-section { padding-top: 1rem; }
+.t-kashmir-chinar .kc-contacts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.2rem; }
+.t-kashmir-chinar .kc-contact { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .4rem 1rem; text-align: left;
+  padding: 1.2rem 1.3rem; border-radius: 16px; background: var(--kc-card); box-shadow: inset 0 0 0 1.5px var(--kc-line), 0 20px 30px -24px var(--kc-shadow); }
+.t-kashmir-chinar .kc-contact-leaf { width: 44px; height: auto; transform: rotate(-18deg); }
+.t-kashmir-chinar .kc-contact h3 { font: 600 1.5rem/1.15 var(--kc-display); color: var(--kc-ink); }
+.t-kashmir-chinar .kc-contact-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
+.t-kashmir-chinar .kc-contact-actions .kc-button { flex: 1 1 8rem; }
+
+/* ---------------- Closing: back to the peaks ---------------- */
+.t-kashmir-chinar .kc-closing { padding-bottom: clamp(9rem, 26vw, 15rem); overflow: hidden;
+  background: linear-gradient(180deg, var(--kc-paper) 0%, var(--kc-sky-2) 70%, var(--kc-sky-3)); }
+.t-kashmir-chinar .kc-closing-scene { position: absolute; left: 0; right: 0; bottom: 0; height: clamp(8rem, 24vw, 14rem); }
+.t-kashmir-chinar .kc-closing-peaks { width: 100%; height: 100%; }
+.t-kashmir-chinar .kc-closing-line { font: italic 500 clamp(1.7rem, 6.4vw, 2.4rem)/1.3 var(--kc-display); color: var(--kc-accent-ink); }
+.t-kashmir-chinar .kc-closing-names { margin: .7rem 0 .5rem; font: 600 clamp(2.8rem, 12vw, 4.8rem)/1.1 var(--kc-display); color: var(--kc-ink); white-space: nowrap; }
+.t-kashmir-chinar .kc-closing-names em { font: 400 .6em/1 var(--kc-script); color: var(--kc-accent-ink); margin: 0 .2em; }
+.t-kashmir-chinar .kc-hosts { font: 600 clamp(1.4rem, 5vw, 1.7rem)/1.35 var(--kc-display); color: var(--kc-ink); }
+.t-kashmir-chinar .kc-closing-leaves { display: flex; justify-content: center; gap: .8rem; margin-top: 2rem; }
+.t-kashmir-chinar .kc-closing-leaves .kc-leaf { width: 34px; height: auto; }
+.t-kashmir-chinar .kc-closing-leaves .kc-leaf:nth-child(1) { transform: rotate(-24deg); }
+.t-kashmir-chinar .kc-closing-leaves .kc-leaf:nth-child(2) { width: 44px; transform: translateY(-6px); }
+.t-kashmir-chinar .kc-closing-leaves .kc-leaf:nth-child(3) { transform: rotate(22deg); }
+
+.t-kashmir-chinar .kc-music {
+  position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 26;
+  display: inline-flex; align-items: center; gap: .55rem; min-height: 3.1rem; padding: .6rem 1.25rem;
+  border: 2px solid var(--kc-gold); border-radius: 14px; background: var(--kc-lacquer); color: var(--kc-gold-light);
+  font: 700 1rem var(--kc-sans); cursor: pointer; box-shadow: 0 14px 28px -12px var(--kc-shadow);
+}
+.t-kashmir-chinar .kc-music.is-pulse { animation: kc-attention 1.6s ease-in-out infinite; }
+@keyframes kc-attention { 50% { transform: scale(1.06); } }
+
+/* ---------------- Larger screens ---------------- */
+@media (min-width: 720px) {
+  .t-kashmir-chinar .kc-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+  .t-kashmir-chinar .kc-pair.is-single { grid-template-columns: minmax(0, 24rem); justify-content: center; }
+  .t-kashmir-chinar .kc-water .kc-wrap { width: min(100% - 32px, 60rem); }
+  .t-kashmir-chinar .kc-boat.is-l { margin-left: 4%; }
+  .t-kashmir-chinar .kc-boat.is-r { margin-right: 4%; }
+  .t-kashmir-chinar .kc-boats { gap: .6rem; }
+}
+
+@media (max-width: 380px) {
+  .t-kashmir-chinar .kc-canopy-card { flex-direction: column; margin: 0 3%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-kashmir-chinar *, .t-kashmir-chinar *::before, .t-kashmir-chinar *::after { animation: none !important; transition: none !important; }
+  .t-kashmir-chinar [data-reveal] { opacity: 1; transform: none; }
+  .t-kashmir-chinar :is(.kc-op-drift, .kc-op-snow) { display: none; }
+}

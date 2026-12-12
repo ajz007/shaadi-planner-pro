@@ -1,0 +1,22 @@
+{
+  "id": "kashmir-chinar",
+  "version": 1,
+  "order": 25,
+  "name": "Chinar & Snow",
+  "description": "Chinar leaves drift onto a misty lake and a shikara glides in carrying your names, then the invitation unfolds on painted papier-mâché panels, with every function afloat as a shikara and leaves or snow falling as guests scroll.",
+  "premium": false,
+  "tags": { "mood": ["serene", "heritage", "romantic"], "region": ["north"], "time": "any" },
+  "sections": ["hero", "blessing", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    { "key": "palette", "label": "Palette", "type": "choice", "default": "chinar-rust",
+      "choices": [
+        { "value": "chinar-rust", "label": "Chinar Rust", "swatch": ["#f6eee2", "#b5461f", "#2f1d12"] },
+        { "value": "kani-blue", "label": "Kani Blue (dark)", "swatch": ["#13203a", "#e6a23c", "#f7efe0"] },
+        { "value": "snowfall", "label": "Snowfall", "swatch": ["#f4f6f8", "#a3192f", "#1f2935"] }
+      ] },
+    { "key": "openingLine", "label": "Line under the chinar leaf", "type": "text", "max": 100, "default": "",
+      "help": "Leave empty for “Tap the chinar leaf to call the shikara”." },
+    { "key": "fall", "label": "Falling chinar leaves or snow", "type": "boolean", "default": true,
+      "help": "Leaves fall in Chinar Rust, snow in Snowfall, and both in Kani Blue. They drift faster when guests scroll." }
+  ]
+}
