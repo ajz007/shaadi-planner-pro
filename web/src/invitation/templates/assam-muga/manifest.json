@@ -1,0 +1,20 @@
+{
+  "id": "assam-muga",
+  "version": 1,
+  "order": 26,
+  "name": "Muga & Gamosa",
+  "description": "A folded gamosa on a brass xorai unfurls across golden muga silk to carry your names, then the invitation is offered section by section like gifts on brass trays, with every function crowned by a woven motif that appears one thread-row at a time.",
+  "premium": false,
+  "tags": { "mood": ["heritage", "festive", "serene"], "region": ["east"], "time": "any" },
+  "sections": ["hero", "blessing", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    { "key": "palette", "label": "Palette", "type": "choice", "default": "muga-gold",
+      "choices": [
+        { "value": "muga-gold", "label": "Muga Gold & Red", "swatch": ["#e3b75e", "#b3141d", "#3b1d0c"] },
+        { "value": "pat-ivory", "label": "Pat Silk Ivory & Maroon", "swatch": ["#f1e6cd", "#7d1426", "#2c1210"] }
+      ] },
+    { "key": "openingLine", "label": "Line under the folded gamosa", "type": "text", "max": 100, "default": "",
+      "help": "Leave empty for “Tap the gamosa to unfold your welcome”." },
+    { "key": "sheen", "label": "Silk sheen that moves as guests scroll", "type": "boolean", "default": true }
+  ]
+}

@@ -1,0 +1,408 @@
+/* Muga & Gamosa. Every rule is scoped to .t-assam-muga; colours are tokens
+   per palette; motion uses only opacity and transform and switches off for
+   reduced motion. Golden muga silk underneath, red-and-white gamosa cloth on
+   top, woven pixel motifs, and every section offered on a brass xorai. */
+
+.t-assam-muga {
+  --am-ground: #e3b75e;
+  --am-ground-line: rgb(122 70 8 / .1);
+  --am-ground-warp: rgb(255 236 180 / .14);
+  --am-sheen: rgb(255 246 206 / .5);
+  --am-cloth: #fbf7ee;
+  --am-cloth-line: rgb(150 108 50 / .08);
+  --am-silk: #fffaf0;
+  --am-fringe: #fff8ea;
+  --am-red: #b3141d;
+  --am-red-deep: #8a0f16;
+  --am-red-tint: #f8e1d7;
+  --am-gold-thread: #c8891c;
+  --am-brass: #cf9a35;
+  --am-brass-light: #f6dc8e;
+  --am-brass-deep: #8f5d12;
+  --am-ink: #3b1d0c;
+  --am-text: #43260f;
+  --am-muted: #6a4527;
+  --am-line: #e7d3ab;
+  --am-on-red: #fff6ea;
+  --am-op-ink: #3b1d0c;
+  --am-shadow: rgb(84 42 4 / .3);
+  --am-tea-1: #3f6e2c;
+  --am-tea-2: #5f9139;
+  --am-tea-3: #8dbb57;
+  --am-stem: #6b4a22;
+  --am-hill-far: #cfdca6;
+  --am-hill-near: #a4c374;
+  --am-bush: #4f8331;
+  --am-sun: #f3c766;
+  --am-display: 'Vidaloka', 'Georgia', serif;
+  --am-sans: 'Work Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --am-deva: 'Noto Serif Devanagari', 'Tiro Devanagari Hindi', 'Nirmala UI', 'Kohinoor Devanagari', serif;
+
+  /* The shared art and RSVP panel read these. */
+  --inv-gold-light: var(--am-brass-light);
+  --inv-gold: var(--am-brass);
+  --inv-gold-deep: var(--am-brass-deep);
+  --inv-medallion-face: var(--am-silk);
+  --inv-sindoor: var(--am-red);
+  --invite-ink: var(--am-text);
+  --invite-accent: var(--am-red);
+  --invite-line: var(--am-line);
+  --invite-paper: var(--am-silk);
+  --invite-gold: var(--am-brass-deep);
+
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--am-text);
+  background-color: var(--am-ground);
+  font-family: var(--am-sans);
+  font-size: 1.02rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+}
+.t-assam-muga[data-palette="pat-ivory"] {
+  --am-ground: #f1e6cd;
+  --am-ground-line: rgb(110 50 30 / .07);
+  --am-ground-warp: rgb(255 255 255 / .35);
+  --am-sheen: rgb(255 255 255 / .7);
+  --am-cloth: #fffdf7;
+  --am-cloth-line: rgb(120 60 40 / .06);
+  --am-silk: #fffcf5;
+  --am-fringe: #d9c6a3;
+  --am-red: #7d1426;
+  --am-red-deep: #5c0d1b;
+  --am-red-tint: #f5e2e2;
+  --am-gold-thread: #b0802a;
+  --am-brass: #c49a48;
+  --am-brass-light: #f1dfae;
+  --am-brass-deep: #7d5a1a;
+  --am-ink: #2c1210;
+  --am-text: #3a1d18;
+  --am-muted: #6a4a40;
+  --am-line: #e5d6bd;
+  --am-on-red: #fff8f2;
+  --am-op-ink: #2c1210;
+  --am-shadow: rgb(70 30 20 / .2);
+  --am-tea-1: #4c6b34;
+  --am-tea-2: #6e8f4a;
+  --am-tea-3: #a3b878;
+  --am-stem: #6b4836;
+  --am-hill-far: #dfe3c6;
+  --am-hill-near: #b9c993;
+  --am-bush: #627f43;
+  --am-sun: #e9c07d;
+}
+
+html.t-assam-muga-locked, html.t-assam-muga-locked body { overflow: hidden; }
+.t-assam-muga *, .t-assam-muga *::before, .t-assam-muga *::after { box-sizing: border-box; }
+.t-assam-muga :where(h1, h2, h3, p, figure, ul, ol) { margin: 0; }
+.t-assam-muga :where(ul, ol) { padding: 0; list-style: none; }
+.t-assam-muga svg { display: block; }
+.t-assam-muga :is(a, button):focus-visible { outline: 2.5px solid var(--am-red-deep); outline-offset: 3px; }
+
+/* ---------------- Silk, cloth and threads ---------------- */
+.t-assam-muga, .t-assam-muga .am-silk {
+  background-image:
+    repeating-linear-gradient(0deg, var(--am-ground-line) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, var(--am-ground-warp) 0 1px, transparent 1px 5px);
+}
+.t-assam-muga .am-ground { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.t-assam-muga .am-sheen { position: absolute; top: -50%; left: 30%; width: 34vw; min-width: 220px; height: 200%;
+  background: linear-gradient(90deg, transparent, var(--am-sheen), transparent); transform: rotate(-18deg); will-change: transform; }
+.t-assam-muga .am-main { position: relative; z-index: 1; display: block; width: 100%; max-width: none; margin: 0; padding: 0 0 4rem; }
+.t-assam-muga:is([data-stage="closed"], [data-stage="unfurl"], [data-stage="shown"]) .am-main { visibility: hidden; }
+
+.t-assam-muga .am-weave { width: calc(var(--px, 4px) * var(--c)); height: calc(var(--px, 4px) * var(--h)); flex: none; overflow: visible; }
+.t-assam-muga .am-thread { fill: var(--am-red); }
+.t-assam-muga .am-thread.is-gold { fill: var(--am-gold-thread); }
+.t-assam-muga [data-reveal] .am-row, .t-assam-muga .am-band .am-row { transform: scaleX(0); transform-box: fill-box; transform-origin: left center;
+  transition: transform .4s ease calc(.25s + var(--r) * 70ms); }
+.t-assam-muga :is(.is-in .am-row, .am-band.is-in .am-row) { transform: none; }
+
+.t-assam-muga .am-band { --px: 4px; position: relative; background: var(--am-cloth); }
+.t-assam-muga .am-stripes { display: block; height: calc(var(--px) * 4);
+  background: linear-gradient(180deg, var(--am-red) 0 50%, transparent 50% 75%, var(--am-red) 75%); }
+.t-assam-muga .am-stripes.is-low { transform: scaleY(-1); }
+.t-assam-muga .am-band-row { display: flex; justify-content: center; align-items: flex-end; gap: calc(var(--px) * 3); padding: calc(var(--px) * 3) 0; overflow: hidden; }
+.t-assam-muga .am-fringe { display: block; height: 16px; margin: 0 10px;
+  background: repeating-linear-gradient(90deg, var(--am-fringe) 0 2px, transparent 2px 6px);
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+.t-assam-muga .am-fringe.is-long { height: 26px; }
+
+.t-assam-muga .am-fold { fill: var(--am-cloth); stroke: var(--am-line); stroke-width: 1; }
+.t-assam-muga .am-fold-red { fill: var(--am-red); }
+.t-assam-muga .am-fold-fringe { fill: none; stroke: var(--am-fringe); stroke-width: 1.6; stroke-linecap: round; }
+.t-assam-muga .am-tea-leaf { fill: var(--am-tea-1); }
+.t-assam-muga .am-tea-leaf.is-b { fill: var(--am-tea-2); }
+.t-assam-muga .am-tea-bud { fill: var(--am-tea-3); }
+.t-assam-muga .am-tea-stem { fill: none; stroke: var(--am-stem); stroke-width: 3; stroke-linecap: round; }
+.t-assam-muga .am-tea-vein { fill: none; stroke: rgb(255 255 235 / .45); stroke-width: 1.4; stroke-linecap: round; }
+.t-assam-muga .am-hills-far { fill: var(--am-hill-far); }
+.t-assam-muga .am-hills-near { fill: var(--am-hill-near); }
+.t-assam-muga .am-hills-sun { fill: var(--am-sun); opacity: .8; }
+.t-assam-muga .am-bushes { fill: none; stroke: var(--am-bush); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 12 7; }
+.t-assam-muga .am-shade path { fill: var(--am-tea-1); stroke: var(--am-stem); stroke-width: 1.6; }
+
+/* Function icons and symbol medallions */
+.t-assam-muga .inv-event-icon { width: 100%; height: 100%; color: var(--am-red-deep); }
+.t-assam-muga .inv-ic-a { fill: var(--am-red-tint); }
+.t-assam-muga .inv-ic-b { fill: var(--am-brass-light); }
+.t-assam-muga .inv-glyph { font: 600 44px var(--am-deva); fill: var(--am-red-deep); }
+.t-assam-muga .inv-glyph-shri { font-size: 30px; }
+.t-assam-muga .inv-medallion { width: clamp(64px, 17vw, 80px); height: auto; filter: drop-shadow(0 6px 8px var(--am-shadow)); }
+.t-assam-muga .inv-medallion.is-large { width: clamp(86px, 24vw, 106px); }
+
+/* ---------------- Opening: a gamosa unfurls across the silk ---------------- */
+.t-assam-muga .am-opening { position: fixed; inset: 0; z-index: 40; overflow: hidden; background-color: var(--am-ground); transition: opacity .85s ease; }
+.t-assam-muga .am-opening[data-stage="leaving"] { opacity: 0; pointer-events: none; }
+.t-assam-muga .am-silk { position: absolute; inset: 0; }
+.t-assam-muga .am-op-glow { position: absolute; left: 50%; top: 50%; width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--am-sheen), transparent 70%); animation: am-breathe 6s ease-in-out infinite alternate; }
+@keyframes am-breathe { from { transform: scale(.85); opacity: .7; } to { transform: scale(1.05); opacity: 1; } }
+.t-assam-muga .am-op-sprig { position: absolute; bottom: -10px; width: clamp(70px, 18vw, 170px); height: auto; transition: opacity .6s ease, transform .8s ease; }
+.t-assam-muga .am-op-sprig.is-l { left: -14px; transform: rotate(-12deg); }
+.t-assam-muga .am-op-sprig.is-r { right: -14px; transform: scaleX(-1) rotate(-12deg); }
+.t-assam-muga .am-op-welcome { position: absolute; left: 16px; right: 16px; top: max(9vh, 2.6rem); text-align: center; color: var(--am-op-ink); transition: opacity .5s ease, transform .6s ease; }
+.t-assam-muga .am-op-dear { font: 400 clamp(1.7rem, 7vw, 2.4rem)/1.2 var(--am-display); margin-bottom: .5rem; }
+.t-assam-muga .am-op-line { font: 600 clamp(.8rem, 3.2vw, .92rem)/1.7 var(--am-sans); letter-spacing: .22em; padding-left: .22em; text-transform: uppercase; }
+.t-assam-muga .am-op-gift { position: absolute; left: 50%; top: 53%; width: min(64vw, 320px, 38vh); margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -50%); -webkit-tap-highlight-color: transparent; }
+.t-assam-muga .am-op-halo { position: absolute; left: 50%; top: 30%; width: 150%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, var(--am-sheen), transparent); animation: am-halo 2.6s ease-in-out infinite; }
+@keyframes am-halo { 0%, 100% { opacity: .5; transform: translate(-50%, -50%) scale(.9); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } }
+.t-assam-muga .am-op-folded { position: relative; z-index: 1; width: 74%; height: auto; margin-bottom: -26%; filter: drop-shadow(0 6px 6px var(--am-shadow));
+  animation: am-bob 3.2s ease-in-out infinite; transition: opacity .55s ease, transform .6s ease; }
+@keyframes am-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.t-assam-muga .am-op-tray { position: relative; width: 100%; height: auto; filter: drop-shadow(0 14px 14px var(--am-shadow)); transition: opacity .7s ease .15s, transform .8s ease .15s; }
+.t-assam-muga .am-op-hint { position: absolute; left: 16px; right: 16px; bottom: max(9vh, 4rem); text-align: center; color: var(--am-op-ink);
+  font: 600 .95rem/1.4 var(--am-sans); letter-spacing: .04em; }
+
+.t-assam-muga .am-opening:not([data-stage="closed"]) :is(.am-op-welcome, .am-op-halo) { opacity: 0; transform: translateY(-14px); animation: none; }
+.t-assam-muga .am-opening:not([data-stage="closed"]) .am-op-folded { opacity: 0; transform: translateY(-40px) scale(1.15); animation: none; }
+.t-assam-muga .am-opening:not([data-stage="closed"]) .am-op-tray { opacity: 0; transform: translateY(50px); }
+.t-assam-muga .am-opening:not([data-stage="closed"]) .am-op-gift { pointer-events: none; }
+
+.t-assam-muga .am-op-cloth { position: absolute; left: 0; right: 0; top: 0; bottom: 0; margin: auto 0; height: min(70vh, 600px); z-index: 2;
+  transform: translateX(-101%); transition: transform 1.5s cubic-bezier(.55, .05, .3, 1) .35s; box-shadow: 0 30px 50px -24px var(--am-shadow); }
+.t-assam-muga .am-op-clip { position: absolute; inset: 0; overflow: hidden; }
+.t-assam-muga .am-op-weave { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; background-color: var(--am-cloth);
+  background-image: repeating-linear-gradient(0deg, var(--am-cloth-line) 0 1px, transparent 1px 3px);
+  transform: translateX(101%); transition: transform 1.5s cubic-bezier(.55, .05, .3, 1) .35s; }
+.t-assam-muga .am-opening:not([data-stage="closed"]) :is(.am-op-cloth, .am-op-weave) { transform: none; }
+.t-assam-muga .am-op-roll { position: absolute; top: -8px; bottom: -8px; right: -16px; width: 32px; border-radius: 16px; opacity: 0;
+  background:
+    linear-gradient(180deg, transparent 22px, var(--am-red) 22px 30px, transparent 30px calc(100% - 30px), var(--am-red) calc(100% - 30px) calc(100% - 22px), transparent calc(100% - 22px)),
+    linear-gradient(90deg, var(--am-line), var(--am-cloth) 40%, #fff 55%, var(--am-line));
+  box-shadow: 6px 0 14px var(--am-shadow); }
+.t-assam-muga .am-opening[data-stage="unfurl"] .am-op-roll { animation: am-roll 1.6s ease .35s both; }
+@keyframes am-roll { 0%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scaleX(.3); } }
+.t-assam-muga .am-op-band { --px: clamp(3px, 1.15vw, 8px); background: none; }
+.t-assam-muga .am-op-tonal { --px: clamp(2.4px, .7vw, 4px); position: absolute; left: 0; right: 0; bottom: max(3vh, .8rem); display: flex; justify-content: center; align-items: flex-end;
+  gap: calc(var(--px) * 3); opacity: .5; transition: opacity .6s ease; }
+.t-assam-muga .am-op-tonal .am-thread { fill: var(--am-brass-deep); }
+.t-assam-muga .am-op-tonal .am-thread.is-gold { fill: var(--am-cloth); }
+.t-assam-muga .am-op-band .am-row { transition-delay: calc(1.1s + var(--r) * 75ms); }
+.t-assam-muga .am-op-words { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .35rem; padding: 0 16px; text-align: center; }
+.t-assam-muga .am-op-words > * { opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; }
+.t-assam-muga .am-opening:not([data-stage="closed"]) .am-op-words > * { opacity: 1; transform: none; }
+.t-assam-muga .am-op-words > :nth-child(1) { transition-delay: 1.3s; }
+.t-assam-muga .am-op-words > :nth-child(2) { transition-delay: 1.5s; }
+.t-assam-muga .am-op-words > :nth-child(3) { transition-delay: 1.7s; }
+.t-assam-muga .am-op-words > :nth-child(4) { transition-delay: 1.9s; }
+.t-assam-muga .am-op-to { font: 600 .82rem/1.5 var(--am-sans); letter-spacing: .2em; text-transform: uppercase; color: var(--am-muted); }
+.t-assam-muga .am-op-title { font: 700 clamp(.8rem, 3vw, .95rem)/1.5 var(--am-sans); letter-spacing: .3em; padding-left: .3em; text-transform: uppercase; color: var(--am-red); }
+.t-assam-muga .am-op-names { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: min(100%, 44rem);
+  font: 400 clamp(2.7rem, 12vw, 5rem)/1.02 var(--am-display); color: var(--am-red-deep); }
+.t-assam-muga .am-op-names span { white-space: nowrap; }
+.t-assam-muga .am-op-names em { font-style: normal; font-size: .5em; line-height: 1.3; color: var(--am-gold-thread); }
+.t-assam-muga .am-op-date { font: 600 clamp(.85rem, 3.4vw, 1rem)/1.5 var(--am-sans); letter-spacing: .18em; text-transform: uppercase; color: var(--am-ink); }
+@media (min-width: 900px) {
+  .t-assam-muga .am-op-names { display: flex; justify-content: center; align-items: baseline; gap: .35em; }
+  .t-assam-muga .am-op-names em { font-size: .55em; }
+}
+
+/* ---------------- Page ---------------- */
+.t-assam-muga .am-preview { position: sticky; top: 0; z-index: 30; margin: 0; padding: .45rem 16px; text-align: center; background: var(--am-ink); color: var(--am-cloth);
+  font: 600 .82rem/1.4 var(--am-sans); }
+.t-assam-muga .am-wrap { position: relative; width: min(100% - 32px, 760px); margin: 0 auto; }
+.t-assam-muga .am-section { position: relative; padding: clamp(2.6rem, 8vw, 4.4rem) 0; }
+.t-assam-muga .am-center { text-align: center; }
+.t-assam-muga [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+.t-assam-muga [data-reveal].is-in { opacity: 1; transform: none; }
+
+.t-assam-muga .am-head { display: grid; justify-items: center; text-align: center; margin-bottom: clamp(1.6rem, 5vw, 2.4rem); }
+.t-assam-muga .am-kicker { font: 700 .78rem/1.5 var(--am-sans); letter-spacing: .24em; padding-left: .24em; text-transform: uppercase; color: var(--am-red-deep); }
+.t-assam-muga .am-countdown .am-kicker { text-align: center; margin-bottom: 1.2rem; }
+.t-assam-muga .am-head h2 { margin-top: .35rem; font: 400 clamp(1.9rem, 7.4vw, 2.8rem)/1.12 var(--am-display); color: var(--am-ink); text-wrap: balance; }
+.t-assam-muga .am-head-knot { --px: 3px; margin-top: .9rem; }
+.t-assam-muga .am-label { font: 700 .74rem/1.5 var(--am-sans); letter-spacing: .18em; text-transform: uppercase; color: var(--am-red); }
+.t-assam-muga .am-soft { font-size: .95rem; color: var(--am-muted); }
+
+.t-assam-muga .am-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: 0 1.3rem;
+  border: 2px solid var(--am-red); border-radius: 4px; background: var(--am-red); color: var(--am-on-red); cursor: pointer; text-decoration: none;
+  font: 600 .98rem/1.2 var(--am-sans); letter-spacing: .02em; box-shadow: 0 10px 18px -12px var(--am-shadow); transition: transform .2s ease; }
+.t-assam-muga .am-button:hover { transform: translateY(-2px); }
+.t-assam-muga .am-button.is-quiet { background: var(--am-silk); color: var(--am-red-deep); }
+.t-assam-muga .am-button.is-small { min-height: 42px; padding: 0 .9rem; font-size: .9rem; }
+.t-assam-muga .am-button svg, .t-assam-muga .am-chip svg, .t-assam-muga .am-link svg, .t-assam-muga .am-function-place svg, .t-assam-muga .am-music svg {
+  width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.t-assam-muga .am-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.6rem; }
+
+/* An offering: ivory pat silk with red borders, resting on a brass xorai. */
+.t-assam-muga .am-offering { display: grid; justify-items: center; }
+.t-assam-muga .am-cloth { --pad-y: clamp(1.8rem, 6vw, 2.8rem); --pad-x: clamp(1.4rem, 6vw, 3rem); position: relative; z-index: 1; width: 100%; padding: var(--pad-y) var(--pad-x); text-align: center;
+  background: var(--am-silk); border-radius: 4px; box-shadow: 0 18px 30px -22px var(--am-shadow); }
+.t-assam-muga .am-cloth::before, .t-assam-muga .am-gamosa::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--am-red) 0 6px, transparent 6px 10px, var(--am-red) 10px 12px, transparent 12px) left / 12px 100% no-repeat,
+    linear-gradient(270deg, var(--am-red) 0 6px, transparent 6px 10px, var(--am-red) 10px 12px, transparent 12px) right / 12px 100% no-repeat; }
+.t-assam-muga .am-dish { position: relative; z-index: 2; display: block; width: calc(100% + 20px); height: 20px; margin-top: -6px; border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(90deg, var(--am-brass-deep), var(--am-brass-light) 30%, var(--am-brass) 55%, var(--am-brass-deep));
+  box-shadow: inset 0 3px 0 var(--am-brass-light), 0 10px 14px -8px var(--am-shadow); }
+.t-assam-muga .am-foot { position: relative; z-index: 1; width: 112px; height: auto; margin-top: -2px; }
+
+/* Hero: the gamosa itself, held out to the guest */
+.t-assam-muga .am-hero { padding-top: clamp(2.2rem, 8vh, 4.6rem); text-align: center; }
+.t-assam-muga .am-hero-sprig { position: absolute; top: .6rem; width: clamp(70px, 16vw, 130px); height: auto; opacity: .95; }
+.t-assam-muga .am-hero-sprig.is-l { left: -10px; transform: rotate(-24deg); }
+.t-assam-muga .am-hero-sprig.is-r { right: -10px; transform: scaleX(-1) rotate(-24deg); }
+.t-assam-muga .am-dear { font: 400 clamp(1.55rem, 6.4vw, 2.1rem)/1.25 var(--am-display); color: var(--am-ink); margin-bottom: 1.2rem; }
+.t-assam-muga .am-gamosa { position: relative; width: min(100%, 520px); margin: 0 auto 26px; background-color: var(--am-cloth);
+  background-image: repeating-linear-gradient(0deg, var(--am-cloth-line) 0 1px, transparent 1px 3px); box-shadow: 0 30px 46px -28px var(--am-shadow); }
+.t-assam-muga .am-gamosa-end { --px: clamp(3.4px, 1.15vw, 5px); background: none; }
+.t-assam-muga .am-gamosa-end .am-band-row { padding-left: 14px; padding-right: 14px; }
+.t-assam-muga .am-gamosa-body { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .5rem; padding: clamp(1.6rem, 6vw, 2.6rem) 28px; }
+.t-assam-muga .am-gamosa > .am-fringe { position: absolute; top: 100%; left: 0; right: 0; }
+.t-assam-muga .am-hero-title { font: 700 .86rem/1.5 var(--am-sans); letter-spacing: .32em; padding-left: .32em; text-transform: uppercase; color: var(--am-red); }
+.t-assam-muga .am-names { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%;
+  font: 400 clamp(2.8rem, 13vw, 4.6rem)/1.04 var(--am-display); color: var(--am-red-deep); }
+.t-assam-muga .am-names > span { white-space: nowrap; }
+.t-assam-muga .am-amp { font-size: .5em; line-height: 1.4; color: var(--am-gold-thread); }
+.t-assam-muga .am-date { font: 600 .95rem/1.5 var(--am-sans); letter-spacing: .2em; text-transform: uppercase; color: var(--am-ink); }
+
+/* Blessing */
+.t-assam-muga .am-symbols { display: flex; justify-content: center; align-items: center; gap: clamp(.6rem, 3vw, 1.4rem); margin-bottom: 1.2rem; }
+.t-assam-muga .am-invocation { font: 600 clamp(1.15rem, 4.6vw, 1.4rem)/1.6 var(--am-deva); color: var(--am-red-deep); }
+.t-assam-muga .am-shloka { display: grid; margin-top: .6rem; font: 500 clamp(.98rem, 3.8vw, 1.1rem)/1.8 var(--am-deva); color: var(--am-text); }
+.t-assam-muga .am-knot { --px: 3px; margin: 1.3rem auto; }
+.t-assam-muga .am-blessed { margin-top: 1rem; }
+.t-assam-muga .am-deity { font: 400 1.5rem/1.3 var(--am-display); color: var(--am-ink); }
+.t-assam-muga .am-elders { font: 400 1.25rem/1.4 var(--am-display); color: var(--am-ink); }
+.t-assam-muga .am-note { margin-top: .2rem; font-size: .92rem; color: var(--am-muted); }
+.t-assam-muga .am-intro { margin-top: 1.4rem; font: 400 1.2rem/1.5 var(--am-display); color: var(--am-red-deep); }
+.t-assam-muga .am-photo { margin-top: 1.4rem; }
+.t-assam-muga .am-photo img { display: block; width: 100%; max-height: 460px; object-fit: cover; border: 6px solid var(--am-cloth); outline: 2px solid var(--am-red); }
+
+/* Countdown: numbers woven on small cloth squares */
+.t-assam-muga .am-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.5rem, 2.4vw, 1rem); max-width: 560px; margin: 0 auto; }
+.t-assam-muga .am-tile { display: grid; justify-items: center; gap: .5rem; }
+.t-assam-muga .am-tile-cloth { display: grid; place-items: center; width: 100%; aspect-ratio: 1; box-shadow: 0 12px 20px -14px var(--am-shadow);
+  background:
+    linear-gradient(var(--am-red), var(--am-red)) 0 7% / 100% 6% no-repeat,
+    linear-gradient(var(--am-red), var(--am-red)) 0 16% / 100% 2% no-repeat,
+    linear-gradient(var(--am-red), var(--am-red)) 0 84% / 100% 2% no-repeat,
+    linear-gradient(var(--am-red), var(--am-red)) 0 93% / 100% 6% no-repeat,
+    var(--am-cloth); }
+.t-assam-muga .am-digits { width: 56%; height: auto; margin-top: 2%; }
+.t-assam-muga .am-tile-cloth strong { font: 400 clamp(1.5rem, 6vw, 2.2rem)/1 var(--am-display); color: var(--am-red); }
+.t-assam-muga .am-tile-label { font: 700 .72rem/1.3 var(--am-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--am-ink); }
+
+/* Couple */
+.t-assam-muga .am-pair { display: grid; gap: 2rem; }
+.t-assam-muga .am-person-motif { --px: 4px; margin: 0 auto 1rem; }
+.t-assam-muga .am-honorific { margin-top: .5rem; font-size: .95rem; color: var(--am-muted); }
+.t-assam-muga .am-person h3 { font: 400 clamp(1.5rem, 6vw, 1.85rem)/1.25 var(--am-display); color: var(--am-ink); overflow-wrap: anywhere; }
+.t-assam-muga .am-person-parents { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--am-line); }
+.t-assam-muga .am-parents { margin-top: .2rem; font-weight: 500; }
+
+/* Functions: each a gamosa end crowned by its own woven motif */
+.t-assam-muga .am-divider { --px: clamp(3px, 1vw, 5px); margin: calc(-1 * clamp(2.6rem, 8vw, 4.4rem)) 0 clamp(2.6rem, 8vw, 4rem); }
+.t-assam-muga .am-chip { display: flex; align-items: center; gap: .55rem; width: fit-content; max-width: 100%; margin: -0.6rem auto 2rem; padding: .6rem 1.1rem;
+  background: var(--am-silk); border: 1px solid var(--am-line); border-radius: 4px; color: var(--am-text); text-decoration: none; font-size: .95rem; }
+.t-assam-muga .am-chip strong { color: var(--am-red-deep); }
+.t-assam-muga .am-days { display: grid; gap: 2.6rem; }
+.t-assam-muga .am-day-tab { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3rem .7rem; width: fit-content; max-width: 100%;
+  margin: 0 auto 1.4rem; padding: .5rem 1.1rem; background: var(--am-red); color: var(--am-on-red); border-radius: 3px; text-align: center;
+  font: 600 .9rem/1.4 var(--am-sans); letter-spacing: .04em; box-shadow: 0 10px 16px -12px var(--am-shadow); }
+.t-assam-muga .am-day-n { font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--am-brass-light); }
+.t-assam-muga .am-functions { display: grid; gap: 2.4rem 1.2rem; }
+.t-assam-muga .am-function { --px: 4px; position: relative; display: flex; flex-direction: column; background-color: var(--am-cloth); text-align: center;
+  background-image: repeating-linear-gradient(0deg, var(--am-cloth-line) 0 1px, transparent 1px 3px); box-shadow: 0 18px 28px -22px var(--am-shadow); }
+.t-assam-muga .am-function-motifs { display: flex; justify-content: center; align-items: flex-end; gap: 12px; height: calc(var(--px) * 12 + 20px); padding: 10px 0; }
+.t-assam-muga .am-function-body { flex: 1; display: grid; justify-items: center; gap: .5rem; padding: 1rem 1.2rem 1.4rem; }
+.t-assam-muga .am-function-icon { width: 54px; height: 54px; }
+.t-assam-muga .am-function h3 { font: 400 1.5rem/1.2 var(--am-display); color: var(--am-ink); }
+.t-assam-muga .am-function-sub { font-size: .95rem; color: var(--am-muted); }
+.t-assam-muga .am-time { padding: .25rem .8rem; border-radius: 3px; background: var(--am-red-tint); color: var(--am-red-deep); font: 700 .86rem/1.4 var(--am-sans); letter-spacing: .08em; }
+.t-assam-muga .am-function-place { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3rem .5rem; font-size: .92rem; color: var(--am-muted); }
+.t-assam-muga .am-function-place a { color: var(--am-red-deep); font-weight: 600; }
+.t-assam-muga .am-function > .am-fringe { position: absolute; top: 100%; left: 0; right: 0; }
+
+/* RSVP */
+.t-assam-muga .am-rsvp-body { max-width: 640px; margin: 1.2rem auto 0; }
+.t-assam-muga .invite-panel { margin: 0; border: 1px solid var(--am-line); border-radius: 4px; background: var(--am-silk); color: var(--am-text);
+  box-shadow: inset 0 6px 0 var(--am-red), inset 0 10px 0 var(--am-silk), inset 0 12px 0 var(--am-red), 0 22px 34px -24px var(--am-shadow); font-family: var(--am-sans); }
+.t-assam-muga .invite-panel h2 { font: 400 clamp(1.6rem, 5.6vw, 2rem)/1.15 var(--am-display); color: var(--am-ink); }
+.t-assam-muga .invite-panel button { border-radius: 4px; background: var(--am-red); border-color: var(--am-red); color: var(--am-on-red); font-family: var(--am-sans); font-weight: 600; }
+.t-assam-muga .invite-panel .invite-secondary { color: var(--am-red-deep); background: transparent; }
+.t-assam-muga .invite-panel .invite-secondary[aria-pressed="true"] { color: var(--am-on-red); background: var(--am-red); }
+.t-assam-muga .invite-panel a { color: var(--am-red-deep); }
+.t-assam-muga .invite-toolbar :is(select, input) { background: var(--am-cloth); color: var(--am-text); }
+.t-assam-muga .invite-feedback { background: var(--am-silk); }
+
+/* Families */
+.t-assam-muga .am-grid { display: grid; gap: 1.2rem; }
+.t-assam-muga .am-family { position: relative; padding: 1.5rem 1.3rem 1.5rem 2rem; background: var(--am-silk); border-radius: 4px; box-shadow: 0 16px 26px -22px var(--am-shadow); }
+.t-assam-muga .am-family-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 12px;
+  background: linear-gradient(90deg, var(--am-red) 0 6px, transparent 6px 9px, var(--am-gold-thread) 9px 11px, transparent 11px); }
+.t-assam-muga .am-family h3 { margin-bottom: .6rem; font: 400 1.35rem/1.3 var(--am-display); color: var(--am-red-deep); }
+.t-assam-muga .am-family-line ~ .am-family-line { margin-top: .7rem; }
+.t-assam-muga .am-name { font-weight: 500; color: var(--am-text); }
+
+/* Venue */
+.t-assam-muga .am-venue-art { width: calc(100% + 2 * var(--pad-x) - 24px); height: clamp(110px, 26vw, 170px);
+  margin: calc(-1 * var(--pad-y)) 0 1.4rem calc(12px - var(--pad-x)); }
+.t-assam-muga .am-place ~ .am-place { margin-top: 1.2rem; }
+.t-assam-muga .am-place h3 { font: 400 1.4rem/1.3 var(--am-display); color: var(--am-ink); }
+.t-assam-muga .am-address { color: var(--am-text); }
+.t-assam-muga .am-link { display: inline-flex; align-items: center; gap: .4rem; margin-top: .4rem; color: var(--am-red-deep); font-weight: 600; }
+
+/* Contacts */
+.t-assam-muga .am-contacts { display: grid; gap: .9rem; }
+.t-assam-muga .am-contact { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1rem;
+  padding: 1rem 1.1rem 1rem 1.8rem; background: var(--am-silk); border-radius: 4px; box-shadow: 0 14px 22px -20px var(--am-shadow);
+  background-image: linear-gradient(90deg, var(--am-red) 0 6px, transparent 6px 9px, var(--am-red) 9px 11px, transparent 11px); }
+.t-assam-muga .am-contact h3 { font: 400 1.25rem/1.3 var(--am-display); color: var(--am-ink); }
+.t-assam-muga .am-contact-actions { display: flex; gap: .5rem; }
+
+/* Closing: rhinos guard a xorai */
+.t-assam-muga .am-closing { text-align: center; padding-bottom: 2rem; }
+.t-assam-muga .am-guardians { --px: clamp(3px, 1vw, 5px); margin: 0 0 2.6rem; }
+.t-assam-muga .am-closing-line { font: 400 clamp(1.4rem, 5.6vw, 1.9rem)/1.35 var(--am-display); color: var(--am-ink); text-wrap: balance; }
+.t-assam-muga .am-closing-names { margin: 1rem 0; white-space: nowrap; font: 400 clamp(2.3rem, 10vw, 3.8rem)/1.1 var(--am-display); color: var(--am-red-deep); }
+.t-assam-muga .am-closing-names em { margin: 0 .25em; font-style: normal; font-size: .6em; color: var(--am-gold-thread); }
+.t-assam-muga .am-hosts { font: 400 1.2rem/1.45 var(--am-display); color: var(--am-ink); white-space: pre-line; }
+.t-assam-muga .am-closing-xorai { width: 132px; height: auto; margin: 2rem auto 0; filter: drop-shadow(0 12px 12px var(--am-shadow)); }
+
+/* Music */
+.t-assam-muga .am-music { position: fixed; right: 16px; bottom: 16px; z-index: 30; display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 1.1rem;
+  border: 2px solid var(--am-cloth); border-radius: 4px; background: var(--am-red); color: var(--am-on-red); font: 600 .95rem/1 var(--am-sans); cursor: pointer;
+  box-shadow: 0 12px 22px -10px var(--am-shadow); }
+.t-assam-muga .am-music.is-pulse { animation: am-pulse 1.6s ease-in-out infinite; }
+@keyframes am-pulse { 50% { transform: scale(1.06); } }
+
+@media (min-width: 720px) {
+  .t-assam-muga .am-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .t-assam-muga .am-pair.is-single { grid-template-columns: minmax(0, 420px); justify-content: center; }
+  .t-assam-muga .am-functions { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .t-assam-muga .am-grid, .t-assam-muga .am-contacts { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .t-assam-muga .am-blessing-gift, .t-assam-muga .am-venue-gift { max-width: 640px; margin: 0 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-assam-muga *, .t-assam-muga *::before, .t-assam-muga *::after { animation: none !important; transition: none !important; }
+  .t-assam-muga [data-reveal], .t-assam-muga .am-op-words > * { opacity: 1; transform: none; }
+  .t-assam-muga .am-row { transform: none !important; }
+  .t-assam-muga .am-sheen { display: none; }
+}
