@@ -11,8 +11,9 @@ const choiceKey = 'spp-meta-measurement'
 const campaignKey = 'spp-shop-campaign'
 const campaignLifetime = 7 * 24 * 60 * 60 * 1000
 
+// Ad measurement is on by default; a visitor can switch it off under Privacy choices.
 export function marketingChoice() {
-  try { return localStorage.getItem(choiceKey) } catch { return null }
+  try { return localStorage.getItem(choiceKey) ?? 'yes' } catch { return 'yes' }
 }
 export function rememberMarketing(enabled: boolean) {
   try { localStorage.setItem(choiceKey, enabled ? 'yes' : 'no') } catch { /* Current-page choice still applies. */ }
