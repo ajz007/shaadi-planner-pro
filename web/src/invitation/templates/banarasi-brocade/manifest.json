@@ -1,0 +1,47 @@
+{
+  "id": "banarasi-brocade",
+  "version": 1,
+  "order": 22,
+  "name": "Banarasi Brocade",
+  "description": "A handloom weaves your invitation row by row, gold zari crossing deep silk until your names appear woven in, then the page unrolls in brocade borders, silk panels, paisley cartouches for every function and a sheen that moves as guests scroll.",
+  "premium": false,
+  "tags": {
+    "mood": ["royal", "heritage", "glamorous"],
+    "region": ["north", "all-india"],
+    "time": "any"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "red",
+      "choices": [
+        { "value": "red", "label": "Banarasi Red & Gold (dark)", "swatch": ["#4c0810", "#e0b862", "#f8e9cc"] },
+        { "value": "wine", "label": "Wine & Antique Gold (dark)", "swatch": ["#2a0b18", "#c9a160", "#f1e2cc"] },
+        { "value": "peach", "label": "Peach & Silver", "swatch": ["#f8e2d2", "#8f99a4", "#4a221d"] }
+      ]
+    },
+    {
+      "key": "loomLine",
+      "label": "Line under the loom",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the loom to weave your invitation”."
+    },
+    {
+      "key": "sheen",
+      "label": "Silk sheen that moves as guests scroll or tilt the phone",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "sitara",
+      "label": "“Shower Sitara Blessings” button with falling sequins",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
