@@ -1,0 +1,21 @@
+{
+  "id": "chikankari-shadow",
+  "version": 1,
+  "order": 21,
+  "name": "Chikankari Whisper",
+  "description": "White thread embroiders your names on sheer pastel muslin, the muslin lifts away like a dupatta, and the invitation unfolds in layered translucent panels with every function blooming along one embroidered vine.",
+  "premium": false,
+  "tags": { "mood": ["serene", "romantic", "heritage"], "region": ["north"], "time": "day" },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    { "key": "palette", "label": "Palette", "type": "choice", "default": "powder",
+      "choices": [
+        { "value": "powder", "label": "Powder Pink & White", "swatch": ["#f5e3e6", "#a24a62", "#4a2230"] },
+        { "value": "mint", "label": "Mint & White", "swatch": ["#e3f0ea", "#3a7a64", "#1e3b31"] },
+        { "value": "ivory", "label": "Ivory Tonal", "swatch": ["#f5efe3", "#86663a", "#3b2f22"] }
+      ] },
+    { "key": "openingLine", "label": "Line under the embroidery hoop", "type": "text", "max": 100, "default": "",
+      "help": "Leave empty for “Tap the hoop to embroider your invitation”." },
+    { "key": "stitchIn", "label": "Motifs stitch themselves in as guests scroll", "type": "boolean", "default": true }
+  ]
+}
