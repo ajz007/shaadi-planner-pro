@@ -39,6 +39,7 @@
 }
 body { margin: 0; }
 main { width: min(100% - 2rem, 54rem); margin: 2.5rem auto; }
+.route-loading { min-height: 100vh; }
 .guest-page { max-width: 34rem; }
 header { margin-bottom: 1.75rem; }
 .eyebrow { color: #7a3450; font-size: .8rem; letter-spacing: .11em; text-transform: uppercase; font-weight: 750; }

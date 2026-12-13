@@ -2,13 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AppErrorBoundary } from './AppErrorBoundary'
 import './styles.css'
-import { Planner } from './Planner'
 import { PublicFooter, PublicHome, PublicInfoPage, publicPages } from './PublicPages'
-import { DownloadProduct, ShopPurchase } from './ExcelKit'
 import { Shop, shopProduct, weddingPass } from './Shop'
 import { ShopMeasurement } from './ShopMeasurement'
-import { LiveGuestRSVP, LiveWeddingSchedule, SharedInvitation } from './GuestWeddingPage'
 import { lazy, Suspense } from 'react'
+// Pages load on demand, so a visitor to one page (such as /invitations from an
+// ad) doesn't download the planner, workspace and guest pages first.
+const Planner = lazy(() => import('./Planner').then(module => ({ default: module.Planner })))
+const DownloadProduct = lazy(() => import('./ExcelKit').then(module => ({ default: module.DownloadProduct })))
+const ShopPurchase = lazy(() => import('./ExcelKit').then(module => ({ default: module.ShopPurchase })))
+const LiveGuestRSVP = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.LiveGuestRSVP })))
+const LiveWeddingSchedule = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.LiveWeddingSchedule })))
+const SharedInvitation = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.SharedInvitation })))
 const InvitationPreview = lazy(() => import('./invitation/InvitationPreview').then(module => ({ default: module.InvitationPreview })))
 const InvitationsLanding = lazy(() => import('./invitations/InvitationsLanding').then(module => ({ default: module.InvitationsLanding })))
 const OnlinePlanner = lazy(() => import('./OnlinePlanner').then(module => ({ default: module.OnlinePlanner })))
@@ -266,21 +271,25 @@ function App() {
   }, [])
   const path = window.location.pathname
   let page
+  let loading = 'Opening…'
   const item = shopProduct(path)
   if (path === '/shop') {
     page = <Shop />
   } else if (path === '/invitations') {
-    page = <Suspense fallback={<main><p role="status">Opening invitation designs…</p></main>}><InvitationsLanding /></Suspense>
+    page = <InvitationsLanding />
+    loading = 'Opening invitation designs…'
   } else if (path === '/excel-kit/purchase' || path === '/shop/purchase') {
     page = <ShopPurchase key={hash} code={hash.slice(1)} />
   } else if (item) {
+    if (item.id === weddingPass.id) loading = 'Opening the online planner…'
     page = item.id === weddingPass.id
-      ? <Suspense fallback={<main><p role="status">Opening the online planner…</p></main>}><OnlinePlanner /></Suspense>
+      ? <OnlinePlanner />
       : <DownloadProduct item={item} />
   } else if (Object.hasOwn(publicPages, path)) {
     page = <PublicInfoPage path={path as keyof typeof publicPages} />
   } else if (path === '/invitation-preview') {
-    page = <Suspense fallback={<p role="status">Opening preview…</p>}><InvitationPreview /></Suspense>
+    page = <InvitationPreview />
+    loading = 'Opening preview…'
   } else if (path === '/rsvp' || path === '/wedding-schedule') {
     const [secret, scope] = hash.slice(1).split('?')
     const filter = new URLSearchParams(scope)
@@ -297,7 +306,11 @@ function App() {
   } else {
     page = hash ? <Planner rsvpDemo={<Organizer />} /> : <PublicHome />
   }
-  const content = <>{page}{path !== '/invitation-preview' && <PublicFooter />}</>
+  // The footer waits with the page, and the placeholder fills the screen, so
+  // nothing visible moves when the page arrives (this kept layout shift high).
+  const content = <Suspense fallback={<main className="route-loading"><p role="status">{loading}</p></main>}>
+    {page}{path !== '/invitation-preview' && <PublicFooter />}
+  </Suspense>
   const section = hash.split('?')[0]
   const demo = path === '/' && /^#demo(?:\/[a-z-]+)?$/.test(section)
   const sample = path === '/' && section === '#dashboard'
