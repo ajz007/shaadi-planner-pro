@@ -1,0 +1,47 @@
+{
+  "id": "passport-journey",
+  "version": 1,
+  "order": 24,
+  "name": "Wedding Passport",
+  "description": "A stitched passport opens to the couple's identity page, then every function lands as an inked entry stamp, ending with a boarding pass to the venue.",
+  "premium": false,
+  "tags": {
+    "mood": ["playful", "romantic"],
+    "region": ["all-india"],
+    "time": "any"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "navy",
+      "choices": [
+        { "value": "navy", "label": "Navy & Gold", "swatch": ["#f7f2e6", "#d4b46a", "#17223d"] },
+        { "value": "forest", "label": "Forest & Copper", "swatch": ["#f4f0e3", "#cf8f5e", "#16301f"] },
+        { "value": "burgundy", "label": "Burgundy & Cream", "swatch": ["#fbf4e6", "#d8b673", "#4a1424"] }
+      ]
+    },
+    {
+      "key": "coverLine",
+      "label": "Line under the passport",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the passport to open your invitation”."
+    },
+    {
+      "key": "flightPath",
+      "label": "Dotted flight path between pages",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "souvenirStamp",
+      "label": "“Stamp my passport” button at the end",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
