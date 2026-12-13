@@ -83,20 +83,10 @@ export function ShopMeasurement({ pageKey, analyticsPath, item, demo, children }
 
   const showMeta = enabled && Boolean(id)
   const showGoogle = analyticsEnabled && Boolean(analyticsID)
-  // Purposes on this page the visitor hasn't answered yet; the banner asks only about these.
-  const askMeta = showMeta && choice === null
-  const askGoogle = showGoogle && googleChoice === null
-  const answered = (showMeta && choice !== null) || (showGoogle && googleChoice !== null)
-
   function decide(meta: boolean | undefined, google: boolean | undefined) {
     if (meta !== undefined) { rememberMarketing(meta); setChoice(meta ? 'yes' : 'no') }
     if (google !== undefined) { rememberAnalytics(google); setGoogleChoice(google ? 'yes' : 'no') }
     setChoosing(false)
-  }
-
-  // One answer for everything the banner asked about.
-  function answerAll(allow: boolean) {
-    decide(askMeta ? allow : undefined, askGoogle ? allow : undefined)
   }
 
   function saveChoices(event: FormEvent<HTMLFormElement>) {
@@ -105,16 +95,12 @@ export function ShopMeasurement({ pageKey, analyticsPath, item, demo, children }
     decide(showMeta ? form.has('meta') : undefined, showGoogle ? form.has('google') : undefined)
   }
 
-  const asking = askMeta || askGoogle
-  const purposes = askGoogle && askMeta ? 'see which pages help families, and which of our ads brought you here'
-    : askGoogle ? 'see which pages help families' : 'see which of our ads brought you here'
-
   return <ShopPixel.Provider value={pixelID}>
     {children}
     {choosing && (showMeta || showGoogle) && <aside className="shop-measurement" aria-labelledby="privacy-choices-title">
       <form onSubmit={saveChoices}>
         <strong id="privacy-choices-title">Your privacy choices</strong>
-        <p>Nothing below runs unless you switch it on. Your wedding details are never shared. <a href="/privacy">Privacy details</a></p>
+        <p>These are on unless you switch them off. Your wedding details are never shared. <a href="/privacy">Privacy details</a></p>
         {showGoogle && <label className="shop-measurement-choice">
           <input type="checkbox" name="google" defaultChecked={googleChoice === 'yes'} />
           <span><strong>Site analytics</strong> (Google Analytics): which pages and steps people use on the home page, shop and payment pages.</span>
@@ -129,18 +115,7 @@ export function ShopMeasurement({ pageKey, analyticsPath, item, demo, children }
         </div>
       </form>
     </aside>}
-    {!choosing && asking && <aside className="shop-measurement" aria-labelledby="privacy-banner-title">
-      <div>
-        <strong id="privacy-banner-title">Your privacy choices</strong>
-        <p>We’d like to {purposes}. Nothing runs unless you allow it, and your wedding details are never shared. <a href="/privacy">Privacy details</a></p>
-      </div>
-      <div className="shop-measurement-actions">
-        <button type="button" onClick={() => answerAll(false)}>No thanks</button>
-        <button type="button" onClick={() => setChoosing(true)}>Choose</button>
-        <button type="button" onClick={() => answerAll(true)}>Allow</button>
-      </div>
-    </aside>}
-    {!choosing && !asking && answered && <div className="shop-measurement-settings">
+    {!choosing && (showMeta || showGoogle) && <div className="shop-measurement-settings">
       <button type="button" onClick={() => setChoosing(true)}>Privacy choices</button>
     </div>}
   </ShopPixel.Provider>

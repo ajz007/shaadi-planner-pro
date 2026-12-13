@@ -9,8 +9,9 @@ const choiceKey = 'spp-google-analytics'
 const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id']
 let initializedID = ''
 
+// Analytics is on by default; a visitor can switch it off under Privacy choices.
 export function analyticsChoice() {
-  try { return localStorage.getItem(choiceKey) } catch { return null }
+  try { return localStorage.getItem(choiceKey) ?? 'yes' } catch { return 'yes' }
 }
 
 export function rememberAnalytics(allow: boolean) {
