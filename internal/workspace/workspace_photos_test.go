@@ -258,8 +258,9 @@ func TestWeddingPhotos(t *testing.T) {
 	send("GET", "/media/photos/"+saved.Name+".png", "", nil, nil, nil, http.StatusNotFound)
 
 	// A wedding keeps up to 60 photos.
-	for shade := range maxWeddingPhotos - 1 {
-		upload(wedding, testJPEG(t, 8, 8, uint8(shade+20)), owner, http.StatusCreated)
+	// Each a different width, so no two compress to the same bytes.
+	for i := range maxWeddingPhotos - 1 {
+		upload(wedding, testJPEG(t, 9+i, 8, 20), owner, http.StatusCreated)
 	}
 	if body := send("POST", "/api/workspace/weddings/"+wedding+"/guest-rsvp/invitation/photos", "image/jpeg",
 		testJPEG(t, 8, 8, 250), owner, nil, http.StatusUnprocessableEntity).Body.String(); !strings.Contains(body, "up to 60 photos") {
