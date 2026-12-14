@@ -355,6 +355,11 @@ func (a *workspaceHTTP) guestRSVP(w http.ResponseWriter, r *http.Request) {
 		workspaceFailure(w, err)
 		return
 	}
+	stays, err := listGuestStays(ctx, tx, wedding, link)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
 	functionIDs := make([]string, 0, len(invitations))
 	for _, row := range invitations {
 		if !slices.Contains(functionIDs, row.FunctionID) {
@@ -370,8 +375,9 @@ func (a *workspaceHTTP) guestRSVP(w http.ResponseWriter, r *http.Request) {
 		guestPageDetails
 		Invitations []rsvpInvitation   `json:"invitations"`
 		Travel      []guestTravelReply `json:"travel"`
+		Stays       []guestStay        `json:"stays"`
 		Invitation  *publicInvitation  `json:"invitation,omitempty"`
-	}{page, invitations, travel, invitation})
+	}{page, invitations, travel, stays, invitation})
 }
 
 type guestRSVPUpdate struct {
@@ -439,4 +445,53 @@ func checkRSVPRows(result sql.Result, expected int64) error {
 		return errWorkspaceConflict
 	}
 	return nil
+}
+
+// guestStay is a room shown on a household's RSVP page: the hotel, its
+// address and map, the dates, the room number, and who from the household
+// stays there. Only rooms the organizers marked confirmed are shown, and
+// never the names of guests from other households sharing the room.
+type guestStay struct {
+	Hotel    string   `json:"hotel"`
+	Address  string   `json:"address"`
+	MapURL   string   `json:"mapUrl"`
+	CheckIn  string   `json:"checkIn"`
+	CheckOut string   `json:"checkOut"`
+	Number   string   `json:"number"`
+	Guests   []string `json:"guests"`
+}
+
+func listGuestStays(ctx context.Context, tx *sql.Tx, wedding, link string) ([]guestStay, error) {
+	type row struct {
+		room, guest string
+		stay        guestStay
+	}
+	rows, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, item *row) error {
+		return rows.Scan(&item.room, &item.stay.Hotel, &item.stay.Address, &item.stay.MapURL, &item.stay.CheckIn,
+			&item.stay.CheckOut, &item.stay.Number, &item.guest)
+	}, `SELECT r.id, COALESCE(p.name, h.name), COALESCE(p.address, ''), COALESCE(p.map_url, ''),
+			COALESCE(h.check_in::text, ''), COALESCE(h.check_out::text, ''), r.number, g.name
+		FROM wedding_room_guests rg
+		JOIN wedding_rooms r ON r.wedding_id = rg.wedding_id AND r.id = rg.room_id
+		JOIN wedding_hotels h ON h.wedding_id = r.wedding_id AND h.id = r.hotel_id
+		LEFT JOIN wedding_places p ON p.wedding_id = h.wedding_id AND p.id = h.place_id
+		JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
+		WHERE rg.wedding_id = $1 AND r.status = 'confirmed'
+		AND rg.guest_id IN (SELECT i.guest_id FROM wedding_rsvp_invitations i WHERE i.wedding_id = $1 AND i.link_id = $2)
+		ORDER BY h.position, r.number, r.id, g.name`, wedding, link)
+	if err != nil {
+		return nil, err
+	}
+	stays := []guestStay{}
+	index := make(map[string]int)
+	for _, item := range rows {
+		at, ok := index[item.room]
+		if !ok {
+			at = len(stays)
+			index[item.room] = at
+			stays = append(stays, item.stay)
+		}
+		stays[at].Guests = append(stays[at].Guests, item.guest)
+	}
+	return stays, nil
 }
