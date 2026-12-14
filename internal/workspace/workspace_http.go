@@ -199,6 +199,7 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp", a.protected(a.createRSVP))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/links/{id}", a.protected(a.changeRSVPLink))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/replies/{id}", a.protected(a.organizerRSVPReply))
+	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/travel/{guest}", a.protected(a.applyRSVPTravel))
 	mux.HandleFunc("POST /api/guest-rsvp", a.guestRSVP)
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/guest-rsvp/page", a.protected(a.guestPageSettings))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/page", a.protected(a.saveGuestPageSettings))

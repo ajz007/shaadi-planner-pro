@@ -441,6 +441,36 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	if rec := request("GET", rsvpPath, "", "", owner, 200); !strings.Contains(rec.Body.String(), `"arrivalTime":"17:30"`) {
 		t.Fatal("guest arrival plans are missing from the organizer view")
 	}
+	// Departure: never before arrival; an organizer applies a reviewed reply to the guest.
+	departureBody := strings.Replace(travelBody, `"revision":0`, `"revision":1,"departureDate":"2027-02-13"`, 1)
+	request("POST", publicPath, departureBody, origin, nil, 422)
+	request("POST", publicPath, strings.Replace(departureBody, "2027-02-13", "2027-02-16", 1), origin, nil, 204)
+	if rec := request("GET", rsvpPath, "", "", owner, 200); !strings.Contains(rec.Body.String(), `"departureDate":"2027-02-16"`) ||
+		strings.Contains(rec.Body.String(), `"applied":true`) {
+		t.Fatalf("the guest's departure is missing from the organizer view: %s", rec.Body)
+	}
+	travelPath := rsvpPath + "/travel/" + guestID
+	request("POST", travelPath, `{"revision":1}`, origin, owner, 409)
+	request("POST", travelPath, `{"revision":2}`, origin, brother, 404)
+	request("POST", travelPath, `{"revision":2}`, origin, owner, 200)
+	if rec := request("GET", rsvpPath, "", "", owner, 200); !strings.Contains(rec.Body.String(), `"applied":true`) {
+		t.Fatalf("the applied reply is not marked: %s", rec.Body)
+	}
+	var travelled []liveGuest
+	if rec := request("GET", path+"/guests", "", "", owner, 200); json.Unmarshal(rec.Body.Bytes(), &travelled) != nil {
+		t.Fatal(rec.Body)
+	}
+	for _, guest := range travelled {
+		if guest.ID == guestID && (guest.ArrivalDate != "2027-02-14" || guest.ArrivalTime != "17:30" || guest.DepartureDate != "2027-02-16" ||
+			guest.TransportRequired != "Yes" || guest.StayRequired != "No") {
+			t.Fatalf("the reply was not applied to the guest: %+v", guest)
+		}
+	}
+	// A page from before departure existed keeps the saved date.
+	request("POST", publicPath, strings.Replace(travelBody, `"revision":0`, `"revision":2`, 1), origin, nil, 204)
+	if rec := request("GET", rsvpPath, "", "", owner, 200); !strings.Contains(rec.Body.String(), `"departureDate":"2027-02-16"`) {
+		t.Fatalf("an older page cleared the departure: %s", rec.Body)
+	}
 	// Existing links must respect an audience change, including guest updates.
 	defaultSchedule := request("POST", schedulePath, "{}", origin, owner, 201)
 	familyOnly := `{"name":"Sangeet","venue":"Hall","start":"2027-02-14T19:00","revision":1,"familyOnly":true}`
