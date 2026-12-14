@@ -300,7 +300,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         places={planning?.places ?? []} placesHref={href('Places')} />
       : section === 'Accommodation' || section === 'RSVP Follow-up' ? <>
         {/* Plan who shares first; the hotel room list below keeps bookings and imported rooms. */}
-        {section === 'Accommodation' && <RoomPlanner weddingId={wedding.id} />}
+        {section === 'Accommodation' && <RoomPlanner weddingId={wedding.id} weddingDate={wedding.date} places={planning?.places ?? []} />}
         <WorkspaceLogistics key={section} section={section}
         wedding={wedding} people={people} workbookView={workbookView} request={request} guestHref={href('Guest List')} rsvpHref={href('Guest RSVP')}
         places={planning?.places ?? []} placesHref={href('Places')} /></>

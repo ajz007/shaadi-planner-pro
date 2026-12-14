@@ -143,12 +143,17 @@ const totals: ImportTotals = {
 }
 // The sample's rooms for the room planner, from its Accommodation rows.
 const roomBeds: Record<string, number> = { single: 1, double: 2, twin: 2, triple: 3, quad: 4 }
+const sampleHotels = [...new Set(roomRows.map(row => row[0]))].map((name, index) => {
+  const stays = roomRows.filter(row => row[0] === name)
+  return { id: 'hotel-' + index, name, placeId: '', checkIn: stays.map(row => row[10]).sort()[0] ?? '', checkOut: stays.map(row => row[11]).sort().at(-1) ?? '' }
+})
 const sampleRooms = roomRows.map((row, index) => {
   const occupants = [3, 4, 5, 6].map(column => guestFor(row[column])?.id).filter((id): id is string => Boolean(id))
-  return { id: 'room-' + index, label: row[0] + ' · ' + row[1], beds: Math.max(roomBeds[row[2].trim().toLowerCase()] ?? 2, occupants.length, 1), guests: occupants }
+  return { id: 'room-' + index, label: 'Room ' + row[1], beds: Math.max(roomBeds[row[2].trim().toLowerCase()] ?? 2, occupants.length, 1), guests: occupants,
+    hotelId: sampleHotels.find(hotel => hotel.name === row[0])?.id ?? '', number: row[1] }
 })
 const records = new Map<string, unknown>([
-  ['guests', guests], ['planning', planning], ['transportation', pickups], ['rooms', { rooms: sampleRooms }],
+  ['guests', guests], ['planning', planning], ['transportation', pickups], ['rooms', { rooms: sampleRooms, hotels: sampleHotels, importable: 0 }],
   ['logistics/accommodation', logisticsRows(roomRows, [3, 4, 5, 6])],
   ['logistics/rsvp-follow-up', logisticsRows(followUpRows, [0])],
   ['imported-sections', { sections, totals }], ['finance', { vendors, contracts, budgets: [...budgets.values()] }], ['settle-up', settleUp],
