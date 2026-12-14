@@ -72,7 +72,7 @@ func TestRoomHotels(t *testing.T) {
 	}
 	// A hotel with 1 Double and 1 Triple booked.
 	hotel, err := store.saveHotel(ctx, wedding, owner, hotelInput{Name: "Royal Residency", CheckIn: "2027-11-30", CheckOut: "2027-12-02",
-		Add: map[string]int{"2": 1, "3": 1}})
+		Add: map[string]int{"2": 1, "3": 1}, Rates: map[string]int64{"2": 450000}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,8 +98,32 @@ func TestRoomHotels(t *testing.T) {
 		byLabel[room.Label] = room
 	}
 	if len(rooms) != 3 || byLabel["Men’s room 1"].HotelID != hotel || byLabel["Men’s room 1"].Beds != 3 ||
-		byLabel["Sharma family"].HotelID != hotel || byLabel["Priya"].HotelID != "" {
+		byLabel["Sharma family"].HotelID != hotel || byLabel["Priya"].HotelID != "" ||
+		byLabel["Sharma family"].RatePaise != 450000 || byLabel["Men’s room 1"].RatePaise != 0 {
 		t.Fatalf("after fitting: %+v", rooms)
+	}
+	// Status and who is handling it; a rate for the Triples set afterwards reaches the fitted room.
+	confirmed, brother := "confirmed", "Brother"
+	sharma := byLabel["Sharma family"]
+	if err := store.saveRoom(ctx, wedding, owner, sharma.ID, roomInput{Label: sharma.Label, Beds: sharma.Beds, Status: &confirmed, ManagedBy: &brother}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.saveHotel(ctx, wedding, owner, hotelInput{ID: hotel, Name: "Royal Residency", CheckIn: "2027-11-30", CheckOut: "2027-12-02",
+		Rates: map[string]int64{"3": 600000}}); err != nil {
+		t.Fatal(err)
+	}
+	bad := "booked"
+	if err := store.saveRoom(ctx, wedding, owner, sharma.ID, roomInput{Label: sharma.Label, Beds: sharma.Beds, Status: &bad}); !errors.Is(err, errWorkspaceInput) {
+		t.Errorf("accepted an unknown status: %v", err)
+	}
+	rooms, _ = list()
+	for _, room := range rooms {
+		if room.ID == sharma.ID && (room.Status != "confirmed" || room.ManagedBy != "Brother" || room.RatePaise != 450000) {
+			t.Errorf("booking details not saved: %+v", room)
+		}
+		if room.Label == "Men’s room 1" && room.RatePaise != 600000 {
+			t.Errorf("the Triple's new rate didn't reach the fitted room: %+v", room)
+		}
 	}
 
 	// Room number and hotel on a room.
@@ -166,8 +190,8 @@ func TestRoomHotels(t *testing.T) {
 
 	// The older Accommodation list comes in once: hotel by name, number, type and guests.
 	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_logistics_records (wedding_id, section_name, payload) VALUES
-		($1, 'Accommodation', '{"number":1,"values":["Lake View","305","Triple","","","","","","","","2027-11-30","2027-12-02"],"guestLinks":{"3":"G006"}}'),
-		($1, 'Accommodation', '{"number":2,"values":["lake view","306","Double","","","","","","","","2027-11-29","2027-12-01"],"guestLinks":{}}')`, wedding); err != nil {
+		($1, 'Accommodation', '{"number":1,"values":["Lake View","305","Triple","","","","","","","","2027-11-30","2027-12-02","Mama","Confirmed"],"guestLinks":{"3":"G006"}}'),
+		($1, 'Accommodation', '{"number":2,"values":["lake view","306","Double","","","","","","","","2027-11-29","2027-12-01","","Pending"],"guestLinks":{}}')`, wedding); err != nil {
 		t.Fatal(err)
 	}
 	if count, err := store.importableRooms(ctx, wedding); err != nil || count != 2 {
@@ -189,10 +213,31 @@ func TestRoomHotels(t *testing.T) {
 	found := false
 	for _, room := range rooms {
 		if room.Number == "305" {
-			found = room.Beds == 3 && room.Label == "Room 305" && slices.Equal(room.Guests, []string{guests[5]})
+			found = room.Beds == 3 && room.Label == "Room 305" && slices.Equal(room.Guests, []string{guests[5]}) &&
+				room.Status == "confirmed" && room.ManagedBy == "Mama"
+		}
+		if room.Number == "306" && room.Status != "tentative" {
+			t.Errorf("a pending room came in as %q", room.Status)
 		}
 	}
 	if !found {
 		t.Fatalf("imported rooms: %+v", rooms)
+	}
+
+	// The guest's stay shows from the planner, once, though the older list still has the row.
+	app := &workspaceHTTP{store: store}
+	broughtIn, err := app.plannerRoomLinks(ctx, wedding, map[string][]guestPlanLink{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(broughtIn) != 2 {
+		t.Errorf("brought-in rows: %v", broughtIn)
+	}
+	stays := map[string][]guestPlanLink{}
+	if _, err := app.plannerRoomLinks(ctx, wedding, stays); err != nil {
+		t.Fatal(err)
+	}
+	if got := stays["G006"]; len(got) != 1 || got[0].Label != "Lake View · Room 305" || got[0].Detail != "2027-11-29 – 2027-12-02 · Confirmed" {
+		t.Errorf("Priya's stay: %+v", got)
 	}
 }

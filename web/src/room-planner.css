@@ -51,3 +51,11 @@
 .room-booking input { width: 6.5rem; min-height: 2.3rem; font: inherit; padding: .2rem .4rem; border: 1px solid #acb7a5; border-radius: .45rem; }
 .room-booking select { min-height: 2.3rem; font: inherit; max-width: 12rem; border: 1px solid #acb7a5; border-radius: .45rem; }
 .room-hotels .studio-link { background: none; border: 0; padding: 0; min-height: 2.75rem; color: #294c3c; text-decoration: underline; cursor: pointer; }
+.room-size { display: grid; gap: .3rem; }
+.room-hotel-actions { display: flex; flex-wrap: wrap; gap: 0 .8rem; }
+.room-nights { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .9rem; }
+.room-status { align-self: end; min-height: 2.3rem; padding: .2rem .7rem; border-radius: 999px; font-size: .85rem; border: 1px solid #acb7a5; background: #fffefa; color: #3f5248; }
+.room-status.is-tentative { background: #fff4dc; border-color: #e3c98f; color: #7a5a12; }
+.room-status.is-confirmed { background: #e3f1e5; border-color: #8cbf95; color: #20583a; }
+.older-room-list { margin-top: 1rem; }
+.older-room-list > summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; font-weight: 650; color: #294c3c; }

@@ -127,6 +127,8 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const imported = useImportedPlanningRecords(wedding.id, owner && !invitationOnly)
   const [guests, setGuests] = useState<Guest[]>()
   const [planning, setPlanning] = useState<Planning>()
+  // Rooms in the room planner: once there are some, the older room list folds away.
+  const [plannerRooms, setPlannerRooms] = useState(0)
   const [planningError, setPlanningError] = useState('')
   const showPlanning = organizer && (section === 'Functions & Events' || section === 'Places' || section === 'Schedule Board'
     || section === 'Accommodation' || section === 'Transportation' || section === 'Wedding Timeline')
@@ -300,10 +302,16 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         places={planning?.places ?? []} placesHref={href('Places')} />
       : section === 'Accommodation' || section === 'RSVP Follow-up' ? <>
         {/* Plan who shares first; the hotel room list below keeps bookings and imported rooms. */}
-        {section === 'Accommodation' && <RoomPlanner weddingId={wedding.id} weddingDate={wedding.date} places={planning?.places ?? []} />}
-        <WorkspaceLogistics key={section} section={section}
-        wedding={wedding} people={people} workbookView={workbookView} request={request} guestHref={href('Guest List')} rsvpHref={href('Guest RSVP')}
-        places={planning?.places ?? []} placesHref={href('Places')} /></>
+        {section === 'Accommodation' && <RoomPlanner weddingId={wedding.id} weddingDate={wedding.date} places={planning?.places ?? []} onRooms={setPlannerRooms} />}
+        {section === 'Accommodation' && plannerRooms > 0
+          // Once the planner holds rooms, the older list folds away, still there for rooms not brought in.
+          ? <details className="older-room-list"><summary>Older room list</summary>
+            <WorkspaceLogistics key={section} section={section}
+            wedding={wedding} people={people} workbookView={workbookView} request={request} guestHref={href('Guest List')} rsvpHref={href('Guest RSVP')}
+            places={planning?.places ?? []} placesHref={href('Places')} /></details>
+          : <WorkspaceLogistics key={section} section={section}
+            wedding={wedding} people={people} workbookView={workbookView} request={request} guestHref={href('Guest List')} rsvpHref={href('Guest RSVP')}
+            places={planning?.places ?? []} placesHref={href('Places')} />}</>
       : section === 'Emergency Contacts' && coOrganizer ? <EmergencyContacts wedding={wedding} workbookView={workbookView} />
       : section === 'Budget vs Actual' ? <WorkspaceBudget key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} workbookView={workbookView} paymentsHref={href('Vendor Payments')} />
       : section === 'Settle Up' ? <WorkspaceSettleUp key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} paymentsHref={href('Vendor Payments')} />
