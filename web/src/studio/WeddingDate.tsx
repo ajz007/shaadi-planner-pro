@@ -2,6 +2,14 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useWorkspaceData } from '../WorkspaceData'
 
+// The range the server accepts: today to two years ahead (India time is close enough to refuse early in the browser).
+function localDate(yearsAhead = 0) {
+  const date = new Date()
+  date.setFullYear(date.getFullYear() + yearsAhead)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+}
+
 const dateLabel = (date: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date + 'T00:00:00Z'))
 
 // The wedding date, shown on the invitation's cover and in the videos. Moving
@@ -35,7 +43,7 @@ export function WeddingDate({ weddingId, date, onChanged }: { weddingId: string;
     {!editing ? <p><strong>{date ? dateLabel(date) : 'Not set'}</strong>{' '}
       {!preview && <button type="button" className="studio-link" onClick={() => { setValue(date); setMessage(''); setEditing(true) }}>Change date</button>}</p>
       : <form onSubmit={event => void save(event)}>
-        <label className="focus-field">New wedding date<input type="date" value={value} required onChange={event => setValue(event.target.value)} />
+        <label className="focus-field">New wedding date<input type="date" value={value} min={localDate()} max={localDate(2)} required onChange={event => setValue(event.target.value)} />
           <small>Your functions move by the same number of days and keep their times. Guests see the new date straight away.</small></label>
         <div className="focus-actions">
           <button type="button" className="focus-secondary" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
