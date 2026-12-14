@@ -26,6 +26,10 @@ type plannedRoom struct {
 	// HotelID is empty for a planned room not yet booked anywhere.
 	HotelID string `json:"hotelId"`
 	Number  string `json:"number"`
+	// Status is "", "tentative" or "confirmed"; RatePaise is per night, 0 when not known.
+	Status    string `json:"status"`
+	ManagedBy string `json:"managedBy"`
+	RatePaise int64  `json:"ratePaise"`
 }
 
 func validRoom(label string, beds int) bool {
@@ -38,11 +42,11 @@ func (s *workspaceStore) listRooms(ctx context.Context, wedding, actor string) (
 	}
 	return queryWorkspace(ctx, s.db, func(rows *sql.Rows, room *plannedRoom) error {
 		var guests []byte
-		if err := rows.Scan(&room.ID, &room.Label, &room.Beds, &room.HotelID, &room.Number, &guests); err != nil {
+		if err := rows.Scan(&room.ID, &room.Label, &room.Beds, &room.HotelID, &room.Number, &room.Status, &room.ManagedBy, &room.RatePaise, &guests); err != nil {
 			return err
 		}
 		return json.Unmarshal(guests, &room.Guests)
-	}, `SELECT r.id, r.label, r.beds, COALESCE(r.hotel_id::text, ''), r.number, COALESCE((SELECT jsonb_agg(g.guest_id ORDER BY g.guest_id)
+	}, `SELECT r.id, r.label, r.beds, COALESCE(r.hotel_id::text, ''), r.number, r.status, r.managed_by, r.rate_paise, COALESCE((SELECT jsonb_agg(g.guest_id ORDER BY g.guest_id)
 			FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id), '[]'::jsonb)
 		FROM wedding_rooms r WHERE r.wedding_id = $1 ORDER BY r.position, r.label, r.id`, wedding)
 }
@@ -152,9 +156,12 @@ type roomInput struct {
 	Label  string
 	Beds   int
 	Remove bool
-	// Number and Hotel change only when sent; Hotel "" takes the room out of its hotel.
-	Number *string
-	Hotel  *string
+	// These change only when sent; Hotel "" takes the room out of its hotel.
+	Number    *string
+	Hotel     *string
+	Status    *string
+	ManagedBy *string
+	RatePaise *int64
 }
 
 // saveRoom renames a room, changes its beds, number or hotel, or removes it;
@@ -163,7 +170,10 @@ func (s *workspaceStore) saveRoom(ctx context.Context, wedding, actor, room stri
 	label, beds, remove := input.Label, input.Beds, input.Remove
 	if !workspaceUUID.MatchString(room) || (!remove && !validRoom(label, beds)) ||
 		(input.Number != nil && len([]rune(strings.TrimSpace(*input.Number))) > 20) ||
-		(input.Hotel != nil && *input.Hotel != "" && !workspaceUUID.MatchString(*input.Hotel)) {
+		(input.Hotel != nil && *input.Hotel != "" && !workspaceUUID.MatchString(*input.Hotel)) ||
+		(input.Status != nil && *input.Status != "" && *input.Status != "tentative" && *input.Status != "confirmed") ||
+		(input.ManagedBy != nil && len([]rune(strings.TrimSpace(*input.ManagedBy))) > 120) ||
+		(input.RatePaise != nil && (*input.RatePaise < 0 || *input.RatePaise > 100000000)) {
 		return errWorkspaceInput
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -178,17 +188,27 @@ func (s *workspaceStore) saveRoom(ctx context.Context, wedding, actor, room stri
 	if remove {
 		result, err = tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, room)
 	} else {
-		var number, hotel any
+		var number, hotel, status, managedBy, rate any
 		if input.Number != nil {
 			number = strings.TrimSpace(*input.Number)
 		}
 		if input.Hotel != nil {
 			hotel = *input.Hotel
 		}
+		if input.Status != nil {
+			status = *input.Status
+		}
+		if input.ManagedBy != nil {
+			managedBy = strings.TrimSpace(*input.ManagedBy)
+		}
+		if input.RatePaise != nil {
+			rate = *input.RatePaise
+		}
 		// A hotel from another wedding fails the foreign key.
 		result, err = tx.ExecContext(ctx, `UPDATE wedding_rooms SET label = $3, beds = $4, number = COALESCE($5::text, number),
-			hotel_id = CASE WHEN $6::text IS NULL THEN hotel_id ELSE NULLIF($6::text, '')::uuid END
-			WHERE wedding_id = $1 AND id = $2`, wedding, room, strings.TrimSpace(label), beds, number, hotel)
+			hotel_id = CASE WHEN $6::text IS NULL THEN hotel_id ELSE NULLIF($6::text, '')::uuid END,
+			status = COALESCE($7::text, status), managed_by = COALESCE($8::text, managed_by), rate_paise = COALESCE($9::bigint, rate_paise)
+			WHERE wedding_id = $1 AND id = $2`, wedding, room, strings.TrimSpace(label), beds, number, hotel, status, managedBy, rate)
 		if err != nil {
 			return errWorkspaceInput
 		}

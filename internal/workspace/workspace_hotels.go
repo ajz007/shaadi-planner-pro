@@ -28,7 +28,10 @@ type hotelInput struct {
 	CheckIn  string
 	CheckOut string
 	// Add books more rooms: beds per room ("1" to "12") to how many.
-	Add    map[string]int
+	Add map[string]int
+	// Rates sets the rate per night in paise for the hotel's rooms of a
+	// size, new and existing: beds per room to rate.
+	Rates  map[string]int64
 	Remove bool
 }
 
@@ -71,6 +74,11 @@ func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, i
 			return "", errWorkspaceInput
 		}
 		adding += count
+	}
+	for beds, rate := range input.Rates {
+		if _, err := parseBeds(beds); err != nil || rate < 0 || rate > 100000000 {
+			return "", errWorkspaceInput
+		}
 	}
 	if (input.ID != "" && !workspaceUUID.MatchString(input.ID)) || (input.Remove && input.ID == "") {
 		return "", errWorkspaceInput
@@ -155,6 +163,13 @@ func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, i
 			count++
 		}
 	}
+	for beds, rate := range input.Rates {
+		size, _ := parseBeds(beds)
+		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET rate_paise = $4 WHERE wedding_id = $1 AND hotel_id = $2 AND beds = $3`,
+			wedding, id, size, rate); err != nil {
+			return "", err
+		}
+	}
 	return id, tx.Commit()
 }
 
@@ -185,8 +200,9 @@ func (s *workspaceStore) fitRooms(ctx context.Context, wedding, actor string) (i
 		guests int
 	}
 	type slot struct {
-		id, hotel, number string
-		beds, position    int
+		id, hotel, number, status, managedBy string
+		beds, position                       int
+		rate                                 int64
 	}
 	rooms, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, room *planned) error {
 		return rows.Scan(&room.id, &room.guests)
@@ -198,8 +214,8 @@ func (s *workspaceStore) fitRooms(ctx context.Context, wedding, actor string) (i
 		return 0, nil, err
 	}
 	free, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, room *slot) error {
-		return rows.Scan(&room.id, &room.hotel, &room.number, &room.beds, &room.position)
-	}, `SELECT r.id, r.hotel_id::text, r.number, r.beds, r.position FROM wedding_rooms r
+		return rows.Scan(&room.id, &room.hotel, &room.number, &room.beds, &room.position, &room.status, &room.managedBy, &room.rate)
+	}, `SELECT r.id, r.hotel_id::text, r.number, r.beds, r.position, r.status, r.managed_by, r.rate_paise FROM wedding_rooms r
 		JOIN wedding_hotels h ON h.wedding_id = r.wedding_id AND h.id = r.hotel_id
 		WHERE r.wedding_id = $1 AND NOT EXISTS (SELECT 1 FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)
 		ORDER BY r.beds, h.position, r.position, r.id`, wedding)
@@ -218,8 +234,9 @@ func (s *workspaceStore) fitRooms(ctx context.Context, wedding, actor string) (i
 		if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, target.id); err != nil {
 			return 0, nil, err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET hotel_id = $3::uuid, beds = $4, number = $5, position = $6
-			WHERE wedding_id = $1 AND id = $2`, wedding, room.id, target.hotel, target.beds, target.number, target.position); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET hotel_id = $3::uuid, beds = $4, number = $5, position = $6,
+			status = $7, managed_by = $8, rate_paise = $9 WHERE wedding_id = $1 AND id = $2`,
+			wedding, room.id, target.hotel, target.beds, target.number, target.position, target.status, target.managedBy, target.rate); err != nil {
 			return 0, nil, err
 		}
 		fitted++
@@ -367,9 +384,23 @@ func (s *workspaceStore) importRoomList(ctx context.Context, wedding, actor stri
 		if len([]rune(label)) > 60 {
 			label = string([]rune(label)[:60])
 		}
+		// The older list's status: Confirmed stays confirmed; anything else
+		// that was filled in (Pending, Requested…) is tentative.
+		status := strings.ToLower(value(record.row, 13))
+		switch status {
+		case "", "confirmed":
+		case "cancelled", "canceled":
+			status = ""
+		default:
+			status = "tentative"
+		}
+		managedBy := value(record.row, 12)
+		if len([]rune(managedBy)) > 120 {
+			managedBy = string([]rune(managedBy)[:120])
+		}
 		var room string
-		if err := tx.QueryRowContext(ctx, `INSERT INTO wedding_rooms (wedding_id, label, beds, position, hotel_id, number, source_record)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, wedding, label, beds, count, hotel, number, record.id).Scan(&room); err != nil {
+		if err := tx.QueryRowContext(ctx, `INSERT INTO wedding_rooms (wedding_id, label, beds, position, hotel_id, number, source_record, status, managed_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`, wedding, label, beds, count, hotel, number, record.id, status, managedBy).Scan(&room); err != nil {
 			return 0, err
 		}
 		count++

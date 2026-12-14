@@ -94,7 +94,16 @@ func (a *workspaceHTTP) guestPlanLinks(ctx context.Context, wedding, actor strin
 		return nil, err
 	}
 	links := make(map[string][]guestPlanLink)
+	// Rooms in the room planner, and older-list rooms not brought into it:
+	// a brought-in room shows once, from the planner.
+	broughtIn, err := a.plannerRoomLinks(ctx, wedding, links)
+	if err != nil {
+		return nil, err
+	}
 	for _, record := range records {
+		if record.Section == roomSection && broughtIn[record.ID] {
+			continue
+		}
 		values := record.Values
 		link := guestPlanLink{Section: record.Section}
 		switch record.Section {
@@ -235,4 +244,53 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 		return
 	}
 	httpx.Reply(w, http.StatusOK, map[string]int{"revision": revision})
+}
+
+// plannerRoomLinks adds each guest's room from the room planner to links, by
+// workbook ID, and returns the older-list rows brought into the planner.
+func (a *workspaceHTTP) plannerRoomLinks(ctx context.Context, wedding string, links map[string][]guestPlanLink) (map[string]bool, error) {
+	type roomLink struct{ workbookID, label, number, hotel, checkIn, checkOut, status string }
+	rooms, err := queryWorkspace(ctx, a.store.db, func(rows *sql.Rows, room *roomLink) error {
+		return rows.Scan(&room.workbookID, &room.label, &room.number, &room.hotel, &room.checkIn, &room.checkOut, &room.status)
+	}, `SELECT g.workbook_id, r.label, r.number, COALESCE(p.name, h.name, ''), COALESCE(h.check_in::text, ''),
+			COALESCE(h.check_out::text, ''), r.status
+		FROM wedding_room_guests rg
+		JOIN wedding_rooms r ON r.wedding_id = rg.wedding_id AND r.id = rg.room_id
+		JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
+		LEFT JOIN wedding_hotels h ON h.wedding_id = r.wedding_id AND h.id = r.hotel_id
+		LEFT JOIN wedding_places p ON p.wedding_id = h.wedding_id AND p.id = h.place_id
+		WHERE rg.wedding_id = $1`, wedding)
+	if err != nil {
+		return nil, err
+	}
+	for _, room := range rooms {
+		link := guestPlanLink{Section: roomSection}
+		switch {
+		case room.hotel == "":
+			link.Label = room.label + " · not booked yet"
+		case room.number != "":
+			link.Label = room.hotel + " · Room " + room.number
+		default:
+			link.Label = room.hotel + " · " + room.label
+		}
+		var detail []string
+		if dates := strings.Trim(strings.Join([]string{room.checkIn, room.checkOut}, " – "), " –"); dates != "" {
+			detail = append(detail, dates)
+		}
+		if room.status != "" {
+			detail = append(detail, strings.ToUpper(room.status[:1])+room.status[1:])
+		}
+		link.Detail = strings.Join(detail, " · ")
+		links[room.workbookID] = append(links[room.workbookID], link)
+	}
+	broughtIn := make(map[string]bool)
+	ids, err := queryWorkspace(ctx, a.store.db, func(rows *sql.Rows, id *string) error { return rows.Scan(id) },
+		`SELECT source_record::text FROM wedding_rooms WHERE wedding_id = $1 AND source_record IS NOT NULL`, wedding)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		broughtIn[id] = true
+	}
+	return broughtIn, nil
 }
