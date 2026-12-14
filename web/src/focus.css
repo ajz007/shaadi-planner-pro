@@ -202,3 +202,5 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .wedding-details-more { margin: .65rem 0; }
 .wedding-details-more summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; color: #294c3c; font-size: .9rem; text-decoration: underline; text-underline-offset: .18em; }
 .focus-field small { font-weight: 400; color: #485e53; }
+.focus-check span { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 650; }
+.focus-field.focus-check input[type="checkbox"] { width: 1.2rem; height: 1.2rem; min-height: 0; padding: 0; flex: none; }

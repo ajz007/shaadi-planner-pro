@@ -174,6 +174,10 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 	var input struct {
 		liveGuest
 		StayRequired *string `json:"stayRequired"`
+		// Gender and Child change only when sent, so a form or tab that
+		// doesn't show them never clears what the room planner recorded.
+		Gender *string `json:"gender"`
+		Child  *bool   `json:"child"`
 	}
 	if !httpx.ReadJSON(w, r, &input) {
 		return
@@ -185,6 +189,10 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 			workspaceFailure(w, errWorkspaceInput)
 			return
 		}
+	}
+	if input.Gender != nil && *input.Gender != "" && *input.Gender != "male" && *input.Gender != "female" {
+		workspaceFailure(w, errWorkspaceInput)
+		return
 	}
 	if !guest.valid() || (id != "" && guest.Revision < 1) || guest.ID != "" || guest.WorkbookID != "" || guest.Links != nil {
 		workspaceFailure(w, errWorkspaceInput)
@@ -203,26 +211,34 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 	}
 	args := []any{wedding, actor, guest.Name, guest.Household, guest.Side, guest.RSVP, guest.ArrivalDate,
 		guest.ArrivalTime, guest.ArrivalMode, guest.TransportRequired, input.StayRequired}
+	var gender, child any
+	if input.Gender != nil {
+		gender = *input.Gender
+	}
+	if input.Child != nil {
+		child = *input.Child
+	}
 	if id == "" {
 		err = scanWorkspace(tx.QueryRowContext(ctx, `
 			INSERT INTO wedding_guests (wedding_id, workbook_id, name, household, side, wedding_rsvp,
-				arrival_date, arrival_time, arrival_mode, transport_required, stay_required)
+				arrival_date, arrival_time, arrival_mode, transport_required, stay_required, gender, child)
 			SELECT wedding_id, 'G-' || gen_random_uuid()::text, $3, $4, $5, $6,
-				NULLIF($7, '')::date, NULLIF($8, '')::time, $9, $10, COALESCE($11, '')
+				NULLIF($7, '')::date, NULLIF($8, '')::time, $9, $10, COALESCE($11, ''), COALESCE($12::text, ''), COALESCE($13::boolean, false)
 			FROM wedding_memberships WHERE wedding_id = $1 AND account_id = $2 AND role IN ('owner', 'co-organizer')
-			RETURNING id`, args...), &id)
+			RETURNING id`, append(args, gender, child)...), &id)
 		if err == nil {
 			err = tx.Commit()
 		}
 		workspaceCreated(w, id, err)
 		return
 	}
-	args = append(args, id, guest.Revision)
+	args = append(args, id, guest.Revision, gender, child)
 	var revision int
 	err = scanWorkspace(tx.QueryRowContext(ctx, `
 		UPDATE wedding_guests g SET name = $3, household = $4, side = $5, wedding_rsvp = $6,
 			arrival_date = NULLIF($7, '')::date, arrival_time = NULLIF($8, '')::time,
-			arrival_mode = $9, transport_required = $10, stay_required = COALESCE($11, g.stay_required), revision = g.revision + 1
+			arrival_mode = $9, transport_required = $10, stay_required = COALESCE($11, g.stay_required),
+			gender = COALESCE($14::text, g.gender), child = COALESCE($15::boolean, g.child), revision = g.revision + 1
 		FROM wedding_memberships m
 		WHERE g.wedding_id = $1 AND g.id = $12 AND g.revision = $13
 		AND m.wedding_id = g.wedding_id AND m.account_id = $2 AND m.role IN ('owner', 'co-organizer')
