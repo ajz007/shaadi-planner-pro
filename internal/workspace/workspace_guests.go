@@ -13,20 +13,24 @@ import (
 )
 
 type liveGuest struct {
-	ID                string          `json:"id"`
-	WorkbookID        string          `json:"workbookId"`
-	Name              string          `json:"name"`
-	Household         string          `json:"household"`
-	Side              string          `json:"side"`
-	RSVP              string          `json:"rsvp"`
-	ArrivalDate       string          `json:"arrivalDate"`
-	ArrivalTime       string          `json:"arrivalTime"`
-	ArrivalMode       string          `json:"arrivalMode"`
-	TransportRequired string          `json:"transportRequired"`
-	StayRequired      string          `json:"stayRequired"`
-	Revision          int             `json:"revision"`
-	Links             []guestPlanLink `json:"links,omitempty"`
-	Labels            []string        `json:"labels,omitempty"`
+	ID                string `json:"id"`
+	WorkbookID        string `json:"workbookId"`
+	Name              string `json:"name"`
+	Household         string `json:"household"`
+	Side              string `json:"side"`
+	RSVP              string `json:"rsvp"`
+	ArrivalDate       string `json:"arrivalDate"`
+	ArrivalTime       string `json:"arrivalTime"`
+	ArrivalMode       string `json:"arrivalMode"`
+	TransportRequired string `json:"transportRequired"`
+	StayRequired      string `json:"stayRequired"`
+	// Gender is "", "male" or "female"; Child means under 16. Both are
+	// optional and only guide room sharing.
+	Gender   string          `json:"gender"`
+	Child    bool            `json:"child"`
+	Revision int             `json:"revision"`
+	Links    []guestPlanLink `json:"links,omitempty"`
+	Labels   []string        `json:"labels,omitempty"`
 }
 
 type guestPlanLink struct {
@@ -37,7 +41,7 @@ type guestPlanLink struct {
 
 const guestColumns = `g.id, g.workbook_id, g.name, g.household, g.side, g.wedding_rsvp,
 	COALESCE(g.arrival_date::text, ''), COALESCE(to_char(g.arrival_time, 'HH24:MI'), ''),
-	g.arrival_mode, g.transport_required, g.stay_required, g.revision,
+	g.arrival_mode, g.transport_required, g.stay_required, g.gender, g.child, g.revision,
 	COALESCE((SELECT jsonb_agg(l.name ORDER BY lower(l.name), l.name)
 		FROM wedding_guest_label_assignments a JOIN wedding_guest_labels l ON l.wedding_id=a.wedding_id AND l.id=a.label_id
 		WHERE a.wedding_id=g.wedding_id AND a.guest_id=g.id), '[]'::jsonb)`
@@ -45,7 +49,7 @@ const guestColumns = `g.id, g.workbook_id, g.name, g.household, g.side, g.weddin
 func scanGuest(row *sql.Rows, guest *liveGuest) error {
 	var labels []byte
 	if err := row.Scan(&guest.ID, &guest.WorkbookID, &guest.Name, &guest.Household, &guest.Side, &guest.RSVP,
-		&guest.ArrivalDate, &guest.ArrivalTime, &guest.ArrivalMode, &guest.TransportRequired, &guest.StayRequired, &guest.Revision, &labels); err != nil {
+		&guest.ArrivalDate, &guest.ArrivalTime, &guest.ArrivalMode, &guest.TransportRequired, &guest.StayRequired, &guest.Gender, &guest.Child, &guest.Revision, &labels); err != nil {
 		return err
 	}
 	return json.Unmarshal(labels, &guest.Labels)
