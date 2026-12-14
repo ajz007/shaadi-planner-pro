@@ -258,10 +258,14 @@ func TestInvitationShareLink(t *testing.T) {
 	request("GET", "/api/public-invitation/"+draft, "", nil, http.StatusNotFound)
 	request("GET", "/api/public-invitation/Not-A-Slug", "", nil, http.StatusNotFound)
 
-	// Setup's default midnight start reads "Time to be announced"; a chosen time keeps no label.
-	for _, test := range []struct{ time, label string }{{"00:00", "Time to be announced"}, {"19:30", ""}} {
+	// A default time setup filled in reads "Time to be announced"; a chosen time, even midnight, keeps no label.
+	for _, test := range []struct {
+		time    string
+		unknown bool
+		label   string
+	}{{"20:00", true, "Time to be announced"}, {"00:00", false, ""}, {"19:30", false, ""}} {
 		wedding, err := store.createWeddingFromDraft(ctx, account, "Timed wedding", "2027-03-01", "Asia/Kolkata",
-			&weddingDraft{Bride: "Meera", Groom: "Aarav", Function: "Wedding", FunctionTime: test.time, Template: "royal-scroll"})
+			&weddingDraft{Bride: "Meera", Groom: "Aarav", Function: "Wedding", FunctionTime: test.time, TimeUnknown: test.unknown, Template: "royal-scroll"})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -231,6 +231,9 @@ type weddingDraft struct {
 	Date string
 	// The design and palette chosen on the public invitations page, if any.
 	Template, Palette string
+	// TimeUnknown: setup filled in FunctionTime as a default, because the
+	// couple didn't choose a time. Guests then read "Time to be announced".
+	TimeUnknown bool
 }
 
 // design returns the draft's chosen design, or the default design when the
@@ -259,10 +262,6 @@ func (d *weddingDraft) design() (id string, version int, options []byte, ok bool
 func (s *workspaceStore) createWeddingFromDraft(ctx context.Context, account, name, date, zone string, draft *weddingDraft) (string, error) {
 	return s.createPlannedWedding(ctx, account, name, date, zone, draft, false)
 }
-
-// unknownFunctionTime is the start time setup fills in when the couple don't
-// know the time of their first function yet.
-const unknownFunctionTime = "00:00"
 
 // createPlannedWedding creates a full planner wedding, which uses a Family
 // Pass when passes are required, or a free invitation-only wedding.
@@ -309,11 +308,11 @@ func (s *workspaceStore) createPlannedWedding(ctx context.Context, account, name
 			VALUES ($1, $2, '', $3) RETURNING id`, id, strings.TrimSpace(draft.Function), startsAt).Scan(&function); err != nil {
 			return "", err
 		}
-		// Setup starts the first function at midnight when no time is known
-		// yet. Guests then read "Time to be announced" rather than 12:00 AM,
-		// until the organizer sets a time or clears the label in the studio.
+		// A time setup filled in by default isn't shown to guests: they read
+		// "Time to be announced" until the organizer clears the label in the
+		// studio. A time the couple chose, even midnight, shows as usual.
 		events := "{}"
-		if draft.FunctionTime == unknownFunctionTime {
+		if draft.TimeUnknown {
 			events = `{"` + function + `":{"icon":"","subtitle":"","timeLabel":"Time to be announced"}}`
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO wedding_invitations (wedding_id, content, template_id, template_version, template_options)

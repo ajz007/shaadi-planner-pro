@@ -5,19 +5,21 @@ import './studio/studio.css'
 
 // template and palette are set when the visitor chose a design on the public
 // invitations page; the wedding is then created with that design.
-type Draft = { bride: string; groom: string; date: string; function: string; functionTime: string; template: string; palette: string }
+// timeSet is '1' once the couple choose the time themselves; until then
+// functionTime is setup's default and guests read "Time to be announced".
+type Draft = { bride: string; groom: string; date: string; function: string; functionTime: string; timeSet: string; template: string; palette: string }
 type ChangeDraft = (key: keyof Draft, value: string) => void
 
 // Setup asks people to type as little as possible. The first function starts
-// as the wedding at midnight ("Time to be announced" on the invitation) until
-// they know better. The date has no default: a wedding's date can't be changed
-// after setup, and it sets the invitation's date and how long access lasts.
-const emptyDraft: Draft = { bride: '', groom: '', date: '', function: 'Wedding', functionTime: '00:00', template: '', palette: '' }
+// as the wedding at 8 PM, shown to guests as "Time to be announced" until the
+// couple choose a time. The date has no default: it is the date on the invitation.
+export const defaultFunctionTime = '20:00'
+const emptyDraft: Draft = { bride: '', groom: '', date: '', function: 'Wedding', functionTime: defaultFunctionTime, timeSet: '', template: '', palette: '' }
 
 // Fills the defaults into a draft saved before they existed, or left blank.
 function withDraftDefaults(draft: Draft): Draft {
   return { ...draft, function: draft.function.trim() ? draft.function : emptyDraft.function,
-    functionTime: draft.functionTime || emptyDraft.functionTime }
+    ...(draft.functionTime ? {} : { functionTime: emptyDraft.functionTime, timeSet: '' }) }
 }
 
 // The public invitations page keeps the visitor's choice here until they have
@@ -77,7 +79,9 @@ export function useWeddingDraft(accountId: string) {
     // Each choice made on the landing page applies once. After that, this
     // tab's own edits win, so reloading setup doesn't undo them.
     const fresh = Boolean(start) && start !== applied
-    const merged = withDraftDefaults({ ...emptyDraft, ...saved, ...(fresh ? readStart() : {}) })
+    const merged = withDraftDefaults({ ...emptyDraft, ...saved, ...(fresh ? readStart() : {}),
+      // Tabs saved before timeSet existed had no default time: any time there was typed.
+      ...(saved.timeSet === undefined && saved.functionTime ? { timeSet: '1' } : {}) })
     if (fresh) {
       try {
         sessionStorage.setItem(storageKey, JSON.stringify(merged))
@@ -89,7 +93,7 @@ export function useWeddingDraft(accountId: string) {
   const valid = Boolean(draft.bride.trim() && draft.groom.trim() && draft.date && draft.function.trim() && draft.functionTime)
 
   function change(key: keyof Draft, value: string) {
-    const next = { ...draft, [key]: value }
+    const next = { ...draft, [key]: value, ...(key === 'functionTime' ? { timeSet: '1' } : {}) }
     setDraft(next)
     try { sessionStorage.setItem(storageKey, JSON.stringify(next)) } catch { /* Storage may be disabled. */ }
   }
@@ -112,7 +116,7 @@ export function WeddingDetailsFields({ draft, change }: { draft: Draft; change: 
     <label className="focus-field">Wedding date<input type="date" value={draft.date} required onChange={e => change('date', e.target.value)} /></label>
     {/* Prefilled, so they stay folded: most people never need to open them. */}
     <details className="wedding-details-more">
-      <summary>First function: {draft.function.trim() || 'not set'} · {draft.functionTime === '00:00' ? 'time to be decided' : draft.functionTime}</summary>
+      <summary>First function: {draft.function.trim() || 'not set'} · {draft.timeSet ? draft.functionTime || 'no time' : 'time to be announced'}</summary>
       <label className="focus-field">First function<input value={draft.function} maxLength={120} required onChange={e => change('function', e.target.value)} /></label>
       <label className="focus-field">Start time (India time)<input type="time" value={draft.functionTime} required onChange={e => change('functionTime', e.target.value)} /></label>
     </details>

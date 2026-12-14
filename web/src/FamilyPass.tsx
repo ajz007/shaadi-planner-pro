@@ -73,7 +73,7 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
     try {
       const result = await workspaceRequest<{ id: string }>('/weddings', {
         name: draft.bride.trim() + ' & ' + draft.groom.trim(), date: draft.date, timeZone: 'Asia/Kolkata',
-        draft: { bride: draft.bride, groom: draft.groom, function: draft.function, functionTime: draft.functionTime,
+        draft: { bride: draft.bride, groom: draft.groom, function: draft.function, functionTime: draft.functionTime, timeUnknown: !draft.timeSet,
           template: draft.template, palette: draft.palette },
         ...(invitationOnly ? { plan: 'invitation' } : {}),
       })
