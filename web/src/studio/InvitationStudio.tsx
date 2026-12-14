@@ -458,8 +458,8 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
         onChange={share => setSettings(current => current && { ...current, share })} />}
       <section className="focus-card studio-next">
         <h2>Your WhatsApp videos</h2>
-        <p>A 15-second save-the-date and a 30-second invite, made from your invitation, to send on WhatsApp. After you publish,
-          make them again so they show what guests see.</p>
+        <p>A 15-second save-the-date and a 30-second invite, made from your invitation, to send on WhatsApp.{mayPublish &&
+          ' After you publish, make them again so they show what guests see.'}</p>
         <button type="button" onClick={() => setView('videos')}>Go to 3. WhatsApp videos</button>
       </section>
       {upgradable && <InvitationPackCheckout weddingId={wedding.id} upgrade beforeCheckout={beforeCheckout} />}
