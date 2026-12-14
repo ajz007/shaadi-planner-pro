@@ -327,6 +327,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
         {!hotelForm && <button type="button" className="focus-secondary" disabled={busy || preview} onClick={() => openHotel()}>Add hotel</button>}</div>
       {!hotels.length && !hotelForm && <p className="focus-note">Booked rooms somewhere? Add the hotel with how many rooms of each size,
         then fit your plan into them.</p>}
+      {hotels.length > 0 && <p className="focus-note">Guests see rooms marked <strong>Confirmed</strong> on their RSVP link: the hotel, room number,
+        dates and map. They see only their own household’s names.</p>}
       <ul className="room-hotel-list">{hotels.map(hotel => {
         const booked = rooms.filter(room => room.hotelId === hotel.id)
         const stay = nightsBetween(hotel.checkIn, hotel.checkOut)

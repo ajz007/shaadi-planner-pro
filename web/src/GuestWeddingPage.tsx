@@ -22,7 +22,9 @@ type Invitation = {
   id: string; guest: string; guestId: string; function: string; functionId: string; startsAt: string; venue?: string
   status: 'pending' | ReplyStatus; revision: number
 }
-type GuestData = GuestPage & { invitations: Invitation[]; travel: GuestTravel[]; invitation?: PublicInvitation }
+// A confirmed room for someone in this household, from the organizers' room planner.
+type GuestStay = { hotel: string; address: string; mapUrl: string; checkIn: string; checkOut: string; number: string; guests: string[] }
+type GuestData = GuestPage & { invitations: Invitation[]; travel: GuestTravel[]; stays?: GuestStay[]; invitation?: PublicInvitation }
 type Event = { name: string; startsAt: string; venue: string; mapUrl: string }
 type Schedule = GuestPage & { events: Event[]; invitation?: PublicInvitation }
 
@@ -173,6 +175,7 @@ export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: s
     {!data.invitation && <nav className="invite-page-nav" aria-label="Wedding invitation">
       <button type="button" onClick={() => document.getElementById('attendance')?.scrollIntoView()}>RSVP</button>
       <button type="button" onClick={() => document.getElementById('arrival')?.scrollIntoView()}>Arrival plans</button>
+      {!!data.stays?.length && <button type="button" onClick={() => document.getElementById('stay')?.scrollIntoView()}>Your stay</button>}
     </nav>}
     <section className="invite-panel" id="attendance">
       <h2>{data.invitation ? 'Your reply' : 'Will you join us?'}</h2>
@@ -193,6 +196,18 @@ export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: s
         <TravelForm person={person} busy={busy} save={saveTravel} />
       </details>)}
     </section>
+    {!!data.stays?.length && <section className="invite-panel" id="stay">
+      <h2>Your stay</h2>
+      <p>Rooms the family has booked for you. Questions about your room? Ask the family member who sent this link.</p>
+      {data.stays.map((stay, index) => <article key={index} className="invite-stay">
+        <h3>{stay.hotel}{stay.number && <small> · Room {stay.number}</small>}</h3>
+        {(stay.checkIn || stay.checkOut) && <p>{stay.checkIn ? 'Check-in ' + formatDay(stay.checkIn) : ''}{stay.checkIn && stay.checkOut ? ' · ' : ''}
+          {stay.checkOut ? 'Check-out ' + formatDay(stay.checkOut) : ''}</p>}
+        <p>{stay.guests.join(', ')}</p>
+        {stay.address && <p className="invite-stay-address">{stay.address}</p>}
+        {/^https:\/\//.test(stay.mapUrl) && <p><a href={stay.mapUrl} target="_blank" rel="noopener noreferrer">Open in Maps</a></p>}
+      </article>)}
+    </section>}
   </>
   const feedback = <>
     {notice && <p role="status" className="invite-feedback">{notice}</p>}
