@@ -151,7 +151,7 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
           <span>Make both videos to see how your design moves. Previews carry a PREVIEW mark and can’t be downloaded.</span></li>
         <li className={preview ? undefined : 'is-done'}>
           <strong>Get the Invitation Pack</strong>
-          <span>{preview ? 'One payment for this wedding, below. It takes the mark away.' : 'Done. New videos have no PREVIEW mark.'}</span></li>
+          <span>{preview ? 'One payment for this wedding, below, covers your invitation link and both videos. It takes the mark away.' : 'Done. New videos have no PREVIEW mark.'}</span></li>
         <li className={preview ? undefined : 'is-current'} aria-current={preview ? undefined : 'step'}>
           <strong>Make them again, ready to send</strong>
           <span>Download them or share straight to WhatsApp. Videos made before the pack keep their mark until you make them again.</span></li>
@@ -206,11 +206,13 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
                 Making your video{video && video.progress > 0 ? ' · ' + Math.round(video.progress * 100) + '%' : ''}. This usually takes under a minute.</p>}
               {video?.status === 'failed' && <p className="studio-video-status" role="alert">We couldn’t make this video. Try again.</p>}
               {waiting && <p className="studio-video-status">Publish the invitation to make this video. It shows what guests see.
-                {onPublish && <> <button type="button" className="studio-link" onClick={onPublish}>Go to 3. Publish</button></>}</p>}
+                {onPublish && <> <button type="button" className="studio-link" onClick={onPublish}>Go to 4. Publish & send</button></>}</p>}
               {otherDesign && !busy(video) && <p className="studio-video-status">Made with {designName(video?.templateId)}. Make it again to use {designName(design)}.</p>}
               {outdated && !remake && !busy(video) && <p className="studio-video-status">Made before your latest publish. Make it again to include the changes.</p>}
               {shareReady === kind && <p className="studio-video-status" role="status">Your video is ready. Tap “Ready: tap to share” to open WhatsApp.</p>}
               {reused === kind && !busy(video) && <p className="studio-video-status" role="status">Nothing has changed since this video was made, so here it is again.</p>}
+              {preview && video?.hasFile && !busy(video) && <p className="studio-video-status">Remove the PREVIEW mark: it’s included in your
+                Invitation Pack, with your invitation link.</p>}
               {!preview && video?.hasFile && video.watermarked && !busy(video) && <p className="studio-video-status">This is your preview, with the PREVIEW mark. Make it again for a clean video to send.</p>}
               <div className="focus-actions">
                 <button type="button" className={video?.hasFile && !remake ? 'focus-secondary' : undefined} disabled={waiting || busy(video) || starting === kind} onClick={() => void make(kind)}>

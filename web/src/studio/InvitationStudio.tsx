@@ -23,8 +23,10 @@ type Settings = Status & { template: InvitationDesign; content: InvitationConten
   namesKept?: boolean }
 type View = 'designs' | 'edit' | 'publish' | 'videos'
 // The studio's four steps. On phones they sit in a bar at the bottom of the screen, with the short names.
+// Videos come before Publish & send: previews are free, and the Invitation Pack, paid at the last step, unlocks both
+// the invitation link and clean videos. With payment in the middle, the videos after it read like an extra.
 const views: [View, string, string][] = [['designs', '1. Choose a design', 'Design'], ['edit', '2. Personalise', 'Edit'],
-  ['publish', '3. Publish', 'Publish'], ['videos', '4. WhatsApp videos', 'Videos']]
+  ['videos', '3. WhatsApp videos', 'Videos'], ['publish', '4. Publish & send', 'Send']]
 type Step = { key: string; title: string; section?: SectionKey; hint: string }
 
 const steps: Step[] = [
@@ -406,7 +408,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
           <div className="studio-step-nav">
             <button type="button" className="focus-secondary" disabled={index === 0} onClick={() => setStep(steps[index - 1].key)}>Back</button>
             {index < steps.length - 1 ? <button type="button" onClick={() => setStep(steps[index + 1].key)}>Next: {steps[index + 1].title}</button>
-              : <button type="button" onClick={() => setView('publish')}>Next: Publish</button>}
+              : <button type="button" onClick={() => setView('videos')}>Next: WhatsApp videos</button>}
           </div>
         </fieldset>
       </div>
@@ -424,7 +426,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
           from <a href={rsvpHref}>Guest RSVP</a>.</p>
           : <p>Guests see the <strong>published</strong> version. Saving keeps your changes in a draft that only you see, until you publish.</p>}
         {!mayPublish && <p className="studio-video-note">Publishing comes with the Invitation Pack. Until then, keep designing and make
-          preview videos in <button type="button" className="studio-link" onClick={() => setView('videos')}>4. WhatsApp videos</button>.
+          preview videos in <button type="button" className="studio-link" onClick={() => setView('videos')}>3. WhatsApp videos</button>.
           They carry a PREVIEW mark.</p>}
         <dl className="studio-state">
           <div><dt>Guests see</dt><dd>{settings.live ? 'This invitation' : 'The simple RSVP page'}</dd></div>
@@ -455,9 +457,10 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       {settings.share && <ShareLink path={path} share={settings.share} live={settings.live} weddingName={wedding.name}
         onChange={share => setSettings(current => current && { ...current, share })} />}
       <section className="focus-card studio-next">
-        <h2>Next: WhatsApp videos</h2>
-        <p>A 15-second save-the-date and a 30-second invite, made from your invitation, to send on WhatsApp.</p>
-        <button type="button" onClick={() => setView('videos')}>Make your videos</button>
+        <h2>Your WhatsApp videos</h2>
+        <p>A 15-second save-the-date and a 30-second invite, made from your invitation, to send on WhatsApp. After you publish,
+          make them again so they show what guests see.</p>
+        <button type="button" onClick={() => setView('videos')}>Go to 3. WhatsApp videos</button>
       </section>
       {upgradable && <InvitationPackCheckout weddingId={wedding.id} upgrade beforeCheckout={beforeCheckout} />}
       </div>
@@ -474,6 +477,11 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name} autoStart={firstVideo}
         invitationOnly={wedding.plan === 'invitation'} onPublish={() => setView('publish')} />
       {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} beforeCheckout={beforeCheckout} />}
+      {mayPublish && !settings.live && <section className="focus-card studio-next">
+        <h2>Next: Publish & send</h2>
+        <p>Publish your invitation to get its share link. The invite video then shows what guests see.</p>
+        <button type="button" onClick={() => setView('publish')}>Go to 4. Publish & send</button>
+      </section>}
     </div>}
   </div>
 }
