@@ -42,15 +42,10 @@
       <div>
         <p class="brand">Shaadi Planner Pro</p>
         <h1>Admin analytics</h1>
-        <p class="period">{{.Period}} · India time</p>
+        <p class="period">India time</p>
       </div>
       <a href="/#workspace">Open planner</a>
     </header>
-    <nav aria-label="Reporting period">
-      <a href="/admin?days=7" {{if eq .Range "7"}}aria-current="page"{{end}}>7 days</a>
-      <a href="/admin?days=30" {{if eq .Range "30"}}aria-current="page"{{end}}>30 days</a>
-      <a href="/admin?days=90" {{if eq .Range "90"}}aria-current="page"{{end}}>90 days</a>
-    </nav>
     <div style="margin-top:1.3rem">
       <h2 id="today">Today so far</h2>
       {{with .Today}}<dl>
@@ -65,7 +60,13 @@
       </dl>{{end}}
       <p class="note">Since midnight, India time. Returning users are Google accounts created on an earlier day that signed in today.</p>
     </div>
-    <h2 style="margin-top:1.3rem">This period</h2>
+    <h2 style="margin-top:1.3rem">This period · {{.Range}} days</h2>
+    <p class="period">{{.Period}}</p>
+    <nav aria-label="Reporting period">
+      <a href="/admin?days=7" {{if eq .Range "7"}}aria-current="page"{{end}}>7 days</a>
+      <a href="/admin?days=30" {{if eq .Range "30"}}aria-current="page"{{end}}>30 days</a>
+      <a href="/admin?days=90" {{if eq .Range "90"}}aria-current="page"{{end}}>90 days</a>
+    </nav>
     <dl>
       <div><dt>Invitations page visits</dt><dd>{{.Total.Views}}</dd></div>
       <div><dt>Tried their names</dt><dd>{{.Total.Tries}}</dd></div>
