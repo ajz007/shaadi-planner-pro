@@ -112,10 +112,11 @@ export function InvitationPackCheckout({ weddingId, upgrade = false, beforeCheck
       </ul>
     </> : <>
       <p className="shop-format">INVITATION PACK{status && ' · ' + rupees(status.amount)}</p>
-      <h2 id={title}>Send your invitation</h2>
+      <h2 id={title}>Send your invitation and videos</h2>
+      <p className="studio-pack-summary">One payment{status && ' of ' + rupees(status.amount)}: your invitation link and both WhatsApp videos.</p>
       <ul>
-        <li>Publish this invitation with a link anyone can open, and a WhatsApp preview card.</li>
         <li>Both WhatsApp videos without the PREVIEW mark, to download and send.</li>
+        <li>Publish this invitation with a link anyone can open, and a WhatsApp preview card.</li>
         <li>Update times, venues and details, and publish again whenever plans change.</li>
         <li>For one couple: once you publish or make a video, the names stay fixed, apart from spelling fixes.</li>
       </ul>
