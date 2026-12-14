@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { DragEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
 import { guessGender, needsCheck, needsRoom, planRooms, roomSizes as sizesOf, roomWarnings } from './roomPlan'
 import type { Gender, PlanGuest, PlanRules } from './roomPlan'
@@ -28,8 +29,9 @@ const dayLabel = (date: string) => date ? new Intl.DateTimeFormat('en-IN', { day
 // The accommodation planner: see how many rooms each way of sharing needs,
 // use one, then move guests between rooms by tapping. Rules only warn.
 // onRooms reports how many rooms the planner holds, so the page can fold the older room list away.
-export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms }: {
+export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms, canEditBudget = false }: {
   weddingId: string; weddingDate?: string; places?: { id: string; name: string }[]; onRooms?: (count: number) => void
+  canEditBudget?: boolean
 }) {
   const { request, preview } = useWorkspaceData()
   const path = '/weddings/' + weddingId
@@ -47,8 +49,13 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
   const [rules, setRules] = useState<PlanRules>({ keepSides: true, friends: true, fitBeds: true })
   const [planning, setPlanning] = useState(false)
   const [selected, setSelected] = useState<string>()
+  // Dragging a guest with a mouse: who is being dragged, and the room it is over ('' for out of rooms, 'new' for a new room).
+  const [dragging, setDragging] = useState<string>()
+  const [over, setOver] = useState<string>()
   const [renaming, setRenaming] = useState<string>()
   const [busy, setBusy] = useState(false)
+  // Set when the Accommodation budget already holds a different amount, so changing it takes a second tap.
+  const [budgetCheck, setBudgetCheck] = useState<{ from: number; to: number }>()
   const [error, setError] = useState('')
 
   async function load(signal?: AbortSignal) {
@@ -109,11 +116,37 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
   function tapGuest(id: string) {
     if (preview || busy) return
     if (!selected || selected === id) { setSelected(selected === id ? undefined : id); return }
-    const from = roomOf(selected)?.id ?? '', to = roomOf(id)?.id ?? ''
     setSelected(undefined)
-    if (from === to) return
-    void run(async () => { await move(selected, to); await move(id, from) })
+    swap(selected, id)
   }
+
+  function swap(first: string, second: string) {
+    const from = roomOf(first)?.id ?? '', to = roomOf(second)?.id ?? ''
+    if (first === second || from === to) return
+    void run(async () => { await move(first, to); await move(second, from) })
+  }
+
+  // Drag and drop does the same as tapping, for a mouse: drop a guest on a
+  // room to move them there, or on another guest to swap the two. Phones
+  // and tablets keep tapping, which browsers do not turn into drags.
+  function endDrag() { setDragging(undefined); setOver(undefined) }
+  const dropZone = (room: string) => ({
+    onDragOver: (event: DragEvent<HTMLElement>) => {
+      if (!dragging || (roomOf(dragging)?.id ?? '') === room) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      if (over !== room) setOver(room)
+    },
+    onDragLeave: (event: DragEvent<HTMLElement>) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(current => current === room ? undefined : current)
+    },
+    onDrop: (event: DragEvent<HTMLElement>) => {
+      event.preventDefault()
+      const guest = dragging
+      endDrag()
+      if (guest && (roomOf(guest)?.id ?? '') !== room) void run(() => move(guest, room))
+    },
+  })
 
   function moveTo(room: string) {
     if (!selected) return
@@ -135,7 +168,12 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
     const guest = byId.get(id)
     const label = guest ? guest.name : 'Removed guest'
     return <button key={id} type="button" className="room-guest" aria-pressed={selected === id} disabled={busy || preview}
-      onClick={() => tapGuest(id)}>
+      draggable={!busy && !preview} onClick={() => tapGuest(id)}
+      // The drop areas appear a moment later: changing the page during dragstart can cancel the drag in Chrome.
+      onDragStart={event => { event.dataTransfer.setData('text/plain', id); event.dataTransfer.effectAllowed = 'move'; setTimeout(() => { setSelected(undefined); setDragging(id) }) }}
+      onDragEnd={endDrag}
+      onDragOver={event => { if (dragging && dragging !== id) { event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = 'move'; setOver(undefined) } }}
+      onDrop={event => { if (!dragging) return; event.preventDefault(); event.stopPropagation(); const guest = dragging; endDrag(); swap(guest, id) }}>
       <span>{label}</span>{guest?.gender && <small>{guest.gender === 'male' ? (guest.child ? 'boy' : 'man') : guest.child ? 'girl' : 'woman'}</small>}
     </button>
   }
@@ -160,16 +198,48 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
     return { checkIn, checkOut, nights: nightsBetween(checkIn, checkOut) }
   }
 
+  // Each room is charged for its own nights: guests arriving late or leaving early change them.
+  function hotelCost(hotel: Hotel) {
+    const stay = nightsBetween(hotel.checkIn, hotel.checkOut)
+    return rooms!.filter(room => room.hotelId === hotel.id).reduce((total, room) => total + (room.ratePaise ?? 0)
+      * (room.guests.length ? roomDates(room, hotel).nights : stay), 0)
+  }
+  const hotelsCost = (hotels ?? []).reduce((total, hotel) => total + hotelCost(hotel), 0)
+
+  // Puts the hotels' estimate in Budget vs Actual as the Accommodation category.
+  // An amount already there is replaced only after the organizer agrees.
+  async function sendToBudget(confirmed: boolean) {
+    const total = hotelsCost
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const finance = await request<{ budgets: { id: string; category: string; budget: number; revision: number }[] }>(
+        '/weddings/' + weddingId + '/finance')
+      const current = finance.budgets.find(row => row.category.trim().toLowerCase() === 'accommodation')
+      if (current && current.budget === total) { setBudgetCheck(undefined); setNotice('Your Accommodation budget is already ' + rupees(total) + '.'); return }
+      if (current && current.budget > 0 && !confirmed) { setBudgetCheck({ from: current.budget, to: total }); return }
+      await request('/weddings/' + weddingId + '/finance/budgets/' + (current?.id || 'new'), {
+        category: current?.category ?? 'Accommodation', budget: (total / 100).toFixed(2), revision: current?.revision ?? 0,
+      })
+      setBudgetCheck(undefined)
+      setNotice('Accommodation budget set to ' + rupees(total) + '. You can change it in Budget vs Actual.')
+    } catch (failure) {
+      setBudgetCheck(undefined)
+      setError(failure instanceof Error ? failure.message : 'Something went wrong. Try again.')
+    } finally { setBusy(false) }
+  }
+
   // The list to send a hotel: one line per room, with who is in it.
   function roomingList(hotel: Hotel) {
-    const header = ['Room no.', 'Room', 'Beds', 'Guests', 'Family', 'Check-in', 'Check-out', 'Nights', 'Status', 'Handled by']
+    const header = ['Room no.', 'Room', 'Beds', 'Guests', 'Family', 'Mobile', 'Check-in', 'Check-out', 'Nights', 'Status', 'Handled by']
     const lines = rooms!.filter(room => room.hotelId === hotel.id && room.guests.length)
       .sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }) || a.label.localeCompare(b.label))
       .map(room => {
         const people = room.guests.map(id => byId.get(id)).filter((guest): guest is PlanGuest => Boolean(guest))
         const dates = roomDates(room, hotel)
         return [room.number, room.label, String(room.beds), people.map(guest => guest.name).join(', '),
-          [...new Set(people.map(guest => guest.household).filter(Boolean))].join(', '), dates.checkIn, dates.checkOut,
+          [...new Set(people.map(guest => guest.household).filter(Boolean))].join(', '),
+          // One number to reach the room: the first guest in it who has one.
+          people.find(guest => guest.phone?.trim())?.phone?.trim() ?? '', dates.checkIn, dates.checkOut,
           dates.nights ? String(dates.nights) : '', room.status ? statusLabels[room.status] : '', room.managedBy ?? '']
       })
     return { header, lines }
@@ -242,7 +312,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
 
   const roomCard = (room: Room) => {
     const warnings = roomWarnings(room, byId, rules)
-    return <article key={room.id} className={'room-card' + (warnings.length ? ' has-warning' : '')}>
+    return <article key={room.id} className={'room-card' + (warnings.length ? ' has-warning' : '') + (over === room.id ? ' is-drop' : '')}
+      {...dropZone(room.id)}>
       <div className="room-card-head">
         {renaming === room.id ? <form onSubmit={event => {
           event.preventDefault()
@@ -351,9 +422,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
       <ul className="room-hotel-list">{hotels.map(hotel => {
         const booked = rooms.filter(room => room.hotelId === hotel.id)
         const stay = nightsBetween(hotel.checkIn, hotel.checkOut)
-        // Each room is charged for its own nights: guests arriving late or leaving early change them.
-        const cost = booked.reduce((total, room) => total + (room.ratePaise ?? 0)
-          * (room.guests.length ? roomDates(room, hotel).nights : stay), 0)
+        const cost = hotelCost(hotel)
         const unpriced = booked.filter(room => !room.ratePaise).length
         return <li key={hotel.id}><span><strong>{hotel.name}</strong>
           {(hotel.checkIn || hotel.checkOut) && <small> · {dayLabel(hotel.checkIn) || '?'} – {dayLabel(hotel.checkOut) || '?'}{stay > 0 && ' · ' + stay + (stay === 1 ? ' night' : ' nights')}</small>}
@@ -367,6 +436,14 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
             <button type="button" className="studio-link" disabled={busy || preview} onClick={() => openHotel(hotel)}>Edit or add rooms</button>
           </span></li>
       })}</ul>
+      {canEditBudget && hotelsCost > 0 && !hotelForm && <div className="room-budget">
+        {budgetCheck
+          ? <><p>Your Accommodation budget is {rupees(budgetCheck.from)}. Change it to {rupees(budgetCheck.to)}?</p>
+            <button type="button" className="focus-secondary" disabled={busy} onClick={() => void sendToBudget(true)}>Change to {rupees(budgetCheck.to)}</button>
+            <button type="button" className="studio-link" disabled={busy} onClick={() => setBudgetCheck(undefined)}>Keep {rupees(budgetCheck.from)}</button></>
+          : <button type="button" className="studio-link" disabled={busy || preview} onClick={() => void sendToBudget(false)}>
+            Use {rupees(hotelsCost)} as the Accommodation budget</button>}
+      </div>}
       {hotelForm && <form className="room-hotel-form" onSubmit={event => { event.preventDefault(); saveHotel(event.currentTarget) }}>
         <h4>{editingHotel ? editingHotel.name : 'Add a hotel'}</h4>
         <div className="focus-form-grid">
@@ -415,7 +492,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
     {rooms.length > 0 && <>
       {selected && <p className="room-moving" role="status">Moving <strong>{byId.get(selected)?.name}</strong>: tap a room’s
         “Move here”, or another guest to swap. <button type="button" className="studio-link" onClick={() => setSelected(undefined)}>Cancel</button></p>}
-      {(unplaced.length > 0 || selected) && <div className="room-card room-unplaced">
+      {(unplaced.length > 0 || selected || dragging) && <div className={'room-card room-unplaced' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>
         <h3>Not in a room yet · {unplaced.length}</h3>
         <div className="room-guests">{unplaced.map(guest => chip(guest.id))}</div>
         {selected && roomOf(selected) && <button type="button" className="focus-secondary" onClick={() => moveTo('')}>Take out of the room</button>}
@@ -432,7 +509,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
         <div className="room-grid">{planned.map(roomCard)}</div>
       </div>}
       {selected && <button type="button" className="focus-secondary" onClick={() => moveTo('new')}>Move {firstName(selected)} to a new room</button>}
-      <p className="focus-note">Tap a guest, then “Move here” on another room. Tap two guests to swap them. Tap a room’s name to rename it.
+      {dragging && <div className={'room-new-drop' + (over === 'new' ? ' is-drop' : '')} {...dropZone('new')}>Drop here for a new room</div>}
+      <p className="focus-note">Tap a guest, then “Move here” on another room. Tap two guests to swap them. With a mouse you can also drag guests. Tap a room’s name to rename it.
         Families come from the Household column in the Guest List.</p>
     </>}
   </section>

@@ -50,7 +50,7 @@ const plan: Plan = {
 
 const guests: Guest[] = rows('Guest List').map(row => ({
   id: row[0], workbookId: row[0], name: row[1], household: row[2], side: row[3], rsvp: row[7],
-  stayRequired: row[9], transportRequired: row[10], arrivalDate: row[11], arrivalTime: row[12], arrivalMode: row[13],
+  stayRequired: row[9], transportRequired: row[10], arrivalDate: row[11], arrivalTime: row[12], arrivalMode: row[13], phone: row[6],
   revision: 1, links: [],
 }))
 

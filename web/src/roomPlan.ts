@@ -4,7 +4,7 @@
 
 export type Gender = '' | 'male' | 'female'
 export type PlanGuest = { id: string; name: string; household: string; side: string; rsvp: string; stayRequired: string
-  gender: Gender; child: boolean; labels?: string[]; arrivalDate?: string; departureDate?: string }
+  gender: Gender; child: boolean; labels?: string[]; arrivalDate?: string; departureDate?: string; phone?: string }
 export type PlanRoom = { label: string; beds: number; guests: string[] }
 // keepSides: the bride's and groom's sides don't share. friends: guests who
 // share a Guest List label share men's and women's rooms first. fitBeds: each

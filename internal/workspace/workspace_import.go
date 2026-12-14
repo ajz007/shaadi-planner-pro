@@ -144,9 +144,9 @@ func writeImportedSections(ctx context.Context, tx *sql.Tx, wedding string, plan
 				}
 				_, err = tx.ExecContext(ctx, `
 					INSERT INTO wedding_guests (wedding_id, workbook_id, name, wedding_rsvp, household, side,
-						arrival_date, arrival_time, arrival_mode, transport_required, stay_required, departure_date)
-					VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::date, NULLIF($8, '')::time, $9, $10, $11, NULLIF($12, '')::date)`,
-					wedding, v[0], v[1], v[7], v[2], v[3], v[11], clock, v[13], v[10], v[9], departure)
+						arrival_date, arrival_time, arrival_mode, transport_required, stay_required, departure_date, phone)
+					VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::date, NULLIF($8, '')::time, $9, $10, $11, NULLIF($12, '')::date, $13)`,
+					wedding, v[0], v[1], v[7], v[2], v[3], v[11], clock, v[13], v[10], v[9], departure, cleanImportedPhone(v[6]))
 			case "Functions & Events":
 				owner, err := person(v[7])
 				if err != nil {

@@ -53,6 +53,8 @@
 .room-hotels .studio-link { background: none; border: 0; padding: 0; min-height: 2.75rem; color: #294c3c; text-decoration: underline; cursor: pointer; }
 .room-size { display: grid; gap: .3rem; }
 .room-hotel-actions { display: flex; flex-wrap: wrap; gap: 0 .8rem; }
+.room-budget { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: .6rem 0; }
+.room-budget p { margin: 0; flex-basis: 100%; }
 .room-nights { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .9rem; }
 .room-status { align-self: end; min-height: 2.3rem; padding: .2rem .7rem; border-radius: 999px; font-size: .85rem; border: 1px solid #acb7a5; background: #fffefa; color: #3f5248; }
 .room-status.is-tentative { background: #fff4dc; border-color: #e3c98f; color: #7a5a12; }
@@ -62,3 +64,6 @@
 .room-plans .inv-editor-toggle { display: flex; gap: .5rem; align-items: flex-start; margin: .35rem 0; font-size: .9rem; line-height: 1.4; }
 .room-plans .inv-editor-toggle input { margin-top: .2rem; flex: none; }
 .room-plan-sizes { font-size: .85rem; color: #3f5248; }
+.room-guest[draggable="true"] { cursor: grab; }
+.room-card.is-drop, .room-new-drop.is-drop { outline: 2px dashed #294c3c; outline-offset: 2px; background: #f1f6f3; }
+.room-new-drop { margin: .6rem 0; padding: 1rem; border: 1px dashed #9bb0a4; border-radius: 10px; text-align: center; color: #3d5a4b; }

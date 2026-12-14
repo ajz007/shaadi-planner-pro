@@ -11,7 +11,7 @@ import { SavedGuestFilters } from './SavedGuestFilters'
 
 export type Guest = {
   id: string; workbookId: string; name: string; household: string; side: string; rsvp: string;
-  arrivalDate: string; departureDate?: string; arrivalTime: string; arrivalMode: string; transportRequired: string; stayRequired: string; revision: number
+  arrivalDate: string; departureDate?: string; phone?: string; arrivalTime: string; arrivalMode: string; transportRequired: string; stayRequired: string; revision: number
   // Optional, for sharing rooms in the room planner: '' | 'male' | 'female', and under 16.
   gender?: string; child?: boolean
   links?: { section: string; label: string; detail: string }[]
@@ -264,6 +264,8 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       <fieldset className="workspace-fields focus-form-grid" disabled={busy}>
         <VoiceField label="Guest name" name="name" required maxLength={120} defaultValue={current?.name} />
         <VoiceField label="Household" name="household" maxLength={120} defaultValue={current?.household} list="workspace-households" />
+        <label className="focus-field">Mobile number<input type="tel" name="phone" maxLength={40} autoComplete="off"
+          inputMode="tel" defaultValue={current?.phone ?? ''} /></label>
         <datalist id="workspace-households">{[...new Set((guests ?? []).map(guest => guest.household).filter(Boolean))].map(name => <option key={name} value={name} />)}</datalist>
         <label className="focus-field">Guest arrival date<input type="date" name="arrivalDate" defaultValue={current?.arrivalDate} /></label>
         <label className="focus-field">Arrival time<input type="time" name="arrivalTime" defaultValue={current?.arrivalTime} /></label>
