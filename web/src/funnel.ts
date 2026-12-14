@@ -14,8 +14,18 @@ function remember(key: string, value: string) {
   try { sessionStorage.setItem(key, value) } catch { /* Count again on the next page instead. */ }
 }
 
+// Ad clicks often arrive without utm_source: Google Ads auto-tagging adds only
+// gclid (or gbraid/wbraid on iOS), and Meta adds fbclid. Those are named here
+// so paid visits don't count as direct.
+function adSource(query: URLSearchParams) {
+  if (query.has('gclid') || query.has('gbraid') || query.has('wbraid')) return 'google-ads'
+  if (query.has('fbclid')) return 'meta-ads'
+  return ''
+}
+
 export function funnelSource() {
-  const source = new URLSearchParams(window.location.search).get('utm_source')?.toLowerCase() ?? ''
+  const query = new URLSearchParams(window.location.search)
+  const source = query.get('utm_source')?.toLowerCase() || adSource(query)
   if (/^[a-z0-9_.-]{1,40}$/.test(source)) remember(sourceKey, source)
   return remembered(sourceKey)
 }

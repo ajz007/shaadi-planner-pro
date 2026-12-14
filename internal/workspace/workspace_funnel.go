@@ -157,3 +157,41 @@ func (s *workspaceStore) funnelAnalytics(ctx context.Context, start, end time.Ti
 	})
 	return steps, sources, nil
 }
+
+// funnelByDay adds each day's invitation funnel steps to the daily rows, so
+// the report shows progress day by day and for today so far.
+func (s *workspaceStore) funnelByDay(ctx context.Context, start, end time.Time, byDay map[string]*analyticsDay, total *analyticsDay) error {
+	rows, err := s.db.QueryContext(ctx, `SELECT to_char(day, 'YYYY-MM-DD'), step, SUM(sessions) FROM invitation_funnel_daily
+		WHERE day >= ($1 AT TIME ZONE 'Asia/Kolkata')::date AND day < ($2 AT TIME ZONE 'Asia/Kolkata')::date
+			AND step IN ('landing_view', 'try_names', 'start_click', 'wedding_created', 'video_render')
+		GROUP BY 1, 2`, start, end)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var date, step string
+		var sessions int64
+		if err := rows.Scan(&date, &step, &sessions); err != nil {
+			return err
+		}
+		for _, day := range []*analyticsDay{byDay[date], total} {
+			if day == nil {
+				continue
+			}
+			switch step {
+			case "landing_view":
+				day.Views += sessions
+			case "try_names":
+				day.Tries += sessions
+			case "start_click":
+				day.Starts += sessions
+			case "wedding_created":
+				day.Weddings += sessions
+			case "video_render":
+				day.Videos += sessions
+			}
+		}
+	}
+	return rows.Err()
+}
