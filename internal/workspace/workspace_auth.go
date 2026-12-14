@@ -186,6 +186,16 @@ func (a *workspaceHTTP) openSession(w http.ResponseWriter, r *http.Request, iden
 			httpx.Fail(w, http.StatusInternalServerError, "Could not open your workspace.")
 			return false
 		}
+		// Per-account history for the admin report: last sign-in, how often,
+		// and which days, so returning users can be told from new ones.
+		if _, err := tx.ExecContext(ctx, `WITH account AS (
+				UPDATE workspace_accounts SET last_signin_at = now(), signin_count = signin_count + 1 WHERE id = $1 RETURNING id
+			) INSERT INTO workspace_account_signin_days (day, account_id)
+			SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date, id FROM account
+			ON CONFLICT DO NOTHING`, account); err != nil {
+			httpx.Fail(w, http.StatusInternalServerError, "Could not open your workspace.")
+			return false
+		}
 	}
 	if _, err := tx.ExecContext(ctx, "INSERT INTO workspace_sessions (token_hash, account_id, expires_at, admin_email) VALUES ($1, $2, $3, $4)",
 		inviteHash(token), account, time.Now().Add(workspaceSessionAge), adminEmail); err != nil || tx.Commit() != nil {

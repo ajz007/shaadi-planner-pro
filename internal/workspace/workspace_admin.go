@@ -3,6 +3,7 @@ package workspace
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -32,6 +33,11 @@ var indiaTime = time.FixedZone("IST", 5*60*60+30*60)
 type analyticsDay struct {
 	Label                string
 	NewAccounts, Signins int64
+	// Google accounts that signed in that day, and those of them that were
+	// created on an earlier day (people coming back).
+	Active, Returning int64
+	// Invitation funnel steps reached that day, counted once per browser tab.
+	Views, Tries, Starts, Weddings, Videos int64
 	commerce.AnalyticsCounts
 }
 
@@ -41,14 +47,19 @@ type analyticsProduct struct {
 }
 
 type analyticsGoogleAccount struct {
-	Name, Email                  string
+	Name, Email string
+	// Joined and LastSignin are India-time labels, empty when unknown.
+	Joined, LastSignin           string
+	Signins, ActiveDays          int64
 	PlannerWeddings, Invitations int64
 }
 
 type analyticsReport struct {
-	Range          string
-	Period         string
-	HasCommerce    bool
+	Range       string
+	Period      string
+	HasCommerce bool
+	// Today points at the first entry of Days: today so far, India time.
+	Today          *analyticsDay
 	Total          analyticsDay
 	Days           []analyticsDay
 	Products       []analyticsProduct
@@ -123,6 +134,7 @@ func (s *workspaceStore) analytics(ctx context.Context, shop *commerce.Shop, now
 		Period: start.Format("2 Jan 2006") + " – " + today.Format("2 Jan 2006"),
 		Days:   make([]analyticsDay, days),
 	}
+	report.Today = &report.Days[0]
 	byDay := make(map[string]*analyticsDay, days)
 	for i := range report.Days {
 		date := today.AddDate(0, 0, -i)
@@ -138,6 +150,9 @@ func (s *workspaceStore) analytics(ctx context.Context, shop *commerce.Shop, now
 	}
 	report.GoogleAccounts = accounts
 	if report.Funnel, report.FunnelSources, err = s.funnelAnalytics(ctx, start, end); err != nil {
+		return report, err
+	}
+	if err := s.funnelByDay(ctx, start, end, byDay, &report.Total); err != nil {
 		return report, err
 	}
 	if shop == nil {
@@ -168,25 +183,37 @@ func (s *workspaceStore) analytics(ctx context.Context, shop *commerce.Shop, now
 	return report, nil
 }
 
+// googleAccountAnalytics lists every Google account, newest first, with its
+// sign-in history and the weddings it manages.
 func (s *workspaceStore) googleAccountAnalytics(ctx context.Context) ([]analyticsGoogleAccount, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT a.display_name, COALESCE(a.google_email, ''),
+	rows, err := s.db.QueryContext(ctx, `SELECT a.display_name, COALESCE(a.google_email, ''), a.created_at, a.last_signin_at, a.signin_count,
+			(SELECT COUNT(*) FROM workspace_account_signin_days d WHERE d.account_id = a.id),
 			COUNT(w.id) FILTER (WHERE w.plan = 'family'), COUNT(w.id) FILTER (WHERE w.plan = 'invitation')
 		FROM workspace_accounts a
 		LEFT JOIN wedding_memberships m ON m.account_id = a.id AND m.role IN ('owner', 'co-organizer')
 		LEFT JOIN weddings w ON w.id = m.wedding_id
 		WHERE a.identity_subject LIKE $1
 		GROUP BY a.id
-		ORDER BY COUNT(w.id) DESC, lower(a.google_email) NULLS LAST, lower(a.display_name), a.id`, googleSubjectPrefix+"%")
+		ORDER BY a.created_at DESC NULLS LAST, lower(a.google_email) NULLS LAST, lower(a.display_name), a.id`, googleSubjectPrefix+"%")
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+	label := func(at sql.NullTime) string {
+		if !at.Valid {
+			return ""
+		}
+		return at.Time.In(indiaTime).Format("2 Jan 2006, 15:04")
+	}
 	var accounts []analyticsGoogleAccount
 	for rows.Next() {
 		var account analyticsGoogleAccount
-		if err := rows.Scan(&account.Name, &account.Email, &account.PlannerWeddings, &account.Invitations); err != nil {
+		var joined, lastSignin sql.NullTime
+		if err := rows.Scan(&account.Name, &account.Email, &joined, &lastSignin, &account.Signins, &account.ActiveDays,
+			&account.PlannerWeddings, &account.Invitations); err != nil {
 			return nil, err
 		}
+		account.Joined, account.LastSignin = label(joined), label(lastSignin)
 		accounts = append(accounts, account)
 	}
 	return accounts, rows.Err()
@@ -200,23 +227,37 @@ func (s *workspaceStore) readAccountAnalytics(ctx context.Context, start, end ti
 	), logins AS (
 		SELECT day, signins FROM workspace_daily_signins WHERE
 			day >= ($1 AT TIME ZONE 'Asia/Kolkata')::date AND day < ($2 AT TIME ZONE 'Asia/Kolkata')::date
+	), active AS (
+		SELECT d.day, COUNT(*) AS active, COUNT(*) FILTER (
+				WHERE a.created_at IS NULL OR (a.created_at AT TIME ZONE 'Asia/Kolkata')::date < d.day) AS returners
+		FROM workspace_account_signin_days d JOIN workspace_accounts a ON a.id = d.account_id
+		WHERE d.day >= ($1 AT TIME ZONE 'Asia/Kolkata')::date AND d.day < ($2 AT TIME ZONE 'Asia/Kolkata')::date
+			AND a.identity_subject LIKE $3
+		GROUP BY d.day
 	)
-	SELECT to_char(day, 'YYYY-MM-DD'), COALESCE(signups, 0), COALESCE(signins, 0)
-	FROM accounts FULL JOIN logins USING (day)`, start, end, googleSubjectPrefix+"%")
+	SELECT to_char(day, 'YYYY-MM-DD'), COALESCE(signups, 0), COALESCE(signins, 0), COALESCE(active, 0), COALESCE(returners, 0)
+	FROM accounts FULL JOIN logins USING (day) FULL JOIN active USING (day)`, start, end, googleSubjectPrefix+"%")
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var date string
-		var accounts, signins int64
-		if err := rows.Scan(&date, &accounts, &signins); err != nil {
+		var accounts, signins, active, returning int64
+		if err := rows.Scan(&date, &accounts, &signins, &active, &returning); err != nil {
 			return err
 		}
-		byDay[date].NewAccounts = accounts
-		byDay[date].Signins = signins
+		day := byDay[date]
+		if day == nil {
+			continue
+		}
+		day.NewAccounts, day.Signins, day.Active, day.Returning = accounts, signins, active, returning
 		total.NewAccounts += accounts
 		total.Signins += signins
+		// Total.Active and Total.Returning add up account-days, not distinct
+		// people: the daily table is where they are read.
+		total.Active += active
+		total.Returning += returning
 	}
 	return rows.Err()
 }

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -128,14 +129,27 @@ func TestAdminAnalyticsAccessAndAccountCounts(t *testing.T) {
 		!strings.Contains(page.Body.String(), "Daily activity") {
 		t.Fatal("dashboard content or private cache header missing")
 	}
-	for _, row := range []string{
-		"<td class=\"text\"><!--email_off-->owner@example.test<!--/email_off--></td><td>1</td><td>1</td>",
-		"<td class=\"text\"><!--email_off-->returning@example.test<!--/email_off--></td><td>0</td><td>0</td>",
-		"Legacy co-organizer</th><td class=\"text\"><span class=\"note\">pending next sign-in</span></td><td>1</td><td>0</td>",
-	} {
-		if strings.Count(page.Body.String(), row) != 1 {
+	// Columns: joined, last sign-in, sign-ins, days active, planner weddings, invitations.
+	date := `<td class="text">\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}</td>`
+	rows := []*regexp.Regexp{
+		// Created today and signed in twice.
+		regexp.MustCompile(`<td class="text"><!--email_off-->owner@example.test<!--/email_off--></td>` + date + date + `<td>2</td><td>1</td><td>1</td><td>1</td>`),
+		// Created before tracking, so no join date, then signed in once.
+		regexp.MustCompile(`<td class="text"><!--email_off-->returning@example.test<!--/email_off--></td><td class="text">–</td>` + date + `<td>1</td><td>1</td><td>0</td><td>0</td>`),
+		regexp.MustCompile(`Legacy co-organizer</th><td class="text"><span class="note">pending next sign-in</span></td><td class="text">–</td><td class="text">–</td><td>0</td><td>0</td><td>1</td><td>0</td>`),
+	}
+	body := page.Body.String()
+	for _, row := range rows {
+		if len(row.FindAllStringIndex(body, -1)) != 1 {
 			t.Errorf("expected one account row matching %q", row)
 		}
+	}
+	// Newest accounts first; accounts without a creation date come last.
+	if strings.Index(body, "owner@example.test") > strings.Index(body, "returning@example.test") {
+		t.Error("accounts are not listed newest first")
+	}
+	if !strings.Contains(body, "Today so far") {
+		t.Error("today's summary is missing")
 	}
 	report, err := store.analytics(ctx, nil, now, 7)
 	if err != nil {
@@ -143,6 +157,10 @@ func TestAdminAnalyticsAccessAndAccountCounts(t *testing.T) {
 	}
 	if newAccounts, signins := report.Total.NewAccounts-before.Total.NewAccounts, report.Total.Signins-before.Total.Signins; newAccounts != 1 || signins != 3 {
 		t.Fatalf("got %d new accounts and %d sign-ins, want 1 and 3", newAccounts, signins)
+	}
+	// Today, two of these accounts signed in; only the one created earlier is returning.
+	if active, returning := report.Today.Active-before.Today.Active, report.Today.Returning-before.Today.Returning; active != 2 || returning != 1 {
+		t.Fatalf("got %d active and %d returning accounts today, want 2 and 1", active, returning)
 	}
 	app.adminEmail = "changed@example.test"
 	request("/admin", owner, http.StatusForbidden)

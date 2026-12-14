@@ -51,7 +51,25 @@
       <a href="/admin?days=30" {{if eq .Range "30"}}aria-current="page"{{end}}>30 days</a>
       <a href="/admin?days=90" {{if eq .Range "90"}}aria-current="page"{{end}}>90 days</a>
     </nav>
+    <div style="margin-top:1.3rem">
+      <h2 id="today">Today so far</h2>
+      {{with .Today}}<dl>
+        <div><dt>Invitations page visits</dt><dd>{{.Views}}</dd></div>
+        <div><dt>Tried their names</dt><dd>{{.Tries}}</dd></div>
+        <div><dt>Chose to make one</dt><dd>{{.Starts}}</dd></div>
+        <div><dt>New accounts</dt><dd>{{.NewAccounts}}</dd></div>
+        <div><dt>Returning users</dt><dd>{{.Returning}}</dd></div>
+        <div><dt>Weddings created</dt><dd>{{.Weddings}}</dd></div>
+        <div><dt>Videos made</dt><dd>{{.Videos}}</dd></div>
+        {{if $.HasCommerce}}<div><dt>Confirmed purchases</dt><dd>{{.Purchases}}</dd></div>{{end}}
+      </dl>{{end}}
+      <p class="note">Since midnight, India time. Returning users are Google accounts created on an earlier day that signed in today.</p>
+    </div>
+    <h2 style="margin-top:1.3rem">This period</h2>
     <dl>
+      <div><dt>Invitations page visits</dt><dd>{{.Total.Views}}</dd></div>
+      <div><dt>Tried their names</dt><dd>{{.Total.Tries}}</dd></div>
+      <div><dt>Weddings created</dt><dd>{{.Total.Weddings}}</dd></div>
       <div><dt>New accounts</dt><dd>{{.Total.NewAccounts}}</dd></div>
       <div><dt>Successful sign-ins</dt><dd>{{.Total.Signins}}</dd></div>
       {{if .HasCommerce}}
@@ -61,7 +79,17 @@
       <div><dt>Gross sales</dt><dd>{{rupees .Total.GrossPaise}}</dd></div>
       {{end}}
     </dl>
-    <p class="note">Sign-ins count successful Google logins, including the first one for a new account. Account activity starts when tracking is enabled.</p>
+    <p class="note">Sign-ins count successful Google logins, including the first one for a new account. A session lasts 8 hours, so a returning visitor usually signs in again. Account activity starts when tracking is enabled; per-account sign-in history starts with this version.</p>
+    <section aria-labelledby="daily">
+      <h2 id="daily">Daily activity</h2>
+      <p class="note">Newest day first. Funnel columns count browser tabs that reached the step that day; users signed in counts distinct Google accounts.</p>
+      <div class="scroll limited-height" role="region" aria-labelledby="daily" tabindex="0">
+        <table aria-labelledby="daily">
+          <thead><tr><th scope="col">Date</th><th scope="col">Page visits</th><th scope="col">Tried names</th><th scope="col">Chose to make one</th><th scope="col">New accounts</th><th scope="col">Sign-ins</th><th scope="col">Users signed in</th><th scope="col">Returning</th><th scope="col">Weddings created</th><th scope="col">Videos</th>{{if .HasCommerce}}<th scope="col">Orders</th><th scope="col">Checkout landings</th><th scope="col">Confirmed purchases</th><th scope="col">Gross sales</th>{{end}}</tr></thead>
+          <tbody>{{range .Days}}<tr><th scope="row">{{.Label}}</th><td>{{.Views}}</td><td>{{.Tries}}</td><td>{{.Starts}}</td><td>{{.NewAccounts}}</td><td>{{.Signins}}</td><td>{{.Active}}</td><td>{{.Returning}}</td><td>{{.Weddings}}</td><td>{{.Videos}}</td>{{if $.HasCommerce}}<td>{{.Orders}}</td><td>{{.Landings}}</td><td>{{.Purchases}}</td><td>{{rupees .GrossPaise}}</td>{{end}}</tr>{{end}}</tbody>
+        </table>
+      </div>
+    </section>
     {{if .HasCommerce}}
     <p class="note">A checkout landing is counted once per unpaid order when its payment page loads. Captured payments are counted on confirmation. Gross sales are before refunds and fees. Sales figures use live orders.</p>
     <section aria-labelledby="products">
@@ -97,26 +125,17 @@
     </section>
     <section aria-labelledby="accounts">
       <h2 id="accounts">Google accounts</h2>
-      <p class="note">All registered Google accounts, across all dates. Owners and co-organizers count as managers. Planner weddings are full planners; invitations are invitation-only weddings, paid or not, and unpaid ones are removed after 60 days.</p>
+      <p class="note">All registered Google accounts, newest first, across all dates. Sign-ins and days active count from when per-account history started; older accounts show a dash until they sign in again. Owners and co-organizers count as managers. Planner weddings are full planners; invitations are invitation-only weddings, paid or not, and unpaid ones are removed after 60 days.</p>
       {{if .GoogleAccounts}}
       <div class="scroll limited-height" role="region" aria-labelledby="accounts" tabindex="0">
         <table aria-labelledby="accounts">
-          <thead><tr><th scope="col">Name</th><th scope="col" class="text">Email</th><th scope="col">Planner weddings</th><th scope="col">Invitations</th></tr></thead>
+          <thead><tr><th scope="col">Name</th><th scope="col" class="text">Email</th><th scope="col" class="text">Joined</th><th scope="col" class="text">Last sign-in</th><th scope="col">Sign-ins</th><th scope="col">Days active</th><th scope="col">Planner weddings</th><th scope="col">Invitations</th></tr></thead>
           <tbody>{{range .GoogleAccounts}}
-            <tr><th scope="row">{{.Name}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{else}}<span class="note">pending next sign-in</span>{{end}}</td><td>{{.PlannerWeddings}}</td><td>{{.Invitations}}</td></tr>
+            <tr><th scope="row">{{.Name}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{else}}<span class="note">pending next sign-in</span>{{end}}</td><td class="text">{{or .Joined "–"}}</td><td class="text">{{or .LastSignin "–"}}</td><td>{{.Signins}}</td><td>{{.ActiveDays}}</td><td>{{.PlannerWeddings}}</td><td>{{.Invitations}}</td></tr>
           {{end}}</tbody>
         </table>
       </div>
       {{else}}<p class="note">No Google accounts yet.</p>{{end}}
-    </section>
-    <section aria-labelledby="daily">
-      <h2 id="daily">Daily activity</h2>
-      <div class="scroll limited-height" role="region" aria-labelledby="daily" tabindex="0">
-        <table aria-labelledby="daily">
-          <thead><tr><th scope="col">Date</th><th scope="col">New accounts</th><th scope="col">Sign-ins</th>{{if .HasCommerce}}<th scope="col">Orders</th><th scope="col">Checkout landings</th><th scope="col">Confirmed purchases</th><th scope="col">Gross sales</th>{{end}}</tr></thead>
-          <tbody>{{range .Days}}<tr><th scope="row">{{.Label}}</th><td>{{.NewAccounts}}</td><td>{{.Signins}}</td>{{if $.HasCommerce}}<td>{{.Orders}}</td><td>{{.Landings}}</td><td>{{.Purchases}}</td><td>{{rupees .GrossPaise}}</td>{{end}}</tr>{{end}}</tbody>
-        </table>
-      </div>
     </section>
   </main>
 </body>
