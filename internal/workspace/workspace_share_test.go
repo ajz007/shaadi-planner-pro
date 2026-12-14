@@ -257,6 +257,23 @@ func TestInvitationShareLink(t *testing.T) {
 	}
 	request("GET", "/api/public-invitation/"+draft, "", nil, http.StatusNotFound)
 	request("GET", "/api/public-invitation/Not-A-Slug", "", nil, http.StatusNotFound)
+
+	// Setup's default midnight start reads "Time to be announced"; a chosen time keeps no label.
+	for _, test := range []struct{ time, label string }{{"00:00", "Time to be announced"}, {"19:30", ""}} {
+		wedding, err := store.createWeddingFromDraft(ctx, account, "Timed wedding", "2027-03-01", "Asia/Kolkata",
+			&weddingDraft{Bride: "Meera", Groom: "Aarav", Function: "Wedding", FunctionTime: test.time, Template: "royal-scroll"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var label string
+		if err := store.db.QueryRowContext(ctx, `SELECT COALESCE(i.content->'events'->(f.id::text)->>'timeLabel', '')
+			FROM wedding_invitations i JOIN wedding_functions f USING (wedding_id) WHERE i.wedding_id = $1`, wedding).Scan(&label); err != nil {
+			t.Fatal(err)
+		}
+		if label != test.label {
+			t.Errorf("start %s: got time label %q, want %q", test.time, label, test.label)
+		}
+	}
 }
 
 // Every design has a link card, and only design cards are served.

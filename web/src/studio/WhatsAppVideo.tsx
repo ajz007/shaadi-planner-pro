@@ -27,8 +27,9 @@ const sizeLabel = (bytes: number) => (bytes / 1048576).toFixed(1) + ' MB'
 // Status and Instagram. A worker renders them in the background; this panel
 // asks for a video, polls until it is ready, then plays, downloads or shares it.
 // Renders run on AWS Lambda and usually take under a minute.
-export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly = false, onPublish }: {
-  path: string; publishedAt?: string; weddingName: string; invitationOnly?: boolean; onPublish?: () => void
+// autoStart: make the save-the-date at once, if there isn't one yet (a wedding just created from the invitations page).
+export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly = false, onPublish, autoStart = false }: {
+  path: string; publishedAt?: string; weddingName: string; invitationOnly?: boolean; onPublish?: () => void; autoStart?: boolean
 }) {
   const { request } = useWorkspaceData()
   const [state, setState] = useState<State>()
@@ -43,6 +44,7 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
   const [shareReady, setShareReady] = useState<Kind>()
   const [savingDesign, setSavingDesign] = useState(false)
   const base = path + '/videos'
+  const autoStarted = useRef(false)
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const next = await request<State>(base, undefined, signal)
@@ -55,6 +57,12 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
     load(controller.signal).then(next => {
       const last = next.videos.find(video => video.kind === 'invite') ?? next.videos[0]
       if (last) setLanguage(last.language)
+      // The same conditions as the Make video button for a save-the-date: switched on, and a draft or published invitation.
+      if (autoStart && !autoStarted.current && next.enabled && (next.published || next.paid === false || next.drafted)
+        && !next.videos.some(video => video.kind === 'save-the-date')) {
+        autoStarted.current = true
+        void make('save-the-date')
+      }
     }).catch(failure => { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Could not load videos.') })
     return () => controller.abort()
   }, [load])
