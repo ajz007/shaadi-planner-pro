@@ -269,6 +269,8 @@ func (a *workspaceHTTP) RegisterFamilyPass(mux *http.ServeMux, status, create fu
 func workspaceFailure(w http.ResponseWriter, err error) {
 	var dbError *pgconn.PgError
 	switch {
+	case errors.Is(err, errWeddingDateRange):
+		httpx.Fail(w, http.StatusUnprocessableEntity, "Choose a wedding date between today and two years from now.")
 	case errors.Is(err, errFamilyWeddingExpired):
 		httpx.Fail(w, http.StatusUnprocessableEntity, "Choose a wedding date within the Family Pass access period.")
 	case errors.Is(err, errInvitationDraftLimit):
@@ -463,6 +465,16 @@ func (a *workspaceHTTP) action(w http.ResponseWriter, r *http.Request, actor str
 		a.saveGuest(w, r, actor)
 	case "transportation":
 		a.savePickup(w, r, actor)
+	case "date":
+		var input struct{ Date string }
+		if !httpx.ReadJSON(w, r, &input) {
+			return
+		}
+		if err := a.store.changeWeddingDate(ctx, wedding, actor, input.Date); err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		httpx.Reply(w, http.StatusOK, map[string]string{"date": input.Date})
 	case "people":
 		var input struct{ Name string }
 		if httpx.ReadJSON(w, r, &input) {

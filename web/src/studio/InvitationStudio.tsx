@@ -10,6 +10,7 @@ import { ContactEditor, DesignOptions, FamilyEditor, Field, PersonFields, timeFo
 import { Gallery } from './Gallery'
 import { PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
+import { WeddingDate } from './WeddingDate'
 import { ShareLink, type InvitationShare } from './ShareLink'
 import { InvitationPackCheckout, packReturnKey, payment } from './InvitationPackCheckout'
 import { trackFunnel } from '../funnel'
@@ -261,6 +262,14 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     [!!content.rsvpBy, 'A reply-by date (recommended)'],
   ]
 
+  // After the wedding date moves: the cover date and the functions' dates
+  // come from the server again. Unsaved edits to the invitation stay.
+  async function refreshDates() {
+    const [result, guestPage] = await Promise.all([request<Settings>(path + '/invitation'), request<GuestPage>(path + '/page')])
+    setPage(guestPage)
+    setSettings(current => current && { ...current, events: result.events })
+  }
+
   const panels: Record<string, ReactNode> = {
     design: <>
       <div className="studio-current-design">
@@ -270,6 +279,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       <DesignOptions design={design} values={settings.template.options} onChange={options => update({ template: { ...settings.template, options } })} />
     </>,
     couple: <>
+      <WeddingDate weddingId={wedding.id} date={page?.date ?? wedding.date} onChanged={refreshDates} />
       <PersonFields title="Groom" person={content.groom} onChange={groom => set({ groom })} />
       <PersonFields title="Bride" person={content.bride} onChange={bride => set({ bride })} />
       <label className="inv-editor-toggle"><input type="checkbox" checked={content.brideFirst} onChange={event => set({ brideFirst: event.target.checked })} />
