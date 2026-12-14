@@ -8,7 +8,7 @@ import { trackFunnel } from './funnel'
 import { templates } from './invitation/model'
 import { WorkspaceImport } from './WorkspaceImport'
 import { focusLink } from './FocusPages'
-import { useWeddingDraft, WeddingDetailsFields, WeddingInvitationPreview } from './WeddingInvitationPreview'
+import { markFirstVideo, useWeddingDraft, WeddingDetailsFields, WeddingInvitationPreview } from './WeddingInvitationPreview'
 
 type Status = { quote: WeddingQuote; available: boolean; onSale: boolean; testCodeRequired: boolean; bundleProduct?: string; orderCode?: string }
 const checkoutURL = (code: string) => '/shop/purchase#' + code
@@ -73,11 +73,13 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
     try {
       const result = await workspaceRequest<{ id: string }>('/weddings', {
         name: draft.bride.trim() + ' & ' + draft.groom.trim(), date: draft.date, timeZone: 'Asia/Kolkata',
-        draft: { bride: draft.bride, groom: draft.groom, function: draft.function, functionTime: draft.functionTime,
+        draft: { bride: draft.bride, groom: draft.groom, function: draft.function, functionTime: draft.functionTime, timeUnknown: !draft.timeSet,
           template: draft.template, palette: draft.palette },
         ...(invitationOnly ? { plan: 'invitation' } : {}),
       })
       trackFunnel('wedding_created')
+      // Came for the invitation: show them a video of it first.
+      if (draft.template || invitationOnly) markFirstVideo(result.id)
       // A design chosen on the invitations page, or an invitation-only
       // wedding, opens straight in the studio.
       await finish(result.id, draft.template || invitationOnly ? 'Digital Invitation' : undefined)

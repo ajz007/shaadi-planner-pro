@@ -231,6 +231,9 @@ type weddingDraft struct {
 	Date string
 	// The design and palette chosen on the public invitations page, if any.
 	Template, Palette string
+	// TimeUnknown: setup filled in FunctionTime as a default, because the
+	// couple didn't choose a time. Guests then read "Time to be announced".
+	TimeUnknown bool
 }
 
 // design returns the draft's chosen design, or the default design when the
@@ -300,15 +303,22 @@ func (s *workspaceStore) createPlannedWedding(ctx context.Context, account, name
 		return "", err
 	}
 	if draft != nil {
-		_, err = tx.ExecContext(ctx, `INSERT INTO wedding_invitations (wedding_id, content, template_id, template_version, template_options)
-			VALUES ($1, jsonb_build_object('bride', jsonb_build_object('name', $2::text),
-			'groom', jsonb_build_object('name', $3::text)), $4, $5, $6::jsonb)`, id, strings.TrimSpace(draft.Bride), strings.TrimSpace(draft.Groom),
-			templateID, templateVersion, string(templateOptions))
-		if err != nil {
+		var function string
+		if err = tx.QueryRowContext(ctx, `INSERT INTO wedding_functions (wedding_id, name, venue, starts_at)
+			VALUES ($1, $2, '', $3) RETURNING id`, id, strings.TrimSpace(draft.Function), startsAt).Scan(&function); err != nil {
 			return "", err
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO wedding_functions (wedding_id, name, venue, starts_at)
-			VALUES ($1, $2, '', $3)`, id, strings.TrimSpace(draft.Function), startsAt)
+		// A time setup filled in by default isn't shown to guests: they read
+		// "Time to be announced" until the organizer clears the label in the
+		// studio. A time the couple chose, even midnight, shows as usual.
+		events := "{}"
+		if draft.TimeUnknown {
+			events = `{"` + function + `":{"icon":"","subtitle":"","timeLabel":"Time to be announced"}}`
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO wedding_invitations (wedding_id, content, template_id, template_version, template_options)
+			VALUES ($1, jsonb_build_object('bride', jsonb_build_object('name', $2::text),
+			'groom', jsonb_build_object('name', $3::text), 'events', $7::jsonb), $4, $5, $6::jsonb)`, id, strings.TrimSpace(draft.Bride), strings.TrimSpace(draft.Groom),
+			templateID, templateVersion, string(templateOptions), events)
 		if err != nil {
 			return "", err
 		}

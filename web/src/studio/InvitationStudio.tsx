@@ -13,6 +13,7 @@ import { WhatsAppVideo } from './WhatsAppVideo'
 import { ShareLink, type InvitationShare } from './ShareLink'
 import { InvitationPackCheckout, packReturnKey, payment } from './InvitationPackCheckout'
 import { trackFunnel } from '../funnel'
+import { takeFirstVideo } from '../WeddingInvitationPreview'
 import './studio.css'
 
 type Status = { live: boolean; everPublished: boolean; publishedAt?: string; savedAt?: string; unpublishedChanges: boolean }
@@ -73,6 +74,10 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [paidNow, setPaidNow] = useState(false)
+  // Just created from the invitations page: open on a free save-the-date preview.
+  const [firstVideo, setFirstVideo] = useState(false)
+  // The welcome note is for the first visit to the videos only.
+  useEffect(() => { if (view !== 'videos') setFirstVideo(false) }, [view])
   const rootRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<HTMLDivElement>(null)
   const messageRef = useRef<HTMLParagraphElement>(null)
@@ -91,7 +96,9 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
         // A paid Invitation Pack wedding comes here to publish and share, so it opens on Publish.
         const returned = backFromPayment(wedding.id) && wedding.paid !== false
         setPaidNow(returned)
-        setView(returned || (result.revision > 0 && wedding.plan === 'invitation' && wedding.paid !== false) ? 'publish'
+        const first = !returned && takeFirstVideo(wedding.id)
+        setFirstVideo(first)
+        setView(first ? 'videos' : returned || (result.revision > 0 && wedding.plan === 'invitation' && wedding.paid !== false) ? 'publish'
           : result.revision > 0 ? 'edit' : 'designs')
         trackFunnel('studio_open')
       })
@@ -448,7 +455,13 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     </div>}
 
     {view === 'videos' && <div className="studio-videos">
-      <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name}
+      {firstVideo && <section className="focus-card studio-first-video">
+        <h2>Your save-the-date is on its way</h2>
+        <p>We’re making a free preview with your names and date. It takes about a minute. While you wait, or after watching it,
+          personalise your invitation: functions, family and venue.</p>
+        <button type="button" className="focus-secondary" onClick={() => { setFirstVideo(false); setView('edit') }}>2. Personalise your invitation</button>
+      </section>}
+      <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name} autoStart={firstVideo}
         invitationOnly={wedding.plan === 'invitation'} onPublish={() => setView('publish')} />
       {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} beforeCheckout={beforeCheckout} />}
     </div>}
