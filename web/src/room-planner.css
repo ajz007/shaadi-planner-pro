@@ -32,3 +32,22 @@
 .room-guest[aria-pressed="true"] small { color: #dfe8e2; }
 .room-warnings { margin: 0; padding-left: 1.1rem; color: #8a4b12; font-size: .85rem; }
 .room-card-actions:empty { display: none; }
+.room-hotels { display: grid; gap: .55rem; padding: .8rem 1rem; border: 1px solid #deded2; border-radius: .9rem; background: #fbfaf5; }
+.room-hotels h3, .room-hotel-form h4 { margin: 0; font-size: 1rem; }
+.room-hotel-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.room-hotel-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem .8rem; }
+.room-hotel-list small, .room-group h3 small { color: #5b6d63; font-weight: 400; }
+.room-hotel-form { display: grid; gap: .4rem; padding-top: .4rem; border-top: 1px solid #e8ebe1; }
+.room-sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem; border: 0; padding: 0; margin: 0; }
+.room-sizes legend { font-weight: 650; font-size: .9rem; margin-bottom: .3rem; }
+.room-sizes label { display: grid; gap: .2rem; font-size: .9rem; }
+.room-sizes input { min-height: 2.6rem; font: inherit; padding: .3rem .5rem; border: 1px solid #acb7a5; border-radius: .5rem; }
+.room-import { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; }
+.room-notice { margin: 0; padding: .55rem .8rem; border-radius: .7rem; background: #eef5ec; }
+.room-group { display: grid; gap: .5rem; }
+.room-group h3 { margin: .4rem 0 0; font-size: 1.05rem; }
+.room-booking { display: flex; flex-wrap: wrap; gap: .5rem; font-size: .85rem; }
+.room-booking label { display: grid; gap: .15rem; }
+.room-booking input { width: 6.5rem; min-height: 2.3rem; font: inherit; padding: .2rem .4rem; border: 1px solid #acb7a5; border-radius: .45rem; }
+.room-booking select { min-height: 2.3rem; font: inherit; max-width: 12rem; border: 1px solid #acb7a5; border-radius: .45rem; }
+.room-hotels .studio-link { background: none; border: 0; padding: 0; min-height: 2.75rem; color: #294c3c; text-decoration: underline; cursor: pointer; }

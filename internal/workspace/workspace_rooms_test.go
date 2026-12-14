@@ -122,10 +122,10 @@ func TestRoomPlanner(t *testing.T) {
 	}
 
 	// Rename, beds, remove; removing a room leaves its guests without one.
-	if err := store.saveRoom(ctx, wedding, owner, rooms[1].ID, "Suite", 4, false); err != nil {
+	if err := store.saveRoom(ctx, wedding, owner, rooms[1].ID, roomInput{Label: "Suite", Beds: 4}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.saveRoom(ctx, wedding, owner, rooms[2].ID, "", 0, true); err != nil {
+	if err := store.saveRoom(ctx, wedding, owner, rooms[2].ID, roomInput{Remove: true}); err != nil {
 		t.Fatal(err)
 	}
 	rooms = list()

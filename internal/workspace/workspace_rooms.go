@@ -23,6 +23,9 @@ type plannedRoom struct {
 	Label  string   `json:"label"`
 	Beds   int      `json:"beds"`
 	Guests []string `json:"guests"`
+	// HotelID is empty for a planned room not yet booked anywhere.
+	HotelID string `json:"hotelId"`
+	Number  string `json:"number"`
 }
 
 func validRoom(label string, beds int) bool {
@@ -35,16 +38,18 @@ func (s *workspaceStore) listRooms(ctx context.Context, wedding, actor string) (
 	}
 	return queryWorkspace(ctx, s.db, func(rows *sql.Rows, room *plannedRoom) error {
 		var guests []byte
-		if err := rows.Scan(&room.ID, &room.Label, &room.Beds, &guests); err != nil {
+		if err := rows.Scan(&room.ID, &room.Label, &room.Beds, &room.HotelID, &room.Number, &guests); err != nil {
 			return err
 		}
 		return json.Unmarshal(guests, &room.Guests)
-	}, `SELECT r.id, r.label, r.beds, COALESCE((SELECT jsonb_agg(g.guest_id ORDER BY g.guest_id)
+	}, `SELECT r.id, r.label, r.beds, COALESCE(r.hotel_id::text, ''), r.number, COALESCE((SELECT jsonb_agg(g.guest_id ORDER BY g.guest_id)
 			FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id), '[]'::jsonb)
 		FROM wedding_rooms r WHERE r.wedding_id = $1 ORDER BY r.position, r.label, r.id`, wedding)
 }
 
-// replaceRooms swaps every planned room for a new plan, in one transaction.
+// replaceRooms swaps the plan for a new one, in one transaction: rooms not
+// yet in a hotel are replaced, and every guest leaves their room. Rooms
+// booked in a hotel stay, empty, for the new plan to be fitted into.
 func (s *workspaceStore) replaceRooms(ctx context.Context, wedding, actor string, rooms []plannedRoom) error {
 	if len(rooms) > maxRooms {
 		return errWorkspaceInput
@@ -69,7 +74,10 @@ func (s *workspaceStore) replaceRooms(ctx context.Context, wedding, actor string
 	if err := lockOrganizedWedding(ctx, tx, wedding, actor); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1", wedding); err != nil {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1", wedding); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND hotel_id IS NULL", wedding); err != nil {
 		return err
 	}
 	for position, room := range rooms {
@@ -140,10 +148,22 @@ func (s *workspaceStore) moveGuest(ctx context.Context, wedding, actor, guest, r
 	return room, tx.Commit()
 }
 
-// saveRoom renames a room, changes its beds, or removes it; its guests then
-// have no room.
-func (s *workspaceStore) saveRoom(ctx context.Context, wedding, actor, room, label string, beds int, remove bool) error {
-	if !workspaceUUID.MatchString(room) || (!remove && !validRoom(label, beds)) {
+type roomInput struct {
+	Label  string
+	Beds   int
+	Remove bool
+	// Number and Hotel change only when sent; Hotel "" takes the room out of its hotel.
+	Number *string
+	Hotel  *string
+}
+
+// saveRoom renames a room, changes its beds, number or hotel, or removes it;
+// its guests then have no room.
+func (s *workspaceStore) saveRoom(ctx context.Context, wedding, actor, room string, input roomInput) error {
+	label, beds, remove := input.Label, input.Beds, input.Remove
+	if !workspaceUUID.MatchString(room) || (!remove && !validRoom(label, beds)) ||
+		(input.Number != nil && len([]rune(strings.TrimSpace(*input.Number))) > 20) ||
+		(input.Hotel != nil && *input.Hotel != "" && !workspaceUUID.MatchString(*input.Hotel)) {
 		return errWorkspaceInput
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -158,8 +178,20 @@ func (s *workspaceStore) saveRoom(ctx context.Context, wedding, actor, room, lab
 	if remove {
 		result, err = tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, room)
 	} else {
-		result, err = tx.ExecContext(ctx, "UPDATE wedding_rooms SET label = $3, beds = $4 WHERE wedding_id = $1 AND id = $2",
-			wedding, room, strings.TrimSpace(label), beds)
+		var number, hotel any
+		if input.Number != nil {
+			number = strings.TrimSpace(*input.Number)
+		}
+		if input.Hotel != nil {
+			hotel = *input.Hotel
+		}
+		// A hotel from another wedding fails the foreign key.
+		result, err = tx.ExecContext(ctx, `UPDATE wedding_rooms SET label = $3, beds = $4, number = COALESCE($5::text, number),
+			hotel_id = CASE WHEN $6::text IS NULL THEN hotel_id ELSE NULLIF($6::text, '')::uuid END
+			WHERE wedding_id = $1 AND id = $2`, wedding, room, strings.TrimSpace(label), beds, number, hotel)
+		if err != nil {
+			return errWorkspaceInput
+		}
 	}
 	if err != nil {
 		return err
@@ -229,7 +261,17 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 			workspaceFailure(w, err)
 			return
 		}
-		httpx.Reply(w, http.StatusOK, map[string]any{"rooms": rooms})
+		hotels, err := a.store.listHotels(ctx, wedding)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		importable, err := a.store.importableRooms(ctx, wedding)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		httpx.Reply(w, http.StatusOK, map[string]any{"rooms": rooms, "hotels": hotels, "importable": importable})
 		return
 	}
 	switch action := r.PathValue("action"); action {
@@ -267,17 +309,46 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
-	default:
-		// Any other action names a room: rename, change beds or remove it.
-		var input struct {
-			Label  string
-			Beds   int
-			Remove bool
-		}
+	case "hotel":
+		var input hotelInput
 		if !httpx.ReadJSON(w, r, &input) {
 			return
 		}
-		if err := a.store.saveRoom(ctx, wedding, actor, action, input.Label, input.Beds, input.Remove); err != nil {
+		id, err := a.store.saveHotel(ctx, wedding, actor, input)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		httpx.Reply(w, http.StatusOK, map[string]string{"id": id})
+	case "fit":
+		var input struct{}
+		if !httpx.ReadJSON(w, r, &input) {
+			return
+		}
+		fitted, left, err := a.store.fitRooms(ctx, wedding, actor)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		httpx.Reply(w, http.StatusOK, map[string]any{"fitted": fitted, "left": left})
+	case "import-list":
+		var input struct{}
+		if !httpx.ReadJSON(w, r, &input) {
+			return
+		}
+		count, err := a.store.importRoomList(ctx, wedding, actor)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		httpx.Reply(w, http.StatusOK, map[string]int{"rooms": count})
+	default:
+		// Any other action names a room: rename, change beds, number or hotel, or remove it.
+		var input roomInput
+		if !httpx.ReadJSON(w, r, &input) {
+			return
+		}
+		if err := a.store.saveRoom(ctx, wedding, actor, action, input); err != nil {
 			workspaceFailure(w, err)
 			return
 		}
