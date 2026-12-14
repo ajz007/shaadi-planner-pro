@@ -1,0 +1,359 @@
+/* Warli Circle. Every rule is scoped to .t-warli-circle; colours are tokens
+   per palette; motion uses only opacity and transform and switches off for
+   reduced motion. The page is one painted mud wall: rice-paste white figures,
+   dotted frames around each section, and a painted band between sections. */
+
+.t-warli-circle {
+  --w-wall: #7a4128;
+  --w-wall-2: #6a3620;
+  --w-wall-3: #8b4d30;
+  --w-panel: rgb(40 14 4 / .2);
+  --w-line: #f7efe1;
+  --w-text: #f7efe1;
+  --w-muted: #ecd8c0;
+  --w-accent: #f3c25a;
+  --w-ink: #43200f;
+  --w-on-line: #43200f;
+  --w-speck: rgb(255 240 220 / .05);
+  --w-speck-2: rgb(30 10 0 / .12);
+  --w-display: 'Amatic SC', 'Kalam', 'Hind', sans-serif;
+  --w-sans: 'Hind', 'Kalam', system-ui, sans-serif;
+  --w-hand: 'Kalam', 'Hind', cursive;
+
+  /* The shared RSVP panel reads these. */
+  --invite-ink: var(--w-text);
+  --invite-accent: var(--w-line);
+  --invite-line: color-mix(in srgb, var(--w-line) 40%, transparent);
+  --invite-paper: var(--w-wall-2);
+  --invite-gold: var(--w-accent);
+
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--w-text);
+  background-color: var(--w-wall);
+  background-image:
+    radial-gradient(circle, var(--w-speck) .9px, transparent 1.4px),
+    radial-gradient(circle, var(--w-speck-2) 1px, transparent 1.5px),
+    radial-gradient(ellipse 60% 30% at 15% 35%, var(--w-wall-3), transparent),
+    radial-gradient(ellipse 50% 28% at 85% 60%, var(--w-wall-2), transparent),
+    radial-gradient(ellipse 70% 22% at 35% 74%, var(--w-wall-3), transparent);
+  background-size: 13px 17px, 23px 19px, 100% 1400px, 100% 1700px, 100% 2100px;
+  font-family: var(--w-sans);
+  font-size: 1.06rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+}
+.t-warli-circle[data-palette="indigo"] {
+  --w-wall: #26315c;
+  --w-wall-2: #1e284d;
+  --w-wall-3: #303d6e;
+  --w-panel: rgb(5 10 30 / .22);
+  --w-line: #f4f1ea;
+  --w-text: #f4f1ea;
+  --w-muted: #d5d9ea;
+  --w-accent: #f2c46b;
+  --w-ink: #121a36;
+  --w-on-line: #121a36;
+  --w-speck: rgb(230 235 255 / .07);
+  --w-speck-2: rgb(0 0 20 / .14);
+}
+.t-warli-circle[data-palette="ochre"] {
+  --w-wall: #dcab66;
+  --w-wall-2: #d09c56;
+  --w-wall-3: #e6bb7a;
+  --w-panel: rgb(255 240 210 / .22);
+  --w-line: #3a1d0e;
+  --w-text: #2e170b;
+  --w-muted: #5a3214;
+  --w-accent: #7a2410;
+  --w-ink: #2e170b;
+  --w-on-line: #f6e4c2;
+  --w-speck: rgb(80 40 10 / .09);
+  --w-speck-2: rgb(255 245 220 / .18);
+  color-scheme: light;
+}
+
+html.t-warli-circle-locked, html.t-warli-circle-locked body { overflow: hidden; }
+.t-warli-circle *, .t-warli-circle *::before, .t-warli-circle *::after { box-sizing: border-box; }
+.t-warli-circle :where(h1, h2, h3, p, figure, ol, ul) { margin: 0; padding: 0; }
+.t-warli-circle :where(ol, ul) { list-style: none; }
+.t-warli-circle :is(h2, h3, .wc-soft, .wc-intro, .wc-closing-line, .wc-hosts, .wc-parents, .wc-elders, .wc-name, .wc-address) { text-wrap: balance; }
+.t-warli-circle svg { display: block; }
+.t-warli-circle .wc-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------------- Paint ---------------- */
+.t-warli-circle .wc-fill { fill: var(--w-line); }
+.t-warli-circle .wc-line { fill: none; stroke: var(--w-line); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.t-warli-circle .wc-line.is-fine { stroke-width: 1; }
+.t-warli-circle .wc-line.is-cut { stroke: var(--w-wall); stroke-width: 2.2; }
+.t-warli-circle .wc-dots { fill: none; stroke: var(--w-line); stroke-width: 2.4; stroke-dasharray: 0 6.5; stroke-linecap: round; }
+.t-warli-circle .wc-dots.is-ring { stroke-width: 2.6; stroke-dasharray: 0 7.4; opacity: .75; }
+
+/* ---------------- The dancing circle ---------------- */
+.t-warli-circle .wc-ring { width: 100%; height: auto; overflow: visible; }
+.t-warli-circle .wc-spin { transform-box: view-box; transform-origin: 50% 50%; }
+.t-warli-circle .wc-ring .wc-pop { opacity: 0; transform: scale(.15); transform-box: fill-box; transform-origin: 50% 100%; }
+.t-warli-circle .wc-hop { transform-box: fill-box; }
+.t-warli-circle .wc-musician { opacity: 0; transition: opacity .8s ease .4s; }
+.t-warli-circle .is-in .wc-musician, .t-warli-circle .wc-hero-circle.is-in .wc-musician { opacity: 1; }
+
+@keyframes wc-pop { 0% { opacity: 0; transform: scale(.15); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes wc-spin { to { transform: rotate(-360deg); } }
+@keyframes wc-hop { 0%, 100% { transform: none; } 35% { transform: translateY(-7px); } 60% { transform: translateY(1px); } }
+@keyframes wc-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes wc-breathe { 50% { transform: scale(1.025); } }
+@keyframes wc-march { to { transform: translateX(48.8px); } }
+
+/* ---------------- Opening: the dancers join hands ---------------- */
+.t-warli-circle .wc-opening {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1.8vh, 18px);
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  overflow: hidden; text-align: center; cursor: default;
+  background: inherit;
+  transition: opacity .9s ease;
+}
+.t-warli-circle .wc-opening::before { content: ''; position: absolute; inset: 10px; pointer-events: none;
+  background:
+    radial-gradient(circle, var(--w-line) 1.6px, transparent 2.1px) 0 0 / 11px 11px repeat-x,
+    radial-gradient(circle, var(--w-line) 1.6px, transparent 2.1px) 0 100% / 11px 11px repeat-x,
+    radial-gradient(circle, var(--w-line) 1.6px, transparent 2.1px) 0 0 / 11px 11px repeat-y,
+    radial-gradient(circle, var(--w-line) 1.6px, transparent 2.1px) 100% 0 / 11px 11px repeat-y;
+  opacity: .7; }
+.t-warli-circle .wc-opening[data-stage="ready"] { cursor: pointer; }
+.t-warli-circle .wc-opening[data-stage="leaving"] { opacity: 0; pointer-events: none; }
+.t-warli-circle .wc-op-top { position: relative; animation: wc-rise .7s .1s both; }
+.t-warli-circle .wc-op-dear { font: 400 clamp(1.1rem, 4.4vw, 1.3rem)/1.3 var(--w-hand); color: var(--w-muted); }
+.t-warli-circle .wc-op-title { margin-top: .1rem; font: 700 clamp(1.9rem, 8vw, 2.6rem)/1.05 var(--w-display); letter-spacing: .06em; color: var(--w-line); }
+.t-warli-circle .wc-op-circle {
+  position: relative; display: block; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer;
+  width: min(92vw, 560px, calc(100vh - 250px)); min-width: 240px; aspect-ratio: 1;
+  container-type: inline-size;
+  transition: transform .9s cubic-bezier(.5, 0, .3, 1);
+}
+.t-warli-circle .wc-opening[data-stage="closed"] .wc-op-circle { animation: wc-breathe 3.2s ease-in-out infinite; }
+.t-warli-circle .wc-opening[data-stage="leaving"] .wc-op-circle { transform: scale(1.5); }
+.t-warli-circle .wc-opening .wc-dots.is-guide { opacity: .4; transition: opacity .8s ease; }
+.t-warli-circle .wc-opening:not([data-stage="closed"]) .wc-dots.is-guide { opacity: 0; }
+.t-warli-circle .wc-ring .wc-pop.is-here { opacity: 1; transform: none; }
+.t-warli-circle .wc-opening:not([data-stage="closed"]) .wc-pop:not(.is-here) { animation: wc-pop .5s cubic-bezier(.2, .9, .3, 1.35) forwards; animation-delay: calc(var(--i) * 32ms); }
+.t-warli-circle[data-motion="turn"] .wc-opening:is([data-stage="ready"], [data-stage="leaving"]) .wc-spin { animation: wc-spin 70s linear infinite; }
+.t-warli-circle .wc-op-names {
+  position: absolute; left: 50%; top: 50%; width: 40%; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center;
+  font: 700 15cqi/1 var(--w-display); color: var(--w-line); letter-spacing: .02em;
+}
+.t-warli-circle .wc-op-names span { display: block; max-width: 100%; white-space: nowrap; }
+.t-warli-circle .wc-op-names em { margin: .02em 0; font: 400 .5em/1 var(--w-hand); font-style: normal; color: var(--w-accent); }
+.t-warli-circle .wc-op-date { position: relative; font: 600 clamp(.82rem, 3.3vw, .98rem)/1.3 var(--w-sans); letter-spacing: .24em; text-transform: uppercase; color: var(--w-muted); animation: wc-rise .8s .3s both; }
+.t-warli-circle .wc-op-hint { position: relative; max-width: 26rem; padding: .45rem 1.2rem; border: 2px solid var(--w-line); border-radius: 999px;
+  font: 400 clamp(1rem, 4vw, 1.15rem)/1.3 var(--w-hand); color: var(--w-text); animation: wc-rise .8s .55s both; }
+.t-warli-circle .wc-opening[data-stage="ready"] .wc-op-hint { background: var(--w-line); color: var(--w-on-line); }
+
+/* ---------------- The wall ---------------- */
+.t-warli-circle .wc-preview { position: relative; z-index: 5; padding: .55rem 1rem; background: var(--w-line); color: var(--w-on-line); font-size: .9rem; text-align: center; }
+.t-warli-circle .wc-main { display: block; width: auto; margin: 0; padding: 0 0 80px; }
+.t-warli-circle .wc-wall { position: relative; max-width: 980px; margin: 0 auto; padding: 0 16px; }
+
+.t-warli-circle .wc-sec { position: relative; padding-top: 6px; }
+.t-warli-circle .wc-frame { position: relative; padding: 42px 22px 44px; background: var(--w-panel); }
+/* A row of rice-paste dots outside, a fine painted line inside. */
+.t-warli-circle .wc-frame::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle, var(--w-line) 1.7px, transparent 2.2px) 0 0 / 11px 11px repeat-x,
+    radial-gradient(circle, var(--w-line) 1.7px, transparent 2.2px) 0 100% / 11px 11px repeat-x,
+    radial-gradient(circle, var(--w-line) 1.7px, transparent 2.2px) 0 0 / 11px 11px repeat-y,
+    radial-gradient(circle, var(--w-line) 1.7px, transparent 2.2px) 100% 0 / 11px 11px repeat-y; }
+.t-warli-circle .wc-frame::after { content: ''; position: absolute; inset: 14px; pointer-events: none; border: 1.5px solid color-mix(in srgb, var(--w-line) 55%, transparent); }
+.t-warli-circle .wc-frame > * { position: relative; z-index: 1; }
+
+.t-warli-circle .wc-frieze { height: 48px; margin: 22px 0 18px; overflow: hidden; }
+.t-warli-circle .wc-frieze svg { width: 100%; height: 48px; overflow: hidden; }
+.t-warli-circle .wc-frieze[data-reveal] { transform: none; }
+.t-warli-circle[data-motion="turn"] .wc-frieze[data-kind="chain"].is-in .wc-frieze-fill { animation: wc-march 5s linear infinite; }
+.t-warli-circle .wc-wall > .wc-frieze { margin-top: 30px; }
+
+.t-warli-circle [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .3, 1); }
+.t-warli-circle [data-reveal].is-in { opacity: 1; transform: none; }
+
+.t-warli-circle .wc-head { margin-bottom: 26px; text-align: center; }
+.t-warli-circle .wc-kicker { font: 400 clamp(1.05rem, 4.2vw, 1.2rem)/1.3 var(--w-hand); color: var(--w-accent); }
+.t-warli-circle .wc-head h2 { margin-top: .2rem; font: 700 clamp(2.7rem, 12vw, 3.9rem)/1 var(--w-display); letter-spacing: .03em; color: var(--w-line); overflow-wrap: anywhere; }
+.t-warli-circle .wc-head h2::after { content: ''; display: block; width: 118px; height: 12px; margin: 12px auto 0;
+  background: conic-gradient(from 135deg at 50% 0, var(--w-line) 90deg, transparent 0) 0 0 / 13px 100% repeat-x; opacity: .85; }
+.t-warli-circle .wc-center { text-align: center; }
+.t-warli-circle .wc-card { position: relative; padding: 24px 18px; border: 1.5px solid color-mix(in srgb, var(--w-line) 50%, transparent); border-radius: 18px 18px 4px 4px; background: var(--w-panel); }
+.t-warli-circle .wc-label { font: 600 .78rem/1.4 var(--w-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--w-muted); }
+.t-warli-circle .wc-tag { font: 400 1.15rem/1.2 var(--w-hand); color: var(--w-accent); }
+.t-warli-circle .wc-soft { font: 400 clamp(1.05rem, 4vw, 1.2rem)/1.4 var(--w-hand); color: var(--w-muted); }
+.t-warli-circle .wc-note { margin-top: .2rem; font-size: .95rem; color: var(--w-muted); }
+
+/* Buttons are painted white on the wall. */
+.t-warli-circle .wc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 14px; margin-top: 24px; }
+.t-warli-circle .wc-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .6rem 1.35rem;
+  border: 2px solid var(--w-line); border-radius: 999px; background: var(--w-line); color: var(--w-on-line);
+  font: 600 1.02rem/1.2 var(--w-sans); text-decoration: none; cursor: pointer; transition: transform .15s ease;
+}
+.t-warli-circle .wc-button:hover { transform: translateY(-1px); }
+.t-warli-circle .wc-button:active { transform: translateY(1px); }
+.t-warli-circle .wc-button.is-line { background: transparent; color: var(--w-line); }
+.t-warli-circle .wc-button.is-small { min-height: 44px; padding: .45rem 1rem; font-size: .95rem; }
+.t-warli-circle .wc-button:disabled { cursor: default; opacity: .8; transform: none; }
+.t-warli-circle :is(.wc-button, .wc-chip, .wc-link, .wc-fn-place a, .wc-music) svg { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.t-warli-circle :is(a, button):focus-visible { outline: 3px solid var(--w-accent); outline-offset: 3px; }
+
+/* ---------------- Hero ---------------- */
+.t-warli-circle .wc-hero { padding-top: 22px; }
+.t-warli-circle .wc-hero-body { text-align: center; padding-top: 36px; }
+.t-warli-circle .wc-dear { font: 400 clamp(1.15rem, 4.6vw, 1.35rem)/1.3 var(--w-hand); color: var(--w-muted); }
+.t-warli-circle .wc-hero-title { margin-top: .1rem; font: 700 clamp(1.9rem, 8vw, 2.5rem)/1.05 var(--w-display); letter-spacing: .06em; color: var(--w-line); }
+.t-warli-circle .wc-hero-circle { display: block; width: min(100%, 440px); margin: 14px auto 0; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; aspect-ratio: 1; }
+.t-warli-circle .wc-hero-circle.is-in .wc-pop { animation: wc-pop .45s cubic-bezier(.2, .9, .3, 1.35) forwards; animation-delay: calc(.2s + var(--i) * 9ms); }
+.t-warli-circle[data-motion="turn"] .wc-hero-circle.is-in .wc-spin { animation: wc-spin 90s linear infinite; }
+.t-warli-circle .wc-hero-circle.is-jump .wc-hop { animation: wc-hop .5s ease-out 2; animation-delay: calc(var(--j) * 40ms); }
+.t-warli-circle .wc-tap-note { margin-top: 2px; font: 400 .95rem/1.3 var(--w-hand); color: var(--w-muted); }
+.t-warli-circle .wc-names { display: flex; flex-direction: column; align-items: center; margin-top: 10px; font: 700 clamp(3.8rem, 20vw, 7.4rem)/.95 var(--w-display); letter-spacing: .02em; color: var(--w-line); }
+.t-warli-circle .wc-names > span:not(.wc-amp) { display: block; max-width: 100%; white-space: nowrap; }
+.t-warli-circle .wc-amp { margin: .04em 0 .02em; font: 400 .4em/1 var(--w-hand); color: var(--w-accent); }
+.t-warli-circle .wc-date { display: flex; align-items: center; justify-content: center; gap: .8rem; margin-top: 20px; font: 600 clamp(.9rem, 3.6vw, 1.05rem)/1.3 var(--w-sans); letter-spacing: .22em; text-transform: uppercase; color: var(--w-text); }
+.t-warli-circle .wc-date::before, .t-warli-circle .wc-date::after { content: ''; flex: 0 1 46px; height: 6px; background: radial-gradient(circle, var(--w-line) 1.6px, transparent 2px) 0 50% / 8px 6px repeat-x; }
+
+/* ---------------- Blessing ---------------- */
+.t-warli-circle .wc-blessing .wc-frame { text-align: center; display: grid; gap: 18px; }
+.t-warli-circle .wc-symbols { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.t-warli-circle .wc-medal { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; border: 2px solid var(--w-line); outline: 2.5px dotted var(--w-line); outline-offset: 4px; }
+.t-warli-circle .wc-medal.is-large { width: 80px; height: 80px; }
+.t-warli-circle .wc-glyph { font: 700 1.9rem/1 var(--w-hand); color: var(--w-line); transform: translateY(.08em); }
+.t-warli-circle .wc-medal.is-large .wc-glyph { font-size: 2.5rem; }
+.t-warli-circle .wc-glyph.is-shri { font-size: 1.55rem; }
+.t-warli-circle .wc-medal.is-large .wc-glyph.is-shri { font-size: 2rem; }
+.t-warli-circle .wc-glyph-art { width: 58%; }
+.t-warli-circle .wc-glyph-art .wc-line { stroke-width: 3; }
+.t-warli-circle .wc-invocation { font: 700 clamp(1.2rem, 5vw, 1.45rem)/1.4 var(--w-hand); color: var(--w-accent); }
+.t-warli-circle .wc-shloka { display: grid; gap: .1rem; font: 400 clamp(1.02rem, 4.2vw, 1.2rem)/1.6 var(--w-hand); color: var(--w-text); }
+.t-warli-circle .wc-blessed { display: grid; gap: .15rem; }
+.t-warli-circle .wc-deity { font: 700 clamp(2rem, 8.6vw, 2.6rem)/1.05 var(--w-display); letter-spacing: .03em; color: var(--w-line); }
+.t-warli-circle .wc-elders { font: 600 clamp(1.05rem, 4.2vw, 1.2rem)/1.4 var(--w-sans); }
+.t-warli-circle .wc-intro { max-width: 30rem; margin: 0 auto; font: 400 clamp(1.1rem, 4.4vw, 1.3rem)/1.45 var(--w-hand); color: var(--w-text); }
+.t-warli-circle .wc-photo { width: min(100%, 360px); margin: 0 auto; padding: 10px; border: 2px solid var(--w-line); border-radius: 50% 50% 8px 8px / 30% 30% 8px 8px; }
+.t-warli-circle .wc-photo img { display: block; width: 100%; height: auto; border-radius: inherit; }
+
+/* ---------------- Countdown: four huts ---------------- */
+.t-warli-circle .wc-countdown .wc-frame { text-align: center; }
+.t-warli-circle .wc-huts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 470px; margin: 16px auto 0; }
+.t-warli-circle .wc-hut { position: relative; }
+.t-warli-circle .wc-hut svg { width: 100%; height: auto; }
+.t-warli-circle .wc-hut strong { position: absolute; left: 0; right: 0; top: 43%; font: 700 clamp(2.2rem, 10vw, 3.2rem)/1 var(--w-display); color: var(--w-line); }
+.t-warli-circle .wc-hut span { position: absolute; left: 0; right: 0; top: 82%; font: 600 clamp(.6rem, 2.6vw, .74rem)/1 var(--w-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--w-muted); }
+
+/* ---------------- Couple ---------------- */
+.t-warli-circle .wc-pair { display: grid; gap: 18px; max-width: 820px; margin: 0 auto; }
+.t-warli-circle .wc-person { text-align: center; }
+.t-warli-circle .wc-portrait { width: 96px; margin: -4px auto 8px; }
+.t-warli-circle .wc-honorific { margin-top: .2rem; font-size: .95rem; color: var(--w-muted); }
+.t-warli-circle .wc-fit { width: 100%; min-width: 0; }
+.t-warli-circle .wc-person h3 { font: 700 clamp(2.3rem, 10vw, 2.9rem)/1.05 var(--w-display); letter-spacing: .02em; color: var(--w-line); white-space: nowrap; }
+.t-warli-circle .wc-person .wc-label { margin-top: .8rem; }
+.t-warli-circle .wc-parents { font: 500 1.06rem/1.45 var(--w-sans); }
+
+/* ---------------- Functions ---------------- */
+.t-warli-circle .wc-chip { display: flex; align-items: center; gap: .5rem; width: fit-content; max-width: 100%; margin: -6px auto 28px; padding: .5rem 1.1rem;
+  border: 2px solid var(--w-line); border-radius: 999px; color: var(--w-text); text-decoration: none; font-size: 1rem; line-height: 1.3; }
+.t-warli-circle .wc-days { display: grid; gap: 36px; }
+.t-warli-circle .wc-day-label { display: flex; flex-direction: column; align-items: center; gap: .3rem; margin-bottom: 16px; text-align: center;
+  font: 700 clamp(1.75rem, 7.4vw, 2.2rem)/1.05 var(--w-display); letter-spacing: .03em; color: var(--w-line); }
+.t-warli-circle .wc-day-no { padding: .15rem .8rem .05rem; border-radius: 999px; background: var(--w-line); color: var(--w-on-line); font: 700 .92rem/1.3 var(--w-hand); letter-spacing: 0; }
+.t-warli-circle .wc-fns { display: grid; gap: 18px; }
+.t-warli-circle .wc-fn { display: flex; flex-direction: column; overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--w-line) 50%, transparent); border-radius: 18px 18px 4px 4px; background: var(--w-panel); }
+.t-warli-circle .wc-fn-art { padding: 14px 14px 8px; border-bottom: 1.5px dashed color-mix(in srgb, var(--w-line) 50%, transparent); }
+.t-warli-circle .wc-scene { width: 100%; max-width: 290px; height: auto; margin: 0 auto; overflow: visible; }
+.t-warli-circle .wc-fn-body { padding: 14px 16px 18px; text-align: center; }
+.t-warli-circle .wc-fn h3 { font: 700 clamp(2rem, 8.6vw, 2.4rem)/1.05 var(--w-display); letter-spacing: .03em; color: var(--w-line); overflow-wrap: anywhere; }
+.t-warli-circle .wc-fn-sub { margin-top: .15rem; font-size: .98rem; color: var(--w-muted); }
+.t-warli-circle .wc-time { margin-top: .3rem; font: 700 1.1rem/1.3 var(--w-hand); color: var(--w-accent); }
+.t-warli-circle .wc-fn-place { display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem .7rem; margin-top: .35rem; font-size: .95rem; color: var(--w-muted); }
+.t-warli-circle .wc-fn-place a { display: inline-flex; align-items: center; gap: .3rem; color: var(--w-text); font-weight: 600; }
+
+/* ---------------- RSVP, family, venue, contacts ---------------- */
+.t-warli-circle .wc-rsvp .wc-soft { margin: -10px 0 18px; }
+.t-warli-circle .wc-rsvp-body { max-width: 680px; margin: 0 auto; padding: 14px 10px; }
+.t-warli-circle .invite-panel { margin: 0; padding: .3rem .4rem; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--w-text); }
+.t-warli-circle .invite-panel ~ .invite-panel { margin-top: 1rem; padding-top: 1.3rem; border-top: 1.5px dashed color-mix(in srgb, var(--w-line) 40%, transparent); }
+.t-warli-circle .invite-panel h2 { margin-bottom: .4rem; font: 700 clamp(1.9rem, 7.4vw, 2.4rem)/1.1 var(--w-display); letter-spacing: .03em; color: var(--w-line); text-align: center; }
+.t-warli-circle .invite-panel p { color: var(--w-text); }
+.t-warli-circle .invite-panel button { border: 2px solid var(--w-line); border-radius: 999px; background: var(--w-line); color: var(--w-on-line); font: 600 1rem var(--w-sans); }
+.t-warli-circle .invite-panel .invite-secondary { border-color: var(--w-line); background: transparent; color: var(--w-line); }
+.t-warli-circle .invite-panel .invite-secondary[aria-pressed="true"] { background: var(--w-line); color: var(--w-on-line); }
+.t-warli-circle .invite-panel a, .t-warli-circle .invite-day-details summary { color: var(--w-accent); }
+.t-warli-circle .invite-day { border-color: color-mix(in srgb, var(--w-line) 40%, transparent); }
+.t-warli-circle .invite-toolbar :is(select, input) { background: var(--w-wall-2); color: var(--w-text); border-color: color-mix(in srgb, var(--w-line) 45%, transparent); }
+.t-warli-circle .invite-feedback { background: var(--w-wall-2); color: var(--w-text); border-color: color-mix(in srgb, var(--w-line) 45%, transparent); }
+
+.t-warli-circle .wc-family-grid { display: grid; gap: 16px; max-width: 820px; margin: 0 auto; }
+.t-warli-circle .wc-family { display: grid; align-content: start; gap: .85rem; text-align: center; }
+.t-warli-circle .wc-family h3 { font: 700 clamp(1.9rem, 7.6vw, 2.2rem)/1.05 var(--w-display); letter-spacing: .03em; color: var(--w-accent); }
+.t-warli-circle .wc-family-line .wc-label { font: 400 1.08rem/1.3 var(--w-hand); letter-spacing: 0; text-transform: none; color: var(--w-muted); }
+.t-warli-circle .wc-name { font: 500 1.05rem/1.45 var(--w-sans); }
+
+.t-warli-circle .wc-village { width: min(100%, 520px); height: auto; margin: -6px auto 20px; }
+.t-warli-circle .wc-venue-card { display: grid; gap: 16px; max-width: 620px; margin: 0 auto; text-align: center; }
+.t-warli-circle .wc-place h3 { font: 700 clamp(1.9rem, 7.6vw, 2.2rem)/1.05 var(--w-display); color: var(--w-line); }
+.t-warli-circle .wc-address { font-size: 1.05rem; }
+.t-warli-circle .wc-link { display: inline-flex; align-items: center; gap: .35rem; margin-top: .3rem; color: var(--w-accent); font-weight: 600; }
+.t-warli-circle .wc-attire { padding-top: 14px; border-top: 1.5px dashed color-mix(in srgb, var(--w-line) 40%, transparent); }
+.t-warli-circle .wc-venue-card .wc-actions { margin-top: 4px; }
+
+.t-warli-circle .wc-contacts { display: grid; gap: 14px; max-width: 760px; margin: 0 auto; }
+.t-warli-circle .wc-contact { text-align: center; }
+.t-warli-circle .wc-contact h3 { font: 700 clamp(1.9rem, 7.6vw, 2.2rem)/1.05 var(--w-display); letter-spacing: .03em; color: var(--w-line); overflow-wrap: anywhere; }
+.t-warli-circle .wc-contact-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+
+/* ---------------- Closing ---------------- */
+.t-warli-circle .wc-closing .wc-frame { display: grid; gap: 14px; text-align: center; }
+.t-warli-circle .wc-closing-line { max-width: 30rem; margin: 0 auto; font: 400 clamp(1.15rem, 4.6vw, 1.35rem)/1.45 var(--w-hand); color: var(--w-text); }
+.t-warli-circle .wc-closing-names { font: 700 clamp(3rem, 15vw, 5.4rem)/1 var(--w-display); letter-spacing: .02em; color: var(--w-line); white-space: nowrap; }
+.t-warli-circle .wc-closing-names em { margin: 0 .2em; font: 400 .5em/1 var(--w-hand); font-style: normal; color: var(--w-accent); }
+.t-warli-circle .wc-closing-place { font: 700 clamp(1.8rem, 7.4vw, 2.2rem)/1.1 var(--w-display); color: var(--w-line); }
+.t-warli-circle .wc-hosts { font: 600 1.08rem/1.45 var(--w-sans); }
+.t-warli-circle .wc-join { display: grid; justify-items: center; gap: 10px; margin-top: 8px; }
+.t-warli-circle .wc-line-dance { width: min(100%, 440px); height: auto; }
+.t-warli-circle .wc-line-dance .wc-pop.is-new { transform-box: fill-box; transform-origin: 50% 100%; animation: wc-pop .5s cubic-bezier(.2, .9, .3, 1.35) both; }
+.t-warli-circle .wc-join .wc-note { min-height: 1.5em; }
+
+/* ---------------- Music ---------------- */
+.t-warli-circle .wc-music {
+  position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 40;
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: .55rem 1.1rem;
+  border: 2px solid var(--w-line); border-radius: 999px; background: var(--w-line); color: var(--w-on-line);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .25); font: 600 1rem/1 var(--w-sans); cursor: pointer;
+}
+.t-warli-circle .wc-music[aria-pressed="false"] { background: var(--w-wall-2); color: var(--w-line); }
+.t-warli-circle .wc-music.is-pulse { animation: wc-breathe 1.6s ease-in-out infinite; }
+
+/* ---------------- Wider screens ---------------- */
+@media (min-width: 640px) {
+  .t-warli-circle .wc-wall { padding: 0 28px; }
+  .t-warli-circle .wc-frame { padding: 52px 40px 54px; }
+  .t-warli-circle .wc-pair, .t-warli-circle .wc-contacts, .t-warli-circle .wc-family-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .t-warli-circle :is(.wc-pair, .wc-contacts, .wc-family-grid).is-single { grid-template-columns: minmax(0, 460px); justify-content: center; }
+  .t-warli-circle .wc-fns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .t-warli-circle .wc-fns.is-single { grid-template-columns: minmax(0, 420px); justify-content: center; }
+}
+@media (min-width: 960px) {
+  .t-warli-circle .wc-fns:not(.is-single) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .t-warli-circle .wc-hero-body { padding-top: 48px; }
+  .t-warli-circle .wc-hero-circle { width: min(100%, 520px); }
+}
+@media (max-width: 359px) {
+  .t-warli-circle .wc-frame { padding-inline: 16px; }
+  .t-warli-circle .wc-huts { gap: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-warli-circle *, .t-warli-circle *::before, .t-warli-circle *::after { animation: none !important; transition: none !important; }
+  .t-warli-circle [data-reveal], .t-warli-circle .wc-pop, .t-warli-circle .wc-musician,
+  .t-warli-circle :is(.wc-op-top, .wc-op-date, .wc-op-hint) { opacity: 1 !important; transform: none !important; }
+}
