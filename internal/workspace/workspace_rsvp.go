@@ -448,9 +448,11 @@ func checkRSVPRows(result sql.Result, expected int64) error {
 }
 
 // guestStay is a room shown on a household's RSVP page: the hotel, its
-// address and map, the dates, the room number, and who from the household
-// stays there. Only rooms the organizers marked confirmed are shown, and
-// never the names of guests from other households sharing the room.
+// address and map, the room's dates, the room number, and who from the
+// household stays there. Only confirmed rooms in hotels the organizers show
+// to guests appear, and never the names of guests from other households
+// sharing the room. A room's dates run from its first guest's arrival to its
+// last guest's departure, with the hotel's dates for guests without them.
 type guestStay struct {
 	Hotel    string   `json:"hotel"`
 	Address  string   `json:"address"`
@@ -470,13 +472,17 @@ func listGuestStays(ctx context.Context, tx *sql.Tx, wedding, link string) ([]gu
 		return rows.Scan(&item.room, &item.stay.Hotel, &item.stay.Address, &item.stay.MapURL, &item.stay.CheckIn,
 			&item.stay.CheckOut, &item.stay.Number, &item.guest)
 	}, `SELECT r.id, COALESCE(p.name, h.name), COALESCE(p.address, ''), COALESCE(p.map_url, ''),
-			COALESCE(h.check_in::text, ''), COALESCE(h.check_out::text, ''), r.number, g.name
+			COALESCE((SELECT min(COALESCE(o.arrival_date, h.check_in)) FROM wedding_room_guests ro
+				JOIN wedding_guests o ON o.wedding_id = ro.wedding_id AND o.id = ro.guest_id WHERE ro.wedding_id = r.wedding_id AND ro.room_id = r.id)::text, ''),
+			COALESCE((SELECT max(COALESCE(o.departure_date, h.check_out)) FROM wedding_room_guests ro
+				JOIN wedding_guests o ON o.wedding_id = ro.wedding_id AND o.id = ro.guest_id WHERE ro.wedding_id = r.wedding_id AND ro.room_id = r.id)::text, ''),
+			r.number, g.name
 		FROM wedding_room_guests rg
 		JOIN wedding_rooms r ON r.wedding_id = rg.wedding_id AND r.id = rg.room_id
 		JOIN wedding_hotels h ON h.wedding_id = r.wedding_id AND h.id = r.hotel_id
 		LEFT JOIN wedding_places p ON p.wedding_id = h.wedding_id AND p.id = h.place_id
 		JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
-		WHERE rg.wedding_id = $1 AND r.status = 'confirmed'
+		WHERE rg.wedding_id = $1 AND r.status = 'confirmed' AND h.show_guests
 		AND rg.guest_id IN (SELECT i.guest_id FROM wedding_rsvp_invitations i WHERE i.wedding_id = $1 AND i.link_id = $2)
 		ORDER BY h.position, r.number, r.id, g.name`, wedding, link)
 	if err != nil {

@@ -20,6 +20,7 @@ type liveGuest struct {
 	Side              string `json:"side"`
 	RSVP              string `json:"rsvp"`
 	ArrivalDate       string `json:"arrivalDate"`
+	DepartureDate     string `json:"departureDate"`
 	ArrivalTime       string `json:"arrivalTime"`
 	ArrivalMode       string `json:"arrivalMode"`
 	TransportRequired string `json:"transportRequired"`
@@ -40,7 +41,7 @@ type guestPlanLink struct {
 }
 
 const guestColumns = `g.id, g.workbook_id, g.name, g.household, g.side, g.wedding_rsvp,
-	COALESCE(g.arrival_date::text, ''), COALESCE(to_char(g.arrival_time, 'HH24:MI'), ''),
+	COALESCE(g.arrival_date::text, ''), COALESCE(g.departure_date::text, ''), COALESCE(to_char(g.arrival_time, 'HH24:MI'), ''),
 	g.arrival_mode, g.transport_required, g.stay_required, g.gender, g.child, g.revision,
 	COALESCE((SELECT jsonb_agg(l.name ORDER BY lower(l.name), l.name)
 		FROM wedding_guest_label_assignments a JOIN wedding_guest_labels l ON l.wedding_id=a.wedding_id AND l.id=a.label_id
@@ -49,7 +50,7 @@ const guestColumns = `g.id, g.workbook_id, g.name, g.household, g.side, g.weddin
 func scanGuest(row *sql.Rows, guest *liveGuest) error {
 	var labels []byte
 	if err := row.Scan(&guest.ID, &guest.WorkbookID, &guest.Name, &guest.Household, &guest.Side, &guest.RSVP,
-		&guest.ArrivalDate, &guest.ArrivalTime, &guest.ArrivalMode, &guest.TransportRequired, &guest.StayRequired, &guest.Gender, &guest.Child, &guest.Revision, &labels); err != nil {
+		&guest.ArrivalDate, &guest.DepartureDate, &guest.ArrivalTime, &guest.ArrivalMode, &guest.TransportRequired, &guest.StayRequired, &guest.Gender, &guest.Child, &guest.Revision, &labels); err != nil {
 		return err
 	}
 	return json.Unmarshal(labels, &guest.Labels)
@@ -178,6 +179,8 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 		// doesn't show them never clears what the room planner recorded.
 		Gender *string `json:"gender"`
 		Child  *bool   `json:"child"`
+		// Changes only when sent, like gender: an older tab never clears it.
+		DepartureDate *string `json:"departureDate"`
 	}
 	if !httpx.ReadJSON(w, r, &input) {
 		return
@@ -193,6 +196,19 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 	if input.Gender != nil && *input.Gender != "" && *input.Gender != "male" && *input.Gender != "female" {
 		workspaceFailure(w, errWorkspaceInput)
 		return
+	}
+	var departure any
+	if input.DepartureDate != nil {
+		value := strings.TrimSpace(*input.DepartureDate)
+		if value != "" {
+			day, err := time.Parse(time.DateOnly, value)
+			arrival := strings.TrimSpace(input.ArrivalDate)
+			if err != nil || day.Format(time.DateOnly) != value || (arrival != "" && value < arrival) {
+				workspaceFailure(w, errWorkspaceInput)
+				return
+			}
+		}
+		departure = value
 	}
 	if !guest.valid() || (id != "" && guest.Revision < 1) || guest.ID != "" || guest.WorkbookID != "" || guest.Links != nil {
 		workspaceFailure(w, errWorkspaceInput)
@@ -221,24 +237,27 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 	if id == "" {
 		err = scanWorkspace(tx.QueryRowContext(ctx, `
 			INSERT INTO wedding_guests (wedding_id, workbook_id, name, household, side, wedding_rsvp,
-				arrival_date, arrival_time, arrival_mode, transport_required, stay_required, gender, child)
+				arrival_date, arrival_time, arrival_mode, transport_required, stay_required, gender, child, departure_date)
 			SELECT wedding_id, 'G-' || gen_random_uuid()::text, $3, $4, $5, $6,
-				NULLIF($7, '')::date, NULLIF($8, '')::time, $9, $10, COALESCE($11, ''), COALESCE($12::text, ''), COALESCE($13::boolean, false)
+				NULLIF($7, '')::date, NULLIF($8, '')::time, $9, $10, COALESCE($11, ''), COALESCE($12::text, ''), COALESCE($13::boolean, false),
+				NULLIF($14::text, '')::date
 			FROM wedding_memberships WHERE wedding_id = $1 AND account_id = $2 AND role IN ('owner', 'co-organizer')
-			RETURNING id`, append(args, gender, child)...), &id)
+			RETURNING id`, append(args, gender, child, departure)...), &id)
 		if err == nil {
 			err = tx.Commit()
 		}
 		workspaceCreated(w, id, err)
 		return
 	}
-	args = append(args, id, guest.Revision, gender, child)
+	args = append(args, id, guest.Revision, gender, child, departure)
 	var revision int
 	err = scanWorkspace(tx.QueryRowContext(ctx, `
 		UPDATE wedding_guests g SET name = $3, household = $4, side = $5, wedding_rsvp = $6,
 			arrival_date = NULLIF($7, '')::date, arrival_time = NULLIF($8, '')::time,
 			arrival_mode = $9, transport_required = $10, stay_required = COALESCE($11, g.stay_required),
-			gender = COALESCE($14::text, g.gender), child = COALESCE($15::boolean, g.child), revision = g.revision + 1
+			gender = COALESCE($14::text, g.gender), child = COALESCE($15::boolean, g.child),
+			departure_date = CASE WHEN $16::text IS NULL THEN g.departure_date ELSE NULLIF($16::text, '')::date END,
+			revision = g.revision + 1
 		FROM wedding_memberships m
 		WHERE g.wedding_id = $1 AND g.id = $12 AND g.revision = $13
 		AND m.wedding_id = g.wedding_id AND m.account_id = $2 AND m.role IN ('owner', 'co-organizer')
@@ -263,13 +282,16 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 }
 
 // plannerRoomLinks adds each guest's room from the room planner to links, by
-// workbook ID, and returns the older-list rows brought into the planner.
+// workbook ID, with the guest's own check-in and check-out (their arrival and
+// departure, or the hotel's dates), and returns the older-list rows brought
+// into the planner.
 func (a *workspaceHTTP) plannerRoomLinks(ctx context.Context, wedding string, links map[string][]guestPlanLink) (map[string]bool, error) {
 	type roomLink struct{ workbookID, label, number, hotel, checkIn, checkOut, status string }
 	rooms, err := queryWorkspace(ctx, a.store.db, func(rows *sql.Rows, room *roomLink) error {
 		return rows.Scan(&room.workbookID, &room.label, &room.number, &room.hotel, &room.checkIn, &room.checkOut, &room.status)
-	}, `SELECT g.workbook_id, r.label, r.number, COALESCE(p.name, h.name, ''), COALESCE(h.check_in::text, ''),
-			COALESCE(h.check_out::text, ''), r.status
+	}, `SELECT g.workbook_id, r.label, r.number, COALESCE(p.name, h.name, ''),
+			COALESCE(CASE WHEN h.id IS NULL THEN NULL ELSE COALESCE(g.arrival_date, h.check_in) END::text, ''),
+			COALESCE(CASE WHEN h.id IS NULL THEN NULL ELSE COALESCE(g.departure_date, h.check_out) END::text, ''), r.status
 		FROM wedding_room_guests rg
 		JOIN wedding_rooms r ON r.wedding_id = rg.wedding_id AND r.id = rg.room_id
 		JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
