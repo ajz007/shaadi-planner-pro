@@ -210,6 +210,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
       if (count > 0) add[String(beds)] = Math.floor(count)
       const rate = String(data.get('rate-' + beds) ?? '').trim()
       if (rate !== '' && Number(rate) >= 0) rates[String(beds)] = Math.round(Number(rate) * 100)
+      // A rate cleared while editing goes back to unknown.
+      else if (rate === '' && editingHotel && rooms!.some(room => room.hotelId === editingHotel.id && room.beds === beds && room.ratePaise)) rates[String(beds)] = 0
     }
     const place = places.find(item => item.id === hotelPlace)
     const body = { id: editingHotel?.id ?? '', placeId: hotelPlace, name: place?.name ?? String(data.get('name') ?? '').trim(),
