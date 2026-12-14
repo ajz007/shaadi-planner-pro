@@ -39,6 +39,35 @@ func TestGuestImportCSVReview(t *testing.T) {
 	}
 }
 
+func TestGuestImportGenderColumns(t *testing.T) {
+	const csv = "Guest Name,Gender,Under 16\r\n" +
+		"Rajiv Sharma,Man,\r\n" +
+		"Sunita Sharma,F,no\r\n" +
+		"Aarav Sharma,boy,\r\n" +
+		"Riya Sharma,Woman,Yes\r\n" +
+		"Sam,,\r\n" +
+		"Alex,Other,\r\n" +
+		"Kiran,Male,maybe\r\n"
+	rows, err := readGuestImport([]byte(csv), "csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []struct {
+		gender string
+		child  bool
+		status string
+	}{{"male", false, "new"}, {"female", false, "new"}, {"male", true, "new"}, {"female", true, "new"}, {"", false, "new"},
+		{"", false, "invalid"}, {"male", false, "invalid"}}
+	if len(rows) != len(want) {
+		t.Fatalf("got %d rows, want %d", len(rows), len(want))
+	}
+	for index, row := range rows {
+		if row.Gender != want[index].gender || row.Child != want[index].child || row.Status != want[index].status {
+			t.Errorf("row %d (%s): got %q, child %v, %s (%s)", index+2, row.Name, row.Gender, row.Child, row.Status, row.Reason)
+		}
+	}
+}
+
 func TestGuestImportEnglishLaunchWorkbook(t *testing.T) {
 	rows, err := readGuestImport(launchWorkbook(t, "DEMO"), "xlsx")
 	if err != nil || len(rows) != 14 {

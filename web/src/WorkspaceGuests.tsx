@@ -12,6 +12,8 @@ import { SavedGuestFilters } from './SavedGuestFilters'
 export type Guest = {
   id: string; workbookId: string; name: string; household: string; side: string; rsvp: string;
   arrivalDate: string; arrivalTime: string; arrivalMode: string; transportRequired: string; stayRequired: string; revision: number
+  // Optional, for sharing rooms in the room planner: '' | 'male' | 'female', and under 16.
+  gender?: string; child?: boolean
   links?: { section: string; label: string; detail: string }[]
   labels?: string[]
 }
@@ -105,10 +107,11 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
     setMessage('')
     setError('')
     try {
-      const fields = Object.fromEntries([...form.entries()].map(([key, value]) => [key, String(value).trim()]))
+      const { child: _child, ...fields } = Object.fromEntries([...form.entries()].map(([key, value]) => [key, String(value).trim()]))
       const response = await fetchWorkspace(current ? url + '/' + current.id : url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...fields, revision: current?.revision ?? 0 }),
+        // A checkbox sends nothing when unticked, so "under 16" is sent as true or false.
+        body: JSON.stringify({ ...fields, child: form.has('child'), revision: current?.revision ?? 0 }),
       })
       if (!response.ok) throw new Error((await response.json()).error)
       setEditing(undefined)
@@ -270,6 +273,13 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
             {[...new Set([...options, current?.[field] ?? ''].filter(Boolean))].map(value => <option key={value}>{value}</option>)}
           </select>
         </label>)}
+        <label className="focus-field">Man or woman
+          <select name="gender" defaultValue={current?.gender ?? ''}>
+            <option value="">Not recorded</option><option value="male">Man or boy</option><option value="female">Woman or girl</option>
+          </select>
+          <small>Optional: the room planner uses it to suggest who can share a room.</small>
+        </label>
+        <label className="focus-field focus-check"><span><input type="checkbox" name="child" defaultChecked={current?.child ?? false} /> Under 16</span></label>
       </fieldset>
       <VoiceNotice />
       <div className="focus-actions"><button disabled={busy}>{busy ? 'Saving…' : 'Save guest'}</button>

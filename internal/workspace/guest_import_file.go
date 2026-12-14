@@ -35,6 +35,8 @@ const (
 	importArrivalDate
 	importArrivalTime
 	importArrivalMode
+	importGender
+	importChild
 )
 
 var guestImportHeaders = map[string]guestImportField{
@@ -46,7 +48,21 @@ var guestImportHeaders = map[string]guestImportField{
 	"stay required": importStay, "stay required?": importStay,
 	"transport required": importTransport, "transport required?": importTransport,
 	"arrival date": importArrivalDate, "arrival time": importArrivalTime, "arrival mode": importArrivalMode,
+	// Optional: for sharing rooms in the room planner.
+	"gender": importGender, "sex": importGender, "man / woman": importGender,
+	"under 16": importChild, "under 16?": importChild, "child": importChild, "child?": importChild, "child (under 16)": importChild,
 }
+
+// Gender as a guest list may write it; a boy or girl is also under 16.
+var importGenders = map[string]struct {
+	gender string
+	child  bool
+}{
+	"male": {"male", false}, "m": {"male", false}, "man": {"male", false}, "boy": {"male", true},
+	"female": {"female", false}, "f": {"female", false}, "woman": {"female", false}, "girl": {"female", true},
+}
+
+var importYesNo = map[string]bool{"yes": true, "y": true, "true": true, "1": true, "no": false, "n": false, "false": false, "0": false}
 
 type guestImportFile struct {
 	columns  map[int]guestImportField
@@ -221,6 +237,9 @@ func (f *guestImportFile) addRow(number int, cells func(func(int, string)) error
 		ArrivalTime: values[importArrivalTime], ArrivalMode: values[importArrivalMode],
 	}}
 	item.Reason = f.validate(&item.liveGuest)
+	if item.Reason == "" {
+		item.Reason = readGenderColumns(&item.liveGuest, values[importGender], values[importChild])
+	}
 	if item.Reason != "" {
 		item.Status = "invalid"
 	}
@@ -294,6 +313,25 @@ func (f *guestImportFile) validate(guest *liveGuest) string {
 		if !ok {
 			return "Use HH:MM for Arrival Time."
 		}
+	}
+	return ""
+}
+
+// readGenderColumns reads the optional Gender and Under 16 columns.
+func readGenderColumns(guest *liveGuest, gender, child string) string {
+	if gender != "" {
+		known, ok := importGenders[guestImportKey(gender)]
+		if !ok {
+			return "Gender must be Man or Woman (or Boy or Girl)."
+		}
+		guest.Gender, guest.Child = known.gender, known.child
+	}
+	if child != "" {
+		under16, ok := importYesNo[guestImportKey(child)]
+		if !ok {
+			return "Under 16 must be Yes or No."
+		}
+		guest.Child = guest.Child || under16
 	}
 	return ""
 }
