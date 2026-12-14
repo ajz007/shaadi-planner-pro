@@ -183,6 +183,7 @@ func (a *workspaceHTTP) weddingSnapshot(w http.ResponseWriter, r *http.Request, 
 			values[0], values[1], values[2], values[3] = guest.WorkbookID, guest.Name, guest.Household, guest.Side
 			values[7], values[10], values[11], values[12], values[13] = guest.RSVP, guest.TransportRequired, guest.ArrivalDate, guest.ArrivalTime, guest.ArrivalMode
 			values[9] = guest.StayRequired
+			values[6] = guest.Phone
 			// Departure Date: the planner's, once set or cleared there. A cell
 			// that never held a date stays as the workbook had it.
 			if len(values) > 14 {
@@ -201,7 +202,7 @@ func (a *workspaceHTTP) weddingSnapshot(w http.ResponseWriter, r *http.Request, 
 			result := []importRow{}
 			for _, record := range logistics {
 				if record.Section == name {
-					result = append(result, importRow{Values: logisticsValues(record, byGuest, guestPhones)})
+					result = append(result, importRow{Values: logisticsValues(record, byGuest)})
 				}
 			}
 			return result
@@ -247,6 +248,9 @@ func (a *workspaceHTTP) weddingSnapshot(w http.ResponseWriter, r *http.Request, 
 				label := passenger.WorkbookID + " | " + passenger.Name
 				if index == 0 {
 					values[8], values[9] = passenger.Household, guestPhones[passenger.WorkbookID]
+					if guest, ok := byGuest[passenger.WorkbookID]; ok {
+						values[9] = guest.Phone
+					}
 				}
 				if index < 4 {
 					values[4+index] = label

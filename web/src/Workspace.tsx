@@ -302,7 +302,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         places={planning?.places ?? []} placesHref={href('Places')} />
       : section === 'Accommodation' || section === 'RSVP Follow-up' ? <>
         {/* Plan who shares first; the hotel room list below keeps bookings and imported rooms. */}
-        {section === 'Accommodation' && <RoomPlanner weddingId={wedding.id} weddingDate={wedding.date} places={planning?.places ?? []} onRooms={setPlannerRooms} />}
+        {section === 'Accommodation' && <RoomPlanner weddingId={wedding.id} weddingDate={wedding.date} places={planning?.places ?? []} onRooms={setPlannerRooms} canEditBudget={canEditFinance && !wedding.exportOnly} />}
         {section === 'Accommodation' && plannerRooms > 0
           // Once the planner holds rooms, the older list folds away, still there for rooms not brought in.
           ? <details className="older-room-list"><summary>Older room list</summary>

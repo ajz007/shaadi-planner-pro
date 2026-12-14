@@ -199,3 +199,20 @@ func TestGuestImportAddOnly(t *testing.T) {
 		t.Fatal("import changed the original guest's RSVP, arrival or room and pickup links")
 	}
 }
+
+func TestGuestImportPhoneColumn(t *testing.T) {
+	const csv = "Guest Name,Mobile Number,WhatsApp Number\r\n" +
+		"Rajiv,+91 98765 43210,99999 00000\r\n" +
+		"Sunita,,\r\n" +
+		"Long,98765432109876543210987654321098765432109876,\r\n"
+	rows, err := readGuestImport([]byte(csv), "csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 || rows[0].Phone != "+91 98765 43210" || rows[0].Status != "new" || rows[1].Phone != "" || rows[1].Status != "new" {
+		t.Fatalf("unexpected rows: %+v", rows)
+	}
+	if rows[2].Status != "new" || rows[2].Phone != "9876543210987654321098765432109876543210" {
+		t.Errorf("a long number is cut to 40 characters, not refused: %+v", rows[2])
+	}
+}

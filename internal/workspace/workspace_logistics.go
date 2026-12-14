@@ -59,7 +59,7 @@ func listLogistics(ctx context.Context, db workspaceRowsQueryer, wedding, actor,
 	ORDER BY NULLIF((l.payload->>'number')::int, 0) NULLS LAST, l.id`, wedding, actor, section)
 }
 
-func logisticsValues(record logisticsRecord, guests map[string]liveGuest, phones map[string]string) []string {
+func logisticsValues(record logisticsRecord, guests map[string]liveGuest) []string {
 	size := 9
 	if record.Section == roomSection {
 		size = 16
@@ -73,7 +73,7 @@ func logisticsValues(record logisticsRecord, guests map[string]liveGuest, phones
 	}
 	if record.Section == followupSection {
 		if guest, ok := guests[record.Guests[0]]; ok {
-			values[1], values[2], values[3] = guest.Household, phones[guest.WorkbookID], guest.RSVP
+			values[1], values[2], values[3] = guest.Household, guest.Phone, guest.RSVP
 		}
 		return values
 	}
@@ -115,33 +115,8 @@ func (a *workspaceHTTP) logistics(w http.ResponseWriter, r *http.Request, actor 
 	for _, guest := range guests {
 		byGuest[guest.WorkbookID] = guest
 	}
-	phones := make(map[string]string)
-	if section == followupSection {
-		rows, err := a.store.db.QueryContext(ctx, `SELECT row->'values'->>0, row->'values'->>6
-		FROM wedding_imported_sections i JOIN wedding_memberships m ON m.wedding_id = i.wedding_id
-		CROSS JOIN LATERAL jsonb_array_elements(NULLIF(i.payload->'rows', 'null'::jsonb)) AS entry(row)
-		WHERE i.wedding_id = $1 AND i.section_name = 'Guest List' AND m.account_id = $2
-		AND m.role IN ('owner', 'co-organizer')`, wedding, actor)
-		if err != nil {
-			workspaceFailure(w, err)
-			return
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var id, phone string
-			if err := rows.Scan(&id, &phone); err != nil {
-				workspaceFailure(w, err)
-				return
-			}
-			phones[id] = phone
-		}
-		if err := rows.Err(); err != nil {
-			workspaceFailure(w, err)
-			return
-		}
-	}
 	for i := range records {
-		records[i].Values = logisticsValues(records[i], byGuest, phones)
+		records[i].Values = logisticsValues(records[i], byGuest)
 	}
 	httpx.Reply(w, http.StatusOK, records)
 }

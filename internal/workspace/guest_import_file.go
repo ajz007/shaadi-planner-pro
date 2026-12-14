@@ -38,6 +38,7 @@ const (
 	importGender
 	importChild
 	importDepartureDate
+	importPhone
 )
 
 var guestImportHeaders = map[string]guestImportField{
@@ -50,6 +51,7 @@ var guestImportHeaders = map[string]guestImportField{
 	"transport required": importTransport, "transport required?": importTransport,
 	"arrival date": importArrivalDate, "arrival time": importArrivalTime, "arrival mode": importArrivalMode,
 	"departure date": importDepartureDate,
+	"mobile number":  importPhone, "mobile": importPhone, "phone": importPhone, "phone number": importPhone, "whatsapp number": importPhone,
 	// Optional: for sharing rooms in the room planner.
 	"gender": importGender, "sex": importGender, "man / woman": importGender,
 	"under 16": importChild, "under 16?": importChild, "child": importChild, "child?": importChild, "child (under 16)": importChild,
@@ -200,6 +202,10 @@ func (f *guestImportFile) addRow(number int, cells func(func(int, string)) error
 		duplicate := false
 		if err := cells(func(index int, value string) {
 			if field := guestImportHeaders[guestImportKey(value)]; field != 0 {
+				// Lists often have both a phone and a WhatsApp number: the first is kept.
+				if field == importPhone && seen[field] {
+					return
+				}
 				duplicate = duplicate || seen[field]
 				columns[index], seen[field] = field, true
 				if guestImportKey(value) == "guest id (auto)" {
@@ -236,7 +242,7 @@ func (f *guestImportFile) addRow(number int, cells func(func(int, string)) error
 		Name: values[importName], WorkbookID: values[importID], Household: values[importHousehold],
 		Side: values[importSide], RSVP: values[importRSVP], StayRequired: values[importStay],
 		TransportRequired: values[importTransport], ArrivalDate: values[importArrivalDate],
-		ArrivalTime: values[importArrivalTime], ArrivalMode: values[importArrivalMode], DepartureDate: values[importDepartureDate],
+		ArrivalTime: values[importArrivalTime], ArrivalMode: values[importArrivalMode], DepartureDate: values[importDepartureDate], Phone: values[importPhone],
 	}}
 	item.Reason = f.validate(&item.liveGuest)
 	if item.Reason == "" {
@@ -259,6 +265,9 @@ func (f *guestImportFile) validate(guest *liveGuest) string {
 			return "Use up to 120 characters per field and remove line breaks or control characters."
 		}
 	}
+	// Files imported before numbers were kept never failed on them, so a long
+	// or multi-line number is cut down rather than refused, as workbooks are.
+	guest.Phone = cleanImportedPhone(guest.Phone)
 	for _, field := range []struct {
 		value   *string
 		label   string
