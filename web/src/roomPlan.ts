@@ -4,7 +4,7 @@
 
 export type Gender = '' | 'male' | 'female'
 export type PlanGuest = { id: string; name: string; household: string; side: string; rsvp: string; stayRequired: string
-  gender: Gender; child: boolean; labels?: string[] }
+  gender: Gender; child: boolean; labels?: string[]; arrivalDate?: string; departureDate?: string }
 export type PlanRoom = { label: string; beds: number; guests: string[] }
 export type PlanRules = { keepSides: boolean }
 

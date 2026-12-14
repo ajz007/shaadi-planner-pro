@@ -37,6 +37,7 @@ const (
 	importArrivalMode
 	importGender
 	importChild
+	importDepartureDate
 )
 
 var guestImportHeaders = map[string]guestImportField{
@@ -48,6 +49,7 @@ var guestImportHeaders = map[string]guestImportField{
 	"stay required": importStay, "stay required?": importStay,
 	"transport required": importTransport, "transport required?": importTransport,
 	"arrival date": importArrivalDate, "arrival time": importArrivalTime, "arrival mode": importArrivalMode,
+	"departure date": importDepartureDate,
 	// Optional: for sharing rooms in the room planner.
 	"gender": importGender, "sex": importGender, "man / woman": importGender,
 	"under 16": importChild, "under 16?": importChild, "child": importChild, "child?": importChild, "child (under 16)": importChild,
@@ -234,7 +236,7 @@ func (f *guestImportFile) addRow(number int, cells func(func(int, string)) error
 		Name: values[importName], WorkbookID: values[importID], Household: values[importHousehold],
 		Side: values[importSide], RSVP: values[importRSVP], StayRequired: values[importStay],
 		TransportRequired: values[importTransport], ArrivalDate: values[importArrivalDate],
-		ArrivalTime: values[importArrivalTime], ArrivalMode: values[importArrivalMode],
+		ArrivalTime: values[importArrivalTime], ArrivalMode: values[importArrivalMode], DepartureDate: values[importDepartureDate],
 	}}
 	item.Reason = f.validate(&item.liveGuest)
 	if item.Reason == "" {
@@ -252,7 +254,7 @@ func (f *guestImportFile) validate(guest *liveGuest) string {
 		return "Enter the guest name."
 	}
 	for _, value := range []string{guest.Name, guest.WorkbookID, guest.Household, guest.Side, guest.RSVP,
-		guest.StayRequired, guest.TransportRequired, guest.ArrivalDate, guest.ArrivalTime, guest.ArrivalMode} {
+		guest.StayRequired, guest.TransportRequired, guest.ArrivalDate, guest.ArrivalTime, guest.ArrivalMode, guest.DepartureDate} {
 		if utf8.RuneCountInString(value) > 120 || strings.ContainsFunc(value, unicode.IsControl) {
 			return "Use up to 120 characters per field and remove line breaks or control characters."
 		}
@@ -285,8 +287,14 @@ func (f *guestImportFile) validate(guest *liveGuest) string {
 	if guest.RSVP == "" {
 		guest.RSVP = "Pending"
 	}
-	if guest.ArrivalDate != "" {
-		value := guest.ArrivalDate
+	for _, field := range []struct {
+		value *string
+		label string
+	}{{&guest.ArrivalDate, "Arrival Date"}, {&guest.DepartureDate, "Departure Date"}} {
+		if *field.value == "" {
+			continue
+		}
+		value := *field.value
 		if f.date1904 {
 			if number, err := strconv.ParseFloat(value, 64); err == nil {
 				value = strconv.FormatFloat(number+1462, 'f', -1, 64)
@@ -295,17 +303,20 @@ func (f *guestImportFile) validate(guest *liveGuest) string {
 		date, err := time.Parse(time.DateOnly, value)
 		switch {
 		case err == nil && date.Year() > 0:
-			guest.ArrivalDate = date.Format(time.DateOnly)
+			*field.value = date.Format(time.DateOnly)
 		case f.excel && err != nil:
 			var ok bool
-			guest.ArrivalDate, ok = excelDate(value)
+			*field.value, ok = excelDate(value)
 			if ok {
 				break
 			}
 			fallthrough
 		default:
-			return "Use YYYY-MM-DD for Arrival Date."
+			return "Use YYYY-MM-DD for " + field.label + "."
 		}
+	}
+	if guest.ArrivalDate != "" && guest.DepartureDate != "" && guest.DepartureDate < guest.ArrivalDate {
+		return "Departure Date is before Arrival Date."
 	}
 	if guest.ArrivalTime != "" {
 		var ok bool

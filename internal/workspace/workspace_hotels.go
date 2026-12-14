@@ -19,6 +19,8 @@ type roomHotel struct {
 	PlaceID  string `json:"placeId"`
 	CheckIn  string `json:"checkIn"`
 	CheckOut string `json:"checkOut"`
+	// ShowGuests: confirmed rooms here show on guests' RSVP links.
+	ShowGuests bool `json:"showGuests"`
 }
 
 type hotelInput struct {
@@ -33,6 +35,8 @@ type hotelInput struct {
 	// size, new and existing: beds per room to rate.
 	Rates  map[string]int64
 	Remove bool
+	// ShowGuests changes only when sent.
+	ShowGuests *bool
 }
 
 // How a hotel's new rooms are named, by beds; larger rooms are "6-bed".
@@ -50,8 +54,9 @@ func roomKind(beds int) string {
 
 func (s *workspaceStore) listHotels(ctx context.Context, wedding string) ([]roomHotel, error) {
 	return queryWorkspace(ctx, s.db, func(rows *sql.Rows, hotel *roomHotel) error {
-		return rows.Scan(&hotel.ID, &hotel.Name, &hotel.PlaceID, &hotel.CheckIn, &hotel.CheckOut)
-	}, `SELECT h.id, COALESCE(p.name, h.name), COALESCE(h.place_id::text, ''), COALESCE(h.check_in::text, ''), COALESCE(h.check_out::text, '')
+		return rows.Scan(&hotel.ID, &hotel.Name, &hotel.PlaceID, &hotel.CheckIn, &hotel.CheckOut, &hotel.ShowGuests)
+	}, `SELECT h.id, COALESCE(p.name, h.name), COALESCE(h.place_id::text, ''), COALESCE(h.check_in::text, ''), COALESCE(h.check_out::text, ''),
+			h.show_guests
 		FROM wedding_hotels h LEFT JOIN wedding_places p ON p.wedding_id = h.wedding_id AND p.id = h.place_id
 		WHERE h.wedding_id = $1 ORDER BY h.position, h.name, h.id`, wedding)
 }
@@ -125,16 +130,21 @@ func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, i
 	if input.PlaceID != "" {
 		place = input.PlaceID
 	}
+	show := any(nil)
+	if input.ShowGuests != nil {
+		show = *input.ShowGuests
+	}
 	// A place from another wedding fails the foreign key.
 	if id == "" {
-		err = tx.QueryRowContext(ctx, `INSERT INTO wedding_hotels (wedding_id, name, place_id, check_in, check_out, position)
-			SELECT $1, $2, $3::uuid, NULLIF($4, '')::date, NULLIF($5, '')::date, COALESCE(max(position) + 1, 0)
+		err = tx.QueryRowContext(ctx, `INSERT INTO wedding_hotels (wedding_id, name, place_id, check_in, check_out, position, show_guests)
+			SELECT $1, $2, $3::uuid, NULLIF($4, '')::date, NULLIF($5, '')::date, COALESCE(max(position) + 1, 0), COALESCE($6::boolean, false)
 			FROM wedding_hotels WHERE wedding_id = $1 RETURNING id`,
-			wedding, strings.TrimSpace(input.Name), place, input.CheckIn, input.CheckOut).Scan(&id)
+			wedding, strings.TrimSpace(input.Name), place, input.CheckIn, input.CheckOut, show).Scan(&id)
 	} else {
 		err = scanWorkspace(tx.QueryRowContext(ctx, `UPDATE wedding_hotels SET name = $3, place_id = $4::uuid,
-			check_in = NULLIF($5, '')::date, check_out = NULLIF($6, '')::date WHERE wedding_id = $1 AND id = $2 RETURNING id`,
-			wedding, id, strings.TrimSpace(input.Name), place, input.CheckIn, input.CheckOut), &id)
+			check_in = NULLIF($5, '')::date, check_out = NULLIF($6, '')::date, show_guests = COALESCE($7::boolean, show_guests)
+			WHERE wedding_id = $1 AND id = $2 RETURNING id`,
+			wedding, id, strings.TrimSpace(input.Name), place, input.CheckIn, input.CheckOut, show), &id)
 	}
 	if err == errWorkspaceNotFound {
 		return "", err

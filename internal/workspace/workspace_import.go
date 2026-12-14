@@ -134,11 +134,19 @@ func writeImportedSections(ctx context.Context, tx *sql.Tx, wedding string, plan
 				if v[12] != "" && !valid {
 					return errWorkspaceInput
 				}
+				// Departure Date (column O) is new to the planner: a value that
+				// isn't a date is left out rather than failing the import.
+				departure := ""
+				if len(v) > 14 {
+					if day, err := time.Parse(time.DateOnly, strings.TrimSpace(v[14])); err == nil && (v[11] == "" || day.Format(time.DateOnly) >= v[11]) {
+						departure = day.Format(time.DateOnly)
+					}
+				}
 				_, err = tx.ExecContext(ctx, `
 					INSERT INTO wedding_guests (wedding_id, workbook_id, name, wedding_rsvp, household, side,
-						arrival_date, arrival_time, arrival_mode, transport_required, stay_required)
-					VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::date, NULLIF($8, '')::time, $9, $10, $11)`,
-					wedding, v[0], v[1], v[7], v[2], v[3], v[11], clock, v[13], v[10], v[9])
+						arrival_date, arrival_time, arrival_mode, transport_required, stay_required, departure_date)
+					VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::date, NULLIF($8, '')::time, $9, $10, $11, NULLIF($12, '')::date)`,
+					wedding, v[0], v[1], v[7], v[2], v[3], v[11], clock, v[13], v[10], v[9], departure)
 			case "Functions & Events":
 				owner, err := person(v[7])
 				if err != nil {

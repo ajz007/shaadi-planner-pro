@@ -183,6 +183,13 @@ func (a *workspaceHTTP) weddingSnapshot(w http.ResponseWriter, r *http.Request, 
 			values[0], values[1], values[2], values[3] = guest.WorkbookID, guest.Name, guest.Household, guest.Side
 			values[7], values[10], values[11], values[12], values[13] = guest.RSVP, guest.TransportRequired, guest.ArrivalDate, guest.ArrivalTime, guest.ArrivalMode
 			values[9] = guest.StayRequired
+			// Departure Date: the planner's, once set or cleared there. A cell
+			// that never held a date stays as the workbook had it.
+			if len(values) > 14 {
+				if _, err := time.Parse(time.DateOnly, strings.TrimSpace(values[14])); guest.DepartureDate != "" || err == nil {
+					values[14] = guest.DepartureDate
+				}
+			}
 			values[20] = guest.WorkbookID + " | " + guest.Name
 			byGuest[guest.WorkbookID] = guest
 			result = append(result, importRow{Values: values})

@@ -171,13 +171,14 @@ func (s *workspaceStore) reviewGuestImport(ctx context.Context, wedding, actor s
 		return nil, 0, errWorkspaceInput
 	}
 	result, err := tx.ExecContext(ctx, `INSERT INTO wedding_guests (wedding_id, workbook_id, name, household, side,
-			wedding_rsvp, stay_required, transport_required, arrival_date, arrival_time, arrival_mode, gender, child)
+			wedding_rsvp, stay_required, transport_required, arrival_date, arrival_time, arrival_mode, gender, child, departure_date)
 		SELECT $1, COALESCE(NULLIF(g."workbookId", ''), 'G-' || gen_random_uuid()::text), g.name, g.household, g.side,
 			g.rsvp, g."stayRequired", g."transportRequired", NULLIF(g."arrivalDate", '')::date,
-			NULLIF(g."arrivalTime", '')::time, g."arrivalMode", COALESCE(g.gender, ''), COALESCE(g.child, false)
+			NULLIF(g."arrivalTime", '')::time, g."arrivalMode", COALESCE(g.gender, ''), COALESCE(g.child, false),
+			NULLIF(g."departureDate", '')::date
 		FROM jsonb_to_recordset($2::jsonb) AS g(status text, "workbookId" text, name text, household text, side text,
 			rsvp text, "stayRequired" text, "transportRequired" text, "arrivalDate" text, "arrivalTime" text, "arrivalMode" text,
-			gender text, child boolean)
+			gender text, child boolean, "departureDate" text)
 		WHERE g.status='new'`, wedding, data)
 	if err != nil {
 		return nil, 0, err

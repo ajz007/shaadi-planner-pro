@@ -68,7 +68,8 @@ func TestGuestStays(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := store.saveHotel(ctx, wedding, owner, hotelInput{Name: "Lake View", CheckIn: "2027-11-30", CheckOut: "2027-12-02", Add: map[string]int{"3": 1}}); err != nil {
+	hotel, err := store.saveHotel(ctx, wedding, owner, hotelInput{Name: "Lake View", CheckIn: "2027-11-30", CheckOut: "2027-12-02", Add: map[string]int{"3": 1}})
+	if err != nil {
 		t.Fatal(err)
 	}
 	rooms, err := store.listRooms(ctx, wedding, owner)
@@ -102,9 +103,39 @@ func TestGuestStays(t *testing.T) {
 	if err := store.saveRoom(ctx, wedding, owner, room.ID, roomInput{Label: room.Label, Beds: room.Beds, Status: &confirmed, Number: &number}); err != nil {
 		t.Fatal(err)
 	}
+	// Confirmed, but a new hotel starts hidden from guests.
+	if stays := read(); len(stays) != 0 {
+		t.Fatalf("a hidden hotel's room showed: %+v", stays)
+	}
+	show := true
+	if _, err := store.saveHotel(ctx, wedding, owner, hotelInput{ID: hotel, Name: "Lake View", CheckIn: "2027-11-30", CheckOut: "2027-12-02",
+		ShowGuests: &show}); err != nil {
+		t.Fatal(err)
+	}
 	stays := read()
 	if len(stays) != 1 || stays[0].Hotel != "Lake View" || stays[0].Number != "305" || stays[0].CheckIn != "2027-11-30" ||
 		stays[0].CheckOut != "2027-12-02" || !slices.Equal(stays[0].Guests, []string{"Rajiv", "Sunita"}) {
 		t.Fatalf("household's stay: %+v", stays)
+	}
+	// The room's dates follow its guests: the neighbour leaves late, Rajiv arrives early.
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_guests SET departure_date = '2027-12-03' WHERE id = $1`, neighbour); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_guests SET arrival_date = '2027-11-29' WHERE id = $1`, rajiv); err != nil {
+		t.Fatal(err)
+	}
+	if stays := read(); len(stays) != 1 || stays[0].CheckIn != "2027-11-29" || stays[0].CheckOut != "2027-12-03" {
+		t.Fatalf("room dates from guests: %+v", stays)
+	}
+	// Each guest's own line in the Guest List uses their own dates.
+	links := map[string][]guestPlanLink{}
+	if _, err := (&workspaceHTTP{store: store}).plannerRoomLinks(ctx, wedding, links); err != nil {
+		t.Fatal(err)
+	}
+	if got := links["G2"]; len(got) != 1 || got[0].Detail != "2027-11-30 – 2027-12-02 · Confirmed" {
+		t.Errorf("Sunita's stay: %+v", got)
+	}
+	if got := links["G1"]; len(got) != 1 || got[0].Detail != "2027-11-29 – 2027-12-02 · Confirmed" {
+		t.Errorf("Rajiv's stay: %+v", got)
 	}
 }

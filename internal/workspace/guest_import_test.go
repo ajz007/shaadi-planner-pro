@@ -68,6 +68,28 @@ func TestGuestImportGenderColumns(t *testing.T) {
 	}
 }
 
+func TestGuestImportDepartureDate(t *testing.T) {
+	const csv = "Guest Name,Arrival Date,Departure Date\r\n" +
+		"Rajiv,2027-11-29,2027-12-03\r\n" +
+		"Sunita,,2027-12-02\r\n" +
+		"Early,2027-12-03,2027-12-01\r\n" +
+		"Typo,,next week\r\n"
+	rows, err := readGuestImport([]byte(csv), "csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 4 || rows[0].DepartureDate != "2027-12-03" || rows[0].Status != "new" ||
+		rows[1].DepartureDate != "2027-12-02" || rows[1].Status != "new" {
+		t.Fatalf("unexpected rows: %+v", rows)
+	}
+	if rows[2].Status != "invalid" || rows[2].Reason != "Departure Date is before Arrival Date." {
+		t.Errorf("departure before arrival: %+v", rows[2])
+	}
+	if rows[3].Status != "invalid" || rows[3].Reason != "Use YYYY-MM-DD for Departure Date." {
+		t.Errorf("not a date: %+v", rows[3])
+	}
+}
+
 func TestGuestImportEnglishLaunchWorkbook(t *testing.T) {
 	rows, err := readGuestImport(launchWorkbook(t, "DEMO"), "xlsx")
 	if err != nil || len(rows) != 14 {
