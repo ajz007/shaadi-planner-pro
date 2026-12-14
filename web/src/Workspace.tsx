@@ -7,6 +7,7 @@ import type { Guest } from './WorkspaceGuests'
 import { focusLink, PlanningSection } from './FocusPages'
 import { ScheduleChart, scheduleEntries } from './ScheduleBoard'
 import { WorkspaceTransport } from './WorkspaceTransport'
+import { RoomPlanner } from './RoomPlanner'
 import { WorkspaceLogistics } from './WorkspaceLogistics'
 import { WorkspaceFinance } from './WorkspaceFinance'
 import { WorkspaceSettleUp } from './WorkspaceSettleUp'
@@ -297,9 +298,12 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         invitationHref={href('Digital Invitation')} guestsHref={href('Guest List')} functionsHref={href('Functions & Events')} followUpHref={href('RSVP Follow-up')} initialHousehold={rsvpHousehold} />
       : section === 'Transportation' ? <WorkspaceTransport wedding={wedding} people={people} workbookView={workbookView}
         places={planning?.places ?? []} placesHref={href('Places')} />
-      : section === 'Accommodation' || section === 'RSVP Follow-up' ? <WorkspaceLogistics key={section} section={section}
+      : section === 'Accommodation' || section === 'RSVP Follow-up' ? <>
+        {/* Plan who shares first; the hotel room list below keeps bookings and imported rooms. */}
+        {section === 'Accommodation' && <RoomPlanner weddingId={wedding.id} />}
+        <WorkspaceLogistics key={section} section={section}
         wedding={wedding} people={people} workbookView={workbookView} request={request} guestHref={href('Guest List')} rsvpHref={href('Guest RSVP')}
-        places={planning?.places ?? []} placesHref={href('Places')} />
+        places={planning?.places ?? []} placesHref={href('Places')} /></>
       : section === 'Emergency Contacts' && coOrganizer ? <EmergencyContacts wedding={wedding} workbookView={workbookView} />
       : section === 'Budget vs Actual' ? <WorkspaceBudget key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} workbookView={workbookView} paymentsHref={href('Vendor Payments')} />
       : section === 'Settle Up' ? <WorkspaceSettleUp key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} paymentsHref={href('Vendor Payments')} />
