@@ -84,27 +84,11 @@ export function planRooms(guests: PlanGuest[], beds: number, rules: PlanRules): 
   for (const [key, pool] of pools) {
     const group = key.split(':')[0] as 'men' | 'women'
     const side = key.split(':')[1]
-    const shared: PlanGuest[][] = []
-    // With friends, a family goes first to a room that already has someone
-    // sharing one of its labels, then to any room; friends' families are
-    // packed next to each other, by label, largest first.
-    const labelsOf = (people: PlanGuest[]) => new Set(people.flatMap(guest => guest.labels ?? []))
-    const firstLabel = (family: PlanGuest[]) => [...labelsOf(family)].sort()[0] ?? '\uffff'
-    const order = rules.friends
-      ? (a: PlanGuest[], b: PlanGuest[]) => firstLabel(a).localeCompare(firstLabel(b)) || b.length - a.length
-      : (a: PlanGuest[], b: PlanGuest[]) => b.length - a.length
-    for (const family of pool.sort(order)) {
-      let rest = family
-      while (rest.length) {
-        const fits = (room: PlanGuest[]) => room.length + rest.length <= beds
-        const mine = labelsOf(rest)
-        const room = (rules.friends && mine.size ? shared.find(room => fits(room) && [...labelsOf(room)].some(label => mine.has(label))) : undefined)
-          ?? shared.find(fits)
-        if (room) { room.push(...rest); rest = [] }
-        else if (rest.length > beds) { shared.push(rest.slice(0, beds)); rest = rest.slice(beds) }
-        else { shared.push([...rest]); rest = [] }
-      }
-    }
+    // With friends, families sharing a label are packed next to each other;
+    // that arrangement is kept only when it needs no more rooms than packing
+    // by size alone, so putting friends together never costs a room.
+    const bySize = packShared(pool, beds, false)
+    const shared = rules.friends ? [packShared(pool, beds, true), bySize].sort((a, b) => a.length - b.length)[0] : bySize
     for (const room of shared) {
       // A room holding one family alone keeps the family's name.
       const one = new Set(room.map(familyOf)).size === 1
@@ -159,6 +143,33 @@ export function needsCheck(guests: PlanGuest[], beds: number): PlanGuest[] {
   const sizes = new Map<string, number>()
   for (const guest of guests.filter(needsRoom)) sizes.set(familyOf(guest), (sizes.get(familyOf(guest)) ?? 0) + 1)
   return guests.filter(guest => needsRoom(guest) && !guest.gender && (sizes.get(familyOf(guest)) ?? 0) % beds !== 0)
+}
+
+// Packs families that may share (all men, or all women and girls) into rooms
+// of `beds`: first fit, keeping a family together when it fits. With
+// friends, a family goes first to a room with someone sharing one of its
+// Guest List labels, and families are taken by label, then largest first;
+// otherwise largest first.
+function packShared(pool: PlanGuest[][], beds: number, friends: boolean): PlanGuest[][] {
+  const labelsOf = (people: PlanGuest[]) => new Set(people.flatMap(guest => guest.labels ?? []))
+  const firstLabel = (family: PlanGuest[]) => [...labelsOf(family)].sort()[0] ?? '\uffff'
+  const order = friends
+    ? (a: PlanGuest[], b: PlanGuest[]) => firstLabel(a).localeCompare(firstLabel(b)) || b.length - a.length
+    : (a: PlanGuest[], b: PlanGuest[]) => b.length - a.length
+  const shared: PlanGuest[][] = []
+  for (const family of [...pool].sort(order)) {
+    let rest = family
+    while (rest.length) {
+      const fits = (room: PlanGuest[]) => room.length + rest.length <= beds
+      const mine = labelsOf(rest)
+      const room = (friends && mine.size ? shared.find(room => fits(room) && [...labelsOf(room)].some(label => mine.has(label))) : undefined)
+        ?? shared.find(fits)
+      if (room) { room.push(...rest); rest = [] }
+      else if (rest.length > beds) { shared.push(rest.slice(0, beds)); rest = rest.slice(beds) }
+      else { shared.push([...rest]); rest = [] }
+    }
+  }
+  return shared
 }
 
 // How many rooms of each size a plan needs, largest first: [[3, 8], [2, 5]].
