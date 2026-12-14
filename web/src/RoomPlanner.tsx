@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
-import { guessGender, needsCheck, needsRoom, planRooms, roomWarnings } from './roomPlan'
+import { guessGender, needsCheck, needsRoom, planRooms, roomSizes as sizesOf, roomWarnings } from './roomPlan'
 import type { Gender, PlanGuest, PlanRules } from './roomPlan'
 import './room-planner.css'
 
@@ -44,7 +44,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
   // Nights for the room-nights in the comparison, until a hotel's dates say otherwise.
   const [nights, setNights] = useState<number>()
   const [beds, setBeds] = useState(3)
-  const [rules, setRules] = useState<PlanRules>({ keepSides: true })
+  const [rules, setRules] = useState<PlanRules>({ keepSides: true, friends: true, fitBeds: true })
   const [planning, setPlanning] = useState(false)
   const [selected, setSelected] = useState<string>()
   const [renaming, setRenaming] = useState<string>()
@@ -315,12 +315,20 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms 
       <p className="focus-note">Families stay together. Men from different families can share, and so can women and girls. Every rule only
         suggests: you can move anyone afterwards.</p>
       <label className="inv-editor-toggle"><input type="checkbox" checked={rules.keepSides}
-        onChange={event => setRules({ keepSides: event.target.checked })} /> Keep the bride’s and groom’s sides in separate rooms</label>
+        onChange={event => setRules(current => ({ ...current, keepSides: event.target.checked }))} /> Keep the bride’s and groom’s sides in separate rooms</label>
+      <label className="inv-editor-toggle"><input type="checkbox" checked={rules.friends ?? false}
+        onChange={event => setRules(current => ({ ...current, friends: event.target.checked }))} /> Put friends together: guests sharing a Guest List label
+        (like “College friends”) share men’s and women’s rooms first</label>
+      <label className="inv-editor-toggle"><input type="checkbox" checked={rules.fitBeds ?? false}
+        onChange={event => setRules(current => ({ ...current, fitBeds: event.target.checked }))} /> Size each room for the people in it (doubles for
+        couples, rather than every room the same)</label>
       <table className="room-plan-table">
-        <thead><tr><th scope="col">Sharing</th><th scope="col">Rooms</th><th scope="col">Room-nights</th><th scope="col">Choose</th></tr></thead>
+        <thead><tr><th scope="col">Sharing</th><th scope="col">Rooms</th><th scope="col">To book</th><th scope="col">Room-nights</th><th scope="col">Choose</th></tr></thead>
         <tbody>{sharingChoices.map(size => <tr key={size}>
           <th scope="row">Up to {size} per room</th>
           <td><strong>{plans.get(size)!.length}</strong></td>
+          <td className="room-plan-sizes">{sizesOf(plans.get(size)!).map(([beds, count]) => count + ' '
+            + (roomSizes.find(([size]) => size === beds)?.[1] ?? beds + '-bed')).join(' · ')}</td>
           <td>{plans.get(size)!.length * planNights}</td>
           <td><button type="button" disabled={busy || preview} onClick={() => choosePlan(size)}>Use this plan</button></td>
         </tr>)}</tbody>
