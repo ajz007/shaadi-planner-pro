@@ -95,7 +95,7 @@ function InvitationPicker({ guests, functions, timeZone, existing }: {
 export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, functionsHref, followUpHref, initialHousehold }: {
   wedding: Plan['wedding']; functions: Plan['functions']; invitationHref: string; guestsHref: string; functionsHref: string; followUpHref: string; initialHousehold: string
 }) {
-  const { request } = useWorkspaceData()
+  const { request, preview } = useWorkspaceData()
   const weddingPath = '/weddings/' + wedding.id
   const path = weddingPath + '/guest-rsvp'
   const [data, setData] = useState<OrganizerData>()
@@ -261,12 +261,20 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
       })}
     </section>}
     {!!data?.travel.length && <section className="focus-card"><h2>Arrival plans from guests</h2>
-      <p>Review these replies before updating the pickup or room plan.</p>
+      <p>Check each reply, then apply it: the guest’s dates, pickup and accommodation answers go into the Guest List,
+        where the pickup and room plans use them. Answers the guest left blank keep what you have.</p>
       {data.travel.map(row => <div className="focus-item" key={row.guestId}><span><strong>{row.guest}</strong>
-        <small>{[row.arrivalDate || 'Date pending', row.arrivalTime, 'Pickup ' + (row.pickup || 'pending'),
-          'Accommodation ' + (row.stay || 'pending')].filter(Boolean).join(' · ')}</small>
+        <small>{[row.arrivalDate ? 'Arrives ' + row.arrivalDate : 'Date pending', row.arrivalTime, row.departureDate && 'Leaves ' + row.departureDate,
+          'Pickup ' + (row.pickup || 'pending'), 'Accommodation ' + (row.stay || 'pending')].filter(Boolean).join(' · ')}</small>
         {row.updatedAt && <small>Updated {dateTime(wedding.timeZone).format(new Date(row.updatedAt))}</small>}</span>
-        <a href={guestsHref + (guestsHref.includes('?') ? '&' : '?') + 'guest=' + encodeURIComponent(row.guest)}>Review guest</a>
+        <span className="focus-actions">
+          {row.applied ? <small>Applied to the Guest List</small>
+            : <button type="button" className="focus-secondary" disabled={busy || preview} onClick={() => void perform(async () => {
+              await request(path + '/travel/' + row.guestId, { revision: row.revision })
+              setFeedback(row.guest + '’s travel plans are in the Guest List.')
+            })}>Apply to guest</button>}
+          <a href={guestsHref + (guestsHref.includes('?') ? '&' : '?') + 'guest=' + encodeURIComponent(row.guest)}>Review guest</a>
+        </span>
       </div>)}
     </section>}
     <section className="focus-card"><h2 ref={replyHeading} tabIndex={-1}>Guest replies</h2>

@@ -14,7 +14,8 @@ const Invitation = (props: InvitationProps) =>
 export type GuestPageDesign = { heading: string; welcome: string; theme: 'marigold' | 'rose'; coverPhoto?: string }
 export type GuestPage = { name: string; date: string; timeZone: string; design: GuestPageDesign }
 export type GuestTravel = {
-  guestId: string; guest: string; arrivalDate: string; arrivalTime: string; pickup: string; stay: string; revision: number; updatedAt?: string
+  guestId: string; guest: string; arrivalDate: string; arrivalTime: string; departureDate?: string; pickup: string; stay: string; revision: number; updatedAt?: string
+  applied?: boolean
 }
 type ReplyStatus = 'attending' | 'declined'
 type ReplyDraft = Partial<Record<string, ReplyStatus>>
@@ -154,7 +155,7 @@ export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: s
       setData(current => current && { ...current, travel: current.travel.map(row => row.guestId === travel.guestId ? {
         ...travel, revision: travel.revision + 1,
       } : row) })
-      setNotice('Arrival plans saved for ' + travel.guest + '.')
+      setNotice('Travel plans saved for ' + travel.guest + '.')
     } catch (error) { setError((error as Error).message) }
     finally { setBusy(false) }
   }
@@ -190,9 +191,10 @@ export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: s
     </section>
     <section className="invite-panel" id="arrival">
       <h2>Arrival plans</h2>
-      <p>Share what you know. You can update the details when your travel is confirmed.</p>
+      <p>Share when you arrive and leave, as far as you know. You can update the details when your travel is confirmed.</p>
       {data.travel.map(person => <details key={person.guestId} className="invite-travel">
-        <summary>{person.guest} <small>{person.arrivalDate ? formatDay(person.arrivalDate) : 'Arrival date pending'}</small></summary>
+        <summary>{person.guest} <small>{person.arrivalDate ? formatDay(person.arrivalDate) : 'Arrival date pending'}
+          {person.departureDate && ' – ' + formatDay(person.departureDate)}</small></summary>
         <TravelForm person={person} busy={busy} save={saveTravel} />
       </details>)}
     </section>
@@ -292,20 +294,27 @@ function TravelForm({ person, busy, save }: { person: GuestTravel; busy: boolean
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
     const get = (key: string) => String(fields.get(key) ?? '')
-    void save({ ...person, arrivalDate: get('arrivalDate'), arrivalTime: get('arrivalDate') ? get('arrivalTime') : '', pickup: get('pickup'), stay: get('stay') })
+    const arrivalDate = get('arrivalDate'), departureDate = get('departureDate')
+    if (arrivalDate && departureDate && departureDate < arrivalDate) { setProblem('Choose a departure date on or after the arrival date.'); return }
+    setProblem('')
+    void save({ ...person, arrivalDate, arrivalTime: arrivalDate ? get('arrivalTime') : '', departureDate, pickup: get('pickup'), stay: get('stay') })
   }
+  const [arrival, setArrival] = useState(person.arrivalDate)
+  const [problem, setProblem] = useState('')
   return <form onSubmit={submit}>
     <fieldset className="invite-toolbar" disabled={busy}>
-      <label>Arrival date<input type="date" name="arrivalDate" defaultValue={person.arrivalDate} /></label>
+      <label>Arrival date<input type="date" name="arrivalDate" defaultValue={person.arrivalDate} onChange={event => setArrival(event.target.value)} /></label>
       <label>Approximate arrival time<input type="time" name="arrivalTime" defaultValue={person.arrivalTime} /></label>
+      <label>Departure date<input type="date" name="departureDate" defaultValue={person.departureDate ?? ''} min={arrival || undefined} /></label>
       <label>Need a pickup?<select name="pickup" defaultValue={person.pickup}>
         <option value="">Not sure yet</option><option value="yes">Yes</option><option value="no">No</option>
       </select></label>
       <label>Need accommodation?<select name="stay" defaultValue={person.stay}>
         <option value="">Not sure yet</option><option value="yes">Yes</option><option value="no">No</option>
       </select></label>
-      <button className="invite-secondary">Save arrival plans</button>
+      <button className="invite-secondary">Save travel plans</button>
     </fieldset>
+    {problem && <p role="alert">{problem}</p>}
   </form>
 }
 
