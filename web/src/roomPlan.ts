@@ -6,7 +6,11 @@ export type Gender = '' | 'male' | 'female'
 export type PlanGuest = { id: string; name: string; household: string; side: string; rsvp: string; stayRequired: string
   gender: Gender; child: boolean; labels?: string[]; arrivalDate?: string; departureDate?: string }
 export type PlanRoom = { label: string; beds: number; guests: string[] }
-export type PlanRules = { keepSides: boolean }
+// keepSides: the bride's and groom's sides don't share. friends: guests who
+// share a Guest List label share men's and women's rooms first. fitBeds: each
+// room is booked for the people in it, so a 3-per-room plan has doubles for
+// couples, rather than every room having the same beds.
+export type PlanRules = { keepSides: boolean; friends?: boolean; fitBeds?: boolean }
 
 // Guests who need a room: those who asked for a stay and haven't declined.
 export function needsRoom(guest: PlanGuest) {
@@ -65,8 +69,8 @@ export function planRooms(guests: PlanGuest[], beds: number, rules: PlanRules): 
     // A family that fills its rooms exactly has nothing to share.
     if (group === 'family' || family.length % beds === 0) {
       const parts = splitEvenly(family, beds)
-      parts.forEach((part, index) => rooms.push({ label: familyName(family) + (parts.length > 1 ? ' ' + (index + 1) : ''), beds,
-        guests: part.map(guest => guest.id) }))
+      parts.forEach((part, index) => rooms.push({ label: familyName(family) + (parts.length > 1 ? ' ' + (index + 1) : ''),
+        beds: rules.fitBeds ? part.length : beds, guests: part.map(guest => guest.id) }))
       continue
     }
     const key = group + (rules.keepSides ? ':' + family[0].side.toLowerCase() : '')
@@ -80,22 +84,17 @@ export function planRooms(guests: PlanGuest[], beds: number, rules: PlanRules): 
   for (const [key, pool] of pools) {
     const group = key.split(':')[0] as 'men' | 'women'
     const side = key.split(':')[1]
-    const shared: PlanGuest[][] = []
-    for (const family of pool.sort((a, b) => b.length - a.length)) {
-      let rest = family
-      while (rest.length) {
-        const room = shared.find(room => room.length + rest.length <= beds)
-        if (room) { room.push(...rest); rest = [] }
-        else if (rest.length > beds) { shared.push(rest.slice(0, beds)); rest = rest.slice(beds) }
-        else { shared.push([...rest]); rest = [] }
-      }
-    }
+    // With friends, families sharing a label are packed next to each other;
+    // that arrangement is kept only when it needs no more rooms than packing
+    // by size alone, so putting friends together never costs a room.
+    const bySize = packShared(pool, beds, false)
+    const shared = rules.friends ? [packShared(pool, beds, true), bySize].sort((a, b) => a.length - b.length)[0] : bySize
     for (const room of shared) {
       // A room holding one family alone keeps the family's name.
       const one = new Set(room.map(familyOf)).size === 1
       const label = one ? familyName(room) : (group === 'men' ? 'Men’s room ' : 'Women’s room ') + ++counts[group]
-      rooms.push({ label: label + (side && !one && sides.size > 1 ? ' · ' + side.replace(/^./, letter => letter.toUpperCase()) : ''), beds,
-        guests: room.map(guest => guest.id) })
+      rooms.push({ label: label + (side && !one && sides.size > 1 ? ' · ' + side.replace(/^./, letter => letter.toUpperCase()) : ''),
+        beds: rules.fitBeds ? room.length : beds, guests: room.map(guest => guest.id) })
     }
   }
   return rooms
@@ -144,4 +143,38 @@ export function needsCheck(guests: PlanGuest[], beds: number): PlanGuest[] {
   const sizes = new Map<string, number>()
   for (const guest of guests.filter(needsRoom)) sizes.set(familyOf(guest), (sizes.get(familyOf(guest)) ?? 0) + 1)
   return guests.filter(guest => needsRoom(guest) && !guest.gender && (sizes.get(familyOf(guest)) ?? 0) % beds !== 0)
+}
+
+// Packs families that may share (all men, or all women and girls) into rooms
+// of `beds`: first fit, keeping a family together when it fits. With
+// friends, a family goes first to a room with someone sharing one of its
+// Guest List labels, and families are taken by label, then largest first;
+// otherwise largest first.
+function packShared(pool: PlanGuest[][], beds: number, friends: boolean): PlanGuest[][] {
+  const labelsOf = (people: PlanGuest[]) => new Set(people.flatMap(guest => guest.labels ?? []))
+  const firstLabel = (family: PlanGuest[]) => [...labelsOf(family)].sort()[0] ?? '\uffff'
+  const order = friends
+    ? (a: PlanGuest[], b: PlanGuest[]) => firstLabel(a).localeCompare(firstLabel(b)) || b.length - a.length
+    : (a: PlanGuest[], b: PlanGuest[]) => b.length - a.length
+  const shared: PlanGuest[][] = []
+  for (const family of [...pool].sort(order)) {
+    let rest = family
+    while (rest.length) {
+      const fits = (room: PlanGuest[]) => room.length + rest.length <= beds
+      const mine = labelsOf(rest)
+      const room = (friends && mine.size ? shared.find(room => fits(room) && [...labelsOf(room)].some(label => mine.has(label))) : undefined)
+        ?? shared.find(fits)
+      if (room) { room.push(...rest); rest = [] }
+      else if (rest.length > beds) { shared.push(rest.slice(0, beds)); rest = rest.slice(beds) }
+      else { shared.push([...rest]); rest = [] }
+    }
+  }
+  return shared
+}
+
+// How many rooms of each size a plan needs, largest first: [[3, 8], [2, 5]].
+export function roomSizes(rooms: { beds: number }[]): [number, number][] {
+  const sizes = new Map<number, number>()
+  for (const room of rooms) sizes.set(room.beds, (sizes.get(room.beds) ?? 0) + 1)
+  return [...sizes].sort((a, b) => b[0] - a[0])
 }

@@ -59,3 +59,6 @@
 .room-status.is-confirmed { background: #e3f1e5; border-color: #8cbf95; color: #20583a; }
 .older-room-list { margin-top: 1rem; }
 .older-room-list > summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; font-weight: 650; color: #294c3c; }
+.room-plans .inv-editor-toggle { display: flex; gap: .5rem; align-items: flex-start; margin: .35rem 0; font-size: .9rem; line-height: 1.4; }
+.room-plans .inv-editor-toggle input { margin-top: .2rem; flex: none; }
+.room-plan-sizes { font-size: .85rem; color: #3f5248; }
