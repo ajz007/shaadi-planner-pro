@@ -137,6 +137,9 @@ var guestPhoneMigration string
 //go:embed migrations/040_travel_departure.sql
 var travelDepartureMigration string
 
+//go:embed migrations/041_wedding_photos.sql
+var weddingPhotosMigration string
+
 var (
 	errWorkspaceNotFound    = errors.New("record not found or access denied")
 	errWorkspaceConflict    = errors.New("record changed or no longer available")
@@ -150,6 +153,8 @@ type workspaceStore struct {
 	passMode string
 	// invitationPack lets accounts create free invitation-only weddings.
 	invitationPack bool
+	// photos keeps family photos in S3; nil keeps them in PostgreSQL.
+	photos photoObjects
 }
 
 func openWorkspace(ctx context.Context, connection string) (*workspaceStore, error) {
@@ -186,6 +191,7 @@ func (s *workspaceStore) migrate(ctx context.Context) error {
 		workspaceGuestLabelsMigration, workspaceBudgetMigration, workspaceInvitationMigration, workspaceInvitationPublishingMigration, familyPassMigration, familyPassAccessMigration,
 		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration, weddingTeamAccessMigration, delegatedFamilyInvitesMigration,
 		paymentPayersMigration, invitationFunnelMigration, invitationPlanMigration, invitationShareMigration, invitationUpgradeMigration, saveTheDateDesignMigration, coupleNamesMigration, accountSigninsMigration, roomPlannerMigration, roomHotelsMigration, roomBookingDetailsMigration, stayDatesMigration, guestPhoneMigration, travelDepartureMigration,
+		weddingPhotosMigration,
 	}
 	for i, migration := range migrations {
 		version := i + 1

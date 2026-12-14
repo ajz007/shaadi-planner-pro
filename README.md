@@ -186,6 +186,8 @@ Create a separate Shaadi Planner project for its app and database. The repositor
 
    Railway injects PORT. Hosted startup requires the HTTPS origin, database URL and both OAuth credentials. Local test sign-in and the demo RSVP sandbox are available in loopback mode.
 
+   Family photos for invitations are kept in the database unless `SHAADI_PHOTO_BUCKET` is set. In production, set it to the private video bucket; see [the video AWS setup](video/aws/README.md), step 6.
+
 5. Once Railway marks the deployment healthy, open https://YOUR-DOMAIN/#workspace and select **Continue with Google**. Use two Google accounts in separate browser profiles to create a test wedding, accept an invitation and check the assigned tasks. In a signed-out window, confirm that the private wedding requires login.
 
 For a redirect mismatch, compare the origin and callback character for character. If the Railway health check fails, check the app's startup logs and verify the domain, database reference and OAuth variables. For a public launch, use a separate Google OAuth project with your verified domain, app branding and published privacy policy.
