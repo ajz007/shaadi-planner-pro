@@ -260,7 +260,7 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 			CASE WHEN $2 AND share_enabled AND enabled THEN COALESCE(share_slug,'') ELSE '' END AS share,
 			CASE WHEN $3 THEN save_the_date_design END AS own_design
 			FROM wedding_invitations WHERE wedding_id=$1)
-		SELECT w.name,w.guest_page_heading,w.wedding_date::text,w.time_zone,w.guest_page_photo IS NOT NULL,COALESCE(md5(w.guest_page_photo),''),
+		SELECT w.name,w.guest_page_heading,w.wedding_date::text,w.time_zone,w.guest_page_photo_name IS NOT NULL,COALESCE(w.guest_page_photo_name,''),
 		i.shown->'content',i.shown->>'templateId',(i.shown->>'templateVersion')::integer,i.shown->'templateOptions',i.share,i.own_design
 		FROM weddings w JOIN i ON i.wedding_id=w.id
 		WHERE w.id=$1 AND i.shown IS NOT NULL`, wedding, paid, saveTheDate).
@@ -437,11 +437,15 @@ func (a *workspaceHTTP) videoPhoto(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	var name string
 	var photo []byte
-	err := a.store.db.QueryRowContext(r.Context(), `SELECT w.guest_page_photo FROM wedding_videos v JOIN weddings w ON w.id=v.wedding_id
-		WHERE v.photo_token=$1 AND v.status='rendering' AND v.requested_at > now() - $2::interval AND w.guest_page_photo IS NOT NULL`,
-		token, renderTimeoutInterval).Scan(&photo)
-	if errors.Is(err, sql.ErrNoRows) {
+	err := a.store.db.QueryRowContext(r.Context(), `SELECT w.guest_page_photo_name FROM wedding_videos v JOIN weddings w ON w.id=v.wedding_id
+		WHERE v.photo_token=$1 AND v.status='rendering' AND v.requested_at > now() - $2::interval AND w.guest_page_photo_name IS NOT NULL`,
+		token, renderTimeoutInterval).Scan(&name)
+	if err == nil {
+		photo, err = a.store.photoBytes(r.Context(), name)
+	}
+	if errors.Is(err, sql.ErrNoRows) || errors.Is(err, errWorkspaceNotFound) {
 		http.NotFound(w, r)
 		return
 	}

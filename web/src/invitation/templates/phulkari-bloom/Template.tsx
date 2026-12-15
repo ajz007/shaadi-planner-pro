@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { Band, Bloom, Buti, ButiField, Dhol, Needle, Seam, SymbolTile } from './art'
 import type { Silk } from './art'
 import './style.css'
@@ -225,7 +226,7 @@ export default function PhulkariBloom({ page, invitation, manifest: design, opti
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
 
   const render: Record<SectionKey, () => ReactNode> = {
@@ -264,8 +265,8 @@ export default function PhulkariBloom({ page, invitation, manifest: design, opti
         <p className="pb-elders">{content.elders}</p>
         {content.eldersNote && <p className="pb-note">{content.eldersNote}</p>}
       </div>}
-      {page.design.coverPhoto && <figure className="pb-photo" data-reveal>
-        <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+      {coverPhotoSrc(page.design) && <figure className="pb-photo" data-reveal>
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
       </figure>}
       {content.intro && <p className="pb-intro" data-reveal>{content.intro}</p>}
     </section>,

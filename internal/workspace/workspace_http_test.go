@@ -372,8 +372,13 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	request("POST", pagePath, string(pageBody), origin, owner, 409)
 	var publicPage guestPageDetails
 	if rec := readRSVP(householdSecret, 200); json.Unmarshal(rec.Body.Bytes(), &publicPage) != nil ||
-		publicPage.Design.Heading != design.Heading || publicPage.Design.Theme != "rose" || !bytes.Equal(publicPage.Design.CoverPhoto, photo.Bytes()) {
+		publicPage.Design.Heading != design.Heading || publicPage.Design.Theme != "rose" || publicPage.Design.CoverPhoto != nil ||
+		!strings.HasPrefix(publicPage.Design.CoverPhotoURL, "/media/photos/") {
 		t.Fatal("the private invitation did not show the saved wedding page")
+	}
+	coverName := strings.TrimSuffix(strings.TrimPrefix(publicPage.Design.CoverPhotoURL, "/media/photos/"), ".jpg")
+	if stored, err := store.photoBytes(ctx, coverName); err != nil || !bytes.Equal(stored, photo.Bytes()) {
+		t.Fatalf("the cover photo was not stored: %v", err)
 	}
 	schedulePath := rsvpPath + "/schedule"
 	request("POST", schedulePath, `{"date":"2027-02-15"}`, origin, brother, 404)

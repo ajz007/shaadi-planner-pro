@@ -5,9 +5,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"image"
 	"image/jpeg"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -16,10 +18,13 @@ import (
 )
 
 type guestPageDesign struct {
-	Heading    string `json:"heading"`
-	Welcome    string `json:"welcome"`
-	Theme      string `json:"theme"`
-	CoverPhoto []byte `json:"coverPhoto,omitempty"`
+	Heading string `json:"heading"`
+	Welcome string `json:"welcome"`
+	Theme   string `json:"theme"`
+	// CoverPhoto is a new photo the studio sends to save. Saved photos come
+	// back as CoverPhotoURL.
+	CoverPhoto    []byte `json:"coverPhoto,omitempty"`
+	CoverPhotoURL string `json:"coverPhotoUrl,omitempty"`
 }
 
 type guestPageDetails struct {
@@ -29,11 +34,14 @@ type guestPageDetails struct {
 	Design   guestPageDesign `json:"design"`
 }
 
-const guestPageColumns = `w.name,w.wedding_date::text,w.time_zone,w.guest_page_heading,w.guest_page_welcome,w.guest_page_theme,w.guest_page_photo`
+// coverPhotoURL is the couple photo's address, or an empty string.
+const coverPhotoURL = `COALESCE('/media/photos/'||w.guest_page_photo_name||'.jpg','')`
+
+const guestPageColumns = `w.name,w.wedding_date::text,w.time_zone,w.guest_page_heading,w.guest_page_welcome,w.guest_page_theme,` + coverPhotoURL
 
 func scanGuestPage(row *sql.Row, page *guestPageDetails) error {
 	return scanWorkspace(row, &page.Name, &page.Date, &page.TimeZone, &page.Design.Heading, &page.Design.Welcome,
-		&page.Design.Theme, &page.Design.CoverPhoto)
+		&page.Design.Theme, &page.Design.CoverPhotoURL)
 }
 
 func (a *workspaceHTTP) guestPageSettings(w http.ResponseWriter, r *http.Request, actor string) {
@@ -47,7 +55,7 @@ func (a *workspaceHTTP) guestPageSettings(w http.ResponseWriter, r *http.Request
 	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT `+guestPageColumns+`,w.guest_page_revision
 		FROM weddings w WHERE w.id=$1 AND `+planningOrganizer, r.PathValue("wedding"), actor),
 		&result.Name, &result.Date, &result.TimeZone, &result.Design.Heading, &result.Design.Welcome,
-		&result.Design.Theme, &result.Design.CoverPhoto, &result.Revision)
+		&result.Design.Theme, &result.Design.CoverPhotoURL, &result.Revision)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
@@ -69,28 +77,46 @@ func (a *workspaceHTTP) saveGuestPageSettings(w http.ResponseWriter, r *http.Req
 	}
 	input.Heading, input.Welcome = strings.TrimSpace(input.Heading), strings.TrimSpace(input.Welcome)
 	if input.Revision < 1 || utf8.RuneCountInString(input.Heading) > 120 || utf8.RuneCountInString(input.Welcome) > 600 ||
-		(input.Theme != "marigold" && input.Theme != "rose") || (input.RemovePhoto && len(input.CoverPhoto) != 0) {
+		(input.Theme != "marigold" && input.Theme != "rose") || (input.RemovePhoto && len(input.CoverPhoto) != 0) ||
+		input.CoverPhotoURL != "" {
 		workspaceFailure(w, errWorkspaceInput)
 		return
 	}
+	var photo string
 	if len(input.CoverPhoto) != 0 {
-		config, err := jpeg.DecodeConfig(bytes.NewReader(input.CoverPhoto))
-		if err != nil || len(input.CoverPhoto) > 160<<10 || config.Width > 1600 || config.Height > 1600 {
+		clean, ok := stripJPEGMetadata(input.CoverPhoto)
+		var config image.Config
+		var err error
+		if ok {
+			config, err = jpeg.DecodeConfig(bytes.NewReader(clean))
+		}
+		if !ok || err != nil || len(input.CoverPhoto) > 160<<10 || config.Width > maxPhotoSide || config.Height > maxPhotoSide {
 			httpx.Fail(w, http.StatusUnprocessableEntity, "Choose a JPEG cover photo up to 160 KB and 1,600 pixels on each side.")
 			return
 		}
-		if _, err := jpeg.Decode(bytes.NewReader(input.CoverPhoto)); err != nil {
+		if _, err := jpeg.Decode(bytes.NewReader(clean)); err != nil {
 			workspaceFailure(w, errWorkspaceInput)
 			return
 		}
+		saved, _, err := a.store.savePhoto(r.Context(), strings.ToLower(r.PathValue("wedding")), actor, clean, config.Width, config.Height)
+		if errors.Is(err, errPhotoLimit) {
+			httpx.Fail(w, http.StatusUnprocessableEntity, "A wedding can keep up to "+strconv.Itoa(maxWeddingPhotos)+" photos.")
+			return
+		}
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		photo = saved.Name
 	}
 	var revision int
 	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `
 		UPDATE weddings SET guest_page_heading=$3,guest_page_welcome=$4,guest_page_theme=$5,
-			guest_page_photo=CASE WHEN $8 THEN NULL WHEN $7::bytea IS NOT NULL THEN $7 ELSE guest_page_photo END,
+			guest_page_photo_name=CASE WHEN $8 THEN NULL WHEN $7<>'' THEN $7 ELSE guest_page_photo_name END,
+			guest_page_photo=CASE WHEN $8 OR $7<>'' THEN NULL ELSE guest_page_photo END,
 			guest_page_revision=guest_page_revision+1
 		WHERE id=$1 AND guest_page_revision=$6 AND `+planningOrganizer+` RETURNING guest_page_revision`,
-		r.PathValue("wedding"), actor, input.Heading, input.Welcome, input.Theme, input.Revision, input.CoverPhoto, input.RemovePhoto), &revision)
+		r.PathValue("wedding"), actor, input.Heading, input.Welcome, input.Theme, input.Revision, photo, input.RemovePhoto), &revision)
 	if err != nil {
 		workspaceFailure(w, runSheetConflict(err))
 		return

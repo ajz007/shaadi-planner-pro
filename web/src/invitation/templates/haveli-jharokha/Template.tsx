@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { ArchCrown, Diya, Gate, JaliPattern, JaliShade, Jharokha, Pigeon, Plate, Rooftop, Skyline, TileBand, useArch, Wall } from './art'
 import './style.css'
 
@@ -233,7 +234,7 @@ export default function HaveliJharokha({ page, invitation, manifest: design, opt
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
 
   const render: Record<SectionKey, () => ReactNode> = {
@@ -276,8 +277,8 @@ export default function HaveliJharokha({ page, invitation, manifest: design, opt
           <p className="hj-elders">{content.elders}</p>
           {content.eldersNote && <p className="hj-note">{content.eldersNote}</p>}
         </div>}
-        {page.design.coverPhoto && <figure className="hj-photo">
-          <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+        {coverPhotoSrc(page.design) && <figure className="hj-photo">
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
         </figure>}
         {content.intro && <p className="hj-intro">{content.intro}</p>}
       </Window>

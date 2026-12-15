@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { Bel, Buti, Hoop, Needle, Paisley, Rosette, Spray, Stitched } from './art'
 import './style.css'
 
@@ -210,7 +211,7 @@ export default function ChikankariShadow({ page, invitation, manifest: design, o
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto || greeting)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design) || greeting)
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const order: SectionKey[] = design.sections.includes('rsvp') ? design.sections : [...design.sections, 'rsvp']
 
@@ -233,8 +234,8 @@ export default function ChikankariShadow({ page, invitation, manifest: design, o
           <p className="cs-elders">{content.elders}</p>
           {content.eldersNote && <p className="cs-note">{content.eldersNote}</p>}
         </div>}
-        {page.design.coverPhoto && <figure className="cs-photo" data-reveal>
-          <span className="cs-photo-hoop"><img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} /></span>
+        {coverPhotoSrc(page.design) && <figure className="cs-photo" data-reveal>
+          <span className="cs-photo-hoop"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} /></span>
         </figure>}
         {content.intro && <p className="cs-intro" data-reveal>{content.intro}</p>}
       </div>

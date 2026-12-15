@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"github.com/ajz007/shaadi-planner-pro/web"
@@ -134,7 +135,12 @@ func TestInvitationShareLink(t *testing.T) {
 		'[{"name":"Ravi","role":"Uncle","phone":"9800000000"}]') WHERE wedding_id = $1`, created); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo = 'jpeg bytes' WHERE id = $1`, created); err != nil {
+	couplePhoto := testJPEG(t, 24, 16, 120)
+	savedPhoto, _, err := store.savePhoto(ctx, created, "", couplePhoto, 24, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo_name = $2 WHERE id = $1`, created, savedPhoto.Name); err != nil {
 		t.Fatal(err)
 	}
 	invitation := "/api/workspace/weddings/" + created + "/guest-rsvp/invitation"
@@ -181,7 +187,7 @@ func TestInvitationShareLink(t *testing.T) {
 	}
 	open(slug)
 	if shared.Name != "Aarav & Meera" || len(shared.Invitation.Events) != 1 || shared.Invitation.Events[0].Name != "Wedding" ||
-		len(shared.Invitation.Content.Contacts) != 1 || shared.Design.CoverPhoto != nil || shared.Invitation.Template.ID != "royal-scroll" {
+		len(shared.Invitation.Content.Contacts) != 1 || shared.Design.CoverPhotoURL != "" || shared.Invitation.Template.ID != "royal-scroll" {
 		t.Fatalf("shared invitation: %+v", shared)
 	}
 	var views int64
@@ -205,11 +211,11 @@ func TestInvitationShareLink(t *testing.T) {
 	share := invitation + "/share"
 	request("POST", share, `{"contacts":false,"photo":true}`, owner, http.StatusOK)
 	open(slug)
-	if len(shared.Invitation.Content.Contacts) != 0 || string(shared.Design.CoverPhoto) != "jpeg bytes" {
+	if len(shared.Invitation.Content.Contacts) != 0 || shared.Design.CoverPhotoURL != savedPhoto.URL {
 		t.Fatalf("shared invitation without contacts, with the photo: %+v", shared)
 	}
-	if photo := request("GET", "/i/"+slug+"/photo.jpg", "", nil, http.StatusOK); photo.Body.String() != "jpeg bytes" {
-		t.Fatalf("photo: %q", photo.Body.String())
+	if photo := request("GET", "/i/"+slug+"/photo.jpg", "", nil, http.StatusOK); !bytes.Equal(photo.Body.Bytes(), couplePhoto) {
+		t.Fatalf("photo: %d bytes", photo.Body.Len())
 	}
 	if body := request("GET", "/i/"+slug, "", nil, http.StatusOK).Body.String(); !strings.Contains(body, `<meta property="og:image" content="`+first+`/photo.jpg" />`) {
 		t.Fatalf("share page with photo:\n%s", body)

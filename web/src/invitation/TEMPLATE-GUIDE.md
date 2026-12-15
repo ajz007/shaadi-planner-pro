@@ -60,7 +60,7 @@ Adding a template must not require changes anywhere else. Do not edit other temp
 
 | Prop | Meaning |
 |---|---|
-| `page` | Wedding name, date (YYYY-MM-DD), time zone, cover photo (base64 JPEG, optional), heading |
+| `page` | Wedding name, date (YYYY-MM-DD), time zone, cover photo (optional), heading. Show the photo with `coverPhotoSrc(page.design)` from `../../photos`, which returns its address or `undefined` |
 | `invitation.content` | The shared content (see `InvitationContent` in `../../model`) |
 | `invitation.events` | Functions on this guest's link: name, start, duration, place, address, map link |
 | `invitation.hasMusic` | Whether background music exists |

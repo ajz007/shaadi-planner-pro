@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { AlponaBand, Bangle, CornerSwirl, DoorAlpona, FishPair, HeroWreath, LotusMarks, Medal, Mukut, SeedLotus, SymbolMark, Topor } from './art'
 import './style.css'
 
@@ -203,7 +204,7 @@ export default function BengalAlpona({ page, invitation, manifest: design, optio
   const people: [string, InvitationPerson, boolean][] = content.brideFirst
     ? [['The Bride', content.bride, false], ['The Groom', content.groom, true]] : [['The Groom', content.groom, true], ['The Bride', content.bride, false]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
 
   const render: Record<SectionKey, () => ReactNode> = {
@@ -242,8 +243,8 @@ export default function BengalAlpona({ page, invitation, manifest: design, optio
           <p className="al-elders">{content.elders}</p>
           {content.eldersNote && <p className="al-note">{content.eldersNote}</p>}
         </div>}
-        {page.design.coverPhoto && <figure className="al-photo">
-          <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+        {coverPhotoSrc(page.design) && <figure className="al-photo">
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
         </figure>}
         {content.intro && <p className="al-intro">{content.intro}</p>}
       </Paar>

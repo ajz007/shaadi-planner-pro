@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { Barcode, Crest, FlightArc, Plane, Rosette, StampGlyph, SymbolSeal } from './art'
 import './style.css'
 
@@ -57,7 +58,7 @@ function IdentityPage({ names, title, date, place, photo, initials, refs, hero, 
     <span className="pp-id-strip"><span>Wedding Passport</span><span>Identity page</span></span>
     <span className="pp-id-body">
       <span className="pp-id-photo">
-        {photo ? <img src={'data:image/jpeg;base64,' + photo} alt="" /> : <span className="pp-id-mono" aria-hidden="true">
+        {photo ? <img src={photo} alt="" /> : <span className="pp-id-mono" aria-hidden="true">
           <Rosette className="is-mono" /><span>{initials[0]}<i>&amp;</i>{initials[1]}</span>
         </span>}
       </span>
@@ -271,7 +272,7 @@ export default function PassportJourney({ page, invitation, manifest: design, op
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['Bride', content.bride], ['Groom', content.groom]] : [['Groom', content.groom], ['Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto || greeting)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design) || greeting)
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const stampPassport = () => setSouvenirs(current => {
     const n = current.length ? current[current.length - 1].id + 1 : 1
@@ -298,8 +299,8 @@ export default function PassportJourney({ page, invitation, manifest: design, op
       {(greeting || content.intro) && <span className="pp-wave" aria-hidden="true" />}
       {greeting && <p className="pp-dear" data-reveal>Dear {greeting},</p>}
       {content.intro && <p className="pp-intro" data-reveal>{content.intro}</p>}
-      {page.design.coverPhoto && <figure className="pp-photo" data-reveal>
-        <span className="pp-photo-print"><img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} /></span>
+      {coverPhotoSrc(page.design) && <figure className="pp-photo" data-reveal>
+        <span className="pp-photo-print"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} /></span>
         <span className="pp-photo-clip" aria-hidden="true" />
       </figure>}
     </Page>,
@@ -428,7 +429,7 @@ export default function PassportJourney({ page, invitation, manifest: design, op
   const Container = embedded ? 'div' : 'main'
   return <div className="t-passport-journey" data-palette={palette} data-stage={stage} data-flight={options.flightPath === false ? 'off' : 'on'}>
     {stage !== 'done' && <Opening names={names} initials={initials} title={content.title} date={page.date} place={destination}
-      photo={page.design.coverPhoto} greeting={greeting} hint={String(options.coverLine ?? '')} stage={stage} onOpen={openPassport} onContinue={finish} />}
+      photo={coverPhotoSrc(page.design)} greeting={greeting} hint={String(options.coverLine ?? '')} stage={stage} onOpen={openPassport} onContinue={finish} />}
     {preview && <p className="pp-preview">Preview · This is how your guests will see the invitation</p>}
     <Container className="pp-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
       {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}

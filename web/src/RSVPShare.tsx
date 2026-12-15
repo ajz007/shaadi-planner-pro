@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GuestPage } from './GuestWeddingPage'
 import { whatsappShare } from './WorkspaceGuestPage'
+import { coverPhotoSrc } from './invitation/photos'
 
 const cardSize = 1080
 const palettes = {
@@ -32,9 +33,10 @@ async function invitationCard(page: GuestPage) {
   const center = cardSize / 2
   ctx.fillStyle = colors.paper
   ctx.fillRect(0, 0, cardSize, cardSize)
-  if (page.design.coverPhoto) {
+  const photoSrc = coverPhotoSrc(page.design)
+  if (photoSrc) {
     const photo = new Image()
-    photo.src = 'data:image/jpeg;base64,' + page.design.coverPhoto
+    photo.src = photoSrc
     await photo.decode()
     const scale = Math.max(cardSize / photo.naturalWidth, cardSize / photo.naturalHeight)
     const width = photo.naturalWidth * scale
@@ -51,9 +53,9 @@ async function invitationCard(page: GuestPage) {
       ctx.fillRect(0, 0, cardSize, cardSize)
     }
   }
-  const inset = page.design.coverPhoto ? 110 : 38
-  const top = page.design.coverPhoto ? 258 : 38
-  const bottom = page.design.coverPhoto ? 822 : cardSize - 38
+  const inset = photoSrc ? 110 : 38
+  const top = photoSrc ? 258 : 38
+  const bottom = photoSrc ? 822 : cardSize - 38
   ctx.strokeStyle = colors.border
   ctx.lineWidth = 2
   ctx.strokeRect(inset, top, cardSize - inset * 2, bottom - top)

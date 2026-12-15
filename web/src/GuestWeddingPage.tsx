@@ -4,6 +4,7 @@ import { functionLocalTime } from './WorkspacePlanning'
 import { greetingFor } from './invitation/model'
 import type { PublicInvitation } from './invitation/model'
 import { whatsappNumber } from './invitation/effects'
+import { coverPhotoSrc } from './invitation/photos'
 import './guest-wedding.css'
 
 const LazyInvitation = lazy(() => import('./invitation/Invitation').then(module => ({ default: module.Invitation })))
@@ -11,7 +12,7 @@ type InvitationProps = React.ComponentProps<typeof LazyInvitation>
 const Invitation = (props: InvitationProps) =>
   <Suspense fallback={<p className="guest-wedding-page" role="status">Opening your invitation…</p>}><LazyInvitation {...props} /></Suspense>
 
-export type GuestPageDesign = { heading: string; welcome: string; theme: 'marigold' | 'rose'; coverPhoto?: string }
+export type GuestPageDesign = { heading: string; welcome: string; theme: 'marigold' | 'rose'; coverPhoto?: string; coverPhotoUrl?: string }
 export type GuestPage = { name: string; date: string; timeZone: string; design: GuestPageDesign }
 export type GuestTravel = {
   guestId: string; guest: string; arrivalDate: string; arrivalTime: string; departureDate?: string; pickup: string; stay: string; revision: number; updatedAt?: string
@@ -37,8 +38,6 @@ const formatCoverDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', ti
 const formatTime = (time: string, zone: string) =>
   new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(new Date(time))
 const replyLabels = { pending: 'Awaiting reply', attending: 'Attending', declined: 'Can’t attend' }
-const photoSource = (photo: string) => 'data:image/jpeg;base64,' + photo
-
 function focusedInvitations(data: GuestData, day: string, functionId: string) {
   const rows = functionId ? data.invitations.filter(row => row.functionId === functionId)
     : day ? data.invitations.filter(row => weddingDay(row.startsAt, data.timeZone) === day) : []
@@ -58,9 +57,9 @@ function invitationsByDay(rows: Invitation[], timeZone: string) {
 
 export function WeddingInvitationHeader({ page, label, preview }: { page: GuestPage; label: string; preview?: boolean }) {
   const Title = preview ? 'h3' : 'h1'
-  const hasPhoto = !!page.design.coverPhoto
-  return <header className={'invite-cover' + (hasPhoto ? ' invite-cover-photo' : '')} data-theme={page.design.theme}>
-    {page.design.coverPhoto && <img src={photoSource(page.design.coverPhoto)} alt="" />}
+  const photo = coverPhotoSrc(page.design)
+  return <header className={'invite-cover' + (photo ? ' invite-cover-photo' : '')} data-theme={page.design.theme}>
+    {photo && <img src={photo} alt="" />}
     <div className="invite-cover-copy">
       <p className="invite-label">{label}</p>
       <Title>{page.design.heading || page.name}</Title>

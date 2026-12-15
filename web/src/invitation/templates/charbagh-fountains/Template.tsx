@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { Basin, Cypress, GardenPlan, Inlay, Parterre, Rosette, Shrub } from './art'
 import './style.css'
 
@@ -244,7 +245,7 @@ export default function CharbaghFountains({ page, invitation, manifest: design, 
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const order: SectionKey[] = design.sections.includes('rsvp') ? design.sections : [...design.sections, 'rsvp']
   const walk = <Walk live={live} />
@@ -266,8 +267,8 @@ export default function CharbaghFountains({ page, invitation, manifest: design, 
         <p className="ch-elders">{content.elders}</p>
         {content.eldersNote && <p className="ch-note">{content.eldersNote}</p>}
       </div>}
-      {page.design.coverPhoto && <figure className="ch-photo" data-reveal>
-        <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+      {coverPhotoSrc(page.design) && <figure className="ch-photo" data-reveal>
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
       </figure>}
       {content.intro && <p className="ch-intro" data-reveal>{content.intro}</p>}
     </section>,

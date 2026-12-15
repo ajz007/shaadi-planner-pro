@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { Dragonfly, LilyPad, Lotus, LotusRule, PondScene, Reeds, Rings, SymbolFlower } from './art'
 import './style.css'
 
@@ -231,7 +232,7 @@ export default function LotusPond({ page, invitation, manifest: design, options,
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
 
   const render: Record<SectionKey, () => ReactNode> = {
@@ -250,9 +251,9 @@ export default function LotusPond({ page, invitation, manifest: design, options,
         <p className="lp-elders">{content.elders}</p>
         {content.eldersNote && <p className="lp-note">{content.eldersNote}</p>}
       </div>}
-      {page.design.coverPhoto && <figure className="lp-photo" data-reveal>
+      {coverPhotoSrc(page.design) && <figure className="lp-photo" data-reveal>
         <LilyPad className="lp-photo-pad" notch={250} />
-        <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
         <Lotus className="lp-photo-lotus" />
       </figure>}
       {content.intro && <p className="lp-intro" data-reveal>{content.intro}</p>}

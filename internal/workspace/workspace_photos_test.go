@@ -247,6 +247,23 @@ func TestWeddingPhotos(t *testing.T) {
 		t.Fatal("photo names must differ between weddings")
 	}
 
+	// Couple photos saved before photo storage move over, without their Exif.
+	if _, err := store.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo=$2 WHERE id=$1`, other, withExif); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.moveGuestPagePhotos(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var movedName string
+	var oldBytes []byte
+	if err := store.db.QueryRowContext(ctx, `SELECT COALESCE(guest_page_photo_name,''),guest_page_photo FROM weddings WHERE id=$1`,
+		other).Scan(&movedName, &oldBytes); err != nil || oldBytes != nil {
+		t.Fatalf("couple photo not moved: %v", err)
+	}
+	if moved, err := store.photoBytes(ctx, movedName); err != nil || !bytes.Equal(moved, plain) {
+		t.Fatalf("moved couple photo: %v", err)
+	}
+
 	// Only organizers upload, and only checked JPEGs.
 	upload(wedding, testJPEG(t, 8, 8, 1), relative, http.StatusNotFound)
 	upload(wedding, testJPEG(t, 8, 8, 1), nil, http.StatusUnauthorized)

@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { ArtDefs, Bouquet, Drop, Stroke, Wash } from './art'
 import './style.css'
 
@@ -229,7 +230,7 @@ export default function WatercolorPeony({ page, invitation, manifest: design, op
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const order: SectionKey[] = design.sections.includes('rsvp') ? design.sections : [...design.sections, 'rsvp']
   const side = (key: SectionKey) => order.indexOf(key) % 2 ? 'r' : 'l'
@@ -252,9 +253,9 @@ export default function WatercolorPeony({ page, invitation, manifest: design, op
           <p className="wp-elders">{content.elders}</p>
           {content.eldersNote && <p className="wp-note">{content.eldersNote}</p>}
         </div>}
-        {page.design.coverPhoto && <figure className="wp-photo" data-reveal>
+        {coverPhotoSrc(page.design) && <figure className="wp-photo" data-reveal>
           <Wash preset={1} className="wp-photo-wash" />
-          <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
           <Bouquet kind="sprig" className="wp-photo-art" />
         </figure>}
         {content.intro && <p className="wp-intro" data-reveal>{content.intro}</p>}

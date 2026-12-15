@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { ArtDefs, Band, Flower, Parrot, Perch, Seed, Sprig, Tree } from './art'
 import './style.css'
 
@@ -219,7 +220,7 @@ export default function KalamkariTree({ page, invitation, manifest: design, opti
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const order: SectionKey[] = design.sections.includes('rsvp') ? design.sections : [...design.sections, 'rsvp']
   const flip = (key: SectionKey) => order.indexOf(key) % 2 === 1
@@ -241,8 +242,8 @@ export default function KalamkariTree({ page, invitation, manifest: design, opti
           <p className="kt-elders">{content.elders}</p>
           {content.eldersNote && <p className="kt-note">{content.eldersNote}</p>}
         </div>}
-        {page.design.coverPhoto && <figure className="kt-photo" data-reveal>
-          <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+        {coverPhotoSrc(page.design) && <figure className="kt-photo" data-reveal>
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
         </figure>}
         {content.intro && <p className="kt-intro" data-reveal>{content.intro}</p>}
       </div>

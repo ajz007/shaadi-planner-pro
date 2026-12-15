@@ -139,8 +139,12 @@ func TestWeddingVideos(t *testing.T) {
 		t.Fatalf("asked before publishing: %s", body)
 	}
 
-	photo := []byte("jpeg bytes")
-	if _, err := store.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo=$2 WHERE id=$1`, wedding, photo); err != nil {
+	photo := testJPEG(t, 24, 16, 60)
+	savedPhoto, _, err := store.savePhoto(ctx, wedding, "", photo, 24, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo_name=$2 WHERE id=$1`, wedding, savedPhoto.Name); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_invitations (wedding_id, enabled, published, published_at)
