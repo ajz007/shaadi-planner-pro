@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { BananaLeaf, Bloom, DiyaBowl, Door, GarlandRule, Ladi, LadiDefs, MangoToran, MedalBloom, SymbolBloom, Wreath } from './art'
 import './style.css'
 
@@ -249,7 +250,7 @@ export default function MarigoldMandap({ page, invitation, manifest: design, opt
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['Bride-to-be', content.bride], ['Groom-to-be', content.groom]] : [['Groom-to-be', content.groom], ['Bride-to-be', content.bride]]
   const showCouple = people.some(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || greeting || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || greeting || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
 
   const render: Record<SectionKey, () => ReactNode> = {
@@ -270,8 +271,8 @@ export default function MarigoldMandap({ page, invitation, manifest: design, opt
       </div>}
       {greeting && <p className="mm-greeting" data-reveal>Dear {greeting},</p>}
       {content.intro && <p className="mm-intro" data-reveal>{content.intro}</p>}
-      {page.design.coverPhoto && <figure className="mm-photo" data-reveal>
-        <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+      {coverPhotoSrc(page.design) && <figure className="mm-photo" data-reveal>
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
         <Wreath />
       </figure>}
     </section>,

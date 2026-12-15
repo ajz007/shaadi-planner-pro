@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { Bird, Cloud, FarHills, FrontHills, Kite, Palace, Sun, TabArrow, TreeHills, VenueMap, Vignette } from './art'
 import './style.css'
 
@@ -261,7 +262,7 @@ export default function PaperPopup({ page, invitation, manifest: design, options
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
 
   const render: Record<SectionKey, () => ReactNode> = {
@@ -284,8 +285,8 @@ export default function PaperPopup({ page, invitation, manifest: design, options
           {content.eldersNote && <p className="pp-note">{content.eldersNote}</p>}
         </div>}
       </div>
-      {page.design.coverPhoto && <figure className="pp-photo" data-reveal>
-        <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+      {coverPhotoSrc(page.design) && <figure className="pp-photo" data-reveal>
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
         <i className="pp-corner is-tl" /><i className="pp-corner is-tr" /><i className="pp-corner is-bl" /><i className="pp-corner is-br" />
       </figure>}
       {content.intro && <p className="pp-intro" data-reveal>{content.intro}</p>}

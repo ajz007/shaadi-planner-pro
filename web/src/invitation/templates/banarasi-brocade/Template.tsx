@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { Band, Kalga, KalgaPair, Konia, Pallu, Shuttle, Sitara, Spool, SymbolBadge } from './art'
 import './style.css'
 
@@ -239,7 +240,7 @@ export default function BanarasiBrocade({ page, invitation, manifest: design, op
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto || greeting)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design) || greeting)
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const scatter = () => {
     const id = Date.now()
@@ -273,8 +274,8 @@ export default function BanarasiBrocade({ page, invitation, manifest: design, op
         {greeting && <p className="bb-dear">Dear {greeting},</p>}
         {content.intro && <p className="bb-intro">{content.intro}</p>}
       </div>
-      {page.design.coverPhoto && <figure className="bb-photo" data-reveal>
-        <span className="bb-photo-frame"><img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} /></span>
+      {coverPhotoSrc(page.design) && <figure className="bb-photo" data-reveal>
+        <span className="bb-photo-frame"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} /></span>
       </figure>}
     </section>,
     hero: () => <section className="bb-hero" aria-label={coupleTitle}>

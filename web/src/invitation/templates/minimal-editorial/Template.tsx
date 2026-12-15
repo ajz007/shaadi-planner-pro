@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { AgendaMark, Monogram, SymbolMark } from './art'
 import './style.css'
 
@@ -233,7 +234,7 @@ export default function MinimalEditorial({ page, invitation, manifest: design, o
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const agendaTitle = (dayCount === 1 ? 'One day' : word(dayCount) + ' days') + ', ' + (events.length === 1 ? 'one celebration' : word(events.length).toLowerCase() + ' celebrations')
 
@@ -296,8 +297,8 @@ export default function MinimalEditorial({ page, invitation, manifest: design, o
         </div>}
       </div>}
       {content.intro && <p className="me-pull" data-reveal>{content.intro}</p>}
-      {page.design.coverPhoto && <figure className="me-photo" data-reveal>
-        <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+      {coverPhotoSrc(page.design) && <figure className="me-photo" data-reveal>
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
         <figcaption><span>{coupleTitle}</span><span>{longDate(page.date)}</span></figcaption>
       </figure>}
     </Shell>,

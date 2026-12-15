@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { BorderStrip, Cartouche, Coin, Corner, ElephantSolo, Finial, Jhalar, JaliField, Rule, SymbolMedal, Tassel, WaxSeal } from './art'
 import type { Scene } from './art'
 import './style.css'
@@ -266,7 +267,7 @@ export default function RoyalScroll({ page, invitation, manifest: design, option
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const showCouple = people.some(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || greeting || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || greeting || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const initials: [string, string] = [names[0].charAt(0).toUpperCase(), names[1].charAt(0).toUpperCase()]
 
@@ -289,8 +290,8 @@ export default function RoyalScroll({ page, invitation, manifest: design, option
       </div>}
       {greeting && <p className="rs-greeting" data-reveal>Dear {greeting},</p>}
       {content.intro && <p className="rs-intro" data-reveal>{content.intro}</p>}
-      {page.design.coverPhoto && <figure className="rs-photo" data-reveal>
-        <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+      {coverPhotoSrc(page.design) && <figure className="rs-photo" data-reveal>
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
       </figure>}
     </section>,
     hero: () => <section className="rs-section rs-hero" aria-label={coupleTitle}>

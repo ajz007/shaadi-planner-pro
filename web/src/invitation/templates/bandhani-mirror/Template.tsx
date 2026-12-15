@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { Abhla, Bunting, ClothArt, Dandiya, DotDiamond, Knot, Leheriya, MedallionRing, Mirror, Roundel, SymbolMark, ringMirrors } from './art'
 import './style.css'
 
@@ -248,7 +249,7 @@ export default function BandhaniMirror({ page, invitation, manifest: design, opt
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const corners = <>{['is-tl', 'is-tr', 'is-bl', 'is-br'].map(corner => <DotDiamond key={corner} className={'bm-corner ' + corner} />)}</>
 
@@ -295,8 +296,8 @@ export default function BandhaniMirror({ page, invitation, manifest: design, opt
         <p className="bm-elders">{content.elders}</p>
         {content.eldersNote && <p className="bm-note">{content.eldersNote}</p>}
       </div>}
-      {page.design.coverPhoto && <figure className="bm-photo" data-reveal>
-        <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+      {coverPhotoSrc(page.design) && <figure className="bm-photo" data-reveal>
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
         {['is-tl', 'is-tr', 'is-bl', 'is-br'].map(corner => <Mirror key={corner} className={'is-corner ' + corner} />)}
       </figure>}
       {content.intro && <p className="bm-intro" data-reveal>{content.intro}</p>}

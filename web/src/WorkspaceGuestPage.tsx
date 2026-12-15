@@ -4,6 +4,7 @@ import type { Plan } from './Workspace'
 import { useWorkspaceData } from './WorkspaceData'
 import { WeddingInvitationHeader, weddingDay } from './GuestWeddingPage'
 import type { GuestPage } from './GuestWeddingPage'
+import { coverPhotoSrc } from './invitation/photos'
 
 type PageSettings = GuestPage & { revision: number }
 type ScheduleLink = { id: string; date: string; functionId: string; familyFunctionIds: string[]; expiresAt: string; url: string }
@@ -94,7 +95,7 @@ export function WorkspaceGuestPage({ path, wedding, functions, onSavedDesign, in
     setPageNotice('')
     try {
       const photo = await prepareCover(file)
-      setPage(current => current && { ...current, design: { ...current.design, coverPhoto: photo } })
+      setPage(current => current && { ...current, design: { ...current.design, coverPhoto: photo, coverPhotoUrl: undefined } })
       setCoverEdited(true)
     } catch (error) { setPageError(errorText(error)) }
     finally { setPageBusy(false); input.value = '' }
@@ -106,7 +107,8 @@ export function WorkspaceGuestPage({ path, wedding, functions, onSavedDesign, in
     setPageError('')
     setPageNotice('')
     try {
-      const { coverPhoto, ...design } = page.design
+      const { heading, welcome, theme, coverPhoto } = page.design
+      const design = { heading, welcome, theme }
       const result = await request<{ revision: number }>(path + '/page', {
         ...design, revision: page.revision, ...(coverEdited && (coverPhoto ? { coverPhoto } : { removePhoto: true })),
       })
@@ -137,8 +139,8 @@ export function WorkspaceGuestPage({ path, wedding, functions, onSavedDesign, in
           <label className="focus-field">Cover photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void choosePhoto(event)} /></label>
           <div className="focus-actions">
             <button>{pageBusy ? 'Working…' : 'Save wedding page'}</button>
-            {page.design.coverPhoto && <button type="button" className="focus-secondary" onClick={() => {
-              setCoverEdited(true); setPage({ ...page, design: { ...page.design, coverPhoto: undefined } }); setPageNotice('')
+            {coverPhotoSrc(page.design) && <button type="button" className="focus-secondary" onClick={() => {
+              setCoverEdited(true); setPage({ ...page, design: { ...page.design, coverPhoto: undefined, coverPhotoUrl: undefined } }); setPageNotice('')
             }}>Remove photo</button>}
           </div>
         </fieldset>

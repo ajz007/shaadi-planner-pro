@@ -233,7 +233,8 @@ func (a *workspaceHTTP) uploadInvitationPhoto(w http.ResponseWriter, r *http.Req
 }
 
 // savePhoto stores a checked JPEG for the wedding. created is false when the
-// wedding already has the same photo.
+// wedding already has the same photo. An empty actor skips the organizer
+// check, for photos the app moves itself.
 func (s *workspaceStore) savePhoto(ctx context.Context, wedding, actor string, data []byte, width, height int) (weddingPhoto, bool, error) {
 	sum := sha256.New()
 	sum.Write([]byte(wedding + ":"))
@@ -247,8 +248,12 @@ func (s *workspaceStore) savePhoto(ctx context.Context, wedding, actor string, d
 	defer tx.Rollback()
 	// Locking the wedding keeps two uploads at once from passing the limit.
 	var id string
-	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT id FROM weddings WHERE id=$1 AND `+planningOrganizer+` FOR UPDATE`,
-		wedding, actor), &id)
+	if actor == "" {
+		err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT id FROM weddings WHERE id=$1 FOR UPDATE`, wedding), &id)
+	} else {
+		err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT id FROM weddings WHERE id=$1 AND `+planningOrganizer+` FOR UPDATE`,
+			wedding, actor), &id)
+	}
 	if err != nil {
 		return photo, false, err
 	}
@@ -375,4 +380,57 @@ func (s *workspaceStore) deleteQueuedPhotoObject(ctx context.Context) (bool, err
 		return false, err
 	}
 	return false, tx.Commit()
+}
+
+// photoBytes loads a stored photo by name.
+func (s *workspaceStore) photoBytes(ctx context.Context, name string) ([]byte, error) {
+	var key sql.NullString
+	var data []byte
+	err := scanWorkspace(s.db.QueryRowContext(ctx, `SELECT object_key,data FROM wedding_photos WHERE name=$1`, name), &key, &data)
+	if err == nil && key.Valid {
+		if s.photos == nil {
+			return nil, errors.New("photo is in S3 but no photo bucket is configured")
+		}
+		data, err = s.photos.get(ctx, key.String)
+	}
+	return data, err
+}
+
+// moveGuestPagePhotos moves couple photos saved before wedding_photos
+// existed into it, a batch at a time. A photo changed while it moves is
+// left for the next pass.
+func (s *workspaceStore) moveGuestPagePhotos(ctx context.Context) error {
+	type oldPhoto struct {
+		wedding string
+		data    []byte
+	}
+	photos, err := queryWorkspace(ctx, s.db, func(row *sql.Rows, photo *oldPhoto) error {
+		return row.Scan(&photo.wedding, &photo.data)
+	}, `SELECT id::text,guest_page_photo FROM weddings
+		WHERE guest_page_photo IS NOT NULL AND guest_page_photo_name IS NULL ORDER BY id LIMIT 20`)
+	if err != nil {
+		return err
+	}
+	for _, photo := range photos {
+		// Saved photos were checked as JPEGs; keep the original if its
+		// structure is unusual rather than lose it.
+		clean, ok := stripJPEGMetadata(photo.data)
+		if !ok {
+			clean = photo.data
+		}
+		config, err := jpeg.DecodeConfig(bytes.NewReader(clean))
+		if err != nil || len(clean) > maxPhotoBytes || config.Width > maxPhotoSide || config.Height > maxPhotoSide {
+			log.Printf("Left a couple photo that could not be moved (%d bytes)", len(photo.data))
+			continue
+		}
+		saved, _, err := s.savePhoto(ctx, photo.wedding, "", clean, config.Width, config.Height)
+		if err != nil {
+			return err
+		}
+		if _, err := s.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo_name=$2,guest_page_photo=NULL
+			WHERE id=$1 AND guest_page_photo_name IS NULL AND guest_page_photo=$3`, photo.wedding, saved.Name, photo.data); err != nil {
+			return err
+		}
+	}
+	return nil
 }

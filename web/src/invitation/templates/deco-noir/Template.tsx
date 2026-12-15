@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { Corner, Coupes, DoorInlay, EventBadge, Facade, Fan, Rule, Sunburst, SymbolBadge, Ziggurat } from './art'
 import './style.css'
 
@@ -215,7 +216,7 @@ export default function DecoNoir({ page, invitation, manifest: design, options, 
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto || greeting)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design) || greeting)
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const raiseToast = () => {
     const id = Date.now()
@@ -247,8 +248,8 @@ export default function DecoNoir({ page, invitation, manifest: design, options, 
         {greeting && <p className="dn-dear">Dear {greeting},</p>}
         {content.intro && <p className="dn-intro">{content.intro}</p>}
       </Frame>
-      {page.design.coverPhoto && <figure className="dn-photo" data-reveal>
-        <span className="dn-photo-frame"><img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} /></span>
+      {coverPhotoSrc(page.design) && <figure className="dn-photo" data-reveal>
+        <span className="dn-photo-frame"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} /></span>
       </figure>}
     </section>,
     hero: () => <section className="dn-hero" aria-label={coupleTitle}>

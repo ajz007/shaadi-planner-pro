@@ -8,6 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
+import { coverPhotoSrc } from '../../photos'
 import { Cow, CowFrieze, Fringe, Kadamba, Lotus, LotusCrown, Patterns, Pavilion, Pond, Rosette, Valance } from './art'
 import './style.css'
 
@@ -263,7 +264,7 @@ export default function PichwaiGarden({ page, invitation, manifest: design, opti
   const people: [string, InvitationPerson][] = content.brideFirst
     ? [['The Bride', content.bride], ['The Groom', content.groom]] : [['The Groom', content.groom], ['The Bride', content.bride]]
   const shownPeople = people.filter(([, person]) => person.name)
-  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || page.design.coverPhoto)
+  const hasBlessing = !!(content.symbols.length || content.invocation || content.shloka || content.deity || content.elders || content.intro || coverPhotoSrc(page.design))
   const toRsvp = (event: MouseEvent) => { event.preventDefault(); document.getElementById('rsvp')?.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }) }
   const frieze = options.cowFrieze !== false
   const dustOn = options.goldDust !== false
@@ -285,8 +286,8 @@ export default function PichwaiGarden({ page, invitation, manifest: design, opti
           <p className="pg-elders">{content.elders}</p>
           {content.eldersNote && <p className="pg-note">{content.eldersNote}</p>}
         </div>}
-        {page.design.coverPhoto && <figure className="pg-photo" data-reveal>
-          <img src={'data:image/jpeg;base64,' + page.design.coverPhoto} alt={coupleTitle} />
+        {coverPhotoSrc(page.design) && <figure className="pg-photo" data-reveal>
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
         </figure>}
         {content.intro && <p className="pg-intro" data-reveal>{content.intro}</p>}
       </Frame>
