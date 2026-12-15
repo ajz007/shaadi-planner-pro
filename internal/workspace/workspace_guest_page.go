@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"image"
 	"image/jpeg"
 	"net/http"
 	"slices"
@@ -84,7 +85,7 @@ func (a *workspaceHTTP) saveGuestPageSettings(w http.ResponseWriter, r *http.Req
 	var photo string
 	if len(input.CoverPhoto) != 0 {
 		clean, ok := stripJPEGMetadata(input.CoverPhoto)
-		var config jpeg.Config
+		var config image.Config
 		var err error
 		if ok {
 			config, err = jpeg.DecodeConfig(bytes.NewReader(clean))
