@@ -50,6 +50,12 @@ func (s *workspaceStore) maintainImportPreviews(ctx context.Context) {
 		if err != nil && ctx.Err() == nil {
 			log.Printf("Could not clean up expired Family Pass weddings: %T", err)
 		}
+		cleanup, cancel = context.WithTimeout(ctx, 30*time.Second)
+		err = s.deleteQueuedPhotoObjects(cleanup)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			log.Printf("Could not delete removed photos from storage: %T", err)
+		}
 		select {
 		case <-ctx.Done():
 			return

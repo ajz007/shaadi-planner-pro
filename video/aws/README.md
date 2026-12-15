@@ -9,13 +9,14 @@ Everything this project creates in AWS starts with `spp-`, so it stays separate 
 | Function logs | `/aws/lambda/spp-video-render-…`, kept 14 days | the deploy workflow |
 | Role the function runs as | `spp-video-lambda-role` | you, once |
 | Deploy user for GitHub Actions | `spp-video-deploy` | you, once |
-| The app's existing user | `shaadiplannerpro-app` (two statements added) | you, once |
+| The app's existing user | `shaadiplannerpro-app` (three statements added) | you, once |
 
 **Bucket layout:**
 - `sites/spp-video/` holds the compiled video templates. The render's headless browser loads them over HTTPS, so only `sites/` is publicly readable. It contains no family data.
 - `samples/` holds each design's sample save-the-date and invite videos, from the fictional Aarav & Meera wedding, at `samples/<design>/v<version>/<kind>.mp4`. The public pages play them, so `samples/` is publicly readable too. The app sends `/sample-videos/...` on to these files.
 - `renders/` holds the finished videos. It is private: the app hands out 15-minute signed links, and a lifecycle rule deletes renders after 30 days.
-- ACLs are disabled. Couple photos never reach S3: the render fetches each one from the app through a one-time link.
+- `photos/` holds the family's own photos for invitations and Save the Dates, at `photos/<wedding>/<name>.jpg`. It is private and has no expiry rule: the app deletes a wedding's photos when the wedding is deleted, and serves them to guests itself. Video renders still fetch photos from the app through one-time links.
+- ACLs are disabled.
 
 ## One-time setup
 
@@ -28,7 +29,7 @@ In the policy files, replace `ACCOUNT_ID` with your AWS account ID.
    - In IAM → Users, create `spp-video-deploy` with no console access.
    - Add `deploy-user-policy.json` as an inline policy named `spp-video-deploy`.
    - Create an access key for "Application running outside AWS".
-3. **Extend the app's user.** Add the two statements in `app-policy-statements.json` to the existing `shaadiplannerpro-app` policy. The app needs them to start renders and to sign download links.
+3. **Extend the app's user.** Add the three statements in `app-policy-statements.json` to the existing `shaadiplannerpro-app` policy. The app needs them to start renders, to sign download links and to store family photos.
 4. **Add the GitHub settings.** In Settings → Secrets and variables → Actions:
    - secrets `AWS_VIDEO_DEPLOY_ACCESS_KEY_ID` and `AWS_VIDEO_DEPLOY_SECRET_ACCESS_KEY`, from step 2;
    - a variable `AWS_VIDEO_REGION` set to `us-west-1`.
@@ -42,6 +43,8 @@ In the policy files, replace `ACCOUNT_ID` with your AWS account ID.
    ```
 
    The app keeps its existing `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Until the four values are set, the studio says videos aren't switched on yet.
+
+6. **Store family photos in the bucket.** Set `SHAADI_PHOTO_BUCKET` to the same bucket name as `SHAADI_VIDEO_BUCKET`. The region comes from `SHAADI_PHOTO_REGION`, then `SHAADI_VIDEO_REGION`, then `AWS_REGION`. Without it, photos are kept in the database, which suits local runs but not production.
 
 ## Afterwards
 

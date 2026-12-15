@@ -78,6 +78,16 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 		store.db.Close()
 		return nil, err
 	}
+	photos, err := newS3PhotoObjects(ctx)
+	if err != nil {
+		store.db.Close()
+		return nil, err
+	}
+	if photos != nil {
+		store.photos = photos
+	} else if publicOrigin != "" {
+		log.Print("SHAADI_PHOTO_BUCKET is not set, so family photos are kept in the database.")
+	}
 	var video videoRenderer
 	if renderer != nil {
 		video = renderer
@@ -213,6 +223,8 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/invitation/music", a.protected(a.saveInvitationMusic))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/invitation/publish", a.protected(a.publishInvitation))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/invitation/share", a.protected(a.saveInvitationShare))
+	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/invitation/photos", a.protected(a.uploadInvitationPhoto))
+	mux.HandleFunc("GET /media/photos/{file}", a.weddingPhotoFile)
 	mux.HandleFunc("GET /api/public-invitation/{slug}", a.publicInvitationPage)
 	mux.HandleFunc("GET /api/public-invitation/{slug}/music", a.publicInvitationMusic)
 	mux.HandleFunc("GET /i/{slug}", a.sharePage)
