@@ -1,0 +1,21 @@
+{
+  "id": "mehndi-cone",
+  "version": 1,
+  "order": 29,
+  "name": "Mehndi Cone",
+  "description": "A henna cone pipes a fine mandala that hides your initials, then the invitation unfolds in lace borders, paisleys and peacock feathers, with every function inside a henna arch and a little game for guests: find the initials.",
+  "premium": false,
+  "tags": { "mood": ["festive", "romantic", "playful"], "region": ["all-india"], "time": "day" },
+  "sections": ["hero", "blessing", "couple", "countdown", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    { "key": "palette", "label": "Palette", "type": "choice", "default": "henna-haldi",
+      "choices": [
+        { "value": "henna-haldi", "label": "Henna & Haldi", "swatch": ["#f7ead8", "#d99a12", "#5a2410"] },
+        { "value": "rose-henna", "label": "Rose & Henna", "swatch": ["#f5e4e1", "#b25e66", "#46201a"] }
+      ] },
+    { "key": "openingLine", "label": "Line under the henna cone", "type": "text", "max": 100, "default": "",
+      "help": "Leave empty for “Tap the cone and watch the henna appear”." },
+    { "key": "findInitials", "label": "“Find our initials” game", "type": "boolean", "default": true,
+      "help": "Invites guests to spot your initials hidden in the mandala, and lights them up when tapped." }
+  ]
+}

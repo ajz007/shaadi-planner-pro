@@ -1,0 +1,439 @@
+/* Mehndi Cone. Every rule is scoped to .t-mehndi-cone; colours are tokens per
+   palette; motion uses only opacity and transform and switches off for
+   reduced motion. Henna lines on a warm skin-tone ground: lace borders,
+   paisleys, peacock feathers and an arch for every function. */
+
+.t-mehndi-cone {
+  --mc-ground: #f7ead8;
+  --mc-ground-2: #f1dec4;
+  --mc-card: #fffaf2;
+  --mc-glow: #fbdc9a;
+  --mc-henna: #5a2410;
+  --mc-henna-shine: #b8743f;
+  --mc-haldi: #d99a12;
+  --mc-haldi-soft: #f6d98c;
+  --mc-leaf: #5f7a2e;
+  --mc-leaf-soft: #a7b878;
+  --mc-accent-ink: #8f3a12;
+  --mc-ink: #3f1a0b;
+  --mc-text: #4a2616;
+  --mc-muted: #6c4430;
+  --mc-line: #e2c7a2;
+  --mc-guide: rgb(90 36 16 / .28);
+  --mc-button: #6b2c12;
+  --mc-on-button: #fff4e2;
+  --mc-pill: #f8dfa2;
+  --mc-pill-text: #5c2a06;
+  --mc-shadow: rgb(90 36 16 / .2);
+  --mc-display: 'Lustria', 'Cormorant Garamond', Georgia, serif;
+  --mc-script: 'Sacramento', 'Segoe Script', cursive;
+  --mc-sans: 'Karla', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mc-deva: 'Noto Serif Devanagari', 'Tiro Devanagari Hindi', 'Nirmala UI', 'Kohinoor Devanagari', serif;
+
+  /* The shared art and RSVP panel read these. */
+  --inv-gold-light: var(--mc-haldi-soft);
+  --inv-gold: var(--mc-haldi);
+  --inv-gold-deep: var(--mc-henna);
+  --inv-medallion-face: var(--mc-card);
+  --inv-sindoor: var(--mc-accent-ink);
+  --invite-ink: var(--mc-text);
+  --invite-accent: var(--mc-button);
+  --invite-line: var(--mc-line);
+  --invite-paper: var(--mc-card);
+  --invite-gold: var(--mc-henna);
+
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--mc-text);
+  background:
+    radial-gradient(ellipse 60% 40% at 0 20%, rgb(255 255 255 / .45), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 100% 60%, rgb(255 255 255 / .35), transparent 70%),
+    var(--mc-ground);
+  font-family: var(--mc-sans);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.t-mehndi-cone[data-palette="rose-henna"] {
+  --mc-ground: #f5e4e1;
+  --mc-ground-2: #efd3ce;
+  --mc-card: #fff8f6;
+  --mc-glow: #f4c4c2;
+  --mc-henna: #46201a;
+  --mc-henna-shine: #a9675a;
+  --mc-haldi: #b25e66;
+  --mc-haldi-soft: #eec0c0;
+  --mc-leaf: #5f7350;
+  --mc-leaf-soft: #a3b292;
+  --mc-accent-ink: #8e3b45;
+  --mc-ink: #35160f;
+  --mc-text: #43221b;
+  --mc-muted: #6a433b;
+  --mc-line: #e4c3bd;
+  --mc-guide: rgb(70 32 26 / .26);
+  --mc-button: #5a2a22;
+  --mc-on-button: #fff3f0;
+  --mc-pill: #f2cfcf;
+  --mc-pill-text: #5b1f27;
+  --mc-shadow: rgb(70 32 26 / .2);
+}
+
+html.t-mehndi-cone-locked, html.t-mehndi-cone-locked body { overflow: hidden; }
+.t-mehndi-cone *, .t-mehndi-cone *::before, .t-mehndi-cone *::after { box-sizing: border-box; }
+.t-mehndi-cone :where(h1, h2, h3, p, figure, ol, ul) { margin: 0; padding: 0; }
+.t-mehndi-cone :where(ol, ul) { list-style: none; }
+.t-mehndi-cone svg { display: block; }
+.t-mehndi-cone :focus-visible { outline: 3px solid var(--mc-haldi); outline-offset: 3px; }
+
+/* ---------------- Ink ---------------- */
+.t-mehndi-cone .mc-ink-line { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.t-mehndi-cone .mc-ink-dot { fill: currentColor; }
+.t-mehndi-cone :is(.mc-lace, .mc-paisley, .mc-corner, .mc-rule, .mc-rosette, .mc-pavilion) { color: var(--mc-henna); }
+.t-mehndi-cone .mc-lace { width: 100%; height: 30px; }
+.t-mehndi-cone .mc-vine-stem { fill: none; stroke: var(--mc-leaf); stroke-width: 1.5; stroke-linecap: round; }
+.t-mehndi-cone .mc-vine-leaf { fill: var(--mc-leaf); }
+.t-mehndi-cone .mc-vine-vein { stroke: var(--mc-card); stroke-width: .8; opacity: .7; }
+.t-mehndi-cone .mc-feather-quill { fill: none; stroke: var(--mc-henna); stroke-width: 1.6; stroke-linecap: round; }
+.t-mehndi-cone .mc-feather-barbs { fill: none; stroke: var(--mc-leaf); stroke-width: 1.1; stroke-linecap: round; }
+.t-mehndi-cone .mc-feather-eye-out { fill: var(--mc-leaf-soft); stroke: var(--mc-leaf); stroke-width: 1.2; }
+.t-mehndi-cone .mc-feather-eye-mid { fill: var(--mc-haldi); }
+.t-mehndi-cone .mc-feather-eye-in { fill: var(--mc-henna); }
+
+/* The mandala: dark paste with a soft raised shine. */
+.t-mehndi-cone .mc-mandala { width: 100%; height: auto; overflow: visible; }
+.t-mehndi-cone .mc-mandala-lines path { fill: none; stroke: var(--mc-henna); stroke-linecap: round; stroke-linejoin: round; }
+.t-mehndi-cone .mc-mandala-shine path { fill: none; stroke: var(--mc-henna-shine); stroke-linecap: round; stroke-linejoin: round; opacity: .42; }
+.t-mehndi-cone .mc-mandala-shine { transform: translate(-.3px, -.3px); }
+.t-mehndi-cone :is(.mc-mandala-lines, .mc-mandala-shine) { transition: opacity .6s ease; }
+.t-mehndi-cone .mc-initial text { font: 400 40px/1 var(--mc-script); fill: var(--mc-henna); }
+.t-mehndi-cone .mc-initial { transform-box: fill-box; transform-origin: center; }
+.t-mehndi-cone .mc-initial-halo { fill: var(--mc-haldi-soft); stroke: var(--mc-haldi); stroke-width: 1.5; stroke-dasharray: 1 4.5; stroke-linecap: round;
+  opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(.4); transition: opacity .5s ease, transform .6s cubic-bezier(.2, .9, .3, 1.3); }
+.t-mehndi-cone .mc-initial text { transition: fill .4s ease; }
+
+/* The cone */
+.t-mehndi-cone .mc-cone-shadow { fill: var(--mc-shadow); }
+.t-mehndi-cone .mc-cone-body { fill: #e9d7b8; stroke: var(--mc-henna); stroke-width: 1.2; stroke-linejoin: round; }
+.t-mehndi-cone .mc-cone-fold { fill: #d5bd95; }
+.t-mehndi-cone .mc-cone-wrap { fill: none; stroke: var(--mc-henna); stroke-width: .8; opacity: .45; }
+.t-mehndi-cone .mc-cone-tie { fill: none; stroke: var(--mc-haldi); stroke-width: 2.6; stroke-linecap: round; }
+.t-mehndi-cone .mc-cone-top { fill: #f3e6cd; stroke: var(--mc-henna); stroke-width: 1.2; stroke-linejoin: round; }
+.t-mehndi-cone .mc-cone-crease { fill: none; stroke: var(--mc-henna); stroke-width: .8; opacity: .5; }
+.t-mehndi-cone .mc-cone-paste { fill: var(--mc-henna); }
+
+/* ---------------- Opening: the cone pipes the mandala ---------------- */
+.t-mehndi-cone .mc-opening {
+  position: fixed; inset: 0; z-index: 40; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(.5rem, 2.2vh, 1.3rem);
+  padding: max(28px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  text-align: center; color: var(--mc-text);
+  background:
+    radial-gradient(circle at 50% 48%, var(--mc-glow) 0, transparent min(62vw, 46vh)),
+    radial-gradient(ellipse at 50% 120%, var(--mc-ground-2), transparent 60%),
+    var(--mc-ground);
+  transition: opacity .8s ease, transform .8s ease;
+}
+.t-mehndi-cone .mc-opening[data-stage="piped"] { cursor: pointer; }
+.t-mehndi-cone .mc-opening[data-stage="leaving"] { opacity: 0; transform: scale(1.04); pointer-events: none; }
+.t-mehndi-cone .mc-op-corner { position: absolute; width: clamp(64px, 16vw, 120px); height: auto; opacity: .55; }
+.t-mehndi-cone .mc-op-corner.is-tl { top: 10px; left: 10px; }
+.t-mehndi-cone .mc-op-corner.is-tr { top: 10px; right: 10px; transform: scaleX(-1); }
+.t-mehndi-cone .mc-op-corner.is-bl { bottom: 10px; left: 10px; transform: scaleY(-1); }
+.t-mehndi-cone .mc-op-corner.is-br { bottom: 10px; right: 10px; transform: scale(-1); }
+.t-mehndi-cone .mc-op-vine { position: absolute; left: 50%; width: clamp(140px, 36vw, 220px); height: auto; margin-left: calc(clamp(140px, 36vw, 220px) / -2); opacity: .8; }
+.t-mehndi-cone .mc-op-vine.is-top { top: 18px; }
+.t-mehndi-cone .mc-op-vine.is-bottom { bottom: 18px; transform: scaleY(-1); }
+
+.t-mehndi-cone .mc-op-top { position: relative; z-index: 2; display: grid; gap: .2rem; }
+.t-mehndi-cone .mc-op-dear { font: 400 clamp(1.9rem, 8vw, 2.5rem)/1.1 var(--mc-script); color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-op-kicker { font: 600 clamp(.74rem, 3vw, .86rem)/1.4 var(--mc-sans); letter-spacing: .24em; text-transform: uppercase; color: var(--mc-muted); }
+
+.t-mehndi-cone .mc-op-stage {
+  --box: min(84vw, 44vh, 440px);
+  position: relative; z-index: 3; flex: none; width: var(--box); height: var(--box); padding: 0; border: 0; border-radius: 50%;
+  background: none; color: inherit; cursor: pointer; font-size: calc(var(--box) / 22);
+}
+.t-mehndi-cone .mc-op-guide { position: absolute; inset: 1.5%; border-radius: 50%; border: 2px dotted var(--mc-guide); transition: opacity .9s ease; }
+.t-mehndi-cone .mc-op-guide.is-inner { inset: 29%; border-style: dashed; border-width: 1.5px; }
+.t-mehndi-cone .mc-op-ghost { position: absolute; inset: 0; opacity: .1; transition: opacity .8s ease; }
+.t-mehndi-cone .mc-op-ghost .mc-mandala-shine { display: none; }
+.t-mehndi-cone .mc-opening:not([data-stage="closed"]) .mc-op-guide { opacity: 0; }
+.t-mehndi-cone .mc-opening[data-stage="piping"] .mc-op-ghost { opacity: .06; }
+.t-mehndi-cone .mc-opening:is([data-stage="piped"], [data-stage="leaving"]) .mc-op-ghost { opacity: 0; }
+.t-mehndi-cone .mc-op-feather { position: absolute; top: 50%; display: none; width: clamp(60px, 6vw, 84px); height: auto; opacity: .9; }
+.t-mehndi-cone .mc-op-feather.is-l { left: calc(50% - min(84vw, 44vh, 440px) / 2 - 150px); transform: translateY(-50%) rotate(-18deg); }
+.t-mehndi-cone .mc-op-feather.is-r { right: calc(50% - min(84vw, 44vh, 440px) / 2 - 150px); transform: translateY(-50%) rotate(18deg); }
+@media (min-width: 900px) { .t-mehndi-cone .mc-op-feather { display: block; } }
+.t-mehndi-cone .mc-op-canvas, .t-mehndi-cone .mc-op-initials { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.t-mehndi-cone .mc-op-initials .mc-initial { opacity: 0; transform: scale(.5); transition: opacity .35s ease, transform .5s cubic-bezier(.2, .9, .3, 1.3); }
+.t-mehndi-cone .mc-op-initials .mc-initial.is-0 { transition-delay: 2.62s; }
+.t-mehndi-cone .mc-op-initials .mc-initial.is-1 { transition-delay: 2.82s; }
+.t-mehndi-cone .mc-opening:not([data-stage="closed"]) .mc-op-initials .mc-initial { opacity: 1; transform: none; }
+.t-mehndi-cone .mc-opening[data-stage="piped"] .mc-op-initials .mc-initial-halo { animation: mc-glint 2.2s ease .1s 1 both; }
+.t-mehndi-cone .mc-opening[data-stage="piped"] .mc-op-initials .is-1 .mc-initial-halo { animation-delay: .35s; }
+@keyframes mc-glint { 0% { opacity: 0; transform: scale(.4); } 35% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+
+.t-mehndi-cone .mc-op-cone { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
+  transform: translate(calc(var(--box) * .74), calc(var(--box) * .8)); }
+.t-mehndi-cone .mc-op-cone-in { position: absolute; left: 0; top: 0; transition: opacity .7s ease, transform .9s cubic-bezier(.4, 0, .2, 1); }
+.t-mehndi-cone .mc-op-cone .mc-cone { position: absolute; width: 3.6em; height: 6.58em; left: -.31em; top: -6.27em;
+  filter: drop-shadow(0 6px 6px var(--mc-shadow)); }
+.t-mehndi-cone .mc-opening[data-stage="closed"] .mc-op-cone-in { animation: mc-bob 2.6s ease-in-out infinite; }
+.t-mehndi-cone .mc-opening[data-stage="closed"] .mc-op-cone::before { content: ''; position: absolute; left: -1.1em; top: -1.1em; width: 2.2em; height: 2.2em;
+  border-radius: 50%; border: 2px solid var(--mc-haldi); animation: mc-ping 2s ease-out infinite; }
+.t-mehndi-cone .mc-opening:is([data-stage="piped"], [data-stage="leaving"]) .mc-op-cone-in { opacity: 0; transform: translate(3em, -4em) rotate(14deg); }
+@keyframes mc-bob { 50% { transform: translate(.25em, -.45em) rotate(-3deg); } }
+@keyframes mc-ping { 0% { opacity: .9; transform: scale(.35); } 100% { opacity: 0; transform: scale(1.4); } }
+
+.t-mehndi-cone .mc-op-names { position: relative; z-index: 2; width: min(100%, 40rem); opacity: 0; transform: translateY(12px);
+  transition: opacity .9s ease, transform 1s cubic-bezier(.2, .7, .2, 1); }
+.t-mehndi-cone .mc-opening:is([data-stage="piped"], [data-stage="leaving"]) .mc-op-names { opacity: 1; transform: none; }
+.t-mehndi-cone .mc-op-pair { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: .35em;
+  font: 400 clamp(3rem, 13vw, 4.6rem)/1.05 var(--mc-script); color: var(--mc-ink); }
+.t-mehndi-cone .mc-op-pair span { display: block; max-width: 100%; white-space: nowrap; }
+.t-mehndi-cone .mc-op-pair em { font: italic 400 .5em/1 var(--mc-display); color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-op-date { margin-top: .3rem; font: 700 clamp(.8rem, 3.3vw, .95rem)/1.4 var(--mc-sans); letter-spacing: .22em; text-transform: uppercase; color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-op-hint { position: relative; z-index: 2; min-height: 1.5em; font: 600 clamp(.95rem, 3.8vw, 1.05rem)/1.4 var(--mc-sans); color: var(--mc-muted); }
+.t-mehndi-cone .mc-opening[data-stage="piped"] .mc-op-hint { animation: mc-breathe 2.4s ease-in-out infinite; }
+@keyframes mc-breathe { 50% { opacity: .55; } }
+
+/* ---------------- Page frame ---------------- */
+.t-mehndi-cone .mc-preview { position: relative; z-index: 5; margin: 0; padding: .55rem 16px; text-align: center; background: var(--mc-henna); color: var(--mc-on-button);
+  font: 600 .9rem/1.4 var(--mc-sans); }
+.t-mehndi-cone .mc-edges { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: none; }
+.t-mehndi-cone .mc-edges .mc-lace { position: absolute; width: 100vh; height: 30px; opacity: .38; transform-origin: 0 0; }
+.t-mehndi-cone .mc-edges .is-l { left: 0; top: 100%; transform: rotate(-90deg); }
+.t-mehndi-cone .mc-edges .is-r { left: 100%; top: 0; transform: rotate(90deg); }
+.t-mehndi-cone .mc-main { position: relative; z-index: 1; display: block; width: auto; max-width: none; margin: 0; padding: 0; }
+.t-mehndi-cone:is([data-stage="closed"], [data-stage="piping"], [data-stage="piped"]) .mc-main { visibility: hidden; }
+.t-mehndi-cone .mc-band { opacity: .75; }
+.t-mehndi-cone .mc-band.is-bottom { transform: scaleY(-1); }
+.t-mehndi-cone .mc-section { position: relative; padding: clamp(3.4rem, 9vw, 5.6rem) 0; }
+.t-mehndi-cone .mc-wrap { position: relative; width: min(100% - 32px, 58rem); margin: 0 auto; text-align: center; }
+.t-mehndi-cone .mc-center { text-align: center; }
+
+.t-mehndi-cone [data-reveal] { opacity: 0; transform: translateY(20px); transition: opacity .9s ease, transform 1s cubic-bezier(.2, .7, .2, 1); }
+.t-mehndi-cone [data-reveal].is-in { opacity: 1; transform: none; }
+
+.t-mehndi-cone .mc-head { display: grid; justify-items: center; gap: .35rem; margin-bottom: clamp(1.8rem, 5vw, 2.6rem); }
+.t-mehndi-cone .mc-kicker { font: 700 clamp(.74rem, 2.9vw, .84rem)/1.4 var(--mc-sans); letter-spacing: .22em; text-transform: uppercase; color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-head h2 { font: 400 clamp(2rem, 7.6vw, 2.9rem)/1.15 var(--mc-display); color: var(--mc-ink); overflow-wrap: anywhere; }
+.t-mehndi-cone .mc-rule { width: min(220px, 70%); height: auto; margin: .3rem auto 0; }
+.t-mehndi-cone .mc-label { font: 700 .78rem/1.4 var(--mc-sans); letter-spacing: .16em; text-transform: uppercase; color: var(--mc-muted); }
+.t-mehndi-cone .mc-soft { font: 400 1.5rem/1.3 var(--mc-script); color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-note { font-size: .95rem; color: var(--mc-muted); }
+
+.t-mehndi-cone .mc-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .65rem 1.4rem;
+  border: 2px solid var(--mc-button); border-radius: 999px; background: var(--mc-button); color: var(--mc-on-button);
+  font: 700 1rem/1.2 var(--mc-sans); text-decoration: none; cursor: pointer; transition: transform .2s ease;
+}
+.t-mehndi-cone .mc-button:hover { transform: translateY(-2px); }
+.t-mehndi-cone .mc-button.is-quiet { background: transparent; color: var(--mc-button); }
+.t-mehndi-cone .mc-button.is-small { min-height: 2.6rem; padding: .45rem 1rem; font-size: .95rem; }
+.t-mehndi-cone .mc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.6rem; }
+.t-mehndi-cone :is(.mc-button, .mc-link, .mc-chip, .mc-arch-place, .mc-music) svg {
+  width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Cards share a cream face, a fine henna edge and an inner ring of dots. */
+.t-mehndi-cone .mc-card { position: relative; padding: clamp(2rem, 6vw, 2.8rem) clamp(1.3rem, 5vw, 2.6rem); border-radius: 22px; background: var(--mc-card);
+  box-shadow: inset 0 0 0 1.5px var(--mc-henna), 0 24px 40px -28px var(--mc-shadow); }
+.t-mehndi-cone .mc-card::before { content: ''; position: absolute; inset: 9px; border: 3px dotted var(--mc-line); border-radius: 15px; pointer-events: none; }
+.t-mehndi-cone .mc-card-corner { position: absolute; width: clamp(44px, 12vw, 64px); height: auto; opacity: .85; }
+.t-mehndi-cone .mc-card-corner.is-tl { top: 14px; left: 14px; }
+.t-mehndi-cone .mc-card-corner.is-tr { top: 14px; right: 14px; transform: scaleX(-1); }
+.t-mehndi-cone .mc-card-corner.is-bl { bottom: 14px; left: 14px; transform: scaleY(-1); }
+.t-mehndi-cone .mc-card-corner.is-br { bottom: 14px; right: 14px; transform: scale(-1); }
+
+/* ---------------- Hero ---------------- */
+.t-mehndi-cone .mc-hero { padding-top: clamp(2.4rem, 7vw, 4.5rem); }
+.t-mehndi-cone .mc-hero-grid { display: grid; gap: clamp(1.6rem, 5vw, 3rem); align-items: center; }
+.t-mehndi-cone .mc-hero-words { display: grid; justify-items: center; gap: .5rem; min-width: 0; }
+.t-mehndi-cone .mc-dear { font: 400 clamp(1.9rem, 7.5vw, 2.4rem)/1.1 var(--mc-script); color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-names { display: flex; flex-direction: column; align-items: center; width: 100%; margin: .2rem 0;
+  font: 400 clamp(3.6rem, 17vw, 6rem)/.95 var(--mc-script); color: var(--mc-ink); }
+.t-mehndi-cone .mc-names > span:not(.mc-amp) { display: block; max-width: 100%; white-space: nowrap; padding: 0 .1em; }
+.t-mehndi-cone .mc-amp { font: italic 400 .36em/1.3 var(--mc-display); color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-date { font: 700 clamp(.86rem, 3.4vw, 1rem)/1.4 var(--mc-sans); letter-spacing: .24em; text-transform: uppercase; color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-hero-words .mc-actions { margin-top: 1rem; }
+
+.t-mehndi-cone .mc-hero-art { display: grid; justify-items: center; gap: 1rem; min-width: 0; }
+.t-mehndi-cone .mc-hero-mandala { position: relative; display: block; width: min(100%, 25rem); padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; }
+.t-mehndi-cone button.mc-hero-mandala { cursor: pointer; }
+.t-mehndi-cone .mc-hero-mandala::before { content: ''; position: absolute; inset: -6%; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, var(--mc-glow) 0, transparent 68%); opacity: .85; }
+.t-mehndi-cone .mc-hero-art[data-found] :is(.mc-mandala-lines, .mc-mandala-shine) { opacity: .22; }
+.t-mehndi-cone .mc-hero-art[data-found] .mc-initial-halo { opacity: 1; transform: scale(1); }
+.t-mehndi-cone .mc-hero-art[data-found] .mc-initial text { fill: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-hero-art[data-found] .mc-initial { animation: mc-pop .7s cubic-bezier(.2, .9, .3, 1.4) 1 both; }
+.t-mehndi-cone .mc-hero-art[data-found] .mc-initial.is-1 { animation-delay: .15s; }
+@keyframes mc-pop { 0% { transform: scale(1); } 50% { transform: scale(1.35); } 100% { transform: scale(1.2); } }
+.t-mehndi-cone .mc-find { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2rem .45rem; max-width: 24rem; min-height: 3.2em;
+  font: 500 1rem/1.5 var(--mc-sans); color: var(--mc-muted); }
+.t-mehndi-cone .mc-find strong { color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-cone.is-mini { width: 18px; height: auto; transform: rotate(-10deg); }
+.t-mehndi-cone .mc-onward { display: flex; flex-direction: column; align-items: center; gap: .3rem; margin-top: 2.4rem;
+  font: 700 .74rem/1 var(--mc-sans); letter-spacing: .24em; text-transform: uppercase; color: var(--mc-muted); }
+.t-mehndi-cone .mc-onward i { width: 6px; height: 6px; border-radius: 50%; background: var(--mc-henna);
+  box-shadow: 0 10px 0 -1px var(--mc-henna), 0 19px 0 -2px var(--mc-henna); animation: mc-drip 2s ease-in-out infinite; }
+@keyframes mc-drip { 50% { transform: translateY(5px); } }
+
+/* ---------------- Blessing ---------------- */
+.t-mehndi-cone .mc-blessing { padding-top: 1rem; }
+.t-mehndi-cone .mc-blessing-card { display: grid; justify-items: center; gap: 1rem; max-width: 40rem; margin: 0 auto; padding-top: clamp(3rem, 9vw, 3.6rem); padding-bottom: clamp(3rem, 9vw, 3.6rem); }
+.t-mehndi-cone .mc-symbols { display: flex; align-items: center; justify-content: center; gap: clamp(.6rem, 3vw, 1.2rem); }
+.t-mehndi-cone .inv-medallion { width: clamp(62px, 17vw, 78px); height: auto; filter: drop-shadow(0 8px 10px var(--mc-shadow)); }
+.t-mehndi-cone .inv-medallion.is-large { width: clamp(84px, 23vw, 104px); }
+.t-mehndi-cone .inv-glyph { font: 600 44px var(--mc-deva); fill: var(--mc-henna); }
+.t-mehndi-cone .inv-glyph-shri { font-size: 30px; }
+.t-mehndi-cone .mc-invocation { font: 600 clamp(1.2rem, 4.6vw, 1.45rem)/1.5 var(--mc-deva); color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-shloka { display: grid; gap: .2rem; font: 500 clamp(1rem, 3.9vw, 1.15rem)/1.7 var(--mc-deva); color: var(--mc-text); }
+.t-mehndi-cone .mc-blessed { display: grid; gap: .15rem; }
+.t-mehndi-cone .mc-deity { font: 400 clamp(1.4rem, 5vw, 1.7rem)/1.3 var(--mc-display); color: var(--mc-ink); }
+.t-mehndi-cone .mc-elders { font: 400 clamp(1.25rem, 4.6vw, 1.5rem)/1.4 var(--mc-display); color: var(--mc-ink); }
+.t-mehndi-cone .mc-photo { width: min(100%, 22rem); padding: 10px; border-radius: 200px 200px 18px 18px; background: var(--mc-ground-2); box-shadow: inset 0 0 0 1.5px var(--mc-henna); }
+.t-mehndi-cone .mc-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 190px 190px 12px 12px; }
+.t-mehndi-cone .mc-intro { max-width: 30rem; font: 400 1.12rem/1.65 var(--mc-sans); color: var(--mc-text); }
+
+/* ---------------- Couple ---------------- */
+.t-mehndi-cone .mc-couple { background: var(--mc-ground-2); }
+.t-mehndi-cone .mc-pair { display: grid; gap: 2.6rem; justify-items: center; }
+.t-mehndi-cone .mc-person { position: relative; width: min(100%, 23rem); }
+.t-mehndi-cone .mc-person-in { position: relative; display: grid; justify-items: center; gap: .3rem; padding: 3.6rem 2.4rem 3.2rem;
+  border-radius: 190px 190px 190px 190px / 110px 110px 110px 110px; background: var(--mc-card);
+  box-shadow: inset 0 0 0 1.5px var(--mc-henna), 0 24px 40px -28px var(--mc-shadow); }
+.t-mehndi-cone .mc-person-in::before { content: ''; position: absolute; inset: 9px; border-radius: inherit; border: 3px dotted var(--mc-line); pointer-events: none; }
+.t-mehndi-cone .mc-person-feather { position: absolute; z-index: 2; top: -26px; width: 42px; height: auto; }
+.t-mehndi-cone .mc-person.is-l .mc-person-feather { left: 8%; transform: rotate(-24deg); }
+.t-mehndi-cone .mc-person.is-r .mc-person-feather { right: 8%; transform: rotate(24deg); }
+.t-mehndi-cone .mc-honorific { font: 400 1.6rem/1.2 var(--mc-script); color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-person h3 { font: 400 clamp(1.6rem, 6.4vw, 2rem)/1.2 var(--mc-display); color: var(--mc-ink); overflow-wrap: anywhere; }
+.t-mehndi-cone .mc-person-vine { width: 120px; height: auto; margin: .5rem 0 .3rem; }
+.t-mehndi-cone .mc-parents { max-width: 15rem; font: 500 1.08rem/1.5 var(--mc-sans); color: var(--mc-text); }
+
+/* ---------------- Countdown: four henna rosettes ---------------- */
+.t-mehndi-cone .mc-countdown { padding-bottom: 1.5rem; }
+.t-mehndi-cone .mc-dots { display: flex; justify-content: center; gap: clamp(.45rem, 3vw, 1.6rem); margin-top: 1.4rem; }
+.t-mehndi-cone .mc-dot { display: grid; justify-items: center; gap: .45rem; }
+.t-mehndi-cone .mc-dot-face { position: relative; display: grid; place-items: center; width: clamp(70px, 20vw, 104px); aspect-ratio: 1; }
+.t-mehndi-cone .mc-dot-face .mc-rosette { position: absolute; inset: 0; width: 100%; height: 100%; }
+.t-mehndi-cone .mc-rosette-face { fill: var(--mc-card); }
+.t-mehndi-cone .mc-rosette-bloom .mc-ink-line { stroke-width: 1.3; }
+.t-mehndi-cone .mc-arch-in::before { content: ''; display: block; width: 74px; height: 10px; margin: -1.4rem auto .7rem;
+  background: radial-gradient(circle, var(--mc-haldi) 0 2.4px, transparent 2.8px) 0 50% / 14.8px 10px repeat-x; opacity: .9; }
+.t-mehndi-cone .mc-dot-face strong { position: relative; font: 400 clamp(1.35rem, 5.4vw, 2rem)/1 var(--mc-display); color: var(--mc-ink); }
+.t-mehndi-cone .mc-dot-label { font: 700 .72rem/1 var(--mc-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--mc-muted); }
+
+/* ---------------- Functions: henna arches ---------------- */
+.t-mehndi-cone .mc-functions { background: var(--mc-ground-2); }
+.t-mehndi-cone .mc-chip { display: inline-flex; align-items: center; gap: .5rem; margin: -.6rem auto 2rem; padding: .55rem 1.1rem; border-radius: 999px;
+  background: var(--mc-card); color: var(--mc-text); text-decoration: none; box-shadow: inset 0 0 0 1.5px var(--mc-line); font-size: 1rem; }
+.t-mehndi-cone .mc-chip strong { color: var(--mc-ink); }
+.t-mehndi-cone .mc-days { display: grid; gap: clamp(2.6rem, 7vw, 3.6rem); }
+.t-mehndi-cone .mc-day-label { display: flex; align-items: center; justify-content: center; gap: .8rem; margin-bottom: 3.6rem; }
+.t-mehndi-cone .mc-day-label span { display: grid; gap: .15rem; font: 400 clamp(1.15rem, 4.6vw, 1.4rem)/1.3 var(--mc-display); color: var(--mc-ink); }
+.t-mehndi-cone .mc-day-label small { font: 700 .74rem/1.2 var(--mc-sans); letter-spacing: .22em; text-transform: uppercase; color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-day-label .mc-paisley { flex: none; width: 26px; height: auto; }
+.t-mehndi-cone .mc-day-label .mc-paisley.is-r { transform: scaleX(-1); }
+.t-mehndi-cone .mc-arches { display: grid; gap: 4rem 1.6rem; justify-content: center; grid-template-columns: minmax(0, 21rem); }
+.t-mehndi-cone .mc-arch { position: relative; display: grid; padding: 5rem 1.3rem 3.6rem; border-radius: 50% 50% 22px 22px / 150px 150px 22px 22px;
+  background: var(--mc-card); box-shadow: inset 0 0 0 1.5px var(--mc-henna), 0 24px 40px -28px var(--mc-shadow); }
+.t-mehndi-cone .mc-arch::before { content: ''; position: absolute; inset: 9px 9px 9px; border: 3px dotted var(--mc-line); border-radius: 50% 50% 15px 15px / 142px 142px 15px 15px; pointer-events: none; }
+.t-mehndi-cone .mc-arch-crown { position: absolute; left: 50%; top: -42px; display: grid; place-items: center; width: 84px; height: 84px; margin-left: -42px;
+  border-radius: 50%; background: var(--mc-card); box-shadow: 0 0 0 1.5px var(--mc-henna), 0 10px 18px -10px var(--mc-shadow); }
+.t-mehndi-cone .mc-arch-crown .mc-rosette { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+.t-mehndi-cone .mc-arch-crown .inv-event-icon { position: relative; width: 44px; height: 44px; color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-arch-in { position: relative; display: grid; justify-items: center; gap: .35rem; }
+.t-mehndi-cone .mc-arch h3 { font: 400 clamp(1.6rem, 6vw, 1.9rem)/1.2 var(--mc-display); color: var(--mc-ink); overflow-wrap: anywhere; }
+.t-mehndi-cone .mc-arch-sub { font: 400 1.45rem/1.25 var(--mc-script); color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-time { display: inline-block; margin-top: .3rem; padding: .3rem .95rem; border-radius: 999px; background: var(--mc-pill); color: var(--mc-pill-text);
+  font: 700 .92rem/1.3 var(--mc-sans); letter-spacing: .06em; }
+.t-mehndi-cone .mc-arch-place { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .45rem; margin-top: .4rem;
+  font: 600 .92rem/1.4 var(--mc-sans); color: var(--mc-muted); }
+.t-mehndi-cone .mc-arch-place a, .t-mehndi-cone .mc-link { color: var(--mc-accent-ink); font-weight: 700; }
+.t-mehndi-cone .mc-arch-cuff { position: absolute; left: 14px; bottom: 14px; width: calc(100% - 28px); opacity: .7; }
+
+/* ---------------- RSVP ---------------- */
+.t-mehndi-cone .mc-rsvp-body { margin-top: 1.2rem; text-align: left; }
+.t-mehndi-cone .guest-wedding-page { width: auto; margin: 0; }
+.t-mehndi-cone .invite-panel { position: relative; margin: 0; border: 0; border-radius: 22px; background: var(--mc-card); color: var(--mc-text);
+  box-shadow: inset 0 0 0 1.5px var(--mc-henna), 0 0 0 6px var(--mc-ground-2), 0 0 0 7.5px var(--mc-line), 0 24px 40px -28px var(--mc-shadow); font-family: var(--mc-sans); }
+.t-mehndi-cone .invite-panel h2 { font: 400 clamp(1.7rem, 5.6vw, 2.1rem)/1.15 var(--mc-display); color: var(--mc-ink); }
+.t-mehndi-cone .invite-panel button { border-radius: 999px; background: var(--mc-button); border-color: var(--mc-button); color: var(--mc-on-button); font-family: var(--mc-sans); font-weight: 700; }
+.t-mehndi-cone .invite-panel .invite-secondary { color: var(--mc-button); background: transparent; }
+.t-mehndi-cone .invite-panel .invite-secondary[aria-pressed="true"] { color: var(--mc-on-button); background: var(--mc-button); }
+.t-mehndi-cone .invite-panel a { color: var(--mc-accent-ink); }
+.t-mehndi-cone .invite-toolbar :is(select, input) { background: var(--mc-ground); color: var(--mc-text); }
+.t-mehndi-cone .invite-feedback { background: var(--mc-card); }
+
+/* ---------------- Families ---------------- */
+.t-mehndi-cone .mc-families { background: var(--mc-ground-2); }
+.t-mehndi-cone .mc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.4rem; align-items: start; }
+.t-mehndi-cone .mc-family { padding-top: 2.4rem; padding-bottom: 2.4rem; }
+.t-mehndi-cone .mc-family h3 { font: 400 1.5rem/1.2 var(--mc-display); color: var(--mc-accent-ink); margin-bottom: .3rem; }
+.t-mehndi-cone .mc-family-line { position: relative; padding: .7rem 0; }
+.t-mehndi-cone .mc-family-line ~ .mc-family-line { border-top: 3px dotted var(--mc-line); }
+.t-mehndi-cone .mc-name { font: 400 clamp(1.12rem, 4.2vw, 1.26rem)/1.45 var(--mc-display); color: var(--mc-ink); }
+
+/* ---------------- Venue ---------------- */
+.t-mehndi-cone .mc-venue-card { display: grid; justify-items: center; gap: 1rem; max-width: 40rem; margin: 0 auto; }
+.t-mehndi-cone .mc-venue-art { width: min(100%, 230px); height: auto; margin-bottom: .2rem; }
+.t-mehndi-cone .mc-place { display: grid; gap: .25rem; justify-items: center; }
+.t-mehndi-cone .mc-place h3 { font: 400 1.6rem/1.2 var(--mc-display); color: var(--mc-ink); }
+.t-mehndi-cone .mc-address { color: var(--mc-text); max-width: 28rem; }
+.t-mehndi-cone .mc-place.is-attire { width: 100%; padding-top: 1rem; border-top: 3px dotted var(--mc-line); }
+.t-mehndi-cone .mc-link { display: inline-flex; align-items: center; gap: .35rem; }
+.t-mehndi-cone .mc-venue-card .mc-actions { margin-top: .4rem; }
+
+/* ---------------- Contacts ---------------- */
+.t-mehndi-cone .mc-contacts-section { padding-top: 1rem; }
+.t-mehndi-cone .mc-contacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.2rem; }
+.t-mehndi-cone .mc-contact { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .4rem 1rem; text-align: left;
+  padding: 1.2rem 1.3rem; border-radius: 20px; background: var(--mc-card); box-shadow: inset 0 0 0 1.5px var(--mc-line), 0 20px 30px -24px var(--mc-shadow); }
+.t-mehndi-cone .mc-contact-badge { position: relative; display: grid; place-items: center; width: 56px; height: 56px; }
+.t-mehndi-cone .mc-contact-badge .mc-rosette { position: absolute; inset: 0; width: 100%; height: 100%; }
+.t-mehndi-cone .mc-contact-badge b { position: relative; font: 400 1.9rem/1 var(--mc-script); color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-contact h3 { font: 400 1.4rem/1.2 var(--mc-display); color: var(--mc-ink); overflow-wrap: anywhere; }
+.t-mehndi-cone .mc-contact-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
+.t-mehndi-cone .mc-contact-actions .mc-button { flex: 1 1 8rem; }
+
+/* ---------------- Closing ---------------- */
+.t-mehndi-cone .mc-closing { padding-bottom: clamp(4rem, 10vw, 6rem); background: linear-gradient(180deg, var(--mc-ground), var(--mc-ground-2)); }
+.t-mehndi-cone .mc-closing .mc-wrap { display: grid; justify-items: center; gap: .6rem; }
+.t-mehndi-cone .mc-closing-feathers { display: flex; align-items: flex-end; justify-content: center; gap: .2rem; margin-bottom: 1rem; }
+.t-mehndi-cone .mc-closing-feathers .mc-feather { width: 46px; height: auto; }
+.t-mehndi-cone .mc-closing-feathers .mc-feather.is-l { transform: rotate(-28deg) translateX(8px); }
+.t-mehndi-cone .mc-closing-feathers .mc-feather.is-r { transform: rotate(28deg) translateX(-8px); }
+.t-mehndi-cone .mc-closing-feathers .mc-rosette { width: 70px; height: auto; margin-bottom: -10px; }
+.t-mehndi-cone .mc-closing-line { max-width: 34rem; font: 400 clamp(1.4rem, 5.4vw, 1.8rem)/1.4 var(--mc-display); color: var(--mc-accent-ink); }
+.t-mehndi-cone .mc-closing-names { max-width: 100%; margin: .2rem 0; font: 400 clamp(3rem, 13vw, 5rem)/1.15 var(--mc-script); color: var(--mc-ink); white-space: nowrap; }
+.t-mehndi-cone .mc-closing-names em { font: italic 400 .45em/1 var(--mc-display); color: var(--mc-accent-ink); margin: 0 .25em; }
+.t-mehndi-cone .mc-hosts { font: 400 clamp(1.3rem, 4.8vw, 1.6rem)/1.4 var(--mc-display); color: var(--mc-ink); }
+
+.t-mehndi-cone .mc-music {
+  position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 26;
+  display: inline-flex; align-items: center; gap: .55rem; min-height: 3.1rem; padding: .6rem 1.25rem;
+  border: 2px solid var(--mc-haldi); border-radius: 999px; background: var(--mc-button); color: var(--mc-on-button);
+  font: 700 1rem var(--mc-sans); cursor: pointer; box-shadow: 0 14px 28px -12px var(--mc-shadow);
+}
+.t-mehndi-cone .mc-music.is-pulse { animation: mc-attention 1.6s ease-in-out infinite; }
+@keyframes mc-attention { 50% { transform: scale(1.06); } }
+
+/* ---------------- Larger screens ---------------- */
+@media (min-width: 720px) {
+  .t-mehndi-cone .mc-pair { grid-template-columns: repeat(2, minmax(0, 23rem)); justify-content: center; gap: 2.4rem; }
+  .t-mehndi-cone .mc-pair.is-single { grid-template-columns: minmax(0, 23rem); }
+  .t-mehndi-cone .mc-arches { grid-template-columns: repeat(auto-fit, minmax(15rem, 17.5rem)); }
+}
+@media (min-width: 900px) {
+  .t-mehndi-cone .mc-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+  .t-mehndi-cone .mc-hero-mandala { width: min(100%, 28rem); }
+}
+@media (min-width: 1100px) {
+  .t-mehndi-cone .mc-edges { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-mehndi-cone *, .t-mehndi-cone *::before, .t-mehndi-cone *::after { animation: none !important; transition: none !important; }
+  .t-mehndi-cone [data-reveal] { opacity: 1; transform: none; }
+}
