@@ -149,8 +149,12 @@ func TestInvitationShareLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_invitations SET published = jsonb_set(published, '{content,couplePhoto}',
-		jsonb_build_object('name', $2::text, 'focusX', 40, 'focusY', 25)) WHERE wedding_id = $1`, created, publishedPhoto.Name); err != nil {
+	// In the draft, so it is published with the rest.
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_invitations SET content = jsonb_set(content, '{couplePhoto}',
+		jsonb_build_object('name', $2::text, 'focusX', 40, 'focusY', 25)),
+		published = CASE WHEN published ? 'content' THEN jsonb_set(published, '{content,couplePhoto}',
+			jsonb_build_object('name', $2::text, 'focusX', 40, 'focusY', 25)) END
+		WHERE wedding_id = $1`, created, publishedPhoto.Name); err != nil {
 		t.Fatal(err)
 	}
 	invitation := "/api/workspace/weddings/" + created + "/guest-rsvp/invitation"
