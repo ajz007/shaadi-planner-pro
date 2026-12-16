@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { BananaLeaf, BananaPlant, Bell, Gopuram, JasmineStrand, JasmineSwag, KnotTile, Kolam, Lamp, Pillar, SymbolPlate, useKolam } from './art'
 import './style.css'
 
@@ -129,7 +130,7 @@ function Steps({ events, content, zone, sharedPlace }: { events: InvitationEvent
             <span className="tk-step-icon"><EventArt icon={iconFor(event, style)} /></span>
             <div className="tk-step-text">
               <h3>{event.name}</h3>
-              {style?.subtitle && <p className="tk-step-sub">{style.subtitle}</p>}
+              {style?.subtitle && <p className="tk-step-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
               {!sharedPlace && event.place && <p className="tk-step-place">
                 {Icon.pin}<span>{event.place}</span>
                 {link && <a href={link} target="_blank" rel="noreferrer">Directions</a>}
@@ -351,7 +352,7 @@ export default function TempleKolam({ page, invitation, manifest: design, option
     <div className="tk-backdrop" aria-hidden="true" />
     {preview && <p className="tk-preview">Preview · This is how your guests will see the invitation</p>}
     <main className="tk-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </main>
 
     {music.available && open && <button type="button" className={'tk-music' + (music.blocked ? ' is-pulse' : '')}

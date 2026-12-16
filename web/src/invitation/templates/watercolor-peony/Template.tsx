@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { ArtDefs, Bouquet, Drop, Stroke, Wash } from './art'
 import './style.css'
 
@@ -129,7 +130,7 @@ function Swatches({ events, content, zone, sharedPlace }: { events: InvitationEv
               <div className="wp-swatch-text">
                 <p className="wp-swatch-no">No. {String(k + 1).padStart(2, '0')}</p>
                 <h3>{event.name}</h3>
-                {style?.subtitle && <p className="wp-swatch-sub">{style.subtitle}</p>}
+                {style?.subtitle && <p className="wp-swatch-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
                 <p className="wp-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
                 {!sharedPlace && event.place && <p className="wp-swatch-place">
                   {Icon.pin}<span>{event.place}</span>
@@ -378,7 +379,7 @@ export default function WatercolorPeony({ page, invitation, manifest: design, op
     {preview && <p className="wp-preview">Preview · This is how your guests will see the invitation</p>}
     <Container className="wp-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
       {greeting && <p className="wp-greeting">Dear {greeting},</p>}
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </Container>
 
     {music.available && open && <button type="button" className={'wp-music' + (music.blocked ? ' is-pulse' : '')}

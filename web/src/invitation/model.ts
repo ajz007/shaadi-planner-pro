@@ -43,7 +43,10 @@ export type FamilyLine = { relation: string; names: string }
 export type FamilyCard = { title: string; lines: FamilyLine[] }
 export type FamilySection = { heading: string; cards: FamilyCard[] }
 export type Contact = { name: string; role: string; phone: string }
-export type EventStyle = { icon: EventIcon; subtitle: string; timeLabel: string }
+// attire and photo are optional: what to wear, and a photo for the function.
+export type EventStyle = { icon: EventIcon; subtitle: string; timeLabel: string; attire?: string; photo?: InvitationPhoto }
+// One moment in the couple's story: when, where, a line or two, a photo.
+export type StoryChapter = { when: string; place: string; text: string; photo?: InvitationPhoto }
 
 export type InvitationContent = {
   groom: InvitationPerson
@@ -68,6 +71,10 @@ export type InvitationContent = {
   regardsIntro: string
   hosts: string
   couplePhoto?: InvitationPhoto
+  // Shown only when the family adds them.
+  story?: StoryChapter[]
+  gallery?: InvitationPhoto[]
+  monogram?: string
 }
 
 export type InvitationEvent = {

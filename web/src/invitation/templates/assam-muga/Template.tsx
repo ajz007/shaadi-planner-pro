@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Band, Digits, FoldedGamosa, TeaHills, TeaSprig, Weave, Xorai, XoraiFoot } from './art'
 import type { Motif } from './art'
 import './style.css'
@@ -175,7 +176,7 @@ function Functions({ events, content, zone, sharedPlace }: { events: InvitationE
               <span className="am-function-icon"><EventArt icon={iconFor(event, style)} /></span>
               <div className="am-function-text">
                 <h3>{event.name}</h3>
-                {style?.subtitle && <p className="am-function-sub">{style.subtitle}</p>}
+                {style?.subtitle && <p className="am-function-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
                 <p className="am-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
                 {!sharedPlace && event.place && <p className="am-function-place">
                   {Icon.pin}<span>{event.place}</span>
@@ -415,7 +416,7 @@ export default function AssamMuga({ page, invitation, manifest: design, options,
     </div>
     {preview && <p className="am-preview">Preview · This is how your guests will see the invitation</p>}
     <Container className="am-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </Container>
 
     {music.available && open && <button type="button" className={'am-music' + (music.blocked ? ' is-pulse' : '')}

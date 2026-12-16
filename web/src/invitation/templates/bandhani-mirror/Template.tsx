@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Abhla, Bunting, ClothArt, Dandiya, DotDiamond, Knot, Leheriya, MedallionRing, Mirror, Roundel, SymbolMark, ringMirrors } from './art'
 import './style.css'
 
@@ -135,7 +136,7 @@ function Swatches({ events, content, zone, sharedPlace }: { events: InvitationEv
             </div>
             <div className="bm-swatch-body">
               <h3>{event.name}</h3>
-              {style?.subtitle && <p className="bm-swatch-sub">{style.subtitle}</p>}
+              {style?.subtitle && <p className="bm-swatch-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
               <p className="bm-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
               {!sharedPlace && event.place && <p className="bm-swatch-place">
                 <span>{event.place}</span>
@@ -395,7 +396,7 @@ export default function BandhaniMirror({ page, invitation, manifest: design, opt
       stage={stage} onOpen={unfold} onContinue={finish} />}
     {preview && <p className="bm-preview">Preview · This is how your guests will see the invitation</p>}
     <Container className="bm-main" aria-hidden={!open && stage !== 'leaving'}>
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </Container>
 
     {music.available && open && <button type="button" className={'bm-music' + (music.blocked ? ' is-pulse' : '')}

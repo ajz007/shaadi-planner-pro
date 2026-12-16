@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Cow, CowFrieze, Fringe, Kadamba, Lotus, LotusCrown, Patterns, Pavilion, Pond, Rosette, Valance } from './art'
 import './style.css'
 
@@ -175,7 +176,7 @@ function Gatherings({ events, content, zone, sharedPlace }: { events: Invitation
             </div>
             <div className="pg-tile-text">
               <h3>{event.name}</h3>
-              {style?.subtitle && <p className="pg-tile-sub">{style.subtitle}</p>}
+              {style?.subtitle && <p className="pg-tile-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
               <p className="pg-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
               {!sharedPlace && event.place && <p className="pg-tile-place">
                 {Icon.pin}<span>{event.place}</span>
@@ -395,7 +396,7 @@ export default function PichwaiGarden({ page, invitation, manifest: design, opti
     <Container className="pg-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
       <Valance />
       {greeting && <p className="pg-greeting">Dear {greeting},</p>}
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </Container>
 
     {music.available && open && <button type="button" className={'pg-music' + (music.blocked ? ' is-pulse' : '')}

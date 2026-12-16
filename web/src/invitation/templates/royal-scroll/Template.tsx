@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { BorderStrip, Cartouche, Coin, Corner, ElephantSolo, Finial, Jhalar, JaliField, Rule, SymbolMedal, Tassel, WaxSeal } from './art'
 import type { Scene } from './art'
 import './style.css'
@@ -154,7 +155,7 @@ function Itinerary({ events, content, zone, sharedPlace }: { events: InvitationE
             </span>
             <div className="rs-entry-text">
               <h3>{event.name}</h3>
-              {style?.subtitle && <p className="rs-entry-sub">{style.subtitle}</p>}
+              {style?.subtitle && <p className="rs-entry-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
               <p className="rs-entry-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
               {!sharedPlace && event.place && <p className="rs-entry-place">
                 {Icon.pin}<span>{event.place}</span>
@@ -397,7 +398,7 @@ export default function RoyalScroll({ page, invitation, manifest: design, option
       <div className="rs-paper">
         <BorderStrip className="rs-strip is-l" /><BorderStrip className="rs-strip is-r" />
         <div className="rs-paper-body">
-          {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+          {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
         </div>
       </div>
       <div ref={end}><Roll className="is-end" /></div>

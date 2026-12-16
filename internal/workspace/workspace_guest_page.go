@@ -44,7 +44,7 @@ func showInvitationPhoto(design *guestPageDesign, invitation *publicInvitation, 
 	}
 	design.CoverPhotoURL, design.CoverPhotoFocus = "", nil
 	if !allowed {
-		invitation.Content.CouplePhoto = nil
+		invitation.Content.removePhotos()
 	}
 	if photo := invitation.Content.CouplePhoto; photo != nil {
 		design.CoverPhotoURL = photoURL(photo.Name)

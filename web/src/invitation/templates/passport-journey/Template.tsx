@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Barcode, Crest, FlightArc, Plane, Rosette, StampGlyph, SymbolSeal } from './art'
 import './style.css'
 
@@ -198,7 +199,7 @@ function Stamps({ events, content, zone, sharedPlace }: { events: InvitationEven
               <span className="pp-stamp-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</span>
             </div>
             {(style?.subtitle || (!sharedPlace && event.place)) && <div className="pp-stamp-notes">
-              {style?.subtitle && <p className="pp-stamp-sub">{style.subtitle}</p>}
+              {style?.subtitle && <p className="pp-stamp-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
               {!sharedPlace && event.place && <p className="pp-stamp-place">
                 {Icon.pin}<span>{event.place}</span>
                 {link && <a href={link} target="_blank" rel="noreferrer">Directions</a>}
@@ -432,7 +433,7 @@ export default function PassportJourney({ page, invitation, manifest: design, op
       photo={coverPhotoSrc(page.design)} greeting={greeting} hint={String(options.coverLine ?? '')} stage={stage} onOpen={openPassport} onContinue={finish} />}
     {preview && <p className="pp-preview">Preview · This is how your guests will see the invitation</p>}
     <Container className="pp-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </Container>
 
     {music.available && open && <button type="button" className={'pp-music' + (music.blocked ? ' is-pulse' : '')}

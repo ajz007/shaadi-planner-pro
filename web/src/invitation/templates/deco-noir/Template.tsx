@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Corner, Coupes, DoorInlay, EventBadge, Facade, Fan, Rule, Sunburst, SymbolBadge, Ziggurat } from './art'
 import './style.css'
 
@@ -142,7 +143,7 @@ function Tickets({ events, content, zone, sharedPlace }: { events: InvitationEve
               <EventBadge icon={iconFor(event, style)} />
               <div className="dn-ticket-what">
                 <h3>{event.name}</h3>
-                {style?.subtitle && <p className="dn-ticket-sub">{style.subtitle}</p>}
+                {style?.subtitle && <p className="dn-ticket-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
                 {!sharedPlace && event.place && <p className="dn-ticket-place">
                   {Icon.pin}<span>{event.place}</span>
                   {link && <a href={link} target="_blank" rel="noreferrer">Directions</a>}
@@ -361,7 +362,7 @@ export default function DecoNoir({ page, invitation, manifest: design, options, 
     <div className="dn-rails" aria-hidden="true" />
     {preview && <p className="dn-preview">Preview · This is how your guests will see the invitation</p>}
     <Container className="dn-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </Container>
 
     {toasts.map(toast => <div className="dn-toast" key={toast.id} aria-hidden="true">

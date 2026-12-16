@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { AlponaBand, Bangle, CornerSwirl, DoorAlpona, FishPair, HeroWreath, LotusMarks, Medal, Mukut, SeedLotus, SymbolMark, Topor } from './art'
 import './style.css'
 
@@ -121,7 +122,7 @@ function Procession({ events, content, zone, sharedPlace }: { events: Invitation
             <Paar className="al-stop-card">
               <p className="al-stop-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
               <h3>{event.name}</h3>
-              {style?.subtitle && <p className="al-stop-sub">{style.subtitle}</p>}
+              {style?.subtitle && <p className="al-stop-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
               {!sharedPlace && event.place && <p className="al-stop-place">
                 {Icon.pin}<span>{event.place}</span>
                 {link && <a href={link} target="_blank" rel="noreferrer">Directions</a>}
@@ -333,7 +334,7 @@ export default function BengalAlpona({ page, invitation, manifest: design, optio
     <div className="al-backdrop" aria-hidden="true" />
     {preview && <p className="al-preview">Preview · This is how your guests will see the invitation</p>}
     <main className="al-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </main>
 
     {music.available && open && <button type="button" className={'al-music' + (music.blocked ? ' is-pulse' : '')}

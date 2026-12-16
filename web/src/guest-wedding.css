@@ -126,6 +126,9 @@
 .inv-editor-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .inv-photo-focus { position: relative; justify-self: start; width: min(100%, 280px); padding: 0; border: 0; border-radius: .5rem; overflow: hidden; background: none; cursor: crosshair; line-height: 0; }
 .inv-photo-focus img { display: block; width: 100%; height: auto; }
+.inv-gallery-editor { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.inv-gallery-editor li { display: grid; gap: .4rem; }
+.inv-gallery-editor img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .4rem; }
 .inv-photo-focus:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
 .inv-photo-dot { position: absolute; width: 1.4rem; height: 1.4rem; margin: -.7rem 0 0 -.7rem; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #b45309, 0 2px 6px rgb(0 0 0 / .35); pointer-events: none; }
 .inv-editor-save { position: sticky; bottom: .5rem; z-index: 2; padding: .6rem; background: #fffaf3; border: 1px solid #e3cab6; border-radius: .7rem; }

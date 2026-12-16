@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { ArtDefs, Band, Flower, Parrot, Perch, Seed, Sprig, Tree } from './art'
 import './style.css'
 
@@ -123,7 +124,7 @@ function Boughs({ events, content, zone, sharedPlace }: { events: InvitationEven
                 <span className="kt-leaf-icon"><EventArt icon={iconFor(event, style)} /></span>
                 <div className="kt-leaf-text">
                   <h3>{event.name}</h3>
-                  {style?.subtitle && <p className="kt-leaf-sub">{style.subtitle}</p>}
+                  {style?.subtitle && <p className="kt-leaf-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
                   <p className="kt-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
                   {!sharedPlace && event.place && <p className="kt-leaf-place">
                     {Icon.pin}<span>{event.place}</span>
@@ -360,7 +361,7 @@ export default function KalamkariTree({ page, invitation, manifest: design, opti
       <Band className="kt-side is-l" /><Band className="kt-side is-r" />
       <Band className="kt-edge is-top" />
       {greeting && <p className="kt-greeting">Dear {greeting},</p>}
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
       <Band className="kt-edge is-bottom" />
     </Container>
 

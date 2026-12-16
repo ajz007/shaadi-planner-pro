@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { ArchCrown, Diya, Gate, JaliPattern, JaliShade, Jharokha, Pigeon, Plate, Rooftop, Skyline, TileBand, useArch, Wall } from './art'
 import './style.css'
 
@@ -140,7 +141,7 @@ function Storeys({ events, content, zone, sharedPlace }: { events: InvitationEve
           return <li key={event.id} className="hj-bay">
             <Window size={132} className="hj-event" crown={<span className="hj-disc"><EventArt icon={iconFor(event, style)} /></span>}>
               <h3>{event.name}</h3>
-              {style?.subtitle && <p className="hj-event-sub">{style.subtitle}</p>}
+              {style?.subtitle && <p className="hj-event-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
               <p className="hj-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
               {!sharedPlace && event.place && <p className="hj-event-place">
                 <span>{event.place}</span>
@@ -375,7 +376,7 @@ export default function HaveliJharokha({ page, invitation, manifest: design, opt
     {preview && <p className="hj-preview">Preview · This is how your guests will see the invitation</p>}
     <ShadeContext.Provider value={options.jaliLight === false ? '' : shadeId}>
       <Container className="hj-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
-        {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+        {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
       </Container>
     </ShadeContext.Provider>
 

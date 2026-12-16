@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import './style.css'
 
 const fonts = 'https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Noto+Serif+Devanagari:wght@500;600&display=swap'
@@ -110,7 +111,7 @@ function Timeline({ events, content, zone, sharedPlace }: { events: InvitationEv
               <EventArt icon={iconFor(event, style)} />
               <div>
                 <h3>{event.name}</h3>
-                {style?.subtitle && <p className="inv-event-sub">{style.subtitle}</p>}
+                {style?.subtitle && <p className="inv-event-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
                 <p className="inv-pill">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
                 {!sharedPlace && event.place && <p className="inv-event-place">
                   {Icon.pin}<span>{event.place}</span>
@@ -339,7 +340,7 @@ export default function BlushEnvelope({ page, invitation, manifest: design, opti
     {preview && <p className="inv-preview-banner">Preview · This is how your guests will see the invitation</p>}
     <Container className="inv-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
       <Toran className="is-top" />
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
       <Toran className="is-bottom" />
     </Container>
 
