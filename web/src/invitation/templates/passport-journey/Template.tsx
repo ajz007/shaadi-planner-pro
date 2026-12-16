@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Barcode, Crest, FlightArc, Plane, Rosette, StampGlyph, SymbolSeal } from './art'
 import './style.css'
 
@@ -300,7 +300,7 @@ export default function PassportJourney({ page, invitation, manifest: design, op
       {greeting && <p className="pp-dear" data-reveal>Dear {greeting},</p>}
       {content.intro && <p className="pp-intro" data-reveal>{content.intro}</p>}
       {coverPhotoSrc(page.design) && <figure className="pp-photo" data-reveal>
-        <span className="pp-photo-print"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} /></span>
+        <span className="pp-photo-print"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} /></span>
         <span className="pp-photo-clip" aria-hidden="true" />
       </figure>}
     </Page>,

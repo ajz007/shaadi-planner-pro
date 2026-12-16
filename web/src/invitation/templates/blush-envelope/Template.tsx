@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import './style.css'
 
 const fonts = 'https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Noto+Serif+Devanagari:wght@500;600&display=swap'
@@ -223,7 +223,7 @@ export default function BlushEnvelope({ page, invitation, manifest: design, opti
           {content.intro && <p className="inv-intro" data-reveal>{content.intro}</p>}
           {coverPhotoSrc(page.design) && <figure className="inv-photo" data-reveal>
             <Sprig className="inv-photo-sprig is-l" /><Sprig className="inv-photo-sprig is-r" />
-            <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+            <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
           </figure>}
         </section>
     </>,

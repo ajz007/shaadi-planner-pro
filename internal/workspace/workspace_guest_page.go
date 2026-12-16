@@ -25,6 +25,31 @@ type guestPageDesign struct {
 	// back as CoverPhotoURL.
 	CoverPhoto    []byte `json:"coverPhoto,omitempty"`
 	CoverPhotoURL string `json:"coverPhotoUrl,omitempty"`
+	// CoverPhotoFocus is the point the invitation's frames keep in view.
+	CoverPhotoFocus *photoFocus `json:"coverPhotoFocus,omitempty"`
+}
+
+type photoFocus struct {
+	X int `json:"x"`
+	Y int `json:"y"`
+}
+
+// showInvitationPhoto makes a published invitation's couple photo the one
+// its templates show, in place of the RSVP page's photo, which goes live
+// on saving. Without allowed (a share link with the photo switched off)
+// guests get no photo at all.
+func showInvitationPhoto(design *guestPageDesign, invitation *publicInvitation, allowed bool) {
+	if invitation == nil {
+		return
+	}
+	design.CoverPhotoURL, design.CoverPhotoFocus = "", nil
+	if !allowed {
+		invitation.Content.CouplePhoto = nil
+	}
+	if photo := invitation.Content.CouplePhoto; photo != nil {
+		design.CoverPhotoURL = photoURL(photo.Name)
+		design.CoverPhotoFocus = &photoFocus{X: photo.FocusX, Y: photo.FocusY}
+	}
 }
 
 type guestPageDetails struct {
@@ -78,7 +103,7 @@ func (a *workspaceHTTP) saveGuestPageSettings(w http.ResponseWriter, r *http.Req
 	input.Heading, input.Welcome = strings.TrimSpace(input.Heading), strings.TrimSpace(input.Welcome)
 	if input.Revision < 1 || utf8.RuneCountInString(input.Heading) > 120 || utf8.RuneCountInString(input.Welcome) > 600 ||
 		(input.Theme != "marigold" && input.Theme != "rose") || (input.RemovePhoto && len(input.CoverPhoto) != 0) ||
-		input.CoverPhotoURL != "" {
+		input.CoverPhotoURL != "" || input.CoverPhotoFocus != nil {
 		workspaceFailure(w, errWorkspaceInput)
 		return
 	}
@@ -345,6 +370,7 @@ func (a *workspaceHTTP) guestSchedule(w http.ResponseWriter, r *http.Request) {
 		workspaceFailure(w, err)
 		return
 	}
+	showInvitationPhoto(&page.Design, invitation, true)
 	httpx.Reply(w, http.StatusOK, struct {
 		guestPageDetails
 		Events     []guestScheduleEvent `json:"events"`

@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Defs, MotifArt, OpeningPainting, River, Roundel, Sprig, SymbolMark, motifFor } from './art'
 import './style.css'
 
@@ -249,7 +249,7 @@ export default function MadhubaniFolk({ page, invitation, manifest: design, opti
           {content.eldersNote && <p className="mf-note">{content.eldersNote}</p>}
         </div>}
         {coverPhotoSrc(page.design) && <figure className="mf-photo" data-reveal>
-          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         </figure>}
         {content.intro && <p className="mf-intro" data-reveal>{content.intro}</p>}
       </div>

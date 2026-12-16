@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Corner, Coupes, DoorInlay, EventBadge, Facade, Fan, Rule, Sunburst, SymbolBadge, Ziggurat } from './art'
 import './style.css'
 
@@ -249,7 +249,7 @@ export default function DecoNoir({ page, invitation, manifest: design, options, 
         {content.intro && <p className="dn-intro">{content.intro}</p>}
       </Frame>
       {coverPhotoSrc(page.design) && <figure className="dn-photo" data-reveal>
-        <span className="dn-photo-frame"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} /></span>
+        <span className="dn-photo-frame"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} /></span>
       </figure>}
     </section>,
     hero: () => <section className="dn-hero" aria-label={coupleTitle}>

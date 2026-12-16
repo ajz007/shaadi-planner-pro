@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { AlponaBand, Bangle, CornerSwirl, DoorAlpona, FishPair, HeroWreath, LotusMarks, Medal, Mukut, SeedLotus, SymbolMark, Topor } from './art'
 import './style.css'
 
@@ -244,7 +244,7 @@ export default function BengalAlpona({ page, invitation, manifest: design, optio
           {content.eldersNote && <p className="al-note">{content.eldersNote}</p>}
         </div>}
         {coverPhotoSrc(page.design) && <figure className="al-photo">
-          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         </figure>}
         {content.intro && <p className="al-intro">{content.intro}</p>}
       </Paar>

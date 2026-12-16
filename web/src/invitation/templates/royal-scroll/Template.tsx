@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { BorderStrip, Cartouche, Coin, Corner, ElephantSolo, Finial, Jhalar, JaliField, Rule, SymbolMedal, Tassel, WaxSeal } from './art'
 import type { Scene } from './art'
 import './style.css'
@@ -291,7 +291,7 @@ export default function RoyalScroll({ page, invitation, manifest: design, option
       {greeting && <p className="rs-greeting" data-reveal>Dear {greeting},</p>}
       {content.intro && <p className="rs-intro" data-reveal>{content.intro}</p>}
       {coverPhotoSrc(page.design) && <figure className="rs-photo" data-reveal>
-        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
       </figure>}
     </section>,
     hero: () => <section className="rs-section rs-hero" aria-label={coupleTitle}>

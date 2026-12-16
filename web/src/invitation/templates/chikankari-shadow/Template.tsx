@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Bel, Buti, Hoop, Needle, Paisley, Rosette, Spray, Stitched } from './art'
 import './style.css'
 
@@ -235,7 +235,7 @@ export default function ChikankariShadow({ page, invitation, manifest: design, o
           {content.eldersNote && <p className="cs-note">{content.eldersNote}</p>}
         </div>}
         {coverPhotoSrc(page.design) && <figure className="cs-photo" data-reveal>
-          <span className="cs-photo-hoop"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} /></span>
+          <span className="cs-photo-hoop"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} /></span>
         </figure>}
         {content.intro && <p className="cs-intro" data-reveal>{content.intro}</p>}
       </div>

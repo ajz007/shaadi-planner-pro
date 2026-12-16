@@ -139,18 +139,25 @@ func TestWeddingVideos(t *testing.T) {
 		t.Fatalf("asked before publishing: %s", body)
 	}
 
+	// The video shows the invitation's couple photo, not the RSVP page's.
+	pagePhoto, _, err := store.savePhoto(ctx, wedding, "", testJPEG(t, 24, 16, 200), 24, 16)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo_name=$2 WHERE id=$1`, wedding, pagePhoto.Name); err != nil {
+		t.Fatal(err)
+	}
 	photo := testJPEG(t, 24, 16, 60)
 	savedPhoto, _, err := store.savePhoto(ctx, wedding, "", photo, 24, 16)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo_name=$2 WHERE id=$1`, wedding, savedPhoto.Name); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_invitations (wedding_id, enabled, published, published_at)
-		VALUES ($1, true, jsonb_build_object('content', '{"contacts":[{"name":"Ravi","role":"Uncle","phone":"9800000000"}]}'::jsonb,
+		VALUES ($1, true, jsonb_build_object('content', jsonb_build_object(
+				'contacts', '[{"name":"Ravi","role":"Uncle","phone":"9800000000"}]'::jsonb,
+				'couplePhoto', jsonb_build_object('name', $2::text, 'focusX', 50, 'focusY', 50)),
 			'templateId', 'blush-envelope', 'templateVersion', 1,
-			'templateOptions', '{"palette":"royal"}'::jsonb), now())`, wedding); err != nil {
+			'templateOptions', '{"palette":"royal"}'::jsonb), now())`, wedding, savedPhoto.Name); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_functions (wedding_id, name, starts_at, family_only)

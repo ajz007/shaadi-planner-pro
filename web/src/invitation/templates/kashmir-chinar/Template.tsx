@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Carving, ChinarBranch, ChinarLeaf, Houseboat, Hull, Lacquer, Lattice, Paisley, Peaks, Rule, Shikara, leafPath } from './art'
 import './style.css'
 
@@ -399,7 +399,7 @@ export default function KashmirChinar({ page, invitation, manifest: design, opti
             {content.eldersNote && <p className="kc-note">{content.eldersNote}</p>}
           </div>}
           {coverPhotoSrc(page.design) && <figure className="kc-photo">
-            <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+            <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
           </figure>}
           {content.intro && <p className="kc-intro">{content.intro}</p>}
         </Panel>

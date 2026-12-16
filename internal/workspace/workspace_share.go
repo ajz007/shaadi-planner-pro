@@ -119,7 +119,7 @@ type sharedInvitation struct {
 }
 
 const sharedInvitationQuery = `SELECT w.id,w.name,w.wedding_date::text,w.time_zone,i.share_contacts,
-	i.share_photo AND w.guest_page_photo_name IS NOT NULL, COALESCE(i.published->>'templateId','')
+	i.share_photo AND i.published->'content'->'couplePhoto'->>'name' IS NOT NULL, COALESCE(i.published->>'templateId','')
 	FROM wedding_invitations i JOIN weddings w ON w.id=i.wedding_id
 	WHERE i.share_slug=$1 AND i.share_enabled AND i.enabled AND i.published IS NOT NULL
 	AND (w.plan='family' OR EXISTS (SELECT 1 FROM family_passes p WHERE p.wedding_id=w.id AND p.revoked_at IS NULL))
@@ -152,9 +152,8 @@ func (a *workspaceHTTP) publicInvitationPage(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	page := guestPageDetails{Name: shared.Name, Date: shared.Date, TimeZone: shared.TimeZone}
-	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT w.guest_page_heading,w.guest_page_welcome,w.guest_page_theme,
-		CASE WHEN $2 THEN `+coverPhotoURL+` ELSE '' END FROM weddings w WHERE w.id=$1`, shared.Wedding, shared.Photo),
-		&page.Design.Heading, &page.Design.Welcome, &page.Design.Theme, &page.Design.CoverPhotoURL)
+	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT guest_page_heading,guest_page_welcome,guest_page_theme
+		FROM weddings WHERE id=$1`, shared.Wedding), &page.Design.Heading, &page.Design.Welcome, &page.Design.Theme)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
@@ -173,6 +172,7 @@ func (a *workspaceHTTP) publicInvitationPage(w http.ResponseWriter, r *http.Requ
 		workspaceFailure(w, err)
 		return
 	}
+	showInvitationPhoto(&page.Design, invitation, shared.Photo)
 	if !shared.Contacts {
 		invitation.Content.Contacts = []invitationContact{}
 	}
@@ -215,8 +215,9 @@ func (a *workspaceHTTP) sharedPhoto(w http.ResponseWriter, r *http.Request) {
 	}
 	if err == nil {
 		var name string
-		err = scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT guest_page_photo_name FROM weddings
-			WHERE id=$1 AND guest_page_photo_name IS NOT NULL`, shared.Wedding), &name)
+		err = scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT published->'content'->'couplePhoto'->>'name'
+			FROM wedding_invitations WHERE wedding_id=$1 AND published->'content'->'couplePhoto'->>'name' IS NOT NULL`,
+			shared.Wedding), &name)
 		if err == nil {
 			photo, err = a.store.photoBytes(r.Context(), name)
 		}

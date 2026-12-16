@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Band, Kalga, KalgaPair, Konia, Pallu, Shuttle, Sitara, Spool, SymbolBadge } from './art'
 import './style.css'
 
@@ -275,7 +275,7 @@ export default function BanarasiBrocade({ page, invitation, manifest: design, op
         {content.intro && <p className="bb-intro">{content.intro}</p>}
       </div>
       {coverPhotoSrc(page.design) && <figure className="bb-photo" data-reveal>
-        <span className="bb-photo-frame"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} /></span>
+        <span className="bb-photo-frame"><img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} /></span>
       </figure>}
     </section>,
     hero: () => <section className="bb-hero" aria-label={coupleTitle}>

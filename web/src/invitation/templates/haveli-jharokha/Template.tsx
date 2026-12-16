@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { ArchCrown, Diya, Gate, JaliPattern, JaliShade, Jharokha, Pigeon, Plate, Rooftop, Skyline, TileBand, useArch, Wall } from './art'
 import './style.css'
 
@@ -278,7 +278,7 @@ export default function HaveliJharokha({ page, invitation, manifest: design, opt
           {content.eldersNote && <p className="hj-note">{content.eldersNote}</p>}
         </div>}
         {coverPhotoSrc(page.design) && <figure className="hj-photo">
-          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         </figure>}
         {content.intro && <p className="hj-intro">{content.intro}</p>}
       </Window>

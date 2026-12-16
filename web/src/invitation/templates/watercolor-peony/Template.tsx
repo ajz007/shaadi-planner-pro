@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { ArtDefs, Bouquet, Drop, Stroke, Wash } from './art'
 import './style.css'
 
@@ -255,7 +255,7 @@ export default function WatercolorPeony({ page, invitation, manifest: design, op
         </div>}
         {coverPhotoSrc(page.design) && <figure className="wp-photo" data-reveal>
           <Wash preset={1} className="wp-photo-wash" />
-          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
           <Bouquet kind="sprig" className="wp-photo-art" />
         </figure>}
         {content.intro && <p className="wp-intro" data-reveal>{content.intro}</p>}

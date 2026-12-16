@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Dragonfly, LilyPad, Lotus, LotusRule, PondScene, Reeds, Rings, SymbolFlower } from './art'
 import './style.css'
 
@@ -253,7 +253,7 @@ export default function LotusPond({ page, invitation, manifest: design, options,
       </div>}
       {coverPhotoSrc(page.design) && <figure className="lp-photo" data-reveal>
         <LilyPad className="lp-photo-pad" notch={250} />
-        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         <Lotus className="lp-photo-lotus" />
       </figure>}
       {content.intro && <p className="lp-intro" data-reveal>{content.intro}</p>}

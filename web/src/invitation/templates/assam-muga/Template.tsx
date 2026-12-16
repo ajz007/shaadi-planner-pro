@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Band, Digits, FoldedGamosa, TeaHills, TeaSprig, Weave, Xorai, XoraiFoot } from './art'
 import type { Motif } from './art'
 import './style.css'
@@ -315,7 +315,7 @@ export default function AssamMuga({ page, invitation, manifest: design, options,
             {content.eldersNote && <p className="am-note">{content.eldersNote}</p>}
           </div>}
           {coverPhotoSrc(page.design) && <figure className="am-photo">
-            <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+            <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
           </figure>}
           {content.intro && <p className="am-intro">{content.intro}</p>}
         </Offering>

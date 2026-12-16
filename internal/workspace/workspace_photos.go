@@ -45,6 +45,7 @@ const (
 var (
 	errPhotoLimit = errors.New("wedding photo limit reached")
 	photoFileName = regexp.MustCompile(`^([0-9a-f]{64})\.jpg$`)
+	photoName     = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
 const photoUploadMessage = "Choose a JPEG photo up to 400 KB and 1,600 pixels on each side."
@@ -427,10 +428,37 @@ func (s *workspaceStore) moveGuestPagePhotos(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if _, err := s.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo_name=$2,guest_page_photo=NULL
-			WHERE id=$1 AND guest_page_photo_name IS NULL AND guest_page_photo=$3`, photo.wedding, saved.Name, photo.data); err != nil {
+		moved, err := s.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo_name=$2,guest_page_photo=NULL
+			WHERE id=$1 AND guest_page_photo_name IS NULL AND guest_page_photo=$3`, photo.wedding, saved.Name, photo.data)
+		if err != nil {
+			return err
+		}
+		if count, err := moved.RowsAffected(); err != nil || count == 0 {
+			continue
+		}
+		// As migration 043 did for photos that had already moved.
+		if _, err := s.db.ExecContext(ctx, `UPDATE wedding_invitations SET
+				content=jsonb_set(content,'{couplePhoto}',jsonb_build_object('name',$2::text,'focusX',50,'focusY',50)),
+				published=CASE WHEN published ? 'content' THEN jsonb_set(published,'{content,couplePhoto}',
+					jsonb_build_object('name',$2::text,'focusX',50,'focusY',50)) ELSE published END
+			WHERE wedding_id=$1 AND NOT (content ? 'couplePhoto')`, photo.wedding, saved.Name); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// deleteUnusedPhotos removes photos that nothing has used for a day: not the
+// RSVP page, nor the invitation's draft or published version. The day gives
+// a family time to save the draft a photo was uploaded for.
+func (s *workspaceStore) deleteUnusedPhotos(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM wedding_photos p WHERE p.name IN (
+		SELECT p.name FROM wedding_photos p
+		WHERE p.created_at < now() - interval '1 day'
+		AND NOT EXISTS (SELECT 1 FROM weddings w WHERE w.guest_page_photo_name=p.name)
+		AND NOT EXISTS (SELECT 1 FROM wedding_invitations i WHERE i.wedding_id=p.wedding_id
+			AND (strpos(i.content::text,p.name) > 0 OR strpos(COALESCE(i.published::text,''),p.name) > 0))
+		AND NOT EXISTS (SELECT 1 FROM wedding_videos v WHERE v.photo_name=p.name AND v.status='rendering')
+		ORDER BY p.created_at LIMIT 100)`)
+	return err
 }

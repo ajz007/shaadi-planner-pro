@@ -333,4 +333,40 @@ func TestWeddingPhotos(t *testing.T) {
 	if _, ok := objects.objects[photoObjectKey(again, first.Name)]; !ok {
 		t.Fatal("a re-uploaded photo lost its object")
 	}
+
+	// The invitation draft takes only this wedding's own photos.
+	draft := func(name string, want int) {
+		t.Helper()
+		send("POST", "/api/workspace/weddings/"+again+"/guest-rsvp/invitation", "application/json",
+			[]byte(`{"revision":0,"content":{"couplePhoto":{"name":"`+name+`","focusX":50,"focusY":30}},`+
+				`"template":{"id":"blush-envelope","options":{"palette":"royal","lanterns":false}}}`), owner, nil, want)
+	}
+	draft(movedName, http.StatusUnprocessableEntity)
+	draft(strings.Repeat("g", 64), http.StatusUnprocessableEntity)
+	draft(first.Name, http.StatusOK)
+
+	// Photos nothing uses are cleared after a day; the draft's photo stays.
+	unused := upload(again, testJPEG(t, 10, 10, 5), owner, http.StatusCreated)
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_photos SET created_at=now()-interval '2 days' WHERE wedding_id=$1`, again); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.deleteUnusedPhotos(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var kept []string
+	rows, err := store.db.QueryContext(ctx, `SELECT name FROM wedding_photos WHERE wedding_id=$1`, again)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			t.Fatal(err)
+		}
+		kept = append(kept, name)
+	}
+	rows.Close()
+	if len(kept) != 1 || kept[0] != first.Name || slices.Contains(kept, unused.Name) {
+		t.Fatalf("after clearing unused photos: %v", kept)
+	}
 }

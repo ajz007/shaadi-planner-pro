@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Constellation, Horizon, initialOf, Moon, Sigil, Spark, StarRule } from './art'
 import { useSky } from './sky'
 import './style.css'
@@ -254,7 +254,7 @@ export default function CelestialNight({ page, invitation, manifest: design, opt
           {content.eldersNote && <p className="cn-note">{content.eldersNote}</p>}
         </div>}
         {coverPhotoSrc(page.design) && <figure className="cn-photo">
-          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         </figure>}
         {content.intro && <p className="cn-intro">{content.intro}</p>}
       </div>

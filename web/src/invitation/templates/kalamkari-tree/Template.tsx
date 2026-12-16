@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { ArtDefs, Band, Flower, Parrot, Perch, Seed, Sprig, Tree } from './art'
 import './style.css'
 
@@ -243,7 +243,7 @@ export default function KalamkariTree({ page, invitation, manifest: design, opti
           {content.eldersNote && <p className="kt-note">{content.eldersNote}</p>}
         </div>}
         {coverPhotoSrc(page.design) && <figure className="kt-photo" data-reveal>
-          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         </figure>}
         {content.intro && <p className="kt-intro" data-reveal>{content.intro}</p>}
       </div>

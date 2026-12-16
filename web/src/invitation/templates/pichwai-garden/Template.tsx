@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Cow, CowFrieze, Fringe, Kadamba, Lotus, LotusCrown, Patterns, Pavilion, Pond, Rosette, Valance } from './art'
 import './style.css'
 
@@ -287,7 +287,7 @@ export default function PichwaiGarden({ page, invitation, manifest: design, opti
           {content.eldersNote && <p className="pg-note">{content.eldersNote}</p>}
         </div>}
         {coverPhotoSrc(page.design) && <figure className="pg-photo" data-reveal>
-          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         </figure>}
         {content.intro && <p className="pg-intro" data-reveal>{content.intro}</p>}
       </Frame>

@@ -57,6 +57,12 @@ func (s *workspaceStore) maintainImportPreviews(ctx context.Context) {
 			log.Printf("Could not delete removed photos from storage: %T", err)
 		}
 		cleanup, cancel = context.WithTimeout(ctx, 30*time.Second)
+		err = s.deleteUnusedPhotos(cleanup)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			log.Printf("Could not delete unused photos: %T", err)
+		}
+		cleanup, cancel = context.WithTimeout(ctx, 30*time.Second)
 		err = s.moveGuestPagePhotos(cleanup)
 		cancel()
 		if err != nil && ctx.Err() == nil {
