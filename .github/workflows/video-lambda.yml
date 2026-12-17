@@ -96,6 +96,8 @@ jobs:
           fi
           node scripts/deploy-lambda.mjs
       - name: Render sample videos for new or changed designs
+        timeout-minutes: 25
+        continue-on-error: true
         env:
           AWS_VIDEO_REGION: ${{ vars.AWS_VIDEO_REGION }}
           SPP_RERENDER_SAMPLES: ${{ inputs.rerender_samples && '1' || '' }}
