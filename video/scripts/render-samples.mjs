@@ -38,7 +38,7 @@ const designs = readdirSync(designsFolder)
 
 async function exists(key) {
   try {
-    await s3.send(new HeadObjectCommand({ Bucket: bucketName, Key: key }))
+    await withinTime(s3.send(new HeadObjectCommand({ Bucket: bucketName, Key: key })), 30, 'Checking ' + key)
     return true
   } catch (error) {
     if (error?.$metadata?.httpStatusCode === 404) return false
@@ -46,8 +46,19 @@ async function exists(key) {
   }
 }
 
+// Every AWS call gets its own limit: one that never answers would otherwise
+// hold the deploy job until its two-hour timeout.
+function withinTime(promise, seconds, what) {
+  let timer
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${what} did not answer within ${seconds} seconds`)), seconds * 1000) }),
+  ]).finally(() => clearTimeout(timer))
+}
+
 async function render(composition, templateId, key) {
-  const { renderId } = await renderMediaOnLambda({
+  const deadline = Date.now() + 8 * 60 * 1000
+  const { renderId } = await withinTime(renderMediaOnLambda({
     region, functionName, serveUrl, composition,
     inputProps: { templateId },
     codec: 'h264', imageFormat: 'jpeg', crf: 27, x264Preset: 'medium', scale: 1.5,
@@ -59,28 +70,30 @@ async function render(composition, templateId, key) {
     logLevel: 'warn',
     forceBucketName: bucketName,
     outName: { bucketName, key },
-  })
-  const deadline = Date.now() + 8 * 60 * 1000
+  }), 120, 'Starting the render')
   for (;;) {
     await new Promise(resolve => setTimeout(resolve, 3000))
-    const progress = await getRenderProgress({ renderId, bucketName, functionName, region })
+    const progress = await withinTime(getRenderProgress({ renderId, bucketName, functionName, region }), 60, 'Checking the render')
     if (progress.fatalErrorEncountered) throw new Error(progress.errors[0]?.message ?? 'render failed')
     if (progress.done) return progress.outputSizeInBytes ?? 0
     if (Date.now() > deadline) throw new Error('render took longer than 8 minutes')
   }
 }
 
+// The whole run stops after 20 minutes; samples left over are tried next time.
+const runDeadline = Date.now() + 20 * 60 * 1000
 const failed = []
 let rendered = 0
 for (const design of designs) {
   for (const kind of kinds) {
     const key = `samples/${design.id}/v${design.version}/${kind.file}`
-    if (!rerender && await exists(key)) continue
+    if (Date.now() > runDeadline) { failed.push(key); continue }
     try {
+      if (!rerender && await exists(key)) continue
       const bytes = await render(kind.composition, design.id, key)
       // The key changes with the design's version, so browsers may keep it.
-      await s3.send(new CopyObjectCommand({ Bucket: bucketName, Key: key, CopySource: `${bucketName}/${key}`,
-        MetadataDirective: 'REPLACE', ContentType: 'video/mp4', CacheControl: 'public, max-age=31536000, immutable' }))
+      await withinTime(s3.send(new CopyObjectCommand({ Bucket: bucketName, Key: key, CopySource: `${bucketName}/${key}`,
+        MetadataDirective: 'REPLACE', ContentType: 'video/mp4', CacheControl: 'public, max-age=31536000, immutable' })), 60, 'Saving ' + key)
       rendered++
       console.log(`rendered ${key} (${Math.round(bytes / 1024)} KB)`)
     } catch (error) {
@@ -98,3 +111,5 @@ if (failed.length) {
   console.error(`${failed.length} failed: ${failed.join(', ')}`)
   for (const key of failed) console.log(`::warning title=Sample video not rendered::${key} failed; the next deploy will try it again`)
 }
+// A call that timed out may still hold a connection open; don't wait for it.
+process.exit(0)
