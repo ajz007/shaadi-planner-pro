@@ -1,0 +1,25 @@
+{
+  "id": "gond-dotwork",
+  "version": 1,
+  "order": 28,
+  "name": "Gond Dotwork",
+  "description": "A dotted bird fills with bright dots, dashes and scales at a tap, spreads its wings and flies off, opening a storybook forest where deer, fish and trees guard every chapter and each function hangs as a patterned leaf on a branch.",
+  "premium": false,
+  "tags": {
+    "mood": ["playful", "festive", "heritage"],
+    "region": ["all-india"],
+    "time": "any"
+  },
+  "sections": ["hero", "blessing", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    { "key": "palette", "label": "Palette", "type": "choice", "default": "jungle",
+      "choices": [
+        { "value": "jungle", "label": "Jungle Bright", "swatch": ["#f7ecd3", "#0b8a87", "#2a1736"] },
+        { "value": "night", "label": "Night Forest (dark)", "swatch": ["#101828", "#ff5fa2", "#f7ecd6"] }
+      ] },
+    { "key": "openingLine", "label": "Line under the bird", "type": "text", "max": 100, "default": "",
+      "help": "Leave empty for “Tap the bird to fill it with colour”." },
+    { "key": "creatures", "label": "Creatures beside each chapter", "type": "boolean", "default": true },
+    { "key": "ripple", "label": "Patterns ripple through the creatures", "type": "boolean", "default": true }
+  ]
+}
