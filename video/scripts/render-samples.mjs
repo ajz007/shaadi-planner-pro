@@ -10,7 +10,8 @@
 // policy makes public. A video that already exists is skipped, so a run only
 // renders new designs and designs whose manifest version went up. To render
 // them all again after an art change that kept the version, set
-// SPP_RERENDER_SAMPLES=1.
+// SPP_RERENDER_SAMPLES=1. A sample that fails to render is reported as a
+// warning and does not fail the run.
 //
 // The samples are 540 × 960 (scale 1.5), small enough to play on a landing
 // page over mobile data; families' own videos stay 1080 × 1920.
@@ -89,7 +90,11 @@ for (const design of designs) {
   }
 }
 console.log(`${rendered} sample videos rendered, ${designs.length * kinds.length - rendered - failed.length} already up to date`)
+// Samples are for the public pages, not for families' videos, so one that
+// fails is a warning on the run, not a failure: a failed check here would
+// stop Railway deploying the app (it waits for CI). A failed sample is
+// missing from S3, so the next run tries it again.
 if (failed.length) {
   console.error(`${failed.length} failed: ${failed.join(', ')}`)
-  process.exit(1)
+  for (const key of failed) console.log(`::warning title=Sample video not rendered::${key} failed; the next deploy will try it again`)
 }
