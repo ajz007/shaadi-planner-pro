@@ -1,6 +1,7 @@
 // Content model for the digital invitation. It mirrors invitationContent in
 // internal/workspace/workspace_invitation.go. Content is shared by every
 // template; a template only decides how it looks and which sections it shows.
+import type { InvitationPhoto } from './photos'
 
 export type SectionKey = 'blessing' | 'hero' | 'countdown' | 'couple' | 'events' | 'rsvp' | 'family' | 'venue' | 'contacts' | 'closing'
 export type TemplateOption =
@@ -66,6 +67,7 @@ export type InvitationContent = {
   closing: string
   regardsIntro: string
   hosts: string
+  couplePhoto?: InvitationPhoto
 }
 
 export type InvitationEvent = {

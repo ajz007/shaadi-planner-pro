@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Abhla, Bunting, ClothArt, Dandiya, DotDiamond, Knot, Leheriya, MedallionRing, Mirror, Roundel, SymbolMark, ringMirrors } from './art'
 import './style.css'
 
@@ -297,7 +297,7 @@ export default function BandhaniMirror({ page, invitation, manifest: design, opt
         {content.eldersNote && <p className="bm-note">{content.eldersNote}</p>}
       </div>}
       {coverPhotoSrc(page.design) && <figure className="bm-photo" data-reveal>
-        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         {['is-tl', 'is-tr', 'is-bl', 'is-br'].map(corner => <Mirror key={corner} className={'is-corner ' + corner} />)}
       </figure>}
       {content.intro && <p className="bm-intro" data-reveal>{content.intro}</p>}

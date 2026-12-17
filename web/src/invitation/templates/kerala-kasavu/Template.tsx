@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Backwaters, Deepam, Jasmine, Lamp, LampFlames, Nirapara, Palm, SymbolPlate, wickOrder } from './art'
 import './style.css'
 
@@ -280,7 +280,7 @@ export default function KeralaKasavu({ page, invitation, manifest: design, optio
         {content.eldersNote && <p className="kk-note">{content.eldersNote}</p>}
       </div>}
       {coverPhotoSrc(page.design) && <figure className="kk-photo" data-reveal>
-        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
       </figure>}
       {content.intro && <p className="kk-intro" data-reveal>{content.intro}</p>}
     </section>,

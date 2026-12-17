@@ -260,7 +260,8 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 			CASE WHEN $2 AND share_enabled AND enabled THEN COALESCE(share_slug,'') ELSE '' END AS share,
 			CASE WHEN $3 THEN save_the_date_design END AS own_design
 			FROM wedding_invitations WHERE wedding_id=$1)
-		SELECT w.name,w.guest_page_heading,w.wedding_date::text,w.time_zone,w.guest_page_photo_name IS NOT NULL,COALESCE(w.guest_page_photo_name,''),
+		SELECT w.name,w.guest_page_heading,w.wedding_date::text,w.time_zone,i.shown->'content'->'couplePhoto'->>'name' IS NOT NULL,
+		COALESCE(i.shown->'content'->'couplePhoto'->>'name',''),
 		i.shown->'content',i.shown->>'templateId',(i.shown->>'templateVersion')::integer,i.shown->'templateOptions',i.share,i.own_design
 		FROM weddings w JOIN i ON i.wedding_id=w.id
 		WHERE w.id=$1 AND i.shown IS NOT NULL`, wedding, paid, saveTheDate).
@@ -333,14 +334,16 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	var claimed bool
-	err = a.store.db.QueryRowContext(ctx, `INSERT INTO wedding_videos (wedding_id,kind,language,status,photo_token,requested_by,watermarked,template_id,snapshot_hash)
-		VALUES ($1,$2,$3,'rendering',$4,$5,$7,$8,$9)
+	err = a.store.db.QueryRowContext(ctx, `INSERT INTO wedding_videos (wedding_id,kind,language,status,photo_token,requested_by,watermarked,template_id,snapshot_hash,photo_name)
+		VALUES ($1,$2,$3,'rendering',$4,$5,$7,$8,$9,NULLIF($10,''))
 		ON CONFLICT (wedding_id,kind) DO UPDATE SET language=excluded.language,status='rendering',photo_token=excluded.photo_token,
+			photo_name=excluded.photo_name,
 			watermarked=excluded.watermarked,template_id=excluded.template_id,snapshot_hash=excluded.snapshot_hash,
 			render_id=NULL,render_bucket=NULL,progress=0,error=NULL,requested_by=excluded.requested_by,requested_at=now(),
 			checked_at=NULL,renders=wedding_videos.renders+1
 		WHERE wedding_videos.status<>'rendering' OR wedding_videos.requested_at < now() - $6::interval
-		RETURNING true`, wedding, input.Kind, input.Language, token, actor, renderTimeoutInterval, !paid, design.ID, hash).Scan(&claimed)
+		RETURNING true`, wedding, input.Kind, input.Language, token, actor, renderTimeoutInterval, !paid, design.ID, hash,
+		photoHash).Scan(&claimed)
 	if errors.Is(err, sql.ErrNoRows) {
 		httpx.Fail(w, http.StatusConflict, "This video is already being made. It will be ready in a minute or two.")
 		return
@@ -439,8 +442,8 @@ func (a *workspaceHTTP) videoPhoto(w http.ResponseWriter, r *http.Request) {
 	}
 	var name string
 	var photo []byte
-	err := a.store.db.QueryRowContext(r.Context(), `SELECT w.guest_page_photo_name FROM wedding_videos v JOIN weddings w ON w.id=v.wedding_id
-		WHERE v.photo_token=$1 AND v.status='rendering' AND v.requested_at > now() - $2::interval AND w.guest_page_photo_name IS NOT NULL`,
+	err := a.store.db.QueryRowContext(r.Context(), `SELECT photo_name FROM wedding_videos
+		WHERE photo_token=$1 AND status='rendering' AND requested_at > now() - $2::interval AND photo_name IS NOT NULL`,
 		token, renderTimeoutInterval).Scan(&name)
 	if err == nil {
 		photo, err = a.store.photoBytes(r.Context(), name)

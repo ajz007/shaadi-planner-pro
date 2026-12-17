@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Bird, Cloud, FarHills, FrontHills, Kite, Palace, Sun, TabArrow, TreeHills, VenueMap, Vignette } from './art'
 import './style.css'
 
@@ -286,7 +286,7 @@ export default function PaperPopup({ page, invitation, manifest: design, options
         </div>}
       </div>
       {coverPhotoSrc(page.design) && <figure className="pp-photo" data-reveal>
-        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         <i className="pp-corner is-tl" /><i className="pp-corner is-tr" /><i className="pp-corner is-bl" /><i className="pp-corner is-br" />
       </figure>}
       {content.intro && <p className="pp-intro" data-reveal>{content.intro}</p>}

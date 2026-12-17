@@ -140,7 +140,21 @@ func TestInvitationShareLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The share link shows the published invitation's photo, not the RSVP page's.
 	if _, err := store.db.ExecContext(ctx, `UPDATE weddings SET guest_page_photo_name = $2 WHERE id = $1`, created, savedPhoto.Name); err != nil {
+		t.Fatal(err)
+	}
+	invitationPhoto := testJPEG(t, 30, 20, 200)
+	publishedPhoto, _, err := store.savePhoto(ctx, created, "", invitationPhoto, 30, 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// In the draft, so it is published with the rest.
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_invitations SET content = jsonb_set(content, '{couplePhoto}',
+		jsonb_build_object('name', $2::text, 'focusX', 40, 'focusY', 25)),
+		published = CASE WHEN published ? 'content' THEN jsonb_set(published, '{content,couplePhoto}',
+			jsonb_build_object('name', $2::text, 'focusX', 40, 'focusY', 25)) END
+		WHERE wedding_id = $1`, created, publishedPhoto.Name); err != nil {
 		t.Fatal(err)
 	}
 	invitation := "/api/workspace/weddings/" + created + "/guest-rsvp/invitation"
@@ -187,7 +201,8 @@ func TestInvitationShareLink(t *testing.T) {
 	}
 	open(slug)
 	if shared.Name != "Aarav & Meera" || len(shared.Invitation.Events) != 1 || shared.Invitation.Events[0].Name != "Wedding" ||
-		len(shared.Invitation.Content.Contacts) != 1 || shared.Design.CoverPhotoURL != "" || shared.Invitation.Template.ID != "royal-scroll" {
+		len(shared.Invitation.Content.Contacts) != 1 || shared.Design.CoverPhotoURL != "" || shared.Invitation.Content.CouplePhoto != nil ||
+		shared.Invitation.Template.ID != "royal-scroll" {
 		t.Fatalf("shared invitation: %+v", shared)
 	}
 	var views int64
@@ -211,10 +226,11 @@ func TestInvitationShareLink(t *testing.T) {
 	share := invitation + "/share"
 	request("POST", share, `{"contacts":false,"photo":true}`, owner, http.StatusOK)
 	open(slug)
-	if len(shared.Invitation.Content.Contacts) != 0 || shared.Design.CoverPhotoURL != savedPhoto.URL {
+	if len(shared.Invitation.Content.Contacts) != 0 || shared.Design.CoverPhotoURL != publishedPhoto.URL ||
+		shared.Design.CoverPhotoFocus == nil || *shared.Design.CoverPhotoFocus != (photoFocus{X: 40, Y: 25}) {
 		t.Fatalf("shared invitation without contacts, with the photo: %+v", shared)
 	}
-	if photo := request("GET", "/i/"+slug+"/photo.jpg", "", nil, http.StatusOK); !bytes.Equal(photo.Body.Bytes(), couplePhoto) {
+	if photo := request("GET", "/i/"+slug+"/photo.jpg", "", nil, http.StatusOK); !bytes.Equal(photo.Body.Bytes(), invitationPhoto) {
 		t.Fatalf("photo: %d bytes", photo.Body.Len())
 	}
 	if body := request("GET", "/i/"+slug, "", nil, http.StatusOK).Body.String(); !strings.Contains(body, `<meta property="og:image" content="`+first+`/photo.jpg" />`) {

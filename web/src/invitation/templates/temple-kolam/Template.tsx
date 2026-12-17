@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { BananaLeaf, BananaPlant, Bell, Gopuram, JasmineStrand, JasmineSwag, KnotTile, Kolam, Lamp, Pillar, SymbolPlate, useKolam } from './art'
 import './style.css'
 
@@ -260,7 +260,7 @@ export default function TempleKolam({ page, invitation, manifest: design, option
         {content.eldersNote && <p className="tk-note">{content.eldersNote}</p>}
       </div>}
       {coverPhotoSrc(page.design) && <figure className="tk-photo" data-reveal>
-        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
       </figure>}
       {content.intro && <p className="tk-intro" data-reveal>{content.intro}</p>}
     </section>,

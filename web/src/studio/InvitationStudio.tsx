@@ -6,11 +6,14 @@ import type { GuestPage } from '../GuestWeddingPage'
 import { eventIcons, iconFor, optionsFor, symbols, templateFor, withDefaults } from '../invitation/model'
 import type { EventIcon, InvitationContent, InvitationDesign, InvitationEvent, InvitationSymbol, SectionKey } from '../invitation/model'
 import type { PreviewDraft } from '../invitation/InvitationPreview'
+import type { InvitationPage } from '../invitation/types'
 import { ContactEditor, DesignOptions, FamilyEditor, Field, PersonFields, timeFormat } from './fields'
 import { Gallery } from './Gallery'
 import { PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
 import { WeddingDate } from './WeddingDate'
+import { PhotoField } from './PhotoField'
+import { photoUrl } from '../invitation/photos'
 import { ShareLink, type InvitationShare } from './ShareLink'
 import { InvitationPackCheckout, packReturnKey, payment } from './InvitationPackCheckout'
 import { trackFunnel } from '../funnel'
@@ -31,7 +34,7 @@ type Step = { key: string; title: string; section?: SectionKey; hint: string }
 
 const steps: Step[] = [
   { key: 'design', title: 'Design', section: 'hero', hint: 'Palette and the touches this design offers.' },
-  { key: 'couple', title: 'Couple', section: 'couple', hint: 'Names, honorifics and parents.' },
+  { key: 'couple', title: 'Couple', section: 'couple', hint: 'Names, honorifics, parents and your photo.' },
   { key: 'blessing', title: 'Blessings', section: 'blessing', hint: 'Symbols, shloka, kuldevi, elders and the invitation line.' },
   { key: 'events', title: 'Functions', section: 'events', hint: 'Icons, subtitles and time labels for each function.' },
   { key: 'family', title: 'Family', section: 'family', hint: 'Relatives grouped into cards.' },
@@ -40,6 +43,12 @@ const steps: Step[] = [
   { key: 'closing', title: 'Closing', section: 'closing', hint: 'The last lines and the hosts.' },
   { key: 'music', title: 'Music', hint: 'Background music after the opening.' },
 ]
+
+// The preview shows the draft's couple photo, not the RSVP page's.
+function withCouplePhoto(page: InvitationPage, photo?: InvitationContent['couplePhoto']): InvitationPage {
+  return { ...page, design: { ...page.design, coverPhoto: undefined, coverPhotoUrl: photo && photoUrl(photo.name),
+    coverPhotoFocus: photo && { x: photo.focusX, y: photo.focusY } } }
+}
 
 const previewKey = 'shaadi-invitation-preview'
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Try again.'
@@ -153,7 +162,8 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
 
   const guestEvents = useMemo(() => settings?.events.filter(event => !event.familyOnly) ?? [], [settings?.events])
   const draftFor = (template: InvitationDesign): PreviewDraft => ({
-    page: page ?? { name: wedding.name, date: wedding.date, timeZone: wedding.timeZone, design: { heading: '' } },
+    page: withCouplePhoto(page ?? { name: wedding.name, date: wedding.date, timeZone: wedding.timeZone, design: { heading: '' } },
+      settings!.content.couplePhoto),
     invitation: { template, content: settings!.content, hasMusic: settings!.hasMusic, events: guestEvents },
     musicPath: '/api/workspace' + path + '/invitation/music',
     greeting: 'Sharma family',
@@ -293,6 +303,8 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       <PersonFields title="Bride" person={content.bride} onChange={bride => set({ bride })} />
       <label className="inv-editor-toggle"><input type="checkbox" checked={content.brideFirst} onChange={event => set({ brideFirst: event.target.checked })} />
         Show the bride first (for invitations from the bride’s family)</label>
+      <PhotoField path={path} label="Couple photo" photo={content.couplePhoto} onChange={couplePhoto => set({ couplePhoto })}
+        hint="Shown in the design’s photo frame. It reaches guests when you publish, like the rest of the invitation." />
       {wedding.paid !== false && <p className="inv-editor-hint">{settings.namesKept
         ? 'The couple’s names are now fixed for this wedding. Small spelling fixes are fine.'
         : 'Once you publish or make a video, the couple’s names are fixed for this wedding. Small spelling fixes stay possible.'}</p>}

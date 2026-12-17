@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { AgendaMark, Monogram, SymbolMark } from './art'
 import './style.css'
 
@@ -298,7 +298,7 @@ export default function MinimalEditorial({ page, invitation, manifest: design, o
       </div>}
       {content.intro && <p className="me-pull" data-reveal>{content.intro}</p>}
       {coverPhotoSrc(page.design) && <figure className="me-photo" data-reveal>
-        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         <figcaption><span>{coupleTitle}</span><span>{longDate(page.date)}</span></figcaption>
       </figure>}
     </Shell>,

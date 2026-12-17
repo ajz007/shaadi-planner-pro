@@ -70,6 +70,19 @@ type invitationEventStyle struct {
 	TimeLabel string `json:"timeLabel"`
 }
 
+// invitationPhoto is one of the family's photos in the invitation: its name
+// in wedding_photos and the point to keep in view when a frame crops it, as
+// percentages from the left and top.
+type invitationPhoto struct {
+	Name   string `json:"name"`
+	FocusX int    `json:"focusX"`
+	FocusY int    `json:"focusY"`
+}
+
+func (p *invitationPhoto) valid() bool {
+	return photoName.MatchString(p.Name) && p.FocusX >= 0 && p.FocusX <= 100 && p.FocusY >= 0 && p.FocusY <= 100
+}
+
 type invitationContent struct {
 	Groom         invitationPerson                `json:"groom"`
 	Bride         invitationPerson                `json:"bride"`
@@ -92,6 +105,17 @@ type invitationContent struct {
 	Closing       string                          `json:"closing"`
 	RegardsIntro  string                          `json:"regardsIntro"`
 	Hosts         string                          `json:"hosts"`
+	// CouplePhoto goes live with the rest of the invitation when it is
+	// published, unlike the RSVP page's own photo.
+	CouplePhoto *invitationPhoto `json:"couplePhoto,omitempty"`
+}
+
+// photoNames lists the stored photos the content uses.
+func (c *invitationContent) photoNames() []string {
+	if c.CouplePhoto == nil {
+		return []string{}
+	}
+	return []string{c.CouplePhoto.Name}
 }
 
 type invitationEvent struct {
@@ -137,7 +161,7 @@ func (p *invitationPerson) normalize() bool {
 }
 
 func (c *invitationContent) normalize() bool {
-	if !c.Groom.normalize() || !c.Bride.normalize() || len(c.Symbols) > 3 {
+	if !c.Groom.normalize() || !c.Bride.normalize() || len(c.Symbols) > 3 || (c.CouplePhoto != nil && !c.CouplePhoto.valid()) {
 		return false
 	}
 	seen := map[string]bool{}
@@ -410,6 +434,20 @@ func (a *workspaceHTTP) saveInvitationSettings(w http.ResponseWriter, r *http.Re
 		return
 	}
 	ctx, wedding := r.Context(), r.PathValue("wedding")
+	// Photos must be this wedding's own uploads. One unused for a day may
+	// have been cleared away while the studio sat open.
+	names := input.Content.photoNames()
+	var found int
+	err = a.store.db.QueryRowContext(ctx, `SELECT count(*) FROM wedding_photos WHERE wedding_id=$1 AND name=ANY($2::text[])`,
+		wedding, names).Scan(&found)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	if found != len(names) {
+		httpx.Fail(w, http.StatusUnprocessableEntity, "A photo in the invitation is no longer available. Choose it again.")
+		return
+	}
 	var revision int
 	if input.Revision == 0 {
 		err = scanWorkspace(a.store.db.QueryRowContext(ctx, saveInvitation, wedding, actor, false, string(content), 0, nil, "",

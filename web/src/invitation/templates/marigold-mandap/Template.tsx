@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { BananaLeaf, Bloom, DiyaBowl, Door, GarlandRule, Ladi, LadiDefs, MangoToran, MedalBloom, SymbolBloom, Wreath } from './art'
 import './style.css'
 
@@ -272,7 +272,7 @@ export default function MarigoldMandap({ page, invitation, manifest: design, opt
       {greeting && <p className="mm-greeting" data-reveal>Dear {greeting},</p>}
       {content.intro && <p className="mm-intro" data-reveal>{content.intro}</p>}
       {coverPhotoSrc(page.design) && <figure className="mm-photo" data-reveal>
-        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
         <Wreath />
       </figure>}
     </section>,

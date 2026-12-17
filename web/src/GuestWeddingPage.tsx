@@ -4,7 +4,8 @@ import { functionLocalTime } from './WorkspacePlanning'
 import { greetingFor } from './invitation/model'
 import type { PublicInvitation } from './invitation/model'
 import { whatsappNumber } from './invitation/effects'
-import { coverPhotoSrc } from './invitation/photos'
+import { coverPhotoSrc, coverPhotoStyle } from './invitation/photos'
+import type { PhotoFocus } from './invitation/photos'
 import './guest-wedding.css'
 
 const LazyInvitation = lazy(() => import('./invitation/Invitation').then(module => ({ default: module.Invitation })))
@@ -12,7 +13,7 @@ type InvitationProps = React.ComponentProps<typeof LazyInvitation>
 const Invitation = (props: InvitationProps) =>
   <Suspense fallback={<p className="guest-wedding-page" role="status">Opening your invitation…</p>}><LazyInvitation {...props} /></Suspense>
 
-export type GuestPageDesign = { heading: string; welcome: string; theme: 'marigold' | 'rose'; coverPhoto?: string; coverPhotoUrl?: string }
+export type GuestPageDesign = { heading: string; welcome: string; theme: 'marigold' | 'rose'; coverPhoto?: string; coverPhotoUrl?: string; coverPhotoFocus?: PhotoFocus }
 export type GuestPage = { name: string; date: string; timeZone: string; design: GuestPageDesign }
 export type GuestTravel = {
   guestId: string; guest: string; arrivalDate: string; arrivalTime: string; departureDate?: string; pickup: string; stay: string; revision: number; updatedAt?: string
@@ -59,7 +60,7 @@ export function WeddingInvitationHeader({ page, label, preview }: { page: GuestP
   const Title = preview ? 'h3' : 'h1'
   const photo = coverPhotoSrc(page.design)
   return <header className={'invite-cover' + (photo ? ' invite-cover-photo' : '')} data-theme={page.design.theme}>
-    {photo && <img src={photo} alt="" />}
+    {photo && <img src={photo} alt="" style={coverPhotoStyle(page.design)} />}
     <div className="invite-cover-copy">
       <p className="invite-label">{label}</p>
       <Title>{page.design.heading || page.name}</Title>

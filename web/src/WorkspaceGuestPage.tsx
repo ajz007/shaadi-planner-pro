@@ -123,7 +123,7 @@ export function WorkspaceGuestPage({ path, wedding, functions, onSavedDesign, in
     <InvitationCallout path={path} href={invitationHref} />
     <details className="focus-card guest-page-editor">
       <summary>Customize the wedding page</summary>
-      <p>Your cover, welcome message, and style appear on RSVP and shared schedule links.</p>
+      <p>Your cover, welcome message, and style appear on RSVP and shared schedule links. Once your digital invitation is published, guests see the invitation and its own couple photo instead.</p>
       {pageError && <p role="alert">{pageError}</p>}
       {pageNotice && <p role="status">{pageNotice}</p>}
       {page && <form onSubmit={event => void savePage(event)}>

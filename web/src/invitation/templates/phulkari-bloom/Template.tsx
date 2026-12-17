@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Band, Bloom, Buti, ButiField, Dhol, Needle, Seam, SymbolTile } from './art'
 import type { Silk } from './art'
 import './style.css'
@@ -266,7 +266,7 @@ export default function PhulkariBloom({ page, invitation, manifest: design, opti
         {content.eldersNote && <p className="pb-note">{content.eldersNote}</p>}
       </div>}
       {coverPhotoSrc(page.design) && <figure className="pb-photo" data-reveal>
-        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+        <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
       </figure>}
       {content.intro && <p className="pb-intro" data-reveal>{content.intro}</p>}
     </section>,

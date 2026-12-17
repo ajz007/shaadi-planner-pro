@@ -371,6 +371,7 @@ func (a *workspaceHTTP) guestRSVP(w http.ResponseWriter, r *http.Request) {
 		workspaceFailure(w, err)
 		return
 	}
+	showInvitationPhoto(&page.Design, invitation, true)
 	httpx.Reply(w, http.StatusOK, struct {
 		guestPageDetails
 		Invitations []rsvpInvitation   `json:"invitations"`

@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Footprint, Gull, Lighthouse, Palm, Postmark, SandDollar, Shell, ShellRule, Shoreline, Stamp, Starfish, Steps, WaveTile } from './art'
 import './style.css'
 
@@ -262,7 +262,7 @@ export default function SeasideVows({ page, invitation, manifest: design, option
           {content.eldersNote && <p className="sv-note">{content.eldersNote}</p>}
         </div>}
         {coverPhotoSrc(page.design) && <figure className="sv-photo" data-reveal>
-          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} />
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={coverPhotoStyle(page.design)} />
           <Starfish className="sv-photo-star" />
         </figure>}
         {content.intro && <p className="sv-intro" data-reveal>{content.intro}</p>}

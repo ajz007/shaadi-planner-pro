@@ -8,7 +8,7 @@ import { useMusic } from '../../music'
 import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey } from '../../model'
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
-import { coverPhotoSrc } from '../../photos'
+import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
 import { Arch, Backdrop, Defs, DefsId, Frieze, LanternArt, Lanterns, Lattice, Rule, Star, SymbolMark } from './art'
 import './style.css'
 
@@ -238,7 +238,7 @@ export default function EmeraldArches({ page, invitation, manifest: design, opti
           {content.eldersNote && <p className="ea-note">{content.eldersNote}</p>}
         </div>}
         {coverPhotoSrc(page.design) && <figure className="ea-photo" data-reveal>
-          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={{ clipPath: `url(#${defs}-clip)` }} />
+          <img src={coverPhotoSrc(page.design)} alt={coupleTitle} style={{ ...coverPhotoStyle(page.design), clipPath: `url(#${defs}-clip)` }} />
         </figure>}
         {greeting && <p className="ea-greeting" data-reveal>Dear {greeting},</p>}
         {content.intro && <p className="ea-intro" data-reveal>{content.intro}</p>}
