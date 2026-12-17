@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Basin, Cypress, GardenPlan, Inlay, Parterre, Rosette, Shrub } from './art'
 import './style.css'
 
@@ -146,7 +147,7 @@ function Beds({ events, content, zone, sharedPlace }: { events: InvitationEvent[
             return <li key={event.id} className="ch-bed">
               <span className="ch-bed-icon"><EventArt icon={iconFor(event, style)} /></span>
               <h3>{event.name}</h3>
-              {style?.subtitle && <p className="ch-bed-sub">{style.subtitle}</p>}
+              {style?.subtitle && <p className="ch-bed-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
               <p className="ch-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
               {!sharedPlace && event.place && <p className="ch-bed-place">
                 {Icon.pin}<span>{event.place}</span>
@@ -381,7 +382,7 @@ export default function CharbaghFountains({ page, invitation, manifest: design, 
       {greeting && <p className="ch-greeting">Dear {greeting},</p>}
       {order.map((key, i) => {
         const section = render[key]()
-        return <Fragment key={key}><SectionAnchor section={key} />{section && i > 0 && walk}{section}</Fragment>
+        return <Fragment key={key}><SectionAnchor section={key} />{section && i > 0 && walk}{section}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>
       })}
       <div className="ch-end" aria-hidden="true"><Basin /></div>
     </Container>

@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Carving, ChinarBranch, ChinarLeaf, Houseboat, Hull, Lacquer, Lattice, Paisley, Peaks, Rule, Shikara, leafPath } from './art'
 import './style.css'
 
@@ -246,7 +247,7 @@ function Lake({ events, content, zone, sharedPlace }: { events: InvitationEvent[
                 <span className="kc-boat-icon"><EventArt icon={iconFor(event, style)} /></span>
                 <div className="kc-boat-text">
                   <h3>{event.name}</h3>
-                  {style?.subtitle && <p className="kc-boat-sub">{style.subtitle}</p>}
+                  {style?.subtitle && <p className="kc-boat-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
                   <p className="kc-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
                   {!sharedPlace && event.place && <p className="kc-boat-place">
                     {Icon.pin}<span>{event.place}</span>
@@ -503,7 +504,7 @@ export default function KashmirChinar({ page, invitation, manifest: design, opti
     <canvas ref={fall} className="kc-fall" aria-hidden="true" />
     {preview && <p className="kc-preview">Preview · This is how your guests will see the invitation</p>}
     <Container className="kc-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </Container>
 
     {music.available && open && <button type="button" className={'kc-music' + (music.blocked ? ' is-pulse' : '')}

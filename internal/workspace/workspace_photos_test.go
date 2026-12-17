@@ -370,3 +370,51 @@ func TestWeddingPhotos(t *testing.T) {
 		t.Fatalf("after clearing unused photos: %v", kept)
 	}
 }
+
+func TestInvitationPhotoContent(t *testing.T) {
+	name := func(c string) string { return strings.Repeat(c, 64) }
+	event := "11111111-2222-3333-4444-555555555555"
+	decode := func(raw string) (invitationContent, bool) {
+		var content invitationContent
+		if err := json.Unmarshal([]byte(raw), &content); err != nil {
+			t.Fatal(err)
+		}
+		return content, content.normalize()
+	}
+	content, ok := decode(`{"couplePhoto":{"name":"` + name("a") + `","focusX":50,"focusY":20},
+		"events":{"` + event + `":{"icon":"","subtitle":"","timeLabel":"","attire":"  Shades of yellow  ","photo":{"name":"` + name("b") + `","focusX":0,"focusY":100}}},
+		"story":[{"when":"March 2019","place":"Pune","text":"We met.\nThen chai.","photo":{"name":"` + name("c") + `","focusX":10,"focusY":10}},
+			{"when":"","place":"","text":""}],
+		"gallery":[{"name":"` + name("d") + `","focusX":50,"focusY":50},{"name":"` + name("a") + `","focusX":50,"focusY":50}],
+		"monogram":" A & M "}`)
+	if !ok || content.Events[event].Attire != "Shades of yellow" || len(content.Story) != 1 || content.Story[0].Text != "We met.\nThen chai." ||
+		content.Monogram != "A & M" {
+		t.Fatalf("normalized: %+v", content)
+	}
+	if names := content.photoNames(); !slices.Equal(names, []string{name("a"), name("b"), name("c"), name("d")}) {
+		t.Fatalf("photo names: %v", names)
+	}
+	content.removePhotos()
+	if content.CouplePhoto != nil || content.Events[event].Photo != nil || content.Story[0].Photo != nil || content.Gallery != nil ||
+		len(content.photoNames()) != 0 || content.Events[event].Attire == "" {
+		t.Fatalf("photos left: %+v", content)
+	}
+	// An event style with only attire is kept; one left empty is dropped.
+	if content, ok := decode(`{"events":{"` + event + `":{"icon":"","subtitle":"","timeLabel":"","attire":""}}}`); !ok || len(content.Events) != 0 {
+		t.Fatalf("empty style kept: %+v", content.Events)
+	}
+	for label, raw := range map[string]string{
+		"six chapters":    `{"story":[{},{},{},{},{},{}]}`,
+		"nine photos":     `{"gallery":[` + strings.TrimSuffix(strings.Repeat(`{"name":"`+name("e")+`","focusX":1,"focusY":1},`, 9), ",") + `]}`,
+		"bad name":        `{"gallery":[{"name":"photo.jpg","focusX":1,"focusY":1}]}`,
+		"focus range":     `{"story":[{"photo":{"name":"` + name("f") + `","focusX":101,"focusY":1}}]}`,
+		"long monogram":   `{"monogram":"ABCDEFGHI"}`,
+		"long attire":     `{"events":{"` + event + `":{"icon":"","subtitle":"","timeLabel":"","attire":"` + strings.Repeat("x", 81) + `"}}}`,
+		"long chapter":    `{"story":[{"text":"` + strings.Repeat("x", 241) + `"}]}`,
+		"control in when": `{"story":[{"when":"a\u0007b"}]}`,
+	} {
+		if _, ok := decode(raw); ok {
+			t.Errorf("%s: accepted", label)
+		}
+	}
+}

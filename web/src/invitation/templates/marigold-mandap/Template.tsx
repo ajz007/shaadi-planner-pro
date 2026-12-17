@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { BananaLeaf, Bloom, DiyaBowl, Door, GarlandRule, Ladi, LadiDefs, MangoToran, MedalBloom, SymbolBloom, Wreath } from './art'
 import './style.css'
 
@@ -146,7 +147,7 @@ function Garlands({ events, content, zone, sharedPlace, scatter, still }: {
                 }}>{art}</button>}
             <div className="mm-card mm-event">
               <h3>{event.name}</h3>
-              {style?.subtitle && <p className="mm-event-sub">{style.subtitle}</p>}
+              {style?.subtitle && <p className="mm-event-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
               <p className="mm-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
               {!sharedPlace && event.place && <p className="mm-event-place">
                 {Icon.pin}<span>{event.place}</span>
@@ -384,7 +385,7 @@ export default function MarigoldMandap({ page, invitation, manifest: design, opt
         <MangoToran className="mm-canopy-toran" />
       </div>
       <div className="mm-sheet">
-        {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+        {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
       </div>
     </main>
 

@@ -42,8 +42,10 @@ export async function preparePhoto(file: File): Promise<Blob> {
 
 // One family photo in the invitation. The photo uploads straight away but
 // reaches guests only when the invitation is published.
-export function PhotoField({ path, label, hint, photo, onChange }: {
+export function PhotoField({ path, label, hint, photo, onChange, note = true }: {
   path: string; label: string; hint: string; photo?: InvitationPhoto; onChange: (photo?: InvitationPhoto) => void
+  // note: the reminder that guest links can be forwarded.
+  note?: boolean
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -96,6 +98,6 @@ export function PhotoField({ path, label, hint, photo, onChange }: {
         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void choose(event)} /></label>
       {photo && <button type="button" className="focus-secondary" onClick={() => onChange(undefined)}>Remove photo</button>}
     </div>
-    <p className="inv-editor-hint">Guest links can be forwarded, so add photos of children only if you’re comfortable with that.</p>
+    {note && <p className="inv-editor-hint">Guest links can be forwarded, so add photos of children only if you’re comfortable with that.</p>}
   </fieldset>
 }

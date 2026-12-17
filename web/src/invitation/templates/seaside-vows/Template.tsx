@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Footprint, Gull, Lighthouse, Palm, Postmark, SandDollar, Shell, ShellRule, Shoreline, Stamp, Starfish, Steps, WaveTile } from './art'
 import './style.css'
 
@@ -148,7 +149,7 @@ function Shore({ events, content, zone, sharedPlace }: { events: InvitationEvent
               <span className="sv-pool"><EventArt icon={iconFor(event, style)} /></span>
               <div className="sv-stone-text">
                 <h3>{event.name}</h3>
-                {style?.subtitle && <p className="sv-stone-sub">{style.subtitle}</p>}
+                {style?.subtitle && <p className="sv-stone-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
                 <p className="sv-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
                 {!sharedPlace && event.place && <p className="sv-stone-place">
                   {Icon.pin}<span>{event.place}</span>
@@ -388,7 +389,7 @@ export default function SeasideVows({ page, invitation, manifest: design, option
     {preview && <p className="sv-preview">Preview · This is how your guests will see the invitation</p>}
     <Container className="sv-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
       {greeting && <p className="sv-greeting">Dear {greeting},</p>}
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </Container>
 
     {open && options.waveEdge !== false && <div className="sv-edge" aria-hidden="true">

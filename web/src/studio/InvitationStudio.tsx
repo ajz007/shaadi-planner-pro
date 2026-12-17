@@ -13,6 +13,7 @@ import { PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
 import { WeddingDate } from './WeddingDate'
 import { PhotoField } from './PhotoField'
+import { GalleryEditor, StoryEditor } from './StoryEditor'
 import { photoUrl } from '../invitation/photos'
 import { ShareLink, type InvitationShare } from './ShareLink'
 import { InvitationPackCheckout, packReturnKey, payment } from './InvitationPackCheckout'
@@ -36,11 +37,13 @@ const steps: Step[] = [
   { key: 'design', title: 'Design', section: 'hero', hint: 'Palette and the touches this design offers.' },
   { key: 'couple', title: 'Couple', section: 'couple', hint: 'Names, honorifics, parents and your photo.' },
   { key: 'blessing', title: 'Blessings', section: 'blessing', hint: 'Symbols, shloka, kuldevi, elders and the invitation line.' },
-  { key: 'events', title: 'Functions', section: 'events', hint: 'Icons, subtitles and time labels for each function.' },
+  { key: 'events', title: 'Functions', section: 'events', hint: 'Icons, subtitles, attire and a photo for each function.' },
+  { key: 'story', title: 'Our story', section: 'couple', hint: 'How you met and other moments, with photos.' },
   { key: 'family', title: 'Family', section: 'family', hint: 'Relatives grouped into cards.' },
   { key: 'venue', title: 'Venue & replies', section: 'venue', hint: 'Dress code and the reply-by date.' },
   { key: 'contacts', title: 'Contacts', section: 'contacts', hint: 'Who guests can call or message.' },
   { key: 'closing', title: 'Closing', section: 'closing', hint: 'The last lines and the hosts.' },
+  { key: 'gallery', title: 'Gallery & monogram', section: 'closing', hint: 'A grid of photos and your initials.' },
   { key: 'music', title: 'Music', hint: 'Background music after the opening.' },
 ]
 
@@ -342,12 +345,17 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
             </select></label>
             <Field label="Subtitle" value={style?.subtitle ?? ''} onChange={subtitle => setStyle(event.id, { subtitle })} max={80} placeholder="followed by dinner" />
             <Field label="Time label" value={style?.timeLabel ?? ''} onChange={timeLabel => setStyle(event.id, { timeLabel })} max={60} placeholder="Shubh muhurat, 7:30 PM" />
+            <Field label="Attire" value={style?.attire ?? ''} onChange={attire => setStyle(event.id, { attire })} max={80} placeholder="Shades of yellow and orange" />
           </div>
+          <PhotoField path={path} label="Photo (optional)" hint="Shown on this function’s card, such as the outfit from your pre-wedding shoot."
+            note={false} photo={style?.photo} onChange={photo => setStyle(event.id, { photo })} />
         </fieldset>
       })}
       <p className="inv-editor-hint">Each guest sees only the functions on their own link. Family-only functions don’t appear in this preview. Venue addresses and map links come from the planner’s places.</p>
     </>,
+    story: <StoryEditor path={path} story={content.story ?? []} onChange={story => set({ story })} />,
     family: <FamilyEditor families={content.families} onChange={families => set({ families })} />,
+    gallery: <GalleryEditor path={path} content={content} onChange={set} />,
     venue: <div className="inv-editor-grid">
       <Field label="Dress code" value={content.dressCode} onChange={dressCode => set({ dressCode })} max={200} placeholder="Festive Indian wear" />
       <Field label="Reply by" type="date" value={content.rsvpBy} onChange={rsvpBy => set({ rsvpBy })} max={10} />

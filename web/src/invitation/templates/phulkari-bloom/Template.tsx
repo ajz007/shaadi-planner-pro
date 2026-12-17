@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Band, Bloom, Buti, ButiField, Dhol, Needle, Seam, SymbolTile } from './art'
 import type { Silk } from './art'
 import './style.css'
@@ -119,7 +120,7 @@ function Patches({ events, content, zone, sharedPlace }: { events: InvitationEve
             <Buti className="pb-corner is-tl" silk={butiSilks[tone]} /><Buti className="pb-corner is-br" silk={butiSilks[(tone + 2) % 4]} />
             <span className="pb-event-icon"><span><EventArt icon={iconFor(event, style)} /></span></span>
             <h3>{event.name}</h3>
-            {style?.subtitle && <p className="pb-event-sub">{style.subtitle}</p>}
+            {style?.subtitle && <p className="pb-event-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
             <p className="pb-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
             {!sharedPlace && event.place && <p className="pb-event-place">
               <span>{event.place}</span>
@@ -359,7 +360,7 @@ export default function PhulkariBloom({ page, invitation, manifest: design, opti
       stage={stage} onOpen={stitch} onContinue={finish} />}
     {preview && <p className="pb-preview">Preview · This is how your guests will see the invitation</p>}
     <Container className="pb-main" aria-hidden={!open && stage !== 'leaving'}>
-      {order.map((key, i) => <Fragment key={key}><SectionAnchor section={key} /><div className="pb-hop" style={{ '--k': i } as CSSProperties}>{render[key]()}</div></Fragment>)}
+      {order.map((key, i) => <Fragment key={key}><SectionAnchor section={key} /><div className="pb-hop" style={{ '--k': i } as CSSProperties}>{render[key]()}</div><ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </Container>
 
     {sparks.length > 0 && <div className="pb-sparks" aria-hidden="true">{sparks.map(spark => <Buti key={spark.id} silk={spark.silk} className="pb-spark" style={{

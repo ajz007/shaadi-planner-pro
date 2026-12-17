@@ -68,6 +68,18 @@ type invitationEventStyle struct {
 	Icon      string `json:"icon"`
 	Subtitle  string `json:"subtitle"`
 	TimeLabel string `json:"timeLabel"`
+	// Attire and Photo are optional: what to wear, and a photo for the
+	// function, such as the matching outfit from a pre-wedding shoot.
+	Attire string           `json:"attire,omitempty"`
+	Photo  *invitationPhoto `json:"photo,omitempty"`
+}
+
+// invitationStoryChapter is one moment in the couple's story.
+type invitationStoryChapter struct {
+	When  string           `json:"when"`
+	Place string           `json:"place"`
+	Text  string           `json:"text"`
+	Photo *invitationPhoto `json:"photo,omitempty"`
 }
 
 // invitationPhoto is one of the family's photos in the invitation: its name
@@ -108,14 +120,49 @@ type invitationContent struct {
 	// CouplePhoto goes live with the rest of the invitation when it is
 	// published, unlike the RSVP page's own photo.
 	CouplePhoto *invitationPhoto `json:"couplePhoto,omitempty"`
+	// Story, Gallery and Monogram show only when the family adds them.
+	Story    []invitationStoryChapter `json:"story,omitempty"`
+	Gallery  []invitationPhoto        `json:"gallery,omitempty"`
+	Monogram string                   `json:"monogram,omitempty"`
 }
+
+const (
+	maxStoryChapters = 5
+	maxGalleryPhotos = 8
+)
 
 // photoNames lists the stored photos the content uses.
 func (c *invitationContent) photoNames() []string {
-	if c.CouplePhoto == nil {
-		return []string{}
+	names := []string{}
+	add := func(photo *invitationPhoto) {
+		if photo != nil && !slices.Contains(names, photo.Name) {
+			names = append(names, photo.Name)
+		}
 	}
-	return []string{c.CouplePhoto.Name}
+	add(c.CouplePhoto)
+	for _, style := range c.Events {
+		add(style.Photo)
+	}
+	for i := range c.Story {
+		add(c.Story[i].Photo)
+	}
+	for i := range c.Gallery {
+		add(&c.Gallery[i])
+	}
+	return names
+}
+
+// removePhotos takes every family photo out, for a share link whose photo
+// switch is off.
+func (c *invitationContent) removePhotos() {
+	c.CouplePhoto, c.Gallery = nil, nil
+	for id, style := range c.Events {
+		style.Photo = nil
+		c.Events[id] = style
+	}
+	for i := range c.Story {
+		c.Story[i].Photo = nil
+	}
 }
 
 type invitationEvent struct {
@@ -198,7 +245,8 @@ func (c *invitationContent) normalize() bool {
 	}
 	for id, style := range c.Events {
 		if !workspaceUUID.MatchString(id) || !slices.Contains(invitationIcons, style.Icon) ||
-			!cleanText(&style.Subtitle, 80, false) || !cleanText(&style.TimeLabel, 60, false) {
+			!cleanText(&style.Subtitle, 80, false) || !cleanText(&style.TimeLabel, 60, false) ||
+			!cleanText(&style.Attire, 80, false) || (style.Photo != nil && !style.Photo.valid()) {
 			return false
 		}
 		if style == (invitationEventStyle{}) {
@@ -207,8 +255,22 @@ func (c *invitationContent) normalize() bool {
 		}
 		c.Events[id] = style
 	}
-	if len(c.Families) > 4 || len(c.Contacts) > 6 {
+	if len(c.Families) > 4 || len(c.Contacts) > 6 || len(c.Story) > maxStoryChapters || len(c.Gallery) > maxGalleryPhotos ||
+		!cleanText(&c.Monogram, 8, false) {
 		return false
+	}
+	for i := range c.Story {
+		chapter := &c.Story[i]
+		if !cleanText(&chapter.When, 40, false) || !cleanText(&chapter.Place, 60, false) || !cleanText(&chapter.Text, 240, true) ||
+			(chapter.Photo != nil && !chapter.Photo.valid()) {
+			return false
+		}
+	}
+	c.Story = slices.DeleteFunc(c.Story, func(chapter invitationStoryChapter) bool { return chapter == invitationStoryChapter{} })
+	for i := range c.Gallery {
+		if !c.Gallery[i].valid() {
+			return false
+		}
 	}
 	for i := range c.Families {
 		family := &c.Families[i]

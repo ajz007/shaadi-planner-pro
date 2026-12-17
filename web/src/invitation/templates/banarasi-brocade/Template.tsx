@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Band, Kalga, KalgaPair, Konia, Pallu, Shuttle, Sitara, Spool, SymbolBadge } from './art'
 import './style.css'
 
@@ -156,7 +157,7 @@ function Cartouches({ events, content, zone, sharedPlace }: { events: Invitation
               <Kalga className="is-event"><EventArt icon={iconFor(event, style)} /></Kalga>
               <div className="bb-cartouche-text">
                 <h3>{event.name}</h3>
-                {style?.subtitle && <p className="bb-cartouche-sub">{style.subtitle}</p>}
+                {style?.subtitle && <p className="bb-cartouche-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
                 <p className="bb-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
                 {!sharedPlace && event.place && <p className="bb-cartouche-place">
                   {Icon.pin}<span>{event.place}</span>
@@ -384,7 +385,7 @@ export default function BanarasiBrocade({ page, invitation, manifest: design, op
     <Container className="bb-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
       <Pallu className="is-page-top" />
       <div className="bb-inner">
-        {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+        {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
       </div>
       <Pallu className="is-page-bottom" />
     </Container>

@@ -83,6 +83,7 @@ Requirements:
 9. Set `document.title` to "<Names> | Wedding Invitation" and restore it on unmount.
 10. Load fonts with `useFonts(href)` from `../../effects`, using Google Fonts with `display=swap`.
 11. **Section anchors.** Render `<SectionAnchor section={key} />` (from `../../SectionAnchor`) immediately before each section, as blush-envelope does: `order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)`. The studio's live preview scrolls to these while the family edits a section.
+12. **Shared family sections.** Render `<ExtraSections after={key} order={order} content={invitation.content} />` (from `../../extras`) right after each section in that same loop. It adds Our story, the photo gallery and the monogram when the family has filled them in, and renders nothing otherwise. In each function card, render `<FunctionDetails style={style} />` right after the subtitle; it shows that function's attire and photo. These shared pieces inherit the template's colours and fonts. A design may restyle them under its own class, such as `.t-<id> .inv-x-story`.
 12. **Studio preview.** The studio opens the invitation by clicking the `data-open` element, then clicks near the top-left corner of the page about 2.6 seconds later to continue. Make sure that sequence lands on the page, and that a draft update (new props) changes the content in place without restarting the opening.
 
 ## style.css

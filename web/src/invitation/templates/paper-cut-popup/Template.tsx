@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Bird, Cloud, FarHills, FrontHills, Kite, Palace, Sun, TabArrow, TreeHills, VenueMap, Vignette } from './art'
 import './style.css'
 
@@ -136,7 +137,7 @@ function Chapters({ events, content, zone, sharedPlace }: { events: InvitationEv
           return <li key={event.id} className="pp-card pp-event" data-reveal>
             <span className="pp-stand"><EventArt icon={iconFor(event, style)} /></span>
             <h3>{event.name}</h3>
-            {style?.subtitle && <p className="pp-event-sub">{style.subtitle}</p>}
+            {style?.subtitle && <p className="pp-event-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
             <p className="pp-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
             {!sharedPlace && event.place && <p className="pp-event-place">
               {Icon.pin}<span>{event.place}</span>
@@ -396,7 +397,7 @@ export default function PaperPopup({ page, invitation, manifest: design, options
     {preview && <p className="pp-preview">Preview · This is how your guests will see the invitation</p>}
     <Container className="pp-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
       {greeting && <p className="pp-greeting">Dear {greeting},</p>}
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </Container>
 
     {music.available && open && <button type="button" className={'pp-music' + (music.blocked ? ' is-pulse' : '')}

@@ -9,6 +9,7 @@ import type { InvitationContent, InvitationEvent, InvitationPerson, SectionKey }
 import type { TemplateProps } from '../../types'
 import { SectionAnchor } from '../../SectionAnchor'
 import { coverPhotoSrc, coverPhotoStyle } from '../../photos'
+import { ExtraSections, FunctionDetails } from '../../extras'
 import { Backwaters, Deepam, Jasmine, Lamp, LampFlames, Nirapara, Palm, SymbolPlate, wickOrder } from './art'
 import './style.css'
 
@@ -168,7 +169,7 @@ function Days({ events, content, zone, sharedPlace }: { events: InvitationEvent[
             <span className="kk-event-icon"><EventArt icon={iconFor(event, style)} /></span>
             <div className="kk-event-text">
               <h3>{event.name}</h3>
-              {style?.subtitle && <p className="kk-event-sub">{style.subtitle}</p>}
+              {style?.subtitle && <p className="kk-event-sub">{style.subtitle}</p>}<FunctionDetails style={style} />
               <p className="kk-event-time">{style?.timeLabel || timeLabel(event.startsAt, zone)}</p>
               {!sharedPlace && event.place && <p className="kk-event-place">
                 {Icon.pin}<span>{event.place}</span>
@@ -386,7 +387,7 @@ export default function KeralaKasavu({ page, invitation, manifest: design, optio
       stage={stage} lit={lit} onOpen={light} onContinue={proceed} />}
     {preview && <p className="kk-preview">Preview · This is how your guests will see the invitation</p>}
     <main className="kk-main" ref={root} aria-hidden={!open && stage !== 'leaving'}>
-      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}</Fragment>)}
+      {order.map(key => <Fragment key={key}><SectionAnchor section={key} />{render[key]()}<ExtraSections after={key} order={order} content={invitation.content} /></Fragment>)}
     </main>
 
     {music.available && open && <button type="button" className={'kk-music' + (music.blocked ? ' is-pulse' : '')}
