@@ -1,0 +1,41 @@
+{
+  "id": "warli-circle",
+  "version": 1,
+  "order": 27,
+  "name": "Warli Circle",
+  "description": "White folk dancers join hands one by one into a spiral around your names on a mud-washed wall, then the invitation unfolds as a village mural with a little painted scene for every function.",
+  "premium": false,
+  "tags": {
+    "mood": ["playful", "heritage", "festive"],
+    "region": ["west", "all-india"],
+    "time": "day"
+  },
+  "sections": ["hero", "blessing", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "mud",
+      "choices": [
+        { "value": "mud", "label": "Mud & White", "swatch": ["#7a4128", "#f7efe1", "#43200f"] },
+        { "value": "indigo", "label": "Indigo Wall & White", "swatch": ["#26315c", "#f4f1ea", "#121a36"] },
+        { "value": "ochre", "label": "Ochre & Brown", "swatch": ["#dcab66", "#7a2410", "#2e170b"] }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the dancing circle",
+      "type": "text",
+      "max": 90,
+      "default": "",
+      "help": "Leave empty for “Tap the circle to start the dance”."
+    },
+    {
+      "key": "turning",
+      "label": "Dancing circles turn slowly",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
