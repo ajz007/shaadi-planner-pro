@@ -409,6 +409,9 @@ func TestInvitationPhotoContent(t *testing.T) {
 		len(content.photoNames()) != 0 || content.Events[event].Attire == "" {
 		t.Fatalf("photos left: %+v", content)
 	}
+	if content, ok := decode(`{"couplePhotoStyle":"watermark"}`); !ok || content.CouplePhotoStyle != "watermark" {
+		t.Fatal("the watermark style was refused")
+	}
 	// An event style with only attire is kept; one left empty is dropped.
 	if content, ok := decode(`{"events":{"` + event + `":{"icon":"","subtitle":"","timeLabel":"","attire":""}}}`); !ok || len(content.Events) != 0 {
 		t.Fatalf("empty style kept: %+v", content.Events)
@@ -419,6 +422,7 @@ func TestInvitationPhotoContent(t *testing.T) {
 		"bad name":        `{"gallery":[{"name":"photo.jpg","focusX":1,"focusY":1}]}`,
 		"focus range":     `{"story":[{"photo":{"name":"` + name("f") + `","focusX":101,"focusY":1}}]}`,
 		"long monogram":   `{"monogram":"ABCDEFGHI"}`,
+		"photo style":     `{"couplePhotoStyle":"banner"}`,
 		"long attire":     `{"events":{"` + event + `":{"icon":"","subtitle":"","timeLabel":"","attire":"` + strings.Repeat("x", 81) + `"}}}`,
 		"long chapter":    `{"story":[{"text":"` + strings.Repeat("x", 241) + `"}]}`,
 		"control in when": `{"story":[{"when":"a\u0007b"}]}`,
