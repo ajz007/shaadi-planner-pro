@@ -1,0 +1,47 @@
+{
+  "id": "cinema-marquee",
+  "version": 1,
+  "order": 30,
+  "name": "Marquee Lights",
+  "description": "A dark theatre sign flickers on with chasing bulbs and your names as tonight’s feature, then the invitation plays like a hand-painted film poster, with show timings on a lit board, the family in the credits and a clapperboard that snaps before every scene.",
+  "premium": false,
+  "tags": {
+    "mood": ["playful", "glamorous", "festive"],
+    "region": ["all-india"],
+    "time": "night"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "poster",
+      "choices": [
+        { "value": "poster", "label": "Poster Red & Yellow", "swatch": ["#9c1a17", "#ffc53d", "#fff3dc"] },
+        { "value": "retro", "label": "Teal & Pink Retro", "swatch": ["#0f3a3c", "#ff6f9c", "#fdf1dd"] },
+        { "value": "sepia", "label": "Sepia Matinee", "swatch": ["#efe0c3", "#9b4a1e", "#2d1b10"] }
+      ]
+    },
+    {
+      "key": "signLine",
+      "label": "Line under the sign",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the sign to switch on the lights”."
+    },
+    {
+      "key": "chase",
+      "label": "Chasing bulbs around the boards",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "flashbulbs",
+      "label": "“Strike a Pose” button with camera flashes",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
