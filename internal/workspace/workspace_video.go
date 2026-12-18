@@ -260,8 +260,10 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 			CASE WHEN $2 AND share_enabled AND enabled THEN COALESCE(share_slug,'') ELSE '' END AS share,
 			CASE WHEN $3 THEN save_the_date_design END AS own_design
 			FROM wedding_invitations WHERE wedding_id=$1)
-		SELECT w.name,w.guest_page_heading,w.wedding_date::text,w.time_zone,i.shown->'content'->'couplePhoto'->>'name' IS NOT NULL,
-		COALESCE(i.shown->'content'->'couplePhoto'->>'name',''),
+		SELECT w.name,w.guest_page_heading,w.wedding_date::text,w.time_zone,
+		-- Videos don't draw the watermark yet, so a watermark invitation's video has no photo.
+		CASE WHEN i.shown->'content'->>'couplePhotoStyle'='watermark' THEN NULL ELSE i.shown->'content'->'couplePhoto'->>'name' END IS NOT NULL,
+		CASE WHEN i.shown->'content'->>'couplePhotoStyle'='watermark' THEN '' ELSE COALESCE(i.shown->'content'->'couplePhoto'->>'name','') END,
 		i.shown->'content',i.shown->>'templateId',(i.shown->>'templateVersion')::integer,i.shown->'templateOptions',i.share,i.own_design
 		FROM weddings w JOIN i ON i.wedding_id=w.id
 		WHERE w.id=$1 AND i.shown IS NOT NULL`, wedding, paid, saveTheDate).
