@@ -71,6 +71,9 @@ export type InvitationContent = {
   regardsIntro: string
   hosts: string
   couplePhoto?: InvitationPhoto
+  // frame (the default) shows it in the design's own photo frame; watermark
+  // fades it into the first screen instead.
+  couplePhotoStyle?: 'frame' | 'watermark'
   // Shown only when the family adds them.
   story?: StoryChapter[]
   gallery?: InvitationPhoto[]
