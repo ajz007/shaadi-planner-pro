@@ -152,10 +152,12 @@ func (c *invitationContent) photoNames() []string {
 	return names
 }
 
-// removePhotos takes every family photo out, for a share link whose photo
-// switch is off.
-func (c *invitationContent) removePhotos() {
-	c.CouplePhoto, c.Gallery = nil, nil
+// hideSectionPhotos takes out the gallery and the story and function photos,
+// which no template shows: plain photos looked pasted onto the painted
+// designs. They stay in the family's content, so nothing is lost, but guests
+// are not sent them.
+func (c *invitationContent) hideSectionPhotos() {
+	c.Gallery = nil
 	for id, style := range c.Events {
 		style.Photo = nil
 		c.Events[id] = style
@@ -163,6 +165,13 @@ func (c *invitationContent) removePhotos() {
 	for i := range c.Story {
 		c.Story[i].Photo = nil
 	}
+}
+
+// removePhotos takes every family photo out, for a share link whose photo
+// switch is off.
+func (c *invitationContent) removePhotos() {
+	c.hideSectionPhotos()
+	c.CouplePhoto = nil
 }
 
 type invitationEvent struct {
