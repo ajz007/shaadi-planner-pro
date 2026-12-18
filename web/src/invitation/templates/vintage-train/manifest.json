@@ -1,0 +1,46 @@
+{
+  "id": "vintage-train",
+  "version": 1,
+  "order": 31,
+  "name": "Wedding Express",
+  "description": "Punch your ticket and a steam train puffs into the station, its carriage door swinging open on your names, then the invitation rides the rails: printed card tickets at every station, a station clock for the countdown and a terminus board for the venue.",
+  "premium": false,
+  "tags": {
+    "mood": ["heritage", "playful", "romantic"],
+    "region": ["all-india"],
+    "time": "any"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "heritage",
+      "choices": [
+        { "value": "heritage", "label": "Heritage Maroon & Cream", "swatch": ["#f3e8d0", "#7b1e2b", "#2a1416"] },
+        { "value": "bottle", "label": "Bottle Green & Brass (dark)", "swatch": ["#12382c", "#c9a14a", "#081f18"] }
+      ]
+    },
+    {
+      "key": "ticketLine",
+      "label": "Line under the ticket",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap your ticket to call the train”."
+    },
+    {
+      "key": "routeTrain",
+      "label": "Little train that rides the route as guests scroll",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "whistle",
+      "label": "“Sound the Whistle” button",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
