@@ -43,6 +43,7 @@ func showInvitationPhoto(design *guestPageDesign, invitation *publicInvitation, 
 		return
 	}
 	design.CoverPhotoURL, design.CoverPhotoFocus = "", nil
+	invitation.Content.hideSectionPhotos()
 	if !allowed {
 		invitation.Content.removePhotos()
 	}

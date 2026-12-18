@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -393,6 +394,15 @@ func TestInvitationPhotoContent(t *testing.T) {
 	}
 	if names := content.photoNames(); !slices.Equal(names, []string{name("a"), name("b"), name("c"), name("d")}) {
 		t.Fatalf("photo names: %v", names)
+	}
+	// Guests get the couple photo but none of the section photos.
+	shown := content
+	shown.Events = maps.Clone(content.Events)
+	shown.Story = slices.Clone(content.Story)
+	shown.hideSectionPhotos()
+	if shown.CouplePhoto == nil || shown.Events[event].Photo != nil || shown.Story[0].Photo != nil || shown.Gallery != nil ||
+		content.Gallery == nil || content.Story[0].Photo == nil || content.Events[event].Photo == nil {
+		t.Fatalf("section photos: shown %+v, stored %+v", shown, content)
 	}
 	content.removePhotos()
 	if content.CouplePhoto != nil || content.Events[event].Photo != nil || content.Story[0].Photo != nil || content.Gallery != nil ||
