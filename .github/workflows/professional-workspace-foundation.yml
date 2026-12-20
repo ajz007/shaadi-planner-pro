@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/professional-workspace-foundation.yml'
       - 'internal/workspace/**'
+      - 'internal/commerce/**'
       - 'web/**'
       - 'cmd/shaadi-planner/**'
       - 'go.mod'
@@ -34,7 +35,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Verify version-44 through version-48 upgrades and professional isolation
+      - name: Verify version-44 through version-49 upgrades and professional isolation
         shell: bash
         run: |
           db_password="$(openssl rand -hex 24)"
@@ -91,3 +92,13 @@ jobs:
           (cd "$client_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
           go test ./internal/workspace -run '^TestProfessionalClientPortal$' -count=1 -v
           (cd "$client_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
+
+          # Phase 3A starts at the actual merged client portal schema.
+          docker exec "$container" createdb -U shaadi_ci shaadi_professional_credits
+          export SHAADI_PROFESSIONAL_CREDITS_UPGRADE_DATABASE_URL="postgres://shaadi_ci:$db_password@127.0.0.1:${port_binding##*:}/shaadi_professional_credits?sslmode=disable"
+          credit_baseline="$(mktemp -d)"
+          git archive 448c3eaad1e207c20ba093cb79d282d8711be071 | tar -x -C "$credit_baseline"
+          (cd "$credit_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CREDITS_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
+          go test ./internal/workspace -run '^TestProfessionalCredits$' -count=1 -v
+          go test ./internal/commerce -run '^TestProfessionalCreditPreservesPersonalOffer$' -count=1 -v
+          (cd "$credit_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CREDITS_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)

@@ -75,6 +75,16 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 			return nil, errors.New("Family Pass access requires a configured checkout mode")
 		}
 	}
+	creditMode := ""
+	if professionalPilot && os.Getenv("SHAADI_PROFESSIONAL_CREDITS") == "1" {
+		// Keep the legacy explicit Family Pass path intact. Credits cannot
+		// bypass a deployment's entitlement configuration.
+		if store.passMode == "" {
+			store.db.Close()
+			return nil, errors.New("professional credits require Family Pass access and a configured checkout mode")
+		}
+		creditMode = store.passMode
+	}
 	renderer, err := newLambdaVideoRenderer(ctx)
 	if err != nil {
 		store.db.Close()
@@ -95,7 +105,7 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 		video = renderer
 	}
 	if localTest {
-		return &workspaceHTTP{store: store, origin: origin, localTest: true, video: video, professionalPilot: professionalPilot, professionalCreators: professionalCreators}, nil
+		return &workspaceHTTP{store: store, origin: origin, localTest: true, video: video, professionalPilot: professionalPilot, professionalCreators: professionalCreators, professionalCreditMode: creditMode}, nil
 	}
 	config := oauth2.Config{
 		ClientID: id, ClientSecret: secret, RedirectURL: origin + "/auth/google/callback",
@@ -105,7 +115,7 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 			AuthStyle: oauth2.AuthStyleInParams,
 		},
 	}
-	return &workspaceHTTP{store: store, origin: origin, login: googleWorkspaceLogin{config: config}, adminEmail: adminEmail, video: video, professionalPilot: professionalPilot, professionalCreators: professionalCreators}, nil
+	return &workspaceHTTP{store: store, origin: origin, login: googleWorkspaceLogin{config: config}, adminEmail: adminEmail, video: video, professionalPilot: professionalPilot, professionalCreators: professionalCreators, professionalCreditMode: creditMode}, nil
 }
 
 func (a *workspaceHTTP) matchesHost(r *http.Request) bool {
@@ -309,6 +319,8 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 		httpx.Fail(w, http.StatusConflict, "The couple’s names are fixed once you’ve paid, so one payment is for one wedding. Small spelling fixes are fine. Need a bigger correction? Write to us at support@shaadiplannerpro.com.")
 	case errors.Is(err, errInvitationUnpaid):
 		httpx.Fail(w, http.StatusPaymentRequired, "Get the Invitation Pack to publish your invitation and download its videos.")
+	case errors.Is(err, errProfessionalCreditRequired):
+		httpx.Fail(w, http.StatusPaymentRequired, "No unused wedding credit is available for this organization.")
 	case errors.Is(err, errFamilyPassRequired):
 		httpx.Fail(w, http.StatusPaymentRequired, "Activate a Family Pass to create a wedding.")
 	case errors.Is(err, errWorkspaceNotFound):

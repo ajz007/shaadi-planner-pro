@@ -7,7 +7,7 @@ import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
 import { ProfessionalOperations } from './ProfessionalOperations'
 import { ProfessionalClientAdmin } from './ProfessionalClientAdmin'
 import './professional-phase2.css'
-import type { ProfessionalWedding } from './ProfessionalProjects'
+import type { ProfessionalWedding, ProfessionalCredits } from './ProfessionalProjects'
 import './focus.css'
 import './professional-workspace.css'
 
@@ -16,7 +16,7 @@ type Organization = { id: string; name: string; role: 'owner' | 'staff' }
 type Invitation = { id: string; name: string; email?: string }
 type Staff = { accountId: string; name: string }
 type Home = { canCreate: boolean; organizations: Organization[]; invitations: Invitation[] }
-type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[]; weddings: ProfessionalWedding[]; passRequired: boolean; passAvailable: boolean; templates?: ProfessionalTemplateSummary[] }
+type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[]; weddings: ProfessionalWedding[]; passRequired: boolean; passAvailable: boolean; credits?: ProfessionalCredits; templates?: ProfessionalTemplateSummary[] }
 
 const root = '/professional'
 const orgPath = (id: string) => root + '/organizations/' + encodeURIComponent(id)
@@ -192,7 +192,7 @@ export function ProfessionalWorkspace() {
             </nav>
             <div hidden={activeView !== 'projects'}><ProfessionalProjects key={opened.organization.id} organizationId={opened.organization.id}
               owner={opened.organization.role === 'owner'} staff={opened.staff} weddings={opened.weddings ?? []}
-              passRequired={opened.passRequired} passAvailable={opened.passAvailable} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>
+              passRequired={opened.passRequired} passAvailable={opened.passAvailable} credits={opened.credits} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>
             {activeView === 'operations' && <ProfessionalOperations key={opened.organization.id} organizationId={opened.organization.id} revision={revision} />}
             {isOwner && <div hidden={activeView !== 'templates'}><ProfessionalTemplates key={opened.organization.id} organizationId={opened.organization.id}
               weddings={opened.weddings ?? []} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>}

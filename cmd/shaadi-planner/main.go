@@ -22,6 +22,10 @@ import (
 
 func main() {
 	if len(os.Args) > 1 {
+		if os.Args[1] == "grant-professional-credits" {
+			grantProfessionalCredits()
+			return
+		}
 		if os.Args[1] == "grant-family-pass" {
 			grantFamilyPass()
 			return
