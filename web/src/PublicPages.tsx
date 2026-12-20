@@ -53,6 +53,7 @@ export function PublicInfoPage({ path }: { path: keyof typeof publicPages }) {
       <h2>Imports and retention</h2>
       <p>Unconfirmed import previews expire after 30 minutes and are cleared automatically. After confirmation, imported records remain in the wedding’s import history. The planner uses Railway to host its application and database.</p>
       <p>For a Family Pass wedding, access lasts through the 90th day after the wedding, in the wedding's time zone. The live workspace and the guest records it contains are then scheduled for removal. A fully refunded wedding can be removed sooner as described in the <a href="/refunds">Refund Policy</a>.</p>
+      <p>An organizer can make a preview link to an invitation that isn’t published. Anyone with the link can see the saved draft, without contacts, until the organizer turns it off or 7 days pass.</p>
       <p>A free invitation draft that hasn’t been paid for is removed 60 days after it was created, or 91 days after the wedding date if that comes first. With the Invitation Pack, it follows the same schedule as a Family Pass wedding.</p>
       <p>Payment and order records are kept separately for receipts, support and accounting. Wedding data in provider backups may remain until those backups rotate out.</p>
       <h2>Corrections and deletion requests</h2>

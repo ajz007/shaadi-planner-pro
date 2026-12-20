@@ -14,6 +14,7 @@ const ShopPurchase = lazy(() => import('./ExcelKit').then(module => ({ default: 
 const LiveGuestRSVP = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.LiveGuestRSVP })))
 const LiveWeddingSchedule = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.LiveWeddingSchedule })))
 const SharedInvitation = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.SharedInvitation })))
+const FamilyPreview = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.FamilyPreview })))
 const InvitationPreview = lazy(() => import('./invitation/InvitationPreview').then(module => ({ default: module.InvitationPreview })))
 const InvitationsLanding = lazy(() => import('./invitations/InvitationsLanding').then(module => ({ default: module.InvitationsLanding })))
 const ProfessionalPlannerLanding = lazy(() => import('./ProfessionalPlannerLanding').then(module => ({ default: module.ProfessionalPlannerLanding })))
@@ -304,6 +305,9 @@ function App() {
   } else if (path.startsWith('/i/')) {
     const slug = /^\/i\/([a-z0-9-]{9,48})$/.exec(path)?.[1]
     page = slug ? <SharedInvitation key={slug} slug={slug} /> : <main className="guest-wedding-page"><h1>Invitation link unavailable</h1></main>
+  } else if (path.startsWith('/p/')) {
+    const slug = /^\/p\/([a-z0-9-]{9,48})$/.exec(path)?.[1]
+    page = slug ? <FamilyPreview key={slug} slug={slug} /> : <main className="guest-wedding-page"><h1>Preview link unavailable</h1></main>
   } else if (path.startsWith('/r/')) {
     const token = /^\/r\/([a-f0-9]{48})$/.exec(path)?.[1]
     page = token ? <GuestPage token={token} /> : <main><h1>RSVP link unavailable</h1></main>

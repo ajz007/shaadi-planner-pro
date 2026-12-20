@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { defaultContent, defaultTemplateId, optionsFor, templateFor, templates } from './invitation/model'
 import { PreviewFrame } from './studio/PreviewFrame'
+import { invitationStartKey, type InvitationStart } from './invitationStart'
 import './studio/studio.css'
 
 // template and palette are set when the visitor chose a design on the public
@@ -21,11 +22,6 @@ function withDraftDefaults(draft: Draft): Draft {
   return { ...draft, function: draft.function.trim() ? draft.function : emptyDraft.function,
     ...(draft.functionTime ? {} : { functionTime: emptyDraft.functionTime, timeSet: '' }) }
 }
-
-// The public invitations page keeps the visitor's choice here until they have
-// signed in. It is the only part of the draft stored before sign-in.
-export const invitationStartKey = 'shaadi-invitation-start'
-export type InvitationStart = { bride: string; groom: string; date: string; template: string; palette: string }
 
 // Set by setup for a wedding just created from the invitations page: its studio
 // then opens on the WhatsApp videos and starts a free save-the-date preview,

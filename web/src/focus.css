@@ -178,6 +178,7 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .wedding-entry-brand { display: inline-block; margin-bottom: .65rem; color: var(--planner-accent); font: 700 1rem Georgia, serif; text-decoration: none; }
 .wedding-entry h1 { font-size: clamp(1.85rem, 5vw, 2.6rem); text-wrap: balance; }
 .wedding-sign-in p { margin-bottom: 1rem; }
+.wedding-sign-in .wedding-sign-in-choice { padding: .7rem .9rem; border-radius: .7rem; background: var(--planner-accent-tint); overflow-wrap: anywhere; }
 .wedding-entry .package-button { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; }
 .wedding-sign-in .wedding-sample-link { padding-top: .85rem; border-top: 1px solid #deded2; margin: 1.25rem 0 0; font-size: .9rem; }
 .wedding-sample-link span { color: #4a5c53; }

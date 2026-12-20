@@ -375,11 +375,20 @@ func loadPublicInvitation(ctx context.Context, tx *sql.Tx, wedding string, funct
 	}
 	invitation.Content = decodeInvitationContent(raw)
 	invitation.Template = storedDesign(template, version, options)
+	if err := invitation.loadEvents(ctx, tx, wedding, functionIDs); err != nil {
+		return nil, err
+	}
+	return &invitation, nil
+}
+
+// loadEvents adds only the listed functions, and drops the content's details
+// of any others.
+func (invitation *publicInvitation) loadEvents(ctx context.Context, tx *sql.Tx, wedding string, functionIDs []string) (err error) {
 	invitation.Events, err = queryWorkspace(ctx, tx, scanInvitationEvent, `SELECT `+invitationEventColumns+`
 		FROM wedding_functions f `+guestPlaceJoin+` WHERE f.wedding_id=$1 AND f.id=ANY($2::uuid[]) ORDER BY f.starts_at,f.id`,
 		wedding, functionIDs)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	visible := map[string]bool{}
 	for i := range invitation.Events {
@@ -391,7 +400,7 @@ func loadPublicInvitation(ctx context.Context, tx *sql.Tx, wedding string, funct
 			delete(invitation.Content.Events, id)
 		}
 	}
-	return &invitation, nil
+	return nil
 }
 
 // The draft columns hold what organizers edit; published holds the same
@@ -412,6 +421,8 @@ type invitationSettings struct {
 	Revision           int               `json:"revision"`
 	Events             []invitationEvent `json:"events"`
 	Share              invitationShare   `json:"share"`
+	// Preview is the family's link to the draft, while it works.
+	Preview invitationPreviewLink `json:"preview"`
 	// NamesKept: a paid wedding's couple names are fixed (workspace_names.go).
 	NamesKept bool `json:"namesKept"`
 }
@@ -425,16 +436,18 @@ func (a *workspaceHTTP) invitationSettings(w http.ResponseWriter, r *http.Reques
 	var raw, options []byte
 	var template string
 	var version int
-	var publishedAt, savedAt sql.NullTime
-	var slug string
+	var publishedAt, savedAt, previewEnds sql.NullTime
+	var slug, previewSlug string
 	err := a.store.db.QueryRowContext(ctx, `SELECT enabled AND published IS NOT NULL,published IS NOT NULL,published_at,
 		published IS NOT NULL AND published IS DISTINCT FROM `+draftSnapshot+`,
 		content,template_id,template_version,template_options,music IS NOT NULL,music_name,revision,updated_at,
-		COALESCE(share_slug,''),share_enabled,share_contacts,share_photo,couple_names IS NOT NULL
+		COALESCE(share_slug,''),share_enabled,share_contacts,share_photo,couple_names IS NOT NULL,
+		CASE WHEN preview_expires_at>now() THEN preview_slug ELSE '' END,preview_expires_at
 		FROM wedding_invitations WHERE wedding_id=$1`, wedding).
 		Scan(&settings.Live, &settings.EverPublished, &publishedAt, &settings.UnpublishedChanges,
 			&raw, &template, &version, &options, &settings.HasMusic, &settings.MusicName, &settings.Revision, &savedAt,
-			&slug, &settings.Share.Enabled, &settings.Share.Contacts, &settings.Share.Photo, &settings.NamesKept)
+			&slug, &settings.Share.Enabled, &settings.Share.Contacts, &settings.Share.Photo, &settings.NamesKept,
+			&previewSlug, &previewEnds)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		workspaceFailure(w, err)
 		return
@@ -450,6 +463,9 @@ func (a *workspaceHTTP) invitationSettings(w http.ResponseWriter, r *http.Reques
 		settings.Share = invitationShare{Enabled: true, Contacts: true}
 	}
 	settings.Share.URL = a.shareURL(slug)
+	if previewSlug != "" {
+		settings.Preview = invitationPreviewLink{URL: a.previewURL(previewSlug), ExpiresAt: &previewEnds.Time}
+	}
 	settings.Content = decodeInvitationContent(raw)
 	settings.Template = storedDesign(template, version, options)
 	settings.Events, err = queryWorkspace(ctx, a.store.db, scanInvitationEvent, `SELECT `+invitationEventColumns+`
