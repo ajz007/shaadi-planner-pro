@@ -16,6 +16,7 @@ import { PhotoField } from './PhotoField'
 import { MonogramEditor, StoryEditor } from './StoryEditor'
 import { photoUrl } from '../invitation/photos'
 import { PreviewLink, type InvitationPreviewLink } from './PreviewLink'
+import { ReminderChoice, type InvitationReminder } from './ReminderChoice'
 import { ShareLink, type InvitationShare } from './ShareLink'
 import { InvitationPackCheckout, packReturnKey, payment } from './InvitationPackCheckout'
 import { trackFunnel } from '../funnel'
@@ -23,7 +24,7 @@ import { takeFirstVideo } from '../WeddingInvitationPreview'
 import './studio.css'
 
 type Status = { live: boolean; everPublished: boolean; publishedAt?: string; savedAt?: string; unpublishedChanges: boolean }
-type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[]; share?: InvitationShare; preview?: InvitationPreviewLink
+type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[]; share?: InvitationShare; preview?: InvitationPreviewLink; reminder?: InvitationReminder
   // namesKept: the couple's names are fixed now that this paid wedding has published or made a video.
   namesKept?: boolean }
 type View = 'designs' | 'edit' | 'publish' | 'videos'
@@ -282,6 +283,8 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
   // Once live, guests have the share link; a preview link still working can be turned off.
   const familyPreview = (!settings.live || settings.preview?.url) && <PreviewLink path={path} link={settings.preview} saveDraft={beforePreview}
     onChange={preview => setSettings(current => current && { ...current, preview })} />
+  const reminder = settings.reminder && !mayPublish && <ReminderChoice path={path} reminder={settings.reminder}
+    onChange={reminder => setSettings(current => current && { ...current, reminder })} />
   const status = !settings.everPublished ? ['Not published yet', '']
     : !settings.live ? ['Hidden from guests', '']
       : settings.unpublishedChanges || dirty ? ['Live · unpublished changes', ' is-pending'] : ['Live for guests', ' is-live']
@@ -458,6 +461,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       </section>
       {familyPreview}
       {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} beforeCheckout={beforeCheckout} />}
+      {reminder}
       {settings.share && <ShareLink path={path} share={settings.share} live={settings.live} weddingName={wedding.name}
         onChange={share => setSettings(current => current && { ...current, share })} />}
       <section className="focus-card studio-next">
@@ -482,6 +486,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
         invitationOnly={wedding.plan === 'invitation'} onPublish={() => setView('publish')} />
       {familyPreview}
       {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} beforeCheckout={beforeCheckout} />}
+      {reminder}
       {mayPublish && !settings.live && <section className="focus-card studio-next">
         <h2>Next: Publish & send</h2>
         <p>Publish your invitation to get its share link. The invite video then shows what guests see.</p>

@@ -423,6 +423,8 @@ type invitationSettings struct {
 	Share              invitationShare   `json:"share"`
 	// Preview is the family's link to the draft, while it works.
 	Preview invitationPreviewLink `json:"preview"`
+	// Reminder is this organizer's reminder email choice, when it is offered.
+	Reminder *invitationReminder `json:"reminder,omitempty"`
 	// NamesKept: a paid wedding's couple names are fixed (workspace_names.go).
 	NamesKept bool `json:"namesKept"`
 }
@@ -465,6 +467,11 @@ func (a *workspaceHTTP) invitationSettings(w http.ResponseWriter, r *http.Reques
 	settings.Share.URL = a.shareURL(slug)
 	if previewSlug != "" {
 		settings.Preview = invitationPreviewLink{URL: a.previewURL(previewSlug), ExpiresAt: &previewEnds.Time}
+	}
+	settings.Reminder, err = a.reminderChoice(ctx, wedding, actor)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
 	}
 	settings.Content = decodeInvitationContent(raw)
 	settings.Template = storedDesign(template, version, options)

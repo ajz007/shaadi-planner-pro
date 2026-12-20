@@ -74,6 +74,12 @@ func main() {
 		defer shop.Close()
 		go shop.SendReceipts(maintenance)
 	}
+	if os.Getenv("SHAADI_INVITATION_REMINDERS") == "1" {
+		if app == nil || shop == nil {
+			log.Fatal("SHAADI_INVITATION_REMINDERS needs the shared workspace and the shop's email settings.")
+		}
+		app.StartReminders(maintenance, shop.SendReminder)
+	}
 	mux := routes(http.Dir("web/dist"), publicOrigin == "")
 	mux.HandleFunc("GET /api/storefront-analytics", storefrontAnalytics(os.Getenv("GA4_MEASUREMENT_ID")))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

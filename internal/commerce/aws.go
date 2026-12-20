@@ -58,24 +58,43 @@ type receiptMailer struct {
 }
 
 func (m receiptMailer) send(ctx context.Context, address, text, reference string) error {
+	if err := m.deliver(ctx, address, "Your ShaadiPlannerPro receipt", text, types.MessageTag{Name: aws.String("receipt"), Value: aws.String(reference)}); err != nil {
+		return fmt.Errorf("SES receipt request failed: %w", awsFailure(err))
+	}
+	return nil
+}
+
+// SendReminder emails someone who asked for a reminder. stopURL goes in the
+// headers mail apps use for their own unsubscribe button. retry reports that
+// SES refused the email, so it was certainly not sent.
+func (s *Shop) SendReminder(ctx context.Context, address, subject, text, stopURL string) (retry bool, err error) {
+	err = s.mailer.deliver(ctx, address, subject, text, types.MessageTag{Name: aws.String("reminder"), Value: aws.String("invitation")},
+		types.MessageHeader{Name: aws.String("List-Unsubscribe"), Value: aws.String("<" + stopURL + ">")},
+		types.MessageHeader{Name: aws.String("List-Unsubscribe-Post"), Value: aws.String("List-Unsubscribe=One-Click")})
+	if err == nil {
+		return false, nil
+	}
+	var refused smithy.APIError
+	return errors.As(err, &refused), fmt.Errorf("SES reminder request failed: %w", awsFailure(err))
+}
+
+func (m receiptMailer) deliver(ctx context.Context, address, subject, text string, tag types.MessageTag, headers ...types.MessageHeader) error {
 	input := &sesv2.SendEmailInput{
 		FromEmailAddress: aws.String(m.from),
 		Destination:      &types.Destination{ToAddresses: []string{address}},
 		Content: &types.EmailContent{Simple: &types.Message{
-			Subject: &types.Content{Data: aws.String("Your ShaadiPlannerPro receipt"), Charset: aws.String("UTF-8")},
+			Subject: &types.Content{Data: aws.String(subject), Charset: aws.String("UTF-8")},
+			Headers: headers,
 			Body:    &types.Body{Text: &types.Content{Data: aws.String(text), Charset: aws.String("UTF-8")}},
 		}},
-		EmailTags: []types.MessageTag{{Name: aws.String("receipt"), Value: aws.String(reference)}},
+		EmailTags: []types.MessageTag{tag},
 	}
 	if m.replyTo != "" {
 		input.ReplyToAddresses = []string{m.replyTo}
 	}
-	// The receipt queue owns retries. SES SendEmail has no idempotency token.
+	// The queues own retries. SES SendEmail has no idempotency token.
 	_, err := m.client.SendEmail(ctx, input, func(o *sesv2.Options) { o.Retryer = aws.NopRetryer{} })
-	if err != nil {
-		return fmt.Errorf("SES receipt request failed: %w", awsFailure(err))
-	}
-	return nil
+	return err
 }
 
 func awsFailure(err error) error {
