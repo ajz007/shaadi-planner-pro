@@ -34,9 +34,12 @@ type professionalHome struct {
 }
 
 type professionalDetail struct {
-	Organization professionalOrganization `json:"organization"`
-	Staff        []professionalStaff      `json:"staff"`
-	Invitations  []professionalInvite     `json:"invitations"`
+	Organization  professionalOrganization `json:"organization"`
+	Staff         []professionalStaff      `json:"staff"`
+	Invitations   []professionalInvite     `json:"invitations"`
+	Weddings      []professionalWedding    `json:"weddings"`
+	PassRequired  bool                     `json:"passRequired"`
+	PassAvailable bool                     `json:"passAvailable"`
 }
 
 func professionalEmail(raw string) string {
@@ -96,6 +99,9 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/invitations/{invite}/revoke", guard(a.revokeProfessionalInvite))
 	mux.HandleFunc("POST /api/workspace/professional/invitations/{invite}/accept", guard(a.acceptProfessionalInvite))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/staff/{member}/remove", guard(a.removeProfessionalStaff))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings", guard(a.createProfessionalWedding))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/staff/{member}/assign", guard(a.assignProfessionalWeddingStaff))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/staff/{member}/remove", guard(a.unassignProfessionalWeddingStaff))
 }
 
 func (a *workspaceHTTP) professionalHome(w http.ResponseWriter, r *http.Request, actor string) {
@@ -170,7 +176,7 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	ctx := r.Context()
-	result := professionalDetail{Staff: []professionalStaff{}, Invitations: []professionalInvite{}}
+	result := professionalDetail{Staff: []professionalStaff{}, Invitations: []professionalInvite{}, Weddings: []professionalWedding{}}
 	err := scanWorkspace(a.store.db.QueryRowContext(ctx, `SELECT o.id, o.name,
 		CASE WHEN o.owner_account_id = $2 THEN 'owner' ELSE 'staff' END
 		FROM professional_organizations o WHERE o.id = $1 AND (o.owner_account_id = $2 OR EXISTS (
@@ -180,8 +186,8 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 		workspaceFailure(w, err)
 		return
 	}
-	// Staff see their own organization identity; only its owner sees roster and
-	// pending invite email addresses. No wedding records are read by this API.
+	// Staff see only their assigned projects, while only the owner receives
+	// the organization roster, pending invite addresses, and pass status.
 	if result.Organization.Role == "owner" {
 		result.Staff, err = queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalStaff) error {
 			return row.Scan(&item.AccountID, &item.Name)
@@ -197,6 +203,15 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 				WHERE o.id = $1 AND o.owner_account_id = $2 AND i.state = 'pending' AND i.expires_at > now()
 				ORDER BY i.email`, org, actor)
 		}
+	}
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	result.Weddings, err = a.professionalWeddingPortfolio(ctx, org, actor, result.Organization.Role == "owner")
+	if err == nil && result.Organization.Role == "owner" {
+		result.PassRequired = a.store.passMode != ""
+		result.PassAvailable, err = a.professionalPassAvailable(ctx, actor)
 	}
 	if err != nil {
 		workspaceFailure(w, err)
@@ -334,7 +349,8 @@ func (a *workspaceHTTP) removeProfessionalStaff(w http.ResponseWriter, r *http.R
 		return
 	}
 	// The owner's role is not a staff row, so this cannot remove an owner.
-	// No wedding memberships are touched by removing professional staff.
+	// Migration 046's trigger revokes only agency-derived project memberships
+	// in this transaction; independently granted wedding access is preserved.
 	a.professionalOwnerWrite(w, r, actor, org, `DELETE FROM professional_organization_staff
 		WHERE organization_id = $1 AND account_id = $2 RETURNING account_id`, member)
 }
