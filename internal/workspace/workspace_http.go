@@ -300,7 +300,7 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 	case errors.Is(err, errInvitationDraftLimit):
 		httpx.Fail(w, http.StatusConflict, "You already have a free invitation in progress. Open it from My weddings: you can still change its names, date and design there.")
 	case errors.Is(err, errCoupleNamesChanged):
-		httpx.Fail(w, http.StatusConflict, "The couple's names are fixed once you've paid, so one payment is for one wedding. Small spelling fixes are fine. Need a bigger correction? Write to us at support@shaadiplannerpro.com.")
+		httpx.Fail(w, http.StatusConflict, "The couple’s names are fixed once you’ve paid, so one payment is for one wedding. Small spelling fixes are fine. Need a bigger correction? Write to us at support@shaadiplannerpro.com.")
 	case errors.Is(err, errInvitationUnpaid):
 		httpx.Fail(w, http.StatusPaymentRequired, "Get the Invitation Pack to publish your invitation and download its videos.")
 	case errors.Is(err, errFamilyPassRequired):
@@ -429,7 +429,7 @@ func (a *workspaceHTTP) view(w http.ResponseWriter, r *http.Request, actor strin
 	}
 	functions, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *workspaceFunction) error {
 		return row.Scan(&item.ID, &item.Name, &item.Venue, &item.StartsAt, &item.FamilyOnly)
-	}, `SELECT f.id, f.name, concat_ws(' � ', p.name, NULLIF(f.venue,'')), f.starts_at, f.family_only FROM wedding_functions f
+	}, `SELECT f.id, f.name, concat_ws(' · ', p.name, NULLIF(f.venue,'')), f.starts_at, f.family_only FROM wedding_functions f
 		JOIN wedding_memberships m ON f.wedding_id = m.wedding_id
 		LEFT JOIN wedding_places p ON p.wedding_id=f.wedding_id AND p.id=f.place_id
 		WHERE f.wedding_id = $1 AND m.account_id = $2 ORDER BY f.starts_at, f.id`, wedding, actor)
