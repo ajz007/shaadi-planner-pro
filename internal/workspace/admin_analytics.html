@@ -33,6 +33,12 @@
     th, td { padding: .65rem .75rem; text-align: right; white-space: nowrap; border-bottom: 1px solid #ede8f2; font-variant-numeric: tabular-nums; }
     th:first-child, .text { text-align: left; }
     tbody th { font-weight: 550; }
+    .pilot-actions { display:flex; flex-wrap:wrap; gap:.4rem; min-width:13rem; }
+    .pilot-actions button { font:inherit; font-weight:650; padding:.45rem .65rem; border:1px solid #c3b1d2; background:#f6f0fb; color:#49375a; border-radius:.4rem; cursor:pointer; white-space:normal; }
+    .pilot-actions button[value=approved] { background:#e3f0e5; border-color:#a8c6ae; color:#225132; }
+    .pilot-actions button[value=rejected] { background:#fff3f0; border-color:#d0aaa3; color:#8a3327; }
+    .pilot-history,.pilot-email-state { min-width:12rem; max-width:22rem; white-space:normal; line-height:1.45; text-align:left; overflow-wrap:anywhere; }
+    .pilot-message { background:#edf4ea; padding:.7rem; border-radius:.4rem; margin:.6rem 0; }
     thead th { color: #49375a; background: #f4eff8; position: sticky; top: 0; }
   </style>
 </head>
@@ -44,7 +50,7 @@
         <h1>Admin analytics</h1>
         <p class="period">India time</p>
       </div>
-      <a href="/#workspace">Open planner</a>
+      <div><a href="/#workspace">Open planner</a>{{if .Professional}}<p><a href="#professional-pilot-requests">Professional pilot requests</a></p>{{end}}</div>
     </header>
     <div style="margin-top:1.3rem">
       <h2 id="today">Today so far</h2>
@@ -166,18 +172,32 @@
         <tbody>{{range .Campaigns}}<tr><th scope="row">{{if .Source}}{{.Source}}{{if .Medium}} / {{.Medium}}{{end}}{{if .Campaign}} / {{.Campaign}}{{end}}{{else}}Unattributed{{end}}</th><td>{{.Visitors}}</td><td>{{.NoRequest}}</td><td>{{.Pending}}</td><td>{{.ApprovedNoOrg}}</td><td>{{.TeamOnly}}</td><td>{{.OrganizationNoProject}}</td><td>{{.ProjectNoGuests}}</td><td>{{.WithGuests}}</td><td>{{.Repeat}}</td><td>{{.Paid}}</td></tr>{{end}}</tbody></table>
       </div><p class="note">Top 50 campaign groups by visitor count; repeat projects and purchases are overlapping milestones, not extra funnel stages. Campaign labels are self-reported and do not prove an ad generated a sale.</p>
       {{else}}<p class="note">No first observed professional visitors in this period.</p>{{end}}
-      <h3>Professional pilot requests · latest 100 across all dates</h3>
+      <h3 id="professional-pilot-requests">Professional pilot requests · pending first (up to 100)</h3>
+      {{if .ReviewMessage}}<p class="pilot-message" role="status">{{.ReviewMessage}}</p>{{end}}
+      <p class="note">Review business requests here. Approval allows the verified Google account to create its organization; it never grants a wedding credit or changes existing wedding access. Existing allowlisted accounts keep their current access. A rejected request may be reconsidered, but an approval cannot be revoked here.</p>
+      {{if .MailEnabled}}{{if .MailWorker}}<p class="note">Email notifications enabled. Delivery is queued, not immediate.</p>{{else}}<p class="note">Email notifications configured, but the mailer is unavailable. Queued requests remain saved.</p>{{end}}{{else}}<p class="note">Email notifications disabled. Enable SHAADI_PROFESSIONAL_PILOT_EMAIL_NOTIFICATIONS to send pilot emails with the existing SES mailer.</p>{{end}}
       {{if .Applications}}
       <div class="scroll limited-height" role="region" aria-label="Pilot requests" tabindex="0">
         <table>
-          <thead><tr><th scope="col">Business</th><th scope="col" class="text">Verified email</th><th scope="col">Weddings/year</th><th scope="col">Submitted</th><th scope="col">Updated</th><th scope="col">Access</th></tr></thead>
+          <thead><tr><th scope="col">Business</th><th scope="col" class="text">Verified email</th><th scope="col">Weddings/year</th><th scope="col">Submitted</th><th scope="col">Updated</th><th scope="col">Access</th><th scope="col" class="text">Decision history</th><th scope="col" class="text">Email delivery</th><th scope="col" class="text">Review actions</th></tr></thead>
           <tbody>{{range .Applications}}
             <tr><th scope="row">{{.BusinessName}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{end}}</td><td>{{.Volume}}</td><td>{{.Submitted}}</td><td>{{.Updated}}</td>
-              <td>{{if .HasOrganization}}Organization created{{else if .Approved}}Approved · awaiting setup{{else}}Not approved yet{{end}}</td></tr>
+              <td>{{if .HasOrganization}}Organization created{{else if .Approved}}{{if .Allowlisted}}Approved via allowlist{{else}}Approved · awaiting setup{{end}}{{else if eq .Status "rejected"}}Rejected{{else}}Pending review{{end}}</td>
+              <td class="pilot-history">{{if .ReviewHistory}}{{.ReviewHistory}}{{else}}No recorded decision{{end}}</td>
+              <td class="pilot-email-state">Admin notice: {{.AdminNotice}}<br>Applicant confirmation: {{.ApplicantReceipt}}<br>Approval: {{.ApprovedMail}}<br>Rejection: {{.RejectedMail}}</td>
+              <td class="text">{{if and $.Professional.ReviewEnabled .Email}}
+                <form method="post" action="/admin/professional-pilot/{{.AccountID}}" class="pilot-actions">
+                  <input type="hidden" name="version" value="{{.Version}}">
+                  {{if not .Approved}}<button type="submit" name="action" value="approved">{{if eq .Status "rejected"}}Reconsider &amp; approve{{else}}Approve{{end}}</button>{{end}}
+                  {{if and (not .Approved) (not .HasOrganization) (eq .Status "pending")}}<button type="submit" name="action" value="rejected">Reject request</button>{{end}}
+                  {{if $.Professional.MailEnabled}}<button type="submit" name="action" value="notify">Queue missing / retry failed email</button>{{end}}
+                </form>{{else}}Review paused{{end}}
+              </td>
+            </tr>
           {{end}}</tbody>
         </table>
       </div>
-      <p class="note">Applicants gave permission to contact them about their request. Approval remains the server pilot-creator allowlist; a request never creates access or a credit.</p>
+      <p class="note">Applicants gave permission to contact them about the pilot. Missing emails for older applications can be queued deliberately. SES acceptance means sent to the mail service, not guaranteed inbox placement. An uncertain delivery may have been sent, so it is not automatically retried; follow up manually if necessary.</p>
       {{else}}<p class="note">No in-app pilot requests submitted yet.</p>{{end}}
     </section>
     {{end}}

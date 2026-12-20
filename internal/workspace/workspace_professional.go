@@ -80,12 +80,25 @@ func (a *workspaceHTTP) canCreateProfessional(ctx context.Context, actor string)
 	if err != nil || email == "" {
 		return false, err
 	}
+	if a.professionalCreatorAllowlisted(email) {
+		return true, nil
+	}
+	// The decision enables creation for this stable, verified account.
+	// Existing allowlist access always wins, even if a request was rejected.
+	status, _, err := readProfessionalPilotDecision(ctx, a.store.db, actor)
+	return status == "approved", err
+}
+
+func (a *workspaceHTTP) professionalCreatorAllowlisted(email string) bool {
+	if email == "" {
+		return false
+	}
 	for _, candidate := range strings.Split(a.professionalCreators, ",") {
 		if professionalEmail(candidate) == email {
-			return true, nil
+			return true
 		}
 	}
-	return false, nil
+	return false
 }
 
 func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 
-export type ProfessionalPilotRequest = { businessName: string; weddingVolume: string; submittedAt: string; updatedAt: string }
+export type ProfessionalPilotRequest = { businessName: string; weddingVolume: string; submittedAt: string; updatedAt: string; status?: 'pending' | 'approved' | 'rejected' }
 type Props = {
   request?: ProfessionalPilotRequest
   busy: boolean
@@ -24,12 +24,12 @@ export function ProfessionalPilotRequestForm({ request, busy, mutate }: Props) {
     void mutate(async () => {
       await workspaceRequest<ProfessionalPilotRequest>('/professional/pilot-request', { businessName, weddingVolume, contactConsent })
       setEditing(false)
-    }, 'Pilot request saved. We will review your request and contact you about access.')
+    }, request?.status === 'rejected' ? 'Request details updated. Contact support if you would like us to reconsider.' : 'Pilot request saved. We will review your request and contact you about access.')
   }
   return <section className="focus-card professional-onboarding-card">
-    <h2>{request && !editing ? 'Your pilot request is received' : 'Request professional pilot access'}</h2>
+    <h2>{request && !editing ? request.status === 'rejected' ? 'Pilot request not approved' : 'Your pilot request is received' : 'Request professional pilot access'}</h2>
     {request && !editing ? <>
-      <p role="status">We’ll review your request for {request.businessName}. Organization creation becomes available after approval; no payment or credit is issued by submitting a request.</p>
+      {request.status === 'rejected' ? <p role="status">We’re unable to approve your pilot request for {request.businessName} at this time. Your existing weddings and team access are unchanged. <a href="/contact">Contact support</a> if you would like us to reconsider.</p> : <p role="status">We’ll review your request for {request.businessName}. Organization creation becomes available after approval; no payment or credit is issued by submitting a request.</p>}
       <button type="button" className="focus-secondary" onClick={() => { setEditing(true); setConsent(false) }} disabled={busy}>Update request</button>
     </> : <>
       <p>Tell us a little about your business. We’ll use your signed-in Google email to contact you about the pilot.</p>

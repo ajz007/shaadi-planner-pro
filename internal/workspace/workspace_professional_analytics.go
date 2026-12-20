@@ -6,8 +6,10 @@ import (
 )
 
 type professionalApplicationRow struct {
-	Email, BusinessName, Volume, Submitted, Updated string
-	HasOrganization, Approved                       bool
+	AccountID, Email, BusinessName, Volume, Submitted, Updated                       string
+	Status, ReviewHistory, AdminNotice, ApplicantReceipt, ApprovedMail, RejectedMail string
+	Version                                                                          int64
+	HasOrganization, Approved, Allowlisted                                           bool
 }
 
 type professionalAnalyticsReport struct {
@@ -18,6 +20,8 @@ type professionalAnalyticsReport struct {
 	Applications                                                                                                                    []professionalApplicationRow
 	Campaigns                                                                                                                       []professionalCampaignRow
 	CampaignsUnavailable                                                                                                            bool
+	ReviewEnabled, MailEnabled, MailWorker                                                                                          bool
+	ReviewMessage                                                                                                                   string
 }
 
 // Distinguish tracked account activity from an organization creation cohort.
@@ -91,10 +95,19 @@ func (s *workspaceStore) professionalAnalytics(ctx context.Context, start, end, 
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT COALESCE(a.google_email,''),r.business_name,r.wedding_volume,r.submitted_at,r.updated_at,
-		EXISTS (SELECT 1 FROM professional_organizations o WHERE o.owner_account_id=r.account_id)
+	rows, err := s.db.QueryContext(ctx, `SELECT r.account_id,COALESCE(a.google_email,''),r.business_name,r.wedding_volume,r.submitted_at,r.updated_at,
+		EXISTS (SELECT 1 FROM professional_organizations o WHERE o.owner_account_id=r.account_id),
+		COALESCE(latest.decision,'pending'),COALESCE(latest.id,0),
+		COALESCE((SELECT string_agg(d.decision || ' · ' || to_char(d.reviewed_at AT TIME ZONE 'Asia/Kolkata','DD Mon YYYY HH24:MI') || ' IST' ||
+			COALESCE(' · ' || reviewer.google_email,''),'; ' ORDER BY d.id)
+			FROM professional_pilot_decisions d LEFT JOIN workspace_accounts reviewer ON reviewer.id=d.reviewed_by WHERE d.account_id=r.account_id),''),
+		COALESCE((SELECT m.status FROM professional_pilot_mail m WHERE m.account_id=r.account_id AND m.kind='admin_request'),'not queued'),
+		COALESCE((SELECT m.status FROM professional_pilot_mail m WHERE m.account_id=r.account_id AND m.kind='applicant_received'),'not queued'),
+		COALESCE((SELECT m.status FROM professional_pilot_mail m WHERE m.account_id=r.account_id AND m.kind='applicant_approved'),'not queued'),
+		COALESCE((SELECT m.status FROM professional_pilot_mail m WHERE m.account_id=r.account_id AND m.kind='applicant_rejected'),'not queued')
 		FROM professional_pilot_requests r JOIN workspace_accounts a ON a.id=r.account_id
-		WHERE a.identity_subject LIKE $1 ORDER BY r.updated_at DESC,r.account_id LIMIT 100`, googleSubjectPrefix+"%")
+		LEFT JOIN LATERAL (SELECT id,decision FROM professional_pilot_decisions d WHERE d.account_id=r.account_id ORDER BY d.id DESC LIMIT 1) latest ON true
+		WHERE a.identity_subject LIKE $1 ORDER BY (latest.id IS NULL) DESC,r.updated_at DESC,r.account_id LIMIT 100`, googleSubjectPrefix+"%")
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +115,8 @@ func (s *workspaceStore) professionalAnalytics(ctx context.Context, start, end, 
 	for rows.Next() {
 		var row professionalApplicationRow
 		var submitted, updated time.Time
-		if err := rows.Scan(&row.Email, &row.BusinessName, &row.Volume, &submitted, &updated, &row.HasOrganization); err != nil {
+		if err := rows.Scan(&row.AccountID, &row.Email, &row.BusinessName, &row.Volume, &submitted, &updated, &row.HasOrganization,
+			&row.Status, &row.Version, &row.ReviewHistory, &row.AdminNotice, &row.ApplicantReceipt, &row.ApprovedMail, &row.RejectedMail); err != nil {
 			return nil, err
 		}
 		row.Submitted = submitted.In(indiaTime).Format("2 Jan 2006, 15:04")

@@ -11,7 +11,6 @@ import (
 	"log"
 	"net/http"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/ajz007/shaadi-planner-pro/internal/commerce"
@@ -72,10 +71,12 @@ type analyticsReport struct {
 }
 
 func (a *workspaceHTTP) RegisterAdmin(mux *http.ServeMux, shop *commerce.Shop) {
+	a.registerProfessionalPilotReview(mux)
 	mux.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+		w.Header().Set("Referrer-Policy", "same-origin")
 		if a == nil || a.login == nil || a.adminEmail == "" || !a.matchesHost(r) {
 			http.NotFound(w, r)
 			return
@@ -125,14 +126,19 @@ func (a *workspaceHTTP) renderAnalytics(ctx context.Context, w http.ResponseWrit
 			log.Printf("professional analytics unavailable: %T", proErr)
 			report.ProfessionalUnavailable = true
 		} else {
-			approved := map[string]bool{}
-			for _, email := range strings.Split(a.professionalCreators, ",") {
-				if address := professionalEmail(email); address != "" {
-					approved[address] = true
-				}
-			}
 			for i := range pro.Applications {
-				pro.Applications[i].Approved = approved[professionalEmail(pro.Applications[i].Email)]
+				row := &pro.Applications[i]
+				row.Allowlisted = a.professionalCreatorAllowlisted(professionalEmail(row.Email))
+				row.Approved = row.Allowlisted || row.Status == "approved"
+			}
+			pro.ReviewEnabled = a.professionalOnboarding
+			pro.MailEnabled = a.professionalPilotNotifications
+			pro.MailWorker = a.professionalPilotMailWorker
+			switch r.URL.Query().Get("pilot") {
+			case "reviewed":
+				pro.ReviewMessage = "Pilot decision saved."
+			case "queued":
+				pro.ReviewMessage = "Missing or definitively failed emails queued. Sent and uncertain deliveries are not resent."
 			}
 			campaignCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 			campaigns, campaignErr := a.store.professionalCampaignAnalytics(campaignCtx, today.AddDate(0, 0, 1-days), today.AddDate(0, 0, 1), now)

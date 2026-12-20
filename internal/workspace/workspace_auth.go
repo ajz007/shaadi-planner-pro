@@ -79,9 +79,11 @@ type workspaceHTTP struct {
 	localTest  bool
 	adminEmail string
 	// Professional pilot is opt-in and separate from wedding authorization.
-	professionalPilot      bool
-	professionalCreators   string
-	professionalOnboarding bool
+	professionalPilot              bool
+	professionalCreators           string
+	professionalOnboarding         bool
+	professionalPilotNotifications bool
+	professionalPilotMailWorker    bool
 	// Empty when organization credit redemption is disabled; otherwise test or live.
 	professionalCreditMode string
 	// reminders offers the studio's reminder email (StartReminders).

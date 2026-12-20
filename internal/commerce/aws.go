@@ -78,6 +78,22 @@ func (s *Shop) SendReminder(ctx context.Context, address, subject, text, stopURL
 	return errors.As(err, &refused), fmt.Errorf("SES reminder request failed: %w", awsFailure(err))
 }
 
+// SendProfessionalPilotNotification reuses the verified SES sender. Only
+// explicit SES client refusals are safe to retry; ambiguous transport/server
+// failures may have delivered the message. No automatic SDK retry.
+func (s *Shop) SendProfessionalPilotNotification(ctx context.Context, address, subject, text string) (bool, error) {
+	if s == nil || s.mailer.client == nil {
+		return false, errors.New("pilot notification mailer unavailable")
+	}
+	err := s.mailer.deliver(ctx, address, subject, text, types.MessageTag{Name: aws.String("professional"), Value: aws.String("pilot")})
+	if err == nil {
+		return false, nil
+	}
+	var refused smithy.APIError
+	retry := errors.As(err, &refused) && refused.ErrorFault() == smithy.FaultClient
+	return retry, fmt.Errorf("SES pilot notification request failed: %w", awsFailure(err))
+}
+
 func (m receiptMailer) deliver(ctx context.Context, address, subject, text string, tag types.MessageTag, headers ...types.MessageHeader) error {
 	input := &sesv2.SendEmailInput{
 		FromEmailAddress: aws.String(m.from),

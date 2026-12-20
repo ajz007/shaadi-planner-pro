@@ -26,6 +26,7 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 	professionalPilot := os.Getenv("SHAADI_PROFESSIONAL_PILOT") == "1"
 	professionalOnboarding := professionalPilot && os.Getenv("SHAADI_PROFESSIONAL_ONBOARDING") == "1"
 	professionalCreators := os.Getenv("SHAADI_PROFESSIONAL_PILOT_EMAILS")
+	notificationsRequested := os.Getenv("SHAADI_PROFESSIONAL_PILOT_EMAIL_NOTIFICATIONS") == "1"
 	adminEmail := strings.ToLower(strings.TrimSpace(os.Getenv("SHAADI_ADMIN_GOOGLE_EMAIL")))
 	if adminEmail != "" {
 		address, err := mail.ParseAddress(adminEmail)
@@ -116,7 +117,7 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 			AuthStyle: oauth2.AuthStyleInParams,
 		},
 	}
-	return &workspaceHTTP{store: store, origin: origin, login: googleWorkspaceLogin{config: config}, adminEmail: adminEmail, video: video, professionalPilot: professionalPilot, professionalOnboarding: professionalOnboarding, professionalCreators: professionalCreators, professionalCreditMode: creditMode}, nil
+	return &workspaceHTTP{store: store, origin: origin, login: googleWorkspaceLogin{config: config}, adminEmail: adminEmail, video: video, professionalPilot: professionalPilot, professionalOnboarding: professionalOnboarding, professionalCreators: professionalCreators, professionalCreditMode: creditMode, professionalPilotNotifications: notificationsRequested && professionalOnboarding && adminEmail != ""}, nil
 }
 
 func (a *workspaceHTTP) matchesHost(r *http.Request) bool {
