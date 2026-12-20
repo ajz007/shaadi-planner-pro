@@ -28,6 +28,8 @@
   background: linear-gradient(135deg, #f6c453, var(--gold-deep)); color: #3b0a14; }
 .inv-try-actions button:disabled { opacity: .55; cursor: default; }
 .home .inv-try-actions a { color: #ffe9b8; font-weight: 700; }
+.inv-resume { margin: .7rem 0 0; }
+.home .inv-resume a { color: #ffe9b8; font-weight: 700; }
 .inv-try-note { margin: .7rem 0 0; color: #f2cfa4; font-size: .86rem; }
 
 .inv-hero-video { margin: 0; display: grid; justify-items: center; gap: .6rem; }

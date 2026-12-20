@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { defaultContent, defaultTemplateId, optionsFor, templateFor, templates } from './invitation/model'
 import { PreviewFrame } from './studio/PreviewFrame'
-import { invitationStartKey, type InvitationStart } from './invitationStart'
+import { invitationStartKey, readInvitationStart } from './invitationStart'
 import './studio/studio.css'
 
 // template and palette are set when the visitor chose a design on the public
@@ -44,8 +44,8 @@ export function takeFirstVideo(weddingId: string) {
 // a design that exists and one of its palettes.
 function readStart(): Partial<Draft> {
   try {
-    const start = JSON.parse(localStorage.getItem(invitationStartKey) ?? 'null') as Partial<InvitationStart> | null
-    if (!start || typeof start.template !== 'string') return {}
+    const start = readInvitationStart()
+    if (!start) return {}
     const template = templates.find(item => item.id === start.template)
     if (!template) return {}
     const palette = template.options.find(option => option.key === 'palette')
@@ -58,6 +58,7 @@ function readStart(): Partial<Draft> {
     if (text(start.bride, 56)) chosen.bride = text(start.bride, 56)
     if (text(start.groom, 56)) chosen.groom = text(start.groom, 56)
     if (/^\d{4}-\d{2}-\d{2}$/.test(text(start.date, 10))) chosen.date = text(start.date, 10)
+    if (start.edits) Object.assign(chosen, { function: text(start.edits.function, 120), functionTime: start.edits.functionTime, timeSet: start.edits.timeSet ? '1' : '' })
     return chosen
   } catch { return {} }
 }

@@ -20,6 +20,8 @@ var funnelSteps = []struct{ Key, Label string }{
 	{"design_preview", "Previewed a design"},
 	{"try_names", "Tried their own names"},
 	{"start_click", "Chose to make one"},
+	{"guest_edit", "Edited it without signing in"},
+	{"guest_save", "Chose to save it (sign-in next)"},
 	{"wedding_created", "Created a wedding"},
 	{"studio_open", "Opened the invitation studio"},
 	{"video_render", "Made a WhatsApp video"},

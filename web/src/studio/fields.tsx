@@ -1,6 +1,7 @@
 // Form building blocks for the invitation studio. Each one edits a slice of
 // the shared invitation content; none of them knows which design is chosen.
-import type { Contact, FamilySection, InvitationPerson, OptionValues, TemplateManifest } from '../invitation/model'
+import { symbols } from '../invitation/model'
+import type { Contact, FamilySection, InvitationContent, InvitationPerson, InvitationSymbol, OptionValues, TemplateManifest } from '../invitation/model'
 
 const phonePattern = '\\+?[0-9][0-9 \\-]{6,18}[0-9]'
 export const timeFormat = (iso: string) => new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
@@ -122,4 +123,37 @@ export function ContactEditor({ contacts, onChange }: { contacts: Contact[]; onC
       <button type="button" className="focus-secondary" onClick={() => onChange([...contacts, { name: '', role: '', phone: '' }])}>Add contact</button>
     </div>}
   </>
+}
+
+type ContentFields = { content: InvitationContent; onChange: (patch: Partial<InvitationContent>) => void }
+
+export function BlessingFields({ content, onChange }: ContentFields) {
+  return <>
+    <fieldset className="inv-editor-box">
+      <legend>Sacred symbols (up to three)</legend>
+      <div className="inv-editor-checks">{symbols.map(option => <label key={option.value}><input type="checkbox"
+        checked={content.symbols.includes(option.value)} disabled={!content.symbols.includes(option.value) && content.symbols.length >= 3}
+        onChange={event => onChange({ symbols: event.target.checked ? [...content.symbols, option.value]
+          : content.symbols.filter((value: InvitationSymbol) => value !== option.value) })} />{option.label}</label>)}</div>
+    </fieldset>
+    <Field label="Invocation" value={content.invocation} onChange={invocation => onChange({ invocation })} max={80} />
+    <Field label="Shloka" rows={3} value={content.shloka} onChange={shloka => onChange({ shloka })} max={300} hint="Leave empty to skip. Each line shows on its own line." />
+    <div className="inv-editor-grid">
+      <Field label="Blessing line" value={content.blessingIntro} onChange={blessingIntro => onChange({ blessingIntro })} max={120} />
+      <Field label="Kuldevi or deity" value={content.deity} onChange={deity => onChange({ deity })} max={80} placeholder="Amba Mata" />
+      <Field label="Elders line" value={content.eldersIntro} onChange={eldersIntro => onChange({ eldersIntro })} max={120} />
+      <Field label="Elders" value={content.elders} onChange={elders => onChange({ elders })} max={200} placeholder="Shri Mohan Sharma & Smt. Kamla Sharma" />
+      <Field label="Note under elders" value={content.eldersNote} onChange={eldersNote => onChange({ eldersNote })} max={80} placeholder="(Dadaji and Dadiji)" />
+      <Field label="Cover title" value={content.title} onChange={title => onChange({ title })} max={40} />
+    </div>
+    <Field label="Invitation line" value={content.intro} onChange={intro => onChange({ intro })} max={200} />
+  </>
+}
+
+export function ClosingFields({ content, onChange }: ContentFields) {
+  return <div className="inv-editor-grid">
+    <Field label="Closing line" value={content.closing} onChange={closing => onChange({ closing })} max={120} />
+    <Field label="Regards line" value={content.regardsIntro} onChange={regardsIntro => onChange({ regardsIntro })} max={60} />
+    <Field label="Hosts" value={content.hosts} onChange={hosts => onChange({ hosts })} max={200} placeholder="Shri Rajesh & Smt. Sunita Sharma" />
+  </div>
 }

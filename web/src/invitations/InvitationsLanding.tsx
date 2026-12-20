@@ -10,7 +10,7 @@ import { PreviewFrame, type Device } from '../studio/PreviewFrame'
 import { SampleVideo, sampleLength, type SampleKind } from '../studio/SampleVideo'
 import { Swatch } from '../studio/fields'
 import { moodLabels, palettesOf, thumbnailFor, timeLabels } from '../studio/designs'
-import { invitationStartKey, type InvitationStart } from '../invitationStart'
+import { readInvitationStart, saveInvitationStart } from '../invitationStart'
 import { trackFunnel } from '../funnel'
 import sample from '../invitation/sample-wedding.json'
 import { Toran } from '../home/art'
@@ -32,7 +32,7 @@ const questions: [string, ReactNode][] = [
   ['Do guests need to install anything?', 'No. Guests open the invitation link on any phone. It works in WhatsApp’s own browser.'],
   ['Can I change it after sending?', 'Yes. Update timings, venues or the design and publish again; the same link shows the latest version. Make the videos again to match.'],
   ['Can the save-the-date look different from the invitation?', 'Yes. Choose any design for the save-the-date video, so guests don’t get the same film twice. The invitation video always matches the invitation link.'],
-  ['Can I try before paying?', 'Yes. Try every design with your own names, add your functions and watch preview videos. You pay only when you’re ready to send.'],
+  ['Can I try before paying?', 'Yes. Choose a design and write your invitation without signing in. Sign in to save it, add more functions and watch preview videos. You pay only when you’re ready to send.'],
   ['Which payment methods work?', 'UPI, cards and net banking through Razorpay. It is a one-time payment, not a subscription.'],
 ]
 
@@ -83,6 +83,9 @@ export function InvitationsLanding() {
   const [offer, setOffer] = useState<WeddingQuote>()
   // The Invitation Pack's price, once it is on sale. Until then the page sells the Family Pass.
   const [pack, setPack] = useState<number>()
+  const [packOff, setPackOff] = useState(false)
+  // An invitation already started in the editor, on this phone or computer.
+  const [started] = useState(() => { const start = readInvitationStart(); return start?.edits && start })
   const preview = useRef<HTMLDivElement>(null)
   const template = templates.find(item => item.id === design.id) ?? featured
   const usedMoods = useMemo(() => [...new Set(templates.flatMap(item => item.tags.mood))], [])
@@ -101,6 +104,7 @@ export function InvitationsLanding() {
       .then(shop => {
         if (shop?.firstWeddingOffer) setOffer(shop.firstWeddingOffer)
         if (shop?.invitationPackOnSale && shop.invitationPackAmount > 0) setPack(shop.invitationPackAmount)
+        else if (shop) setPackOff(true)
       })
       .catch(() => {})
     return () => controller.abort()
@@ -119,10 +123,15 @@ export function InvitationsLanding() {
   }
 
   function start(item = template, palette = design.palette) {
-    const choice: InvitationStart = { bride: names.bride.trim(), groom: names.groom.trim(), date: names.date, template: item.id, palette, design: item.name }
-    try { localStorage.setItem(invitationStartKey, JSON.stringify(choice)) } catch { /* Setup asks for the details again. */ }
+    // What they wrote in the editor earlier stays when they come back for another design.
+    const earlier = readInvitationStart()
+    const palettes = item.options.find(option => option.key === 'palette')
+    saveInvitationStart({ bride: names.bride.trim() || earlier?.bride || '', groom: names.groom.trim() || earlier?.groom || '', date: names.date || earlier?.date || '',
+      template: item.id, palette, design: item.name,
+      ...(earlier?.edits ? { edits: { ...earlier.edits, options: { ...earlier.edits.options, ...(palettes ? { palette: palette || palettes.default } : {}) } } } : {}) })
     trackFunnel('start_click')
-    window.location.assign('/#workspace/setup')
+    // The editor needs no sign-in. Without the Invitation Pack there is no free draft to save it to, so setup comes first.
+    window.location.assign(packOff ? '/#workspace/setup' : '/invitations/design')
   }
 
   const price = offer ? <WeddingPrice quote={offer} /> : <strong>{rupees(weddingPass.amount)}</strong>
@@ -164,6 +173,7 @@ export function InvitationsLanding() {
               <button disabled={!personal}>Show my invitation</button>
               <a href="#invitations-designs">Browse designs</a>
             </div>
+            {started && <p className="inv-resume"><a href="/invitations/design">Continue {started.bride && started.groom ? 'the invitation for ' + started.bride + ' & ' + started.groom : 'your invitation'}</a></p>}
             <p className="inv-try-note">{pack ? <>Design free · pay {rupees(pack)} once when you send it · </> : null}No sign-in needed to try.</p>
           </form>
         </div>

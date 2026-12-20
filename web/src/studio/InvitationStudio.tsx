@@ -3,11 +3,11 @@ import type { ChangeEvent, ReactNode } from 'react'
 import { useWorkspaceData } from '../WorkspaceData'
 import type { Plan } from '../Workspace'
 import type { GuestPage } from '../GuestWeddingPage'
-import { eventIcons, iconFor, optionsFor, symbols, templateFor, withDefaults } from '../invitation/model'
-import type { EventIcon, InvitationContent, InvitationDesign, InvitationEvent, InvitationSymbol, SectionKey } from '../invitation/model'
+import { eventIcons, iconFor, optionsFor, templateFor, withDefaults } from '../invitation/model'
+import type { EventIcon, InvitationContent, InvitationDesign, InvitationEvent, SectionKey } from '../invitation/model'
 import type { PreviewDraft } from '../invitation/InvitationPreview'
 import type { InvitationPage } from '../invitation/types'
-import { ContactEditor, DesignOptions, FamilyEditor, Field, PersonFields, timeFormat } from './fields'
+import { BlessingFields, ClosingFields, ContactEditor, DesignOptions, FamilyEditor, Field, PersonFields, timeFormat } from './fields'
 import { Gallery } from './Gallery'
 import { PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
@@ -320,26 +320,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
         ? 'The couple’s names are now fixed for this wedding. Small spelling fixes are fine.'
         : 'Once you publish or make a video, the couple’s names are fixed for this wedding. Small spelling fixes stay possible.'}</p>}
     </>,
-    blessing: <>
-      <fieldset className="inv-editor-box">
-        <legend>Sacred symbols (up to three)</legend>
-        <div className="inv-editor-checks">{symbols.map(option => <label key={option.value}><input type="checkbox"
-          checked={content.symbols.includes(option.value)} disabled={!content.symbols.includes(option.value) && content.symbols.length >= 3}
-          onChange={event => set({ symbols: event.target.checked ? [...content.symbols, option.value]
-            : content.symbols.filter((value: InvitationSymbol) => value !== option.value) })} />{option.label}</label>)}</div>
-      </fieldset>
-      <Field label="Invocation" value={content.invocation} onChange={invocation => set({ invocation })} max={80} />
-      <Field label="Shloka" rows={3} value={content.shloka} onChange={shloka => set({ shloka })} max={300} hint="Leave empty to skip. Each line shows on its own line." />
-      <div className="inv-editor-grid">
-        <Field label="Blessing line" value={content.blessingIntro} onChange={blessingIntro => set({ blessingIntro })} max={120} />
-        <Field label="Kuldevi or deity" value={content.deity} onChange={deity => set({ deity })} max={80} placeholder="Amba Mata" />
-        <Field label="Elders line" value={content.eldersIntro} onChange={eldersIntro => set({ eldersIntro })} max={120} />
-        <Field label="Elders" value={content.elders} onChange={elders => set({ elders })} max={200} placeholder="Shri Mohan Sharma & Smt. Kamla Sharma" />
-        <Field label="Note under elders" value={content.eldersNote} onChange={eldersNote => set({ eldersNote })} max={80} placeholder="(Dadaji and Dadiji)" />
-        <Field label="Cover title" value={content.title} onChange={title => set({ title })} max={40} />
-      </div>
-      <Field label="Invitation line" value={content.intro} onChange={intro => set({ intro })} max={200} />
-    </>,
+    blessing: <BlessingFields content={content} onChange={set} />,
     events: <>
       {settings.events.length === 0 && <p>Add functions in the planner. They appear here with their date, time and venue.</p>}
       {settings.events.map(event => {
@@ -367,11 +348,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       <Field label="Reply by" type="date" value={content.rsvpBy} onChange={rsvpBy => set({ rsvpBy })} max={10} />
     </div>,
     contacts: <ContactEditor contacts={content.contacts} onChange={contacts => set({ contacts })} />,
-    closing: <div className="inv-editor-grid">
-      <Field label="Closing line" value={content.closing} onChange={closing => set({ closing })} max={120} />
-      <Field label="Regards line" value={content.regardsIntro} onChange={regardsIntro => set({ regardsIntro })} max={60} />
-      <Field label="Hosts" value={content.hosts} onChange={hosts => set({ hosts })} max={200} placeholder="Shri Rajesh & Smt. Sunita Sharma" />
-    </div>,
+    closing: <ClosingFields content={content} onChange={set} />,
     music: <>
       <p>Music starts after the guest opens the invitation, with a large On/Off button. Upload only music you have the right to share,
         such as a licensed or royalty-free shehnai track. MP3, up to 5 MB. Music saves straight away.</p>

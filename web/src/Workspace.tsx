@@ -620,11 +620,12 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
               .catch(error => { setError(errorText(error)); setBusy(false) })
           }}>{label}</button>)}</div>
       </> : <><p>{pendingInvite ? 'Choose the Google account you want to join with. We’ll open the wedding after you sign in.'
-        : invitation ? 'Sign in with Google so your invitation is saved and you can open it on any phone. Then add your details and watch them in a free preview video.'
+        : invitation ? 'Sign in with Google so your invitation is saved and you can open it on any phone. '
+            + (invitation.edited ? 'Everything you’ve written comes with you.' : 'Then add your details and watch them in a free preview video.')
             + (session.invitationPack ? ' Designing is free: you pay only when you’re ready to send it.' : '')
         : 'After signing in, you can create a wedding, import your workbook, or open a wedding you’ve joined.'}</p>
         <a className="package-button" href={setup || invitation ? "/auth/google/start?setup=1" : "/auth/google/start"} onClick={rememberInvite}>{pendingInvite ? 'Sign in and join wedding' : 'Continue with Google'}</a></>)}
-      <p className="wedding-sample-link">{invitation ? <a href="/invitations#invitations-designs">Back to the designs</a>
+      <p className="wedding-sample-link">{invitation ? <a href={invitation.edited ? '/invitations/design' : '/invitations#invitations-designs'}>{invitation.edited ? 'Keep editing first' : 'Back to the designs'}</a>
         : <><a href="#demo">Explore the wedding demo</a> <span>· No sign-in needed</span></>}</p>
     </section>
   </main>
