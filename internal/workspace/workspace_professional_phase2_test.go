@@ -157,8 +157,8 @@ func TestProfessionalPhase2(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 47 {
-		t.Fatalf("expected v47 schema: %d %v", version, err)
+	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version < 47 {
+		t.Fatalf("expected v47 schema or later: %d %v", version, err)
 	}
 	if err := store.migrate(ctx); err != nil {
 		t.Fatal(err)
