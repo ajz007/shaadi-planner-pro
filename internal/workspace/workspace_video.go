@@ -292,6 +292,8 @@ func (a *workspaceHTTP) requestWeddingVideo(w http.ResponseWriter, r *http.Reque
 	// Videos get posted to WhatsApp Status and Instagram, so they leave out
 	// the family's phone numbers. Templates hide the section when it's empty.
 	snapshot.Content.Contacts = []invitationContact{}
+	// Nor do they show the wedding website, so its edits don't need a new render.
+	snapshot.Content.Website = invitationWebsite{Stays: []invitationStay{}, Questions: []invitationQuestion{}}
 	design := storedDesign(template, version, options)
 	// The save-the-date's own design, in that design's default look.
 	var own struct {

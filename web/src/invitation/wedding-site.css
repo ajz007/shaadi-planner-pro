@@ -1,0 +1,60 @@
+/* The wedding website below the invitation. Colours come from the design's
+   palette (WeddingSite.tsx): text in the ink colour, the accent only for lines
+   and borders, since some accents are too light to read as text. */
+.wedding-site {
+  --site-line: color-mix(in srgb, var(--site-accent) 55%, transparent);
+  --site-wash: color-mix(in srgb, var(--site-accent) 14%, var(--site-bg));
+  /* Above the designs' fixed backdrops (layer 0) and page (1-5); below
+     their music buttons (26 and up). */
+  position: relative; z-index: 20;
+  background: var(--site-bg);
+  color: var(--site-ink);
+  font: 1rem/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  padding: 0 16px 2.5rem;
+  border-top: 3px double var(--site-line);
+  overflow-wrap: anywhere;
+}
+.wedding-site h2, .wedding-site h3 { font-family: Georgia, 'Times New Roman', serif; font-weight: 600; line-height: 1.25; color: inherit; }
+.wedding-site h2 { margin: 0 0 1rem; font-size: 1.6rem; text-align: center; }
+.wedding-site h2::after { content: ''; display: block; width: 3rem; margin: .6rem auto 0; border-bottom: 2px solid var(--site-line); }
+.wedding-site h3 { margin: 0 0 .35rem; font-size: 1.15rem; }
+.wedding-site section { max-width: 40rem; margin: 0 auto; padding-top: 2.5rem; scroll-margin-top: 4rem; }
+.wedding-site a { color: inherit; text-decoration-color: var(--site-accent); text-underline-offset: .2em; }
+.wedding-site a:focus-visible, .wedding-site summary:focus-visible { outline: 2px solid var(--site-ink); outline-offset: 3px; }
+.wedding-site-text { margin: 0 0 1rem; white-space: pre-line; }
+
+.wedding-site-nav {
+  position: sticky; top: 0; z-index: 5;
+  margin: 0 -16px; padding: .4rem 16px;
+  background: var(--site-bg);
+  border-bottom: 1px solid var(--site-line);
+}
+.wedding-site-nav ul { display: flex; gap: .25rem; margin: 0 auto; padding: 0; max-width: 40rem; list-style: none; overflow-x: auto; }
+.wedding-site-nav li:first-child { margin-left: auto; }
+.wedding-site-nav li:last-child { margin-right: auto; }
+.wedding-site-nav a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 .55rem;
+  border-radius: 999px; white-space: nowrap; text-decoration: none; font-weight: 600; font-size: .9rem;
+}
+.wedding-site-nav a:hover { background: var(--site-wash); }
+
+.wedding-site-stays { display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
+.wedding-site-stays li { padding: 1rem 1.1rem; border: 1px solid var(--site-line); border-radius: .75rem; background: var(--site-wash); }
+.wedding-site-stays p { margin: 0 0 .35rem; }
+.wedding-site-note { font-style: italic; }
+.wedding-site-actions { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.wedding-site-actions a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+
+.wedding-site details { border-bottom: 1px solid var(--site-line); }
+.wedding-site summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; padding: .5rem 0; cursor: pointer; font-weight: 600; list-style: none; }
+.wedding-site summary::-webkit-details-marker { display: none; }
+.wedding-site summary::after { content: '+'; font-size: 1.4rem; line-height: 1; }
+.wedding-site details[open] summary::after { content: '−'; }
+.wedding-site details .wedding-site-text { margin-bottom: .9rem; }
+
+@media (min-width: 720px) {
+  .wedding-site { padding-inline: 24px; }
+  .wedding-site-nav a { padding-inline: .9rem; font-size: .95rem; }
+  .wedding-site-nav { margin-inline: -24px; }
+  .wedding-site-stays { grid-template-columns: repeat(2, 1fr); }
+}

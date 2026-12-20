@@ -70,6 +70,60 @@ type invitationEventStyle struct {
 	TimeLabel string `json:"timeLabel"`
 }
 
+// The wedding website: sections shown below the invitation on every guest
+// link, in the same colours as the design.
+type invitationStay struct {
+	Name    string `json:"name"`
+	Address string `json:"address"`
+	MapURL  string `json:"mapUrl"`
+	Phone   string `json:"phone"`
+	Note    string `json:"note"`
+}
+
+type invitationQuestion struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer"`
+}
+
+type invitationWebsite struct {
+	StoryTitle string               `json:"storyTitle"`
+	Story      string               `json:"story"`
+	Travel     string               `json:"travel"`
+	Stays      []invitationStay     `json:"stays"`
+	Questions  []invitationQuestion `json:"questions"`
+}
+
+func (w *invitationWebsite) normalize() bool {
+	if !cleanText(&w.StoryTitle, 60, false) || !cleanText(&w.Story, 1500, true) || !cleanText(&w.Travel, 1000, true) ||
+		len(w.Stays) > 6 || len(w.Questions) > 8 {
+		return false
+	}
+	for i := range w.Stays {
+		stay := &w.Stays[i]
+		if !cleanText(&stay.Name, 100, false) || !cleanText(&stay.Address, 300, false) || !cleanText(&stay.MapURL, 2048, false) ||
+			!cleanText(&stay.Phone, 20, false) || !cleanText(&stay.Note, 200, false) {
+			return false
+		}
+		if stay.Name == "" || (stay.MapURL != "" && !validMapURL(stay.MapURL)) || (stay.Phone != "" && !invitationPhone.MatchString(stay.Phone)) {
+			return false
+		}
+	}
+	for i := range w.Questions {
+		question := &w.Questions[i]
+		if !cleanText(&question.Question, 150, false) || !cleanText(&question.Answer, 600, true) ||
+			question.Question == "" || question.Answer == "" {
+			return false
+		}
+	}
+	if w.Stays == nil {
+		w.Stays = []invitationStay{}
+	}
+	if w.Questions == nil {
+		w.Questions = []invitationQuestion{}
+	}
+	return true
+}
+
 type invitationContent struct {
 	Groom         invitationPerson                `json:"groom"`
 	Bride         invitationPerson                `json:"bride"`
@@ -92,6 +146,7 @@ type invitationContent struct {
 	Closing       string                          `json:"closing"`
 	RegardsIntro  string                          `json:"regardsIntro"`
 	Hosts         string                          `json:"hosts"`
+	Website       invitationWebsite               `json:"website"`
 }
 
 type invitationEvent struct {
@@ -137,7 +192,7 @@ func (p *invitationPerson) normalize() bool {
 }
 
 func (c *invitationContent) normalize() bool {
-	if !c.Groom.normalize() || !c.Bride.normalize() || len(c.Symbols) > 3 {
+	if !c.Groom.normalize() || !c.Bride.normalize() || !c.Website.normalize() || len(c.Symbols) > 3 {
 		return false
 	}
 	seen := map[string]bool{}

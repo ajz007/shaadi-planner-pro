@@ -2,7 +2,7 @@
 // the shared invitation content; none of them knows which design is chosen.
 import type { Contact, FamilySection, InvitationPerson, OptionValues, TemplateManifest } from '../invitation/model'
 
-const phonePattern = '\\+?[0-9][0-9 \\-]{6,18}[0-9]'
+export const phonePattern = '\\+?[0-9][0-9 \\-]{6,18}[0-9]'
 export const timeFormat = (iso: string) => new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 export function Field({ label, value, onChange, max, placeholder, rows, hint, type, pattern }: {

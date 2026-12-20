@@ -7,6 +7,8 @@ import { eventIcons, iconFor, optionsFor, symbols, templateFor, withDefaults } f
 import type { EventIcon, InvitationContent, InvitationDesign, InvitationEvent, InvitationSymbol, SectionKey } from '../invitation/model'
 import type { PreviewDraft } from '../invitation/InvitationPreview'
 import { ContactEditor, DesignOptions, FamilyEditor, Field, PersonFields, timeFormat } from './fields'
+import { cleanWebsite, QuestionsEditor, StoryEditor, TravelEditor } from './website-fields'
+import type { SiteSection } from '../invitation/WeddingSite'
 import { Gallery } from './Gallery'
 import { PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
@@ -23,7 +25,8 @@ type View = 'designs' | 'edit' | 'publish' | 'videos'
 // The studio's four steps. On phones they sit in a bar at the bottom of the screen, with the short names.
 const views: [View, string, string][] = [['designs', '1. Choose a design', 'Design'], ['edit', '2. Personalise', 'Edit'],
   ['publish', '3. Publish', 'Publish'], ['videos', '4. WhatsApp videos', 'Videos']]
-type Step = { key: string; title: string; section?: SectionKey; hint: string }
+// section: a design's own section; site: a wedding website section, shown below every design.
+type Step = { key: string; title: string; section?: SectionKey; site?: SiteSection; hint: string }
 
 const steps: Step[] = [
   { key: 'design', title: 'Design', section: 'hero', hint: 'Palette and the touches this design offers.' },
@@ -35,6 +38,9 @@ const steps: Step[] = [
   { key: 'contacts', title: 'Contacts', section: 'contacts', hint: 'Who guests can call or message.' },
   { key: 'closing', title: 'Closing', section: 'closing', hint: 'The last lines and the hosts.' },
   { key: 'music', title: 'Music', hint: 'Background music after the opening.' },
+  { key: 'story', title: 'Our story', site: 'story', hint: 'Website: how you met, shown below the invitation.' },
+  { key: 'travel', title: 'Travel & stay', site: 'travel', hint: 'Website: getting there and places to stay.' },
+  { key: 'questions', title: 'Questions', site: 'questions', hint: 'Website: answers to what guests usually ask.' },
 ]
 
 const previewKey = 'shaadi-invitation-preview'
@@ -169,10 +175,11 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
   // Saves the draft only. Returns the new revision, or undefined on failure.
   async function saveDraft(): Promise<number | undefined> {
     const contacts = content.contacts.filter(contact => contact.name.trim() || contact.phone.trim())
+    const website = cleanWebsite(content.website)
     const result = await request<{ revision: number }>(path + '/invitation', {
-      content: { ...content, contacts }, template: { id: settings!.template.id, options: settings!.template.options }, revision: settings!.revision,
+      content: { ...content, contacts, website }, template: { id: settings!.template.id, options: settings!.template.options }, revision: settings!.revision,
     })
-    const next = { ...settings!, revision: result.revision, content: { ...content, contacts } }
+    const next = { ...settings!, revision: result.revision, content: { ...content, contacts, website } }
     setSettings(next)
     setSaved(snapshot(next))
     return result.revision
@@ -327,6 +334,9 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       <Field label="Regards line" value={content.regardsIntro} onChange={regardsIntro => set({ regardsIntro })} max={60} />
       <Field label="Hosts" value={content.hosts} onChange={hosts => set({ hosts })} max={200} placeholder="Shri Rajesh & Smt. Sunita Sharma" />
     </div>,
+    story: <StoryEditor website={content.website} onChange={website => set({ website })} />,
+    travel: <TravelEditor website={content.website} onChange={website => set({ website })} />,
+    questions: <QuestionsEditor website={content.website} onChange={website => set({ website })} />,
     music: <>
       <p>Music starts after the guest opens the invitation, with a large On/Off button. Upload only music you have the right to share,
         such as a licensed or royalty-free shehnai track. MP3, up to 5 MB. Music saves straight away.</p>
@@ -395,7 +405,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       </div>
       <button type="button" className="studio-preview-toggle focus-secondary" aria-expanded={showPreview}
         onClick={() => setShowPreview(value => !value)}>{showPreview ? 'Close preview' : <><span className="studio-full">Show live preview</span><span className="studio-brief" aria-hidden="true">Preview</span></>}</button>
-      <div className="studio-preview-column"><PreviewFrame draft={draft} focus={current.section} /></div>
+      <div className="studio-preview-column"><PreviewFrame draft={draft} focus={current.section ?? current.site} /></div>
     </div>}
 
     {view === 'publish' && <div className="studio-publish">

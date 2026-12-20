@@ -43,6 +43,10 @@ export type FamilyCard = { title: string; lines: FamilyLine[] }
 export type FamilySection = { heading: string; cards: FamilyCard[] }
 export type Contact = { name: string; role: string; phone: string }
 export type EventStyle = { icon: EventIcon; subtitle: string; timeLabel: string }
+// The wedding website: sections shown below the invitation, in the design's colours.
+export type Stay = { name: string; address: string; mapUrl: string; phone: string; note: string }
+export type Question = { question: string; answer: string }
+export type Website = { storyTitle: string; story: string; travel: string; stays: Stay[]; questions: Question[] }
 
 export type InvitationContent = {
   groom: InvitationPerson
@@ -66,6 +70,7 @@ export type InvitationContent = {
   closing: string
   regardsIntro: string
   hosts: string
+  website: Website
 }
 
 export type InvitationEvent = {
@@ -115,8 +120,11 @@ export function defaultContent(): InvitationContent {
     closing: 'Your presence will be our blessing',
     regardsIntro: 'With love and regards',
     hosts: '',
+    website: emptyWebsite(),
   }
 }
+
+export const emptyWebsite = (): Website => ({ storyTitle: '', story: '', travel: '', stays: [], questions: [] })
 
 export function withDefaults(content: Partial<InvitationContent> | undefined, revision: number): InvitationContent {
   const base = defaultContent()
@@ -125,6 +133,7 @@ export function withDefaults(content: Partial<InvitationContent> | undefined, re
     ...base, ...content,
     groom: { ...base.groom, ...content.groom }, bride: { ...base.bride, ...content.bride },
     symbols: content.symbols ?? [], events: content.events ?? {}, families: content.families ?? [], contacts: content.contacts ?? [],
+    website: { ...emptyWebsite(), ...content.website, stays: content.website?.stays ?? [], questions: content.website?.questions ?? [] },
   }
 }
 

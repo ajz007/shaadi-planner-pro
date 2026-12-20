@@ -20,12 +20,24 @@ func TestInvitationContentValidation(t *testing.T) {
 		Families: []invitationFamily{{Heading: "Groom", Cards: []invitationFamilyCard{{Title: "Empty", Lines: []invitationFamilyLine{{Relation: "Cousins"}}}}}},
 		Contacts: []invitationContact{{Name: "Rohan", Phone: "+91 00000 00011"}},
 		RSVPBy:   "2026-12-06",
+		Website: invitationWebsite{
+			Story:     " We met at college.\r\nThen at work. ",
+			Stays:     []invitationStay{{Name: "Hotel Lake View", MapURL: "https://maps.example.test/x", Phone: "+91 00000 00012"}},
+			Questions: []invitationQuestion{{Question: "Is there parking?", Answer: "Yes,\nat the venue."}},
+		},
 	}
 	if !valid.normalize() {
 		t.Fatal("expected valid content")
 	}
 	if valid.Groom.Name != "Aarav Sharma" || valid.Shloka != "line one\nline two" {
 		t.Fatalf("content was not normalized: %+v", valid)
+	}
+	if valid.Website.Story != "We met at college.\nThen at work." {
+		t.Fatalf("website story was not normalized: %q", valid.Website.Story)
+	}
+	empty := invitationContent{}
+	if !empty.normalize() || empty.Website.Stays == nil || empty.Website.Questions == nil {
+		t.Fatal("empty website lists should be normalized to empty slices")
 	}
 	if len(valid.Events) != 1 || len(valid.Families) != 0 {
 		t.Fatalf("empty styles and families should be dropped: %+v", valid)
@@ -43,6 +55,21 @@ func TestInvitationContentValidation(t *testing.T) {
 		func(c *invitationContent) { c.Title = strings.Repeat("x", 41) },
 		func(c *invitationContent) { c.Hosts = "bad\x00name" },
 		func(c *invitationContent) { c.Intro = "two\nlines" },
+		func(c *invitationContent) { c.Website.Story = strings.Repeat("x", 1501) },
+		func(c *invitationContent) { c.Website.StoryTitle = "two\nlines" },
+		func(c *invitationContent) { c.Website.Stays = []invitationStay{{Address: "No name"}} },
+		func(c *invitationContent) {
+			c.Website.Stays = []invitationStay{{Name: "Hotel", MapURL: "javascript:alert(1)"}}
+		},
+		func(c *invitationContent) {
+			c.Website.Stays = []invitationStay{{Name: "Hotel", MapURL: "http://maps.example.test"}}
+		},
+		func(c *invitationContent) {
+			c.Website.Stays = []invitationStay{{Name: "Hotel", Phone: "call reception"}}
+		},
+		func(c *invitationContent) { c.Website.Stays = make([]invitationStay, 7) },
+		func(c *invitationContent) { c.Website.Questions = []invitationQuestion{{Question: "Parking?"}} },
+		func(c *invitationContent) { c.Website.Questions = make([]invitationQuestion, 9) },
 	}
 	for i, change := range invalid {
 		content := invitationContent{}

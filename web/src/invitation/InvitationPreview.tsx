@@ -2,6 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Invitation } from './Invitation'
 import type { InvitationPage } from './Invitation'
 import type { PublicInvitation, SectionKey } from './model'
+import type { SiteSection } from './WeddingSite'
+
+// A section the studio can scroll the preview to: a design's own, or the website's.
+export type PreviewSection = SectionKey | SiteSection
 
 export type PreviewDraft = { page: InvitationPage; invitation: PublicInvitation; musicPath: string; greeting?: string }
 
@@ -10,7 +14,7 @@ export type PreviewDraft = { page: InvitationPage; invitation: PublicInvitation;
 export type StudioMessage =
   | { source: 'shaadi-studio'; type: 'draft'; draft: PreviewDraft }
   | { source: 'shaadi-studio'; type: 'replay' }
-  | { source: 'shaadi-studio'; type: 'focus'; section: SectionKey }
+  | { source: 'shaadi-studio'; type: 'focus'; section: PreviewSection }
 export type PreviewMessage = { source: 'shaadi-preview'; type: 'ready' }
 
 const previewKey = 'shaadi-invitation-preview'
@@ -23,13 +27,13 @@ function readStored(): PreviewDraft | undefined {
 
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 let opening = false
-let target: SectionKey | undefined
+let target: PreviewSection | undefined
 
 // Every design marks its opening tap target with data-open and continues to
 // the page on a second tap (see TEMPLATE-GUIDE.md). While the organizer edits
 // a section, open the invitation that way, then scroll to the section. The
 // latest request wins, even if it arrives while the opening is still playing.
-async function showSection(section: SectionKey) {
+async function showSection(section: PreviewSection) {
   target = section
   const opener = document.querySelector<HTMLElement>('[data-open]')
   if (opening) return

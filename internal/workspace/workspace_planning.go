@@ -155,16 +155,19 @@ func (a *workspaceHTTP) savePlanning(w http.ResponseWriter, r *http.Request, act
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// validMapURL accepts an https link with a host and no user info.
+func validMapURL(link string) bool {
+	u, err := url.Parse(link)
+	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil
+}
+
 func (s *workspaceStore) savePlace(ctx context.Context, wedding, actor, id string, p savedPlace) error {
 	p.Name, p.Address, p.MapURL, p.Instructions = strings.TrimSpace(p.Name), strings.TrimSpace(p.Address), strings.TrimSpace(p.MapURL), strings.TrimSpace(p.Instructions)
 	if !validLabel(p.Name, 120) || !validLabel(p.Address, 500) || len(p.Instructions) > 2000 || len(p.MapURL) > 2048 {
 		return errWorkspaceInput
 	}
-	if p.MapURL != "" {
-		u, err := url.Parse(p.MapURL)
-		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
-			return errWorkspaceInput
-		}
+	if p.MapURL != "" && !validMapURL(p.MapURL) {
+		return errWorkspaceInput
 	}
 	var err error
 	if id == "new" {

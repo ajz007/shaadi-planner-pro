@@ -140,6 +140,7 @@ func TestInvitationShareLink(t *testing.T) {
 	invitation := "/api/workspace/weddings/" + created + "/guest-rsvp/invitation"
 	var settings struct {
 		Revision int
+		Content  invitationContent
 		Share    invitationShare
 	}
 	load := func() {
@@ -149,6 +150,28 @@ func TestInvitationShareLink(t *testing.T) {
 		}
 	}
 	load()
+	// The wedding website's sections save with the draft; a stay without a name
+	// is refused.
+	settings.Content.Website = invitationWebsite{Story: "We met in Pune.",
+		Stays: []invitationStay{{Name: "Hotel Lake View", MapURL: "https://maps.example.test/lake"}}}
+	saveContent := func(status int) {
+		t.Helper()
+		body, err := json.Marshal(map[string]any{"content": settings.Content, "revision": settings.Revision,
+			"template": map[string]any{"id": "royal-scroll", "options": map[string]any{}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		request("POST", invitation, string(body), owner, status)
+	}
+	saveContent(http.StatusOK)
+	load()
+	if settings.Content.Website.Story != "We met in Pune." || len(settings.Content.Website.Stays) != 1 {
+		t.Fatalf("website not saved: %+v", settings.Content.Website)
+	}
+	stays := settings.Content.Website.Stays
+	settings.Content.Website.Stays = append(stays, invitationStay{Address: "No name"})
+	saveContent(http.StatusUnprocessableEntity)
+	settings.Content.Website.Stays = stays
 	if settings.Share.URL != "" || !settings.Share.Enabled || !settings.Share.Contacts || settings.Share.Photo {
 		t.Fatalf("share link before publishing: %+v", settings.Share)
 	}
@@ -181,7 +204,8 @@ func TestInvitationShareLink(t *testing.T) {
 	}
 	open(slug)
 	if shared.Name != "Aarav & Meera" || len(shared.Invitation.Events) != 1 || shared.Invitation.Events[0].Name != "Wedding" ||
-		len(shared.Invitation.Content.Contacts) != 1 || shared.Design.CoverPhoto != nil || shared.Invitation.Template.ID != "royal-scroll" {
+		len(shared.Invitation.Content.Contacts) != 1 || shared.Design.CoverPhoto != nil || shared.Invitation.Template.ID != "royal-scroll" ||
+		shared.Invitation.Content.Website.Story != "We met in Pune." || len(shared.Invitation.Content.Website.Stays) != 1 {
 		t.Fatalf("shared invitation: %+v", shared)
 	}
 	var views int64

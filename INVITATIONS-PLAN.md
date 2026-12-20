@@ -35,6 +35,8 @@ Reference for turning Shaadi Planner Pro's guest page into a full digital invita
 
 - **Invitation studio** (Phase 1 of the product plan): a "Digital Invitation" planner section with a design gallery (thumbnails, palette swatches, mood/region/time filters, full preview with the couple's own details), a step-by-step editor beside a live phone or desktop preview that follows the section being edited, and a publish screen with a checklist. Organizers edit a draft; guests see a published snapshot (migration `019_invitation_publishing.sql`) that changes only when they publish. They can also stop showing the invitation or discard unpublished changes. The preview is the real guest page in an iframe (`/invitation-preview?embed`) that receives the draft by `postMessage`. Guest RSVP links to it.
 
+- **Wedding website** (phase 1): optional "Our story", "Travel & stay" (getting there, up to six places to stay with map and phone) and "Questions" sections, edited as three more studio steps and saved in the invitation's `website` content. `web/src/invitation/WeddingSite.tsx` shows them below the design on every guest link (share link, RSVP and schedule links, preview), with a section bar when there are two or more. They take their colours from the chosen palette's swatch, with text picked for contrast, so designs need no changes. Videos leave them out. Next: a photo gallery (phase 2) and an open RSVP form on the share link (phase 3).
+
 ### Known gaps, in suggested order
 
 - **Photo and music are not drafted.** The couple photo (set in Guest RSVP) and the background music go live as soon as they are saved, unlike the rest of the invitation. Move both into the studio and into the published snapshot.
@@ -139,7 +141,7 @@ Follow [the template guide](web/src/invitation/TEMPLATE-GUIDE.md): add one folde
 
 ### When content doesn't fit
 
-- Needed by two or more templates: add an optional section to the shared model ("Our story", photo gallery, live-stream link).
+- Needed by two or more templates: add an optional section to the shared model (photo gallery, live-stream link), or a wedding website section below every design (`WeddingSite.tsx`).
 - Truly specific to one design: add it as a template option (monogram style, a decorative caption).
 - If neither fits, it is probably a new template rather than a new field.
 

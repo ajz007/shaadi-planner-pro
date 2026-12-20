@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import type { ComponentType, LazyExoticComponent } from 'react'
 import { defaultTemplateId, optionsFor, templateFor } from './model'
 import type { TemplateProps } from './types'
+import { WeddingSite } from './WeddingSite'
 
 export type { InvitationPage } from './types'
 
@@ -21,8 +22,10 @@ function component(id: string) {
 export function Invitation({ source = 'wedding_invitation', ...props }: Omit<TemplateProps, 'manifest' | 'options'> & { source?: string }) {
   const manifest = templateFor(props.invitation.template?.id)
   const Template = component(manifest.id)
+  const options = optionsFor(manifest, props.invitation.template?.options)
   return <Suspense fallback={<p className="guest-wedding-page" role="status">Opening your invitation…</p>}>
-    <Template {...props} manifest={manifest} options={optionsFor(manifest, props.invitation.template?.options)} />
+    <Template {...props} manifest={manifest} options={options} />
+    <WeddingSite website={props.invitation.content.website} manifest={manifest} options={options} />
     {!props.preview && <footer className="inv-brand-footer">
       <a href={'/invitations?utm_source=' + source} referrerPolicy="no-referrer">Made with Shaadi Planner Pro</a>
     </footer>}

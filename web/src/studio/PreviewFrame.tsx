@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { PreviewDraft, PreviewMessage, StudioMessage } from '../invitation/InvitationPreview'
-import type { SectionKey } from '../invitation/model'
+import type { PreviewDraft, PreviewMessage, PreviewSection, StudioMessage } from '../invitation/InvitationPreview'
 
 export type Device = 'phone' | 'desktop' | 'video'
 type Outgoing = StudioMessage extends infer M ? M extends StudioMessage ? Omit<M, 'source'> : never : never
@@ -18,7 +17,7 @@ const devices: Record<Device, { width: number; height: number; label: string }> 
 // /invitations page passes the design's sample video). onDevice reports the
 // chosen view, so a page can give the desktop preview more room.
 export function PreviewFrame({ draft, focus, label = 'Live preview', video, onDevice }: {
-  draft: PreviewDraft; focus?: SectionKey; label?: string; video?: ReactNode; onDevice?: (device: Device) => void
+  draft: PreviewDraft; focus?: PreviewSection; label?: string; video?: ReactNode; onDevice?: (device: Device) => void
 }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const stage = useRef<HTMLDivElement>(null)
