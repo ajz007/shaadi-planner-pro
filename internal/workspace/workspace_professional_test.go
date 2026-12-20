@@ -151,11 +151,11 @@ func TestProfessionalWorkspacePilot(t *testing.T) {
 	mux := http.NewServeMux()
 	app.Register(mux)
 	const root = "/api/workspace/professional"
-	get := func(path string, user testUser, status int) *http.ResponseRecorder {
+	get := func(path string, user testUser, status int) *httptest.ResponseRecorder {
 		t.Helper()
 		return request(mux, "GET", path, "", "", user.cookie, status)
 	}
-	post := func(path, body string, user testUser, status int) *http.ResponseRecorder {
+	post := func(path, body string, user testUser, status int) *httptest.ResponseRecorder {
 		t.Helper()
 		return request(mux, "POST", path, body, origin, user.cookie, status)
 	}
