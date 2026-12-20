@@ -4,7 +4,7 @@ import { useWorkspaceData } from '../WorkspaceData'
 import { rupees } from '../Shop'
 import { marketingChoice, attribution } from '../shopMeta'
 import { trackFunnel } from '../funnel'
-import { payOrder } from '../razorpay'
+import { payOrder, trackStudioCheckout } from '../razorpay'
 
 type Status = { amount: number; onSale: boolean; paid: boolean; testCodeRequired: boolean; orderCode?: string; email?: string }
 const checkoutURL = (code: string) => '/shop/purchase#' + code
@@ -71,6 +71,7 @@ export function InvitationPackCheckout({ weddingId, upgrade = false, beforeCheck
   async function pay(code: string) {
     try {
       const opened = await payOrder(code, {
+        latest: purchase => void trackStudioCheckout(purchase, code),
         verifying: () => { setBusy(true); setNotice('Confirming your payment…') },
         paid: () => leave(code),
         pending: message => { setNotice(message); setBusy(false) },
