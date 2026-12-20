@@ -1,4 +1,4 @@
-import { trackStorefrontEvent } from './shopAnalytics'
+import { pauseAnalytics, startCheckoutAnalytics, trackStorefrontEvent } from './shopAnalytics'
 import { productByID } from './Shop'
 
 // Razorpay checkout, shared by the purchase page and the invitation studio,
@@ -46,28 +46,40 @@ export function loadCheckout() {
 
 // Checkout starts and confirmed purchases go to Google Analytics, for
 // visitors who allowed it, once per order. Test purchases are left out.
+// Returns whether an event was sent.
 export function trackPurchase(purchase: Purchase, code: string) {
-  if (purchase.test) return
+  if (purchase.test) return false
   const order = code.split('.')[0]
   const event = purchase.state === 'paid' ? 'purchase' : purchase.state === 'pending' && purchase.checkout ? 'begin_checkout' : ''
   const amount = purchase.state === 'paid' ? purchase.amount : purchase.checkout?.amount
-  if (!event || !amount) return
+  if (!event || !amount) return false
   const key = 'spp-ga-' + event + ':' + order
   try {
-    if (localStorage.getItem(key)) return
+    if (localStorage.getItem(key)) return false
     localStorage.setItem(key, '1')
-  } catch { return }
+  } catch { return false }
   trackStorefrontEvent(event, {
     transaction_id: order, value: amount / 100, currency: 'INR',
     items: [{ item_id: purchase.product, item_name: productByID(purchase.product)?.name ?? purchase.product, price: amount / 100, quantity: 1 }],
   })
+  return true
+}
+
+// A checkout start in the studio, where Google Analytics is otherwise off.
+// The purchase page still records the purchase itself.
+export async function trackStudioCheckout(purchase: Purchase, code: string) {
+  if (purchase.test || purchase.state !== 'pending' || !purchase.checkout) return
+  try {
+    if (await startCheckoutAnalytics() && !trackPurchase(purchase, code)) pauseAnalytics()
+  } catch { /* Analytics must never interrupt checkout. */ }
 }
 
 // Opens Razorpay for an order. checkoutLanding marks the order the way the
 // purchase page does when a buyer reaches it. The callbacks report what the
 // buyer did. Google Analytics runs only on public pages and the purchase
 // page, so a payment made elsewhere goes to the purchase page afterwards to
-// be recorded there (trackPurchase).
+// be recorded there (trackPurchase). Only its start is recorded in place
+// (trackStudioCheckout).
 // Returns true once Razorpay is open.
 export async function payOrder(code: string, on: {
   latest?: (purchase: Purchase) => void; verifying?: () => void; paid: (purchase: Purchase) => void
