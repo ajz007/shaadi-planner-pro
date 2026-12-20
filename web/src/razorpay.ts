@@ -4,7 +4,7 @@ import { productByID } from './Shop'
 // Razorpay checkout, shared by the purchase page and the invitation studio,
 // which opens it in place so buyers don't leave the page to pay.
 export type Checkout = { key: string; order: string; email: string; amount: number; currency: string }
-export type Purchase = { state: 'pending' | 'paid' | 'refunded'; test: boolean; bundleProduct?: string; checkout?: Checkout; payment?: string; product: string; wedding?: string; amount?: number }
+export type Purchase = { state: 'pending' | 'paid' | 'refunded'; test: boolean; bundleProduct?: string; checkout?: Checkout; payment?: string; product: string; wedding?: string; amount?: number; creditQuantity?: number }
 type Confirmation = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }
 type Razorpay = new (options: {
   key: string; order_id: string; amount: number; currency: string
@@ -60,7 +60,7 @@ export function trackPurchase(purchase: Purchase, code: string) {
   } catch { return false }
   trackStorefrontEvent(event, {
     transaction_id: order, value: amount / 100, currency: 'INR',
-    items: [{ item_id: purchase.product, item_name: productByID(purchase.product)?.name ?? purchase.product, price: amount / 100, quantity: 1 }],
+    items: [{ item_id: purchase.product, item_name: purchase.product === 'professional-credit-pack' ? 'Professional wedding credits' : (productByID(purchase.product)?.name ?? purchase.product), price: amount / 100, quantity: 1 }],
   })
   return true
 }
@@ -97,7 +97,7 @@ export async function payOrder(code: string, on: {
   }
   new RazorpayCheckout({
     key: info.key, order_id: info.order, amount: info.amount, currency: info.currency,
-    name: 'ShaadiPlannerPro', description: productByID(latest.product)?.name ?? 'Digital download', prefill: { email: info.email },
+    name: 'ShaadiPlannerPro', description: latest.product === 'professional-credit-pack' ? 'Professional wedding credits' : (productByID(latest.product)?.name ?? 'Digital download'), prefill: { email: info.email },
     modal: { ondismiss: () => { record('checkout_dismissed'); on.dismissed() } },
     handler: async payment => {
       on.verifying?.()

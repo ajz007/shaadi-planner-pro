@@ -33,6 +33,15 @@ func (s *Shop) Analytics(ctx context.Context, start, end time.Time) ([]Analytics
 			UNION ALL
 			SELECT paid_at, product, bundle_product, 0, 0, 1, amount_paise
 			FROM excel_orders WHERE mode='live' AND paid_at >= $1 AND paid_at < $2
+			UNION ALL
+			SELECT created_at, 'professional-credit-pack', NULL, 1, 0, 0, 0
+			FROM professional_credit_orders WHERE mode='live' AND created_at >= $1 AND created_at < $2
+			UNION ALL
+			SELECT checkout_landed_at, 'professional-credit-pack', NULL, 0, 1, 0, 0
+			FROM professional_credit_orders WHERE mode='live' AND checkout_landed_at >= $1 AND checkout_landed_at < $2
+			UNION ALL
+			SELECT paid_at, 'professional-credit-pack', NULL, 0, 0, 1, amount_paise
+			FROM professional_credit_orders WHERE mode='live' AND paid_at >= $1 AND paid_at < $2
 		)
 		SELECT to_char(at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD'), product, COALESCE(bundle_product, ''),
 			SUM(orders), SUM(landings), SUM(purchases), SUM(gross)
@@ -58,6 +67,9 @@ func (s *Shop) Analytics(ctx context.Context, start, end time.Time) ([]Analytics
 }
 
 func analyticsProductName(id string) string {
+	if id == professionalCreditProductID {
+		return "Professional wedding credits"
+	}
 	if item, ok := catalog[id]; ok {
 		return item.Name
 	}

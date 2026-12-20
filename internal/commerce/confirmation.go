@@ -32,11 +32,12 @@ type purchaseStatus struct {
 	// Amount is what the order costs, for the storefront's purchase event.
 	Amount int `json:"amount"`
 	// Wedding is the invitation an Invitation Pack was bought for.
-	Wedding string `json:"wedding,omitempty"`
+	Wedding        string `json:"wedding,omitempty"`
+	CreditQuantity int    `json:"creditQuantity,omitempty"`
 }
 
 func (s *Shop) purchaseState(p purchase, state, payment string) purchaseStatus {
-	out := purchaseStatus{State: state, Test: s.mode == "test", Payment: payment, Product: p.Product, Amount: p.Amount}
+	out := purchaseStatus{State: state, Test: s.mode == "test", Payment: payment, Product: p.Product, Amount: p.Amount, CreditQuantity: p.CreditQuantity}
 	if (p.Product == familyPassID || p.Product == invitationUpgradeID) && state != "refunded" {
 		out.BundleProduct = p.BundleProduct
 	}
@@ -85,7 +86,11 @@ func (s *Shop) status(w http.ResponseWriter, r *http.Request) {
 	}
 	if input.CheckoutLanding {
 		// The purchase code was verified above. A reload can only mark an order once.
-		if _, err := s.db.ExecContext(r.Context(), `UPDATE excel_orders SET checkout_landed_at=now()
+		table := "excel_orders"
+		if p.Product == professionalCreditProductID {
+			table = "professional_credit_orders"
+		}
+		if _, err := s.db.ExecContext(r.Context(), `UPDATE `+table+` SET checkout_landed_at=now()
 			WHERE razorpay_order_id=$1 AND mode=$2 AND checkout_landed_at IS NULL
 				AND paid_at IS NULL AND refunded_at IS NULL`, id, s.mode); err != nil {
 			log.Print("could not record a checkout landing")
@@ -123,7 +128,8 @@ func (s *Shop) status(w http.ResponseWriter, r *http.Request) {
 	if !waiting && ((s.acceptOrders && p.Product != product && s.packages[p.Product] != nil) ||
 		(p.Product == familyPassID && s.acceptFamilyPass && (p.BundleProduct == "" || s.packages[p.BundleProduct] != nil)) ||
 		(p.Product == invitationPackID && s.acceptInvitationPack) ||
-		(p.Product == invitationUpgradeID && s.acceptInvitationPack && (p.BundleProduct == "" || s.packages[p.BundleProduct] != nil))) {
+		(p.Product == invitationUpgradeID && s.acceptInvitationPack && (p.BundleProduct == "" || s.packages[p.BundleProduct] != nil)) ||
+		(p.Product == professionalCreditProductID && s.acceptProfessionalCredits)) {
 		out.Checkout = &checkoutInfo{Key: s.gateway.key, Order: id, Email: p.Email, Amount: p.Amount, Currency: p.Currency}
 	}
 	httpx.Reply(w, 200, out)
@@ -195,9 +201,14 @@ func (s *Shop) checkoutEvent(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Shop) recordEvent(w http.ResponseWriter, r *http.Request, order, event, attempt string, amount *int) bool {
-	_, err := s.db.ExecContext(r.Context(), `INSERT INTO excel_checkout_events(razorpay_order_id,event,attempt_id,amount_paise)
+	_, err := s.db.ExecContext(r.Context(), `WITH existing AS (
+		INSERT INTO excel_checkout_events(razorpay_order_id,event,attempt_id,amount_paise)
 		SELECT razorpay_order_id,$3,$4,$5 FROM excel_orders WHERE razorpay_order_id=$1 AND mode=$2
-		ON CONFLICT DO NOTHING`, order, s.mode, event, attempt, amount)
+		ON CONFLICT DO NOTHING RETURNING razorpay_order_id
+	)
+	INSERT INTO professional_credit_checkout_events(razorpay_order_id,event,attempt_id,amount_paise)
+	SELECT razorpay_order_id,$3,$4,$5 FROM professional_credit_orders WHERE razorpay_order_id=$1 AND mode=$2
+	ON CONFLICT DO NOTHING`, order, s.mode, event, attempt, amount)
 	if err != nil {
 		s.fail(w)
 		return false

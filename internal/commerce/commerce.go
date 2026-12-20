@@ -51,10 +51,28 @@ type Shop struct {
 	acceptOrders, acceptFamilyPass          bool
 	acceptInvitationPack                    bool
 	firstWeddingDiscount                    int
+	professionalPacks                       []professionalCreditPack
+	acceptProfessionalCredits               bool
 }
 
 func Configure(ctx context.Context, origin string) (*Shop, error) {
 	mode := os.Getenv("SHAADI_EXCEL_MODE")
+	professionalSale := os.Getenv("SHAADI_PROFESSIONAL_CREDITS_ACCEPT_ORDERS") == "1"
+	var professionalPacks []professionalCreditPack
+	if professionalSale {
+		if os.Getenv("SHAADI_PROFESSIONAL_PILOT") != "1" || os.Getenv("SHAADI_PROFESSIONAL_CREDITS") != "1" ||
+			os.Getenv("SHAADI_FAMILY_PASS_REQUIRED") != "1" || (mode != "test" && mode != "live") {
+			return nil, errors.New("professional credit orders require the professional pilot, credits, Family Pass access and checkout mode")
+		}
+		if mode == "live" && os.Getenv("SHAADI_PROFESSIONAL_CREDITS_POLICY_READY") != "1" {
+			return nil, errors.New("confirm professional credit pack pricing and refund policy before opening live orders")
+		}
+		var err error
+		professionalPacks, err = parseProfessionalCreditPacks(os.Getenv("SHAADI_PROFESSIONAL_CREDIT_PACKS"))
+		if err != nil {
+			return nil, err
+		}
+	}
 	if os.Getenv("SHAADI_FAMILY_PASS_ACCEPT_ORDERS") == "1" && mode == "live" &&
 		os.Getenv("SHAADI_FAMILY_PASS_POLICY_READY") != "1" {
 		return nil, errors.New("confirm Family Pass launch policies before opening live orders")
@@ -121,8 +139,9 @@ func Configure(ctx context.Context, origin string) (*Shop, error) {
 		mailer:     receiptMailer{client: sesv2.NewFromConfig(cfg), from: emailFrom, replyTo: replyTo},
 		testAccess: testAccess, firstWeddingDiscount: discount,
 		packages: packages, acceptOrders: os.Getenv("SHAADI_EXCEL_ACCEPT_ORDERS") == "1",
-		acceptFamilyPass:     os.Getenv("SHAADI_FAMILY_PASS_REQUIRED") == "1" && os.Getenv("SHAADI_FAMILY_PASS_ACCEPT_ORDERS") == "1",
-		acceptInvitationPack: acceptInvitationPack,
+		acceptFamilyPass:          os.Getenv("SHAADI_FAMILY_PASS_REQUIRED") == "1" && os.Getenv("SHAADI_FAMILY_PASS_ACCEPT_ORDERS") == "1",
+		acceptInvitationPack:      acceptInvitationPack,
+		acceptProfessionalCredits: professionalSale, professionalPacks: professionalPacks,
 	}, nil
 }
 
@@ -281,6 +300,7 @@ type purchase struct {
 	Amount                                     int
 	PaidAt, RefundedAt                         sql.NullTime
 	BundleProduct                              string
+	CreditQuantity                             int
 }
 
 // The original Essentials orders used a boolean before we started recording the bundle product.
@@ -292,6 +312,11 @@ func (s *Shop) purchase(ctx context.Context, id string) (purchase, error) {
 		amount_paise, currency, paid_at, refunded_at, `+familyBundleSQL+`, COALESCE(wedding_id::text, '')
 		FROM excel_orders WHERE razorpay_order_id=$1 AND mode=$2`, id, s.mode).
 		Scan(&p.Email, &p.Payment, &p.Product, &p.Amount, &p.Currency, &p.PaidAt, &p.RefundedAt, &p.BundleProduct, &p.Wedding)
+	if errors.Is(err, sql.ErrNoRows) {
+		// Separate order storage prevents earlier binaries from marking a
+		// professional payment paid without issuing its credit entitlement.
+		return s.professionalCreditPurchase(ctx, id)
+	}
 	return p, err
 }
 
@@ -299,6 +324,9 @@ func (s *Shop) markPaid(ctx context.Context, id string, p purchase, pay payment)
 	if !paymentID.MatchString(pay.ID) || pay.OrderID != id || pay.Amount != p.Amount ||
 		pay.Currency != p.Currency || pay.Status != "captured" || pay.Refunded != 0 {
 		return false, nil
+	}
+	if p.Product == professionalCreditProductID {
+		return s.markProfessionalCreditPaid(ctx, id, p, pay)
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -357,6 +385,10 @@ func (s *Shop) download(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		s.fail(w)
+		return
+	}
+	if p.Product == professionalCreditProductID {
+		httpx.Fail(w, 403, "Wedding credits are available in your Professional workspace, not as a download.")
 		return
 	}
 	if p.Product == invitationPackID {

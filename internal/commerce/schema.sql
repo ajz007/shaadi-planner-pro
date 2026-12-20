@@ -52,3 +52,37 @@ CREATE TABLE IF NOT EXISTS excel_checkout_events (
 -- Invitation Pack orders are bought for one invitation-only wedding.
 ALTER TABLE excel_orders ADD COLUMN IF NOT EXISTS wedding_id uuid;
 CREATE INDEX IF NOT EXISTS invitation_pack_orders ON excel_orders (wedding_id, mode, created_at DESC) WHERE wedding_id IS NOT NULL;
+
+-- Keep professional orders separate from legacy fulfillment, even on binary rollback.
+CREATE TABLE IF NOT EXISTS professional_credit_orders (
+    razorpay_order_id text PRIMARY KEY,
+    mode text NOT NULL CHECK (mode IN ('test','live')),
+    organization_id uuid NOT NULL,
+    buyer_account_id uuid NOT NULL,
+    buyer_email text NOT NULL,
+    quantity integer NOT NULL CHECK (quantity BETWEEN 1 AND 100),
+    amount_paise integer NOT NULL CHECK (amount_paise > 0),
+    currency text NOT NULL CHECK (currency='INR'),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    checkout_landed_at timestamptz,
+    razorpay_payment_id text UNIQUE,
+    paid_at timestamptz,
+    refunded_at timestamptz,
+    receipt_due_at timestamptz,
+    receipt_requested_at timestamptz NOT NULL DEFAULT now(),
+    receipt_version integer NOT NULL DEFAULT 0,
+    CHECK ((razorpay_payment_id IS NULL) = (paid_at IS NULL))
+);
+CREATE INDEX IF NOT EXISTS professional_credit_orders_org ON professional_credit_orders (organization_id,mode,created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS professional_credit_orders_pending_pack ON professional_credit_orders (organization_id,mode,quantity)
+    WHERE paid_at IS NULL AND refunded_at IS NULL;
+CREATE INDEX IF NOT EXISTS professional_credit_orders_receipts ON professional_credit_orders (mode,receipt_due_at)
+    WHERE receipt_due_at IS NOT NULL;
+CREATE TABLE IF NOT EXISTS professional_credit_checkout_events (
+    razorpay_order_id text NOT NULL REFERENCES professional_credit_orders,
+    event text NOT NULL CHECK (event IN ('checkout_opened','checkout_dismissed','payment_failed','refund_processed')),
+    attempt_id text NOT NULL,
+    amount_paise integer,
+    recorded_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (razorpay_order_id,event,attempt_id)
+);

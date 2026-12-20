@@ -17,7 +17,7 @@ func (s *Shop) confirmFamilyRefund(w http.ResponseWriter, r *http.Request, pay p
 	}
 	ctx := r.Context()
 	p, err := s.purchase(ctx, pay.OrderID)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && ((p.Product != familyPassID && p.Product != invitationPackID && p.Product != invitationUpgradeID) || p.RefundedAt.Valid ||
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && ((p.Product != familyPassID && p.Product != invitationPackID && p.Product != invitationUpgradeID && p.Product != professionalCreditProductID) || p.RefundedAt.Valid ||
 		(p.Payment != "" && p.Payment != pay.ID))) {
 		w.WriteHeader(http.StatusNoContent)
 		return
@@ -40,6 +40,14 @@ func (s *Shop) confirmFamilyRefund(w http.ResponseWriter, r *http.Request, pay p
 	if current.Status != "refunded" || current.Refunded != p.Amount {
 		if pay.Refunded == p.Amount {
 			// Retry if Razorpay's payment API has not caught up with the webhook.
+			s.fail(w)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if p.Product == professionalCreditProductID {
+		if err := s.refundProfessionalCreditOrder(ctx, pay.OrderID, pay.ID); err != nil {
 			s.fail(w)
 			return
 		}
