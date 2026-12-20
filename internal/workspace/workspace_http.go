@@ -23,6 +23,8 @@ var workspaceUUID = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error) {
 	connection, id, secret := os.Getenv("SHAADI_DATABASE_URL"), os.Getenv("SHAADI_GOOGLE_CLIENT_ID"), os.Getenv("SHAADI_GOOGLE_CLIENT_SECRET")
 	localTest := os.Getenv("SHAADI_LOCAL_TEST_LOGIN") == "1"
+	professionalPilot := os.Getenv("SHAADI_PROFESSIONAL_PILOT") == "1"
+	professionalCreators := os.Getenv("SHAADI_PROFESSIONAL_PILOT_EMAILS")
 	adminEmail := strings.ToLower(strings.TrimSpace(os.Getenv("SHAADI_ADMIN_GOOGLE_EMAIL")))
 	if adminEmail != "" {
 		address, err := mail.ParseAddress(adminEmail)
@@ -93,7 +95,7 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 		video = renderer
 	}
 	if localTest {
-		return &workspaceHTTP{store: store, origin: origin, localTest: true, video: video}, nil
+		return &workspaceHTTP{store: store, origin: origin, localTest: true, video: video, professionalPilot: professionalPilot, professionalCreators: professionalCreators}, nil
 	}
 	config := oauth2.Config{
 		ClientID: id, ClientSecret: secret, RedirectURL: origin + "/auth/google/callback",
@@ -103,7 +105,7 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 			AuthStyle: oauth2.AuthStyleInParams,
 		},
 	}
-	return &workspaceHTTP{store: store, origin: origin, login: googleWorkspaceLogin{config: config}, adminEmail: adminEmail, video: video}, nil
+	return &workspaceHTTP{store: store, origin: origin, login: googleWorkspaceLogin{config: config}, adminEmail: adminEmail, video: video, professionalPilot: professionalPilot, professionalCreators: professionalCreators}, nil
 }
 
 func (a *workspaceHTTP) matchesHost(r *http.Request) bool {
@@ -171,8 +173,12 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 			workspaceFailure(w, err)
 			return
 		}
-		httpx.Reply(w, http.StatusOK, map[string]any{"configured": true, "name": name, "localTest": a.localTest,
-			"familyPassRequired": a.store.passMode != "", "invitationPack": a.store.invitationPack, "accountId": account})
+		response := map[string]any{"configured": true, "name": name, "localTest": a.localTest,
+			"familyPassRequired": a.store.passMode != "", "invitationPack": a.store.invitationPack, "accountId": account}
+		if a.professionalPilot && account != "" {
+			response["professionalPilot"] = true
+		}
+		httpx.Reply(w, http.StatusOK, response)
 	})
 	if a == nil {
 		return
@@ -188,6 +194,9 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 			a.startLogin(w, r)
 		})
 		mux.HandleFunc("GET /auth/google/callback", a.finishLogin)
+	}
+	if a.professionalPilot {
+		a.registerProfessionalWorkspace(mux)
 	}
 	mux.HandleFunc("POST /api/workspace/logout", a.logout)
 	mux.HandleFunc("POST /api/funnel", a.countFunnelStep)

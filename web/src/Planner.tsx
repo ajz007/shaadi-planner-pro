@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import workbook from './workbook-demo.json'
 import { BlankSetup, SetupOptions, WorkbookSetup } from './Onboarding'
 import { FocusPlanner } from './FocusPlanner'
@@ -8,6 +8,8 @@ import { WorkspaceDemo } from './WorkspaceDemo'
 import { PlanProvider, usePlan } from './PlanData'
 import { PrintSection } from './PlanActions'
 import './planner.css'
+
+const ProfessionalWorkspace = lazy(() => import('./ProfessionalWorkspace').then(module => ({ default: module.ProfessionalWorkspace })))
 
 const navigation = [
   { label: 'Wedding plan', sections: ['Dashboard', 'Start Here', 'Settings', 'Functions & Events', 'Wedding Timeline', 'Family Responsibilities'] },
@@ -169,6 +171,9 @@ function PlannerRoutes({ rsvpDemo }: { rsvpDemo: React.ReactNode }) {
   if (page === 'demo' || page.startsWith('demo/')) {
     return <WorkspaceDemo section={workspaceSection(page.slice(5))} layout={layout} guestSearch={filter} awaitingReply={awaitingReply} />
   }
+  if (page === 'professional') return <Suspense fallback={<main className="route-loading"><p role="status">Opening professional workspace…</p></main>}>
+    <ProfessionalWorkspace />
+  </Suspense>
   const workspacePage = /^workspace(?:\/([0-9a-f-]{36})(?:\/([a-z-]+))?)?$/i.exec(page)
   if (workspacePage || page === 'workspace/setup' || page === 'workspace/join') {
     const inviteCode = page === 'workspace/setup' || page === 'workspace/join' ? query.get('invite') ?? '' : ''

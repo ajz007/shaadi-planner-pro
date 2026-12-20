@@ -29,7 +29,7 @@ const InvitationStudio = lazy(() => import('./studio/InvitationStudio').then(mod
 const FamilyPass = lazy(() => import('./FamilyPass').then(module => ({ default: module.FamilyPass })))
 const WorkspaceWeddingPreview = lazy(() => import('./WeddingInvitationPreview').then(module => ({ default: module.WorkspaceWeddingPreview })))
 
-type Session = { accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
+type Session = { professionalPilot?: boolean; accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
 // plan is 'invitation' for an invitation-only wedding; paid is false until it has an invitation pass.
 type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string }
 type Person = { id: string; name: string; joined?: boolean }
@@ -709,6 +709,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
         <div className="focus-actions wedding-list-actions">
           <a className={weddings?.length ? 'focus-secondary' : 'package-button'} href="#workspace/setup">Create a wedding</a>
           <a className="focus-secondary" href="#workspace/join">Join a wedding</a>
+          {session.professionalPilot && <a className="focus-secondary" href="#professional">Professional workspace</a>}
           {session.accountId && <button type="button" className="focus-secondary" aria-expanded={previewOpen}
             aria-controls="wedding-list-preview" onClick={() => setPreviewOpen(open => !open)}>
             {previewOpen ? 'Hide wedding preview' : 'Preview a wedding'}

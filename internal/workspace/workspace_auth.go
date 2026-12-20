@@ -78,6 +78,9 @@ type workspaceHTTP struct {
 	origin     string
 	localTest  bool
 	adminEmail string
+	// Professional pilot is opt-in and separate from wedding authorization.
+	professionalPilot    bool
+	professionalCreators string
 	// video renders WhatsApp videos; nil when they are not configured.
 	video videoRenderer
 	// indexFile is the built app page that share links are served with.
