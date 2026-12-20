@@ -1,0 +1,24 @@
+.professional-projects-header, .professional-project-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .7rem; }
+.professional-projects-header h2, .professional-projects-header p, .professional-project-summary h3, .professional-project-summary p { margin: 0; }
+.professional-projects-header p, .professional-project-summary p { color: #52635b; font-size: .92rem; }
+.professional-project-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin: 1rem 0; }
+.professional-project-stats > div { border: 1px solid #d5ddce; border-radius: .65rem; background: #f2f5ec; padding: .75rem; display: grid; gap: .2rem; }
+.professional-project-stats strong { font-size: 1.65rem; line-height: 1.2; }
+.professional-project-stats span { color: #43594b; font-size: .83rem; overflow-wrap: anywhere; }
+.professional-project-create { background: #f6f3ed; padding: 1rem; border: 1px solid #dedbd1; border-radius: .7rem; margin: 1rem 0; }
+.professional-project-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.professional-pass-confirm { display: flex; align-items: flex-start; gap: .6rem; margin: .9rem 0; }
+.professional-pass-confirm input { width: 1.2rem; height: 1.2rem; margin-top: .18rem; flex: none; }
+.professional-project-list { list-style: none; padding: 0; margin: .85rem 0; display: grid; gap: .75rem; }
+.professional-project-item { border: 1px solid #d5ddce; border-radius: .7rem; padding: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.professional-project-team { border-top: 1px solid #e0dfd5; margin-top: .9rem; padding-top: .8rem; }
+.professional-project-team h4 { margin: 0 0 .3rem; }
+.professional-project-team p { margin: .4rem 0; font-size: .9rem; }
+.professional-project-assignment { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin-top: .7rem; }
+.professional-project-assignment .focus-field { flex: 1 1 15rem; margin: 0; }
+@media (max-width: 500px) {
+  .professional-project-fields { grid-template-columns: minmax(0, 1fr); }
+  .professional-project-stats { gap: .4rem; }
+  .professional-project-stats > div { padding: .5rem; }
+  .professional-project-stats strong { font-size: 1.4rem; }
+}

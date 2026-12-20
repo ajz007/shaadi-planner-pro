@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
+import { ProfessionalProjects } from './ProfessionalProjects'
+import type { ProfessionalWedding } from './ProfessionalProjects'
 import './focus.css'
 import './professional-workspace.css'
 
@@ -9,7 +11,7 @@ type Organization = { id: string; name: string; role: 'owner' | 'staff' }
 type Invitation = { id: string; name: string; email?: string }
 type Staff = { accountId: string; name: string }
 type Home = { canCreate: boolean; organizations: Organization[]; invitations: Invitation[] }
-type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[] }
+type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[]; weddings: ProfessionalWedding[]; passRequired: boolean; passAvailable: boolean }
 
 const root = '/professional'
 const orgPath = (id: string) => root + '/organizations/' + encodeURIComponent(id)
@@ -58,8 +60,11 @@ export function ProfessionalWorkspace() {
   }, [session, revision])
 
   useEffect(() => {
-    setDetail(undefined)
-    if (!selected || !session?.professionalPilot || !home?.organizations.some(org => org.id === selected)) return
+    if (!selected || !session?.professionalPilot || !home?.organizations.some(org => org.id === selected)) {
+      setDetail(undefined)
+      return
+    }
+    setDetail(current => current?.organization.id === selected ? current : undefined)
     const controller = new AbortController()
     const refresh = () => {
       void workspaceRequest<Detail>(orgPath(selected), undefined, controller.signal).then(next => {
@@ -127,7 +132,7 @@ export function ProfessionalWorkspace() {
       <p>Your existing weddings and invitation projects are still available from My weddings.</p>
     </section>}
     {session?.name && session.professionalPilot && <>
-      <p className="professional-pilot-note">Pilot: create an organization and invite your team. Existing weddings remain in My weddings with their current access and payments. Joining a team does not share any wedding.</p>
+      <p className="professional-pilot-note">Create and manage organization weddings, then assign individual projects to staff. Existing weddings remain in My weddings with their current access and payments. Joining a team does not automatically share weddings.</p>
       {!home && !error && <p role="status">Loading organizations…</p>}
       {home && <div className="professional-layout">
         <aside className="professional-sidebar">
@@ -168,11 +173,9 @@ export function ProfessionalWorkspace() {
               <div><h2>{opened.organization.name}</h2><p>{opened.organization.role === 'owner' ? 'Organization owner' : 'Staff member'}</p></div>
               <span className="professional-role">Pilot workspace</span>
             </section>
-            <section className="focus-card">
-              <h2>Wedding projects</h2>
-              <p>Organization wedding projects are not enabled yet. Keep planning and sharing your existing weddings in My weddings.</p>
-              <a href="#workspace">Open My weddings →</a>
-            </section>
+            <ProfessionalProjects key={opened.organization.id} organizationId={opened.organization.id}
+              owner={opened.organization.role === 'owner'} staff={opened.staff} weddings={opened.weddings ?? []}
+              passRequired={opened.passRequired} passAvailable={opened.passAvailable} busy={busy} mutate={mutate} />
             {opened.organization.role === 'owner' && <section className="focus-card">
               <h2>Team</h2>
               <p>Staff invitations are tied to their verified Google email. They expire after seven days and can be withdrawn before acceptance.</p>
@@ -188,7 +191,7 @@ export function ProfessionalWorkspace() {
                 <strong>{member.name}</strong>
                 <button className="focus-secondary" type="button" disabled={busy} aria-label={'Remove ' + member.name}
                   onClick={() => {
-                    if (window.confirm('Remove this staff member from the organization? Their existing wedding access will not change.')) {
+                    if (window.confirm('Remove this staff member? Access granted by organization project assignments will be revoked. Independently granted wedding access will not change.')) {
                       void mutate(async () => {
                         await workspaceRequest(orgPath(selected) + '/staff/' + encodeURIComponent(member.accountId) + '/remove', {})
                       }, 'Staff member removed.')

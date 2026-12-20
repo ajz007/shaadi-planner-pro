@@ -1,5 +1,7 @@
 # Professional workspace foundation (Phase 1A)
 
+> Historical Phase 1A contract. Phase 1B extends staff removal and wedding association for newly created organization projects only; see [Professional wedding portfolio](PROFESSIONAL-WEDDING-PORTFOLIO.md).
+
 ## Rollout
 
 The professional workspace is disabled by default. The application still applies additive migration 045 on startup, following the invitation-preview migration 044; it creates only new organization, staff and invitation tables. No existing wedding, account, invitation, guest or payment records are changed. The previous server can run against the expanded schema because existing tables and constraints are unchanged. The upgrade test seeds an existing version-44 wedding and a working family preview; it verifies the preview's content, slug and expiry before and after migration 045.

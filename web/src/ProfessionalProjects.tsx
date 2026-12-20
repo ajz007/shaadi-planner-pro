@@ -1,0 +1,152 @@
+import { useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { workspaceRequest } from './WorkspaceData'
+import './professional-projects.css'
+
+export type ProfessionalWedding = {
+  id: string; name: string; date: string; timeZone: string; role: 'owner' | 'co-organizer'
+  exportOnly?: boolean; accessEndsAt?: string; assignedStaff?: string[]
+}
+type Staff = { accountId: string; name: string }
+type DateFilter = 'all' | 'upcoming' | 'past'
+type Props = {
+  organizationId: string; owner: boolean; staff: Staff[]; weddings: ProfessionalWedding[]
+  passRequired: boolean; passAvailable: boolean; busy: boolean
+  mutate: (action: () => Promise<void>, message: string) => Promise<void>
+}
+
+const projectRoot = (organization: string) => '/professional/organizations/' + encodeURIComponent(organization) + '/weddings'
+const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL?.trim() || 'support@shaadiplannerpro.com'
+
+function calendarToday(zone: string) {
+  const date = new Intl.DateTimeFormat('en-GB', {
+    timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date())
+  return ['year', 'month', 'day'].map(type => date.find(part => part.type === type)?.value ?? '').join('-')
+}
+
+function weddingDate(date: string) {
+  // Date-only values represent the venue calendar date, not a UTC instant
+  // to be shifted into the browser's timezone.
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(date + 'T00:00:00Z'))
+}
+
+export function ProfessionalProjects({ organizationId, owner, staff, weddings, passRequired, passAvailable, busy, mutate }: Props) {
+  const [search, setSearch] = useState('')
+  const [dateFilter, setDateFilter] = useState<DateFilter>('all')
+  const [creating, setCreating] = useState(false)
+  const [name, setName] = useState('')
+  const [date, setDate] = useState('')
+  const [zone, setZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata')
+  const [confirmPass, setConfirmPass] = useState(false)
+  const creationKey = useRef('')
+
+  const upcoming = weddings.filter(item => item.date >= calendarToday(item.timeZone)).length
+  const filtered = weddings.filter(item => {
+    const isUpcoming = item.date >= calendarToday(item.timeZone)
+    return item.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) &&
+      (dateFilter === 'all' || (dateFilter === 'upcoming' ? isUpcoming : !isUpcoming))
+  })
+
+  function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    // Keep the same key across failures/retries so an unclear response cannot
+    // consume two passes for the same submit.
+    creationKey.current ||= crypto.randomUUID()
+    const payload = { name, date, timeZone: zone.trim(), creationKey: creationKey.current, useFamilyPass: confirmPass }
+    void mutate(async () => {
+      await workspaceRequest<{ id: string }>(projectRoot(organizationId), payload)
+      creationKey.current = ''
+      setName(''); setDate(''); setConfirmPass(false); setCreating(false)
+    }, 'Wedding project created.')
+  }
+
+  function assign(event: FormEvent<HTMLFormElement>, wedding: ProfessionalWedding) {
+    event.preventDefault()
+    const member = String(new FormData(event.currentTarget).get('member') || '')
+    if (!member) return
+    void mutate(async () => {
+      await workspaceRequest(projectRoot(organizationId) + '/' + encodeURIComponent(wedding.id) + '/staff/' + encodeURIComponent(member) + '/assign', {})
+    }, 'Staff member assigned to wedding.')
+  }
+
+  return <section className="focus-card professional-projects" aria-labelledby="professional-projects-title">
+    <div className="professional-projects-header">
+      <div><h2 id="professional-projects-title">Wedding projects</h2>
+        <p>{owner ? 'Your organization’s weddings' : 'Weddings explicitly assigned to you'}</p></div>
+      {owner && <button type="button" className="focus-secondary" disabled={busy} aria-expanded={creating}
+        onClick={() => setCreating(value => !value)}>{creating ? 'Close setup' : 'Create wedding'}</button>}
+    </div>
+    <div className="professional-project-stats" aria-label="Project counts">
+      <div><strong>{weddings.length}</strong><span>Visible projects</span></div>
+      <div><strong>{upcoming}</strong><span>Today &amp; upcoming</span></div>
+      <div><strong>{weddings.length - upcoming}</strong><span>Past wedding dates</span></div>
+    </div>
+    {owner && creating && <div className="professional-project-create">
+      <h3>Create a new organization wedding</h3>
+      <p>This opens the existing full wedding planner for a new client project. Personal weddings are not moved or duplicated.</p>
+      {passRequired && <p>{passAvailable ? 'One unused Family Pass on your account is available. Creating this project consumes it and uses its usual access period.' :
+        <>No unused Family Pass is available. <a href={'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Professional pilot wedding pass')}>Contact pilot support</a> about a pass before creating a wedding.</>}</p>}
+      <form onSubmit={create}>
+        <label className="focus-field">Wedding / client name<input required disabled={busy} maxLength={120} value={name} onChange={event => setName(event.target.value)} /></label>
+        <div className="professional-project-fields">
+          <label className="focus-field">Wedding date<input type="date" required disabled={busy} value={date} onChange={event => setDate(event.target.value)} /></label>
+          <label className="focus-field">Venue time zone<input required disabled={busy} value={zone} onChange={event => setZone(event.target.value)} placeholder="Asia/Kolkata" /></label>
+        </div>
+        {passRequired && <label className="professional-pass-confirm">
+          <input type="checkbox" disabled={busy} checked={confirmPass} onChange={event => setConfirmPass(event.target.checked)} required />
+          Use one available Family Pass for this organization wedding.
+        </label>}
+        <button type="submit" disabled={busy || !name.trim() || !date || !zone.trim() || (passRequired && ((!passAvailable && !creationKey.current) || !confirmPass))}>Create wedding</button>
+      </form>
+    </div>}
+    <div className="professional-project-fields professional-project-filter">
+      <label className="focus-field">Search projects<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Wedding name" /></label>
+      <label className="focus-field">Wedding date<select value={dateFilter} onChange={event => setDateFilter(event.target.value as DateFilter)}>
+        <option value="all">All dates</option><option value="upcoming">Today &amp; upcoming</option><option value="past">Past dates</option>
+      </select></label>
+    </div>
+    {weddings.length === 0 ? <p>{owner ? 'No organization weddings yet. Create a project for your next client.' :
+      'No weddings have been assigned to you. Ask your organization owner to assign a project.'}</p> :
+      filtered.length === 0 ? <p>No projects match these filters.</p> : <ul className="professional-project-list">
+        {filtered.map(item => {
+          const assigned = item.assignedStaff ?? []
+          const eligible = staff.filter(member => !assigned.includes(member.accountId))
+          const today = calendarToday(item.timeZone)
+          return <li key={item.id} className="professional-project-item">
+            <div className="professional-project-summary">
+              <div><h3>{item.name}</h3><p>{weddingDate(item.date)} · {item.date === today ? 'Today' : item.date > today ? 'Upcoming' : 'Past date'}
+                {item.exportOnly && ' · Refunded, export only'}</p></div>
+              {item.exportOnly ? <a className="focus-secondary" href={'/api/workspace/weddings/' + encodeURIComponent(item.id) + '/snapshot.xlsx'}>Export wedding</a> :
+                <a className="package-button" href={'/#workspace/' + encodeURIComponent(item.id)}>Open wedding →</a>}
+            </div>
+            {owner && <div className="professional-project-team">
+              <h4>Assigned staff ({assigned.length})</h4>
+              {assigned.length === 0 ? <p>No staff assigned.</p> : <ul className="professional-team-list">{assigned.map(id => {
+                const member = staff.find(person => person.accountId === id)
+                return <li key={id}><strong>{member?.name ?? 'Staff member'}</strong>
+                  <button type="button" className="focus-secondary" disabled={busy} aria-label={'Unassign ' + (member?.name ?? 'staff member') + ' from ' + item.name}
+                    onClick={() => {
+                      if (window.confirm('Remove this project assignment? The team member’s access granted by this assignment will end. Their existing tasks and independent access remain.')) {
+                        void mutate(async () => {
+                          await workspaceRequest(projectRoot(organizationId) + '/' + encodeURIComponent(item.id) + '/staff/' + encodeURIComponent(id) + '/remove', {})
+                        }, 'Project assignment removed.')
+                      }
+                    }}>Unassign</button></li>
+              })}</ul>}
+              {!item.exportOnly && eligible.length > 0 && <form className="professional-project-assignment" onSubmit={event => assign(event, item)}>
+                <label className="focus-field">Assign staff to {item.name}<select name="member" required defaultValue="">
+                  <option value="" disabled>Select staff member</option>
+                  {eligible.map(member => <option key={member.accountId} value={member.accountId}>{member.name}</option>)}
+                </select></label>
+                <button type="submit" disabled={busy}>Assign</button>
+              </form>}
+              {!item.exportOnly && eligible.length === 0 && staff.length === 0 && <p>Invite your team below before assigning a wedding.</p>}
+            </div>}
+          </li>
+        })}
+      </ul>}
+    <p className="professional-help">Organization projects also open from My weddings. Staff assignment starts with co-organizer access, without finance access or permission to invite family members.</p>
+  </section>
+}

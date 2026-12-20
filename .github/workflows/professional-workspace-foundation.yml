@@ -17,7 +17,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Upgrade an existing version-44 database and verify professional isolation
+      - name: Verify version-44 and version-45 upgrades and professional isolation
         shell: bash
         run: |
           db_password="$(openssl rand -hex 24)"
@@ -64,3 +64,12 @@ jobs:
           node --experimental-strip-types --test web/scripts/wedding-list-filters.test.mjs
           # Verify the previous main binary still accepts the expanded schema on rollback.
           (cd "$baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
+
+          # The second database starts at the actual merged Phase 1A schema.
+          docker exec "$container" createdb -U shaadi_ci shaadi_professional_projects
+          export SHAADI_PROFESSIONAL_PROJECTS_UPGRADE_DATABASE_URL="postgres://shaadi_ci:$db_password@127.0.0.1:${port_binding##*:}/shaadi_professional_projects?sslmode=disable"
+          project_baseline="$(mktemp -d)"
+          git archive 14e96a43c9f6460b9a93d9cb578d3ec0f66f2474 | tar -x -C "$project_baseline"
+          (cd "$project_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_PROJECTS_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
+          go test ./internal/workspace -run '^TestProfessionalWeddingPortfolio$' -count=1 -v
+          (cd "$project_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_PROJECTS_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
