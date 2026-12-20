@@ -201,6 +201,7 @@ export function ProfessionalWorkspace() {
           {session.professionalOnboarding && !current && home.organizations.length === 0 && (home.canCreate ?
             <section className="focus-card professional-onboarding-card">
               <h2>Set up your wedding planning business</h2>
+              {home.pilotRequest && <p role="status">Your pilot access is approved. Create your organization to get started.</p>}
               <p>Create an organization for your team and clients. Your existing personal weddings stay separate.</p>
               <form onSubmit={create}>
                 <label className="focus-field">Business or agency name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} placeholder="Your wedding planning business" /></label>

@@ -17,6 +17,7 @@ type professionalPilotRequest struct {
 	WeddingVolume string    `json:"weddingVolume"`
 	SubmittedAt   time.Time `json:"submittedAt"`
 	UpdatedAt     time.Time `json:"updatedAt"`
+	Status        string    `json:"status,omitempty"`
 }
 
 func validProfessionalVolume(volume string) bool {
@@ -31,8 +32,8 @@ func (a *workspaceHTTP) readProfessionalPilotRequest(ctx context.Context, actor 
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 	var request professionalPilotRequest
-	err := a.store.db.QueryRowContext(ctx, `SELECT business_name,wedding_volume,submitted_at,updated_at
-		FROM professional_pilot_requests WHERE account_id=$1`, actor).Scan(&request.BusinessName, &request.WeddingVolume, &request.SubmittedAt, &request.UpdatedAt)
+	err := a.store.db.QueryRowContext(ctx, `SELECT r.business_name,r.wedding_volume,r.submitted_at,r.updated_at, COALESCE((SELECT d.decision FROM professional_pilot_decisions d WHERE d.account_id=r.account_id ORDER BY d.id DESC LIMIT 1),'pending')
+		FROM professional_pilot_requests r WHERE r.account_id=$1`, actor).Scan(&request.BusinessName, &request.WeddingVolume, &request.SubmittedAt, &request.UpdatedAt, &request.Status)
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			log.Printf("professional pilot request unavailable: %T", err)
@@ -43,7 +44,7 @@ func (a *workspaceHTTP) readProfessionalPilotRequest(ctx context.Context, actor 
 }
 
 // Submission is an explicit request to be contacted by support, NOT approval.
-// The only authorization source remains the existing verified-email allowlist.
+// Only explicit admin approval or a verified legacy allowlist can grant access.
 func (a *workspaceHTTP) submitProfessionalPilotRequest(w http.ResponseWriter, r *http.Request, actor string) {
 	ctx := r.Context()
 	email, err := a.professionalAccountEmail(ctx, actor)
@@ -76,13 +77,35 @@ func (a *workspaceHTTP) submitProfessionalPilotRequest(w http.ResponseWriter, r 
 		httpx.Fail(w, http.StatusUnprocessableEntity, "Enter your business name, wedding volume and permission to contact you about this request.")
 		return
 	}
+	tx, err := a.store.db.BeginTx(ctx, nil)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	defer tx.Rollback()
 	var request professionalPilotRequest
-	err = a.store.db.QueryRowContext(ctx, `INSERT INTO professional_pilot_requests (account_id,business_name,wedding_volume)
-		VALUES ($1,$2,$3) ON CONFLICT(account_id) DO UPDATE SET business_name=EXCLUDED.business_name,
-		wedding_volume=EXCLUDED.wedding_volume,updated_at=CASE WHEN professional_pilot_requests.business_name IS DISTINCT FROM EXCLUDED.business_name
-		OR professional_pilot_requests.wedding_volume IS DISTINCT FROM EXCLUDED.wedding_volume THEN now() ELSE professional_pilot_requests.updated_at END
+	// Distinguish an original submission from an edit without relying on
+	// PostgreSQL tuple internals. Only original submissions enqueue mail.
+	err = tx.QueryRowContext(ctx, `INSERT INTO professional_pilot_requests (account_id,business_name,wedding_volume)
+		VALUES ($1,$2,$3) ON CONFLICT(account_id) DO NOTHING
 		RETURNING business_name,wedding_volume,submitted_at,updated_at`, actor, name, input.WeddingVolume).
 		Scan(&request.BusinessName, &request.WeddingVolume, &request.SubmittedAt, &request.UpdatedAt)
+	created := err == nil
+	if errors.Is(err, sql.ErrNoRows) {
+		err = tx.QueryRowContext(ctx, `UPDATE professional_pilot_requests SET business_name=$2,wedding_volume=$3,
+		updated_at=CASE WHEN business_name IS DISTINCT FROM $2 OR wedding_volume IS DISTINCT FROM $3 THEN now() ELSE updated_at END
+		WHERE account_id=$1 RETURNING business_name,wedding_volume,submitted_at,updated_at`, actor, name, input.WeddingVolume).
+			Scan(&request.BusinessName, &request.WeddingVolume, &request.SubmittedAt, &request.UpdatedAt)
+	}
+	if err == nil {
+		request.Status, _, err = readProfessionalPilotDecision(ctx, tx, actor)
+	}
+	if err == nil && created && a.professionalPilotNotifications {
+		err = queueProfessionalPilotMail(ctx, tx, actor, false, "admin_request", "applicant_received")
+	}
+	if err == nil {
+		err = tx.Commit()
+	}
 	if err != nil {
 		workspaceFailure(w, err)
 		return

@@ -73,8 +73,8 @@ func TestProfessionalCampaignUpgrade(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if count("SELECT max(version) FROM workspace_migrations") != 52 {
-		t.Fatal("expected v52")
+	if count("SELECT max(version) FROM workspace_migrations") != 53 {
+		t.Fatal("expected v53")
 	}
 	if err := store.migrate(ctx); err != nil {
 		t.Fatal(err)

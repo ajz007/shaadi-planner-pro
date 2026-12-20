@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Verify version-44 through version-52 upgrades and professional isolation
+      - name: Verify version-44 through version-53 upgrades and professional isolation
         shell: bash
         run: |
           db_password="$(openssl rand -hex 24)"
@@ -121,3 +121,12 @@ jobs:
           go test ./internal/workspace -run '^TestProfessionalCampaignUpgrade$' -count=1 -v
           go test ./internal/commerce -run '^TestPublicProfessionalPricing$' -count=1 -v
           (cd "$campaign_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CAMPAIGN_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
+
+          # Admin pilot review and durable email queue from exact merged v52.
+          docker exec "$container" createdb -U shaadi_ci shaadi_professional_review
+          export SHAADI_PROFESSIONAL_REVIEW_UPGRADE_DATABASE_URL="postgres://shaadi_ci:$db_password@127.0.0.1:${port_binding##*:}/shaadi_professional_review?sslmode=disable"
+          review_baseline="$(mktemp -d)"
+          git archive 508f5b41ba25499753ec27e15b82799049b4ac3b | tar -x -C "$review_baseline"
+          (cd "$review_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_REVIEW_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
+          go test ./internal/workspace -run '^TestProfessionalPilotReviewUpgrade$' -count=1 -v
+          (cd "$review_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_REVIEW_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
