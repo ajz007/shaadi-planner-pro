@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Upgrade an existing version-43 database and verify professional isolation
+      - name: Upgrade an existing version-44 database and verify professional isolation
         shell: bash
         run: |
           db_password="$(openssl rand -hex 24)"
@@ -56,8 +56,11 @@ jobs:
           port_binding="$(docker port "$container" 5432/tcp)"
           export SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL="postgres://shaadi_ci:$db_password@127.0.0.1:${port_binding##*:}/shaadi_professional_upgrade?sslmode=disable"
           baseline="$(mktemp -d)"
-          git archive 7637ecbf6f904ae2f324e17bbc9e9d6c3346be07 | tar -x -C "$baseline"
+          git archive 533e6aefc3cf2a9cc5545b7f3c1d973be3e72e72 | tar -x -C "$baseline"
           (cd "$baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
           go test ./internal/workspace -run '^(TestProfessionalEmailValidation|TestProfessionalWorkspacePilot)$' -count=1 -v
-          SHAADI_TEST_DATABASE_URL="$SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL" go test ./internal/workspace -run '^(TestWorkspaceFamilyWorkflow|TestPrivateWorkspaceHTTP)$' -count=1 -v
+          SHAADI_TEST_DATABASE_URL="$SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL" go test ./internal/workspace -run '^(TestWorkspaceFamilyWorkflow|TestPrivateWorkspaceHTTP|TestInvitationShareLinkPreview)$' -count=1 -v
           go test ./cmd/shaadi-planner -count=1
+          node --experimental-strip-types --test web/scripts/wedding-list-filters.test.mjs
+          # Verify the previous main binary still accepts the expanded schema on rollback.
+          (cd "$baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)

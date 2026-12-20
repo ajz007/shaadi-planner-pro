@@ -4,6 +4,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { ImportedPlanningRecords, useImportedPlanningRecords, WorkspaceImport } from './WorkspaceImport'
 import { needsReply, shownDate, WorkspaceGuests } from './WorkspaceGuests'
 import type { Guest } from './WorkspaceGuests'
+import { waitingInvitation } from './invitationStart'
 import { focusLink, PlanningSection } from './FocusPages'
 import { ScheduleChart, scheduleEntries } from './ScheduleBoard'
 import { WorkspaceTransport } from './WorkspaceTransport'
@@ -16,6 +17,8 @@ import { VoiceField, VoiceNotice } from './VoiceField'
 import { functionLocalTime, WorkspaceFunctionReadiness, WorkspacePlaces } from './WorkspacePlanning'
 import type { Planning } from './WorkspacePlanning'
 import { useWorkspaceData, workspaceRequest } from './WorkspaceData'
+import { filterWeddingList } from './WeddingListFilters'
+import type { WeddingListType, WeddingListSort } from './WeddingListFilters'
 import { WeddingNavigation } from './WeddingNavigation'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
@@ -481,6 +484,9 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
   const [session, setSession] = useState<Session>()
   const [previewOpen, setPreviewOpen] = useState(false)
   const [weddings, setWeddings] = useState<Wedding[]>()
+  const [weddingSearch, setWeddingSearch] = useState('')
+  const [weddingType, setWeddingType] = useState<WeddingListType>('all')
+  const [weddingSort, setWeddingSort] = useState<WeddingListSort>('default')
   const [plan, setPlan] = useState<Plan>()
   const [error, setError] = useState('')
   const [planError, setPlanError] = useState('')
@@ -595,13 +601,18 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     <div className="focus-record-grid"><JoinWeddingForm /></div>
   </main>
 
+  // Someone who chose a design on the invitations page signs in to keep that invitation, not to open a planner.
+  // A sign-in that didn't finish comes back without the setup address, so the choice is offered again.
+  const invitation = !session?.name && !pendingInvite && (setup || loginFailed) ? waitingInvitation() : undefined
   if (!session?.name) return <main className="focus wedding-entry wedding-sign-in">
     <section className="focus-card" aria-labelledby="wedding-sign-in-title">
       <a className="wedding-entry-brand" href="/">Shaadi Planner Pro</a>
-      <h1 id="wedding-sign-in-title">{pendingInvite ? 'Join a wedding' : 'Sign in to your wedding planner'}</h1>
+      <h1 id="wedding-sign-in-title">{pendingInvite ? 'Join a wedding' : invitation ? 'Save your invitation and keep going' : 'Sign in to your wedding planner'}</h1>
+      {invitation && (invitation.design || invitation.couple) && <p className="wedding-sign-in-choice">
+        {invitation.design && <strong>{invitation.design}</strong>}{invitation.design && invitation.couple && ' for '}{invitation.couple && <strong>{invitation.couple}</strong>}</p>}
       {error && <p role="alert">{error}</p>}
       {loginFailed && !error && <p role="alert">Sign-in could not finish. Try again.</p>}
-      {!session && !error && <p role="status">Opening your wedding planner…</p>}
+      {!session && !error && <p role="status">{invitation ? 'One moment…' : 'Opening your wedding planner…'}</p>}
       {session && !session.configured && <p>Wedding sign-in is currently unavailable.</p>}
       {session?.workspaceURL && <a className="package-button" href={session.workspaceURL}>Open your wedding planner</a>}
       {session?.configured && !session.workspaceURL && (session.localTest ? <>
@@ -614,13 +625,22 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
               .catch(error => { setError(errorText(error)); setBusy(false) })
           }}>{label}</button>)}</div>
       </> : <><p>{pendingInvite ? 'Choose the Google account you want to join with. We’ll open the wedding after you sign in.'
+        : invitation ? 'Sign in with Google so your invitation is saved and you can open it on any phone. Then add your details and watch them in a free preview video.'
+            + (session.invitationPack ? ' Designing is free: you pay only when you’re ready to send it.' : '')
         : 'After signing in, you can create a wedding, import your workbook, or open a wedding you’ve joined.'}</p>
-        <a className="package-button" href={setup ? "/auth/google/start?setup=1" : "/auth/google/start"} onClick={rememberInvite}>{pendingInvite ? 'Sign in and join wedding' : 'Continue with Google'}</a></>)}
-      <p className="wedding-sample-link"><a href="#demo">Explore the wedding demo</a> <span>· No sign-in needed</span></p>
+        <a className="package-button" href={setup || invitation ? "/auth/google/start?setup=1" : "/auth/google/start"} onClick={rememberInvite}>{pendingInvite ? 'Sign in and join wedding' : 'Continue with Google'}</a></>)}
+      <p className="wedding-sample-link">{invitation ? <a href="/invitations#invitations-designs">Back to the designs</a>
+        : <><a href="#demo">Explore the wedding demo</a> <span>· No sign-in needed</span></>}</p>
     </section>
   </main>
 
   const weddingList = !weddingID && !pendingInvite && !setup
+  // Filter only the existing, server-authorized wedding list. No new access
+  // or billing rules, and the original order remains the default.
+  const showWeddingFilters = (weddings?.length ?? 0) > 1
+  const visibleWeddings = filterWeddingList(weddings ?? [], showWeddingFilters
+    ? { search: weddingSearch, type: weddingType, sort: weddingSort }
+    : { search: '', type: 'all', sort: 'default' })
   return <main className="focus wedding-entry">
     <header className="wedding-entry-header">
       <div><a className="wedding-entry-brand" href="/">Shaadi Planner Pro</a>
@@ -646,8 +666,33 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
           <h2>Plan your first wedding</h2>
           <p>Start from scratch, import your Excel workbook, or join with an invitation.</p>
         </section>}
-        {!!weddings?.length && <ul className="wedding-list" aria-label="Your wedding plans">
-          {weddings.map(wedding => <li className="focus-card wedding-list-item" key={wedding.id}>
+        {showWeddingFilters && <section className="focus-card focus-filters wedding-list-filters" aria-label="Filter wedding plans">
+          <label className="focus-field">Search weddings
+            <input type="search" value={weddingSearch} onChange={event => setWeddingSearch(event.target.value)} placeholder="Wedding name" />
+          </label>
+          <label className="focus-field">Type
+            <select value={weddingType} onChange={event => setWeddingType(event.target.value as WeddingListType)}>
+              <option value="all">All weddings</option>
+              <option value="family">Full wedding planners</option>
+              <option value="invitation">Invitation-only</option>
+            </select>
+          </label>
+          <label className="focus-field">Sort
+            <select value={weddingSort} onChange={event => setWeddingSort(event.target.value as WeddingListSort)}>
+              <option value="default">Default order</option>
+              <option value="earliest">Wedding date: earliest</option>
+              <option value="latest">Wedding date: latest</option>
+            </select>
+          </label>
+          <p className="focus-note" role="status">Showing {visibleWeddings.length} of {weddings?.length} weddings.
+            {' '}<button type="button" className="focus-secondary" onClick={() => {
+              setWeddingSearch(''); setWeddingType('all'); setWeddingSort('default')
+            }}>Clear filters</button>
+          </p>
+        </section>}
+        {showWeddingFilters && visibleWeddings.length === 0 && <p>No weddings match these filters.</p>}
+        {!!visibleWeddings.length && <ul className="wedding-list" aria-label="Your wedding plans">
+          {visibleWeddings.map(wedding => <li className="focus-card wedding-list-item" key={wedding.id}>
             <div><h2>{wedding.name}</h2><p>{shownDate(wedding.date)} · {weddingRoleLabels[wedding.role] ?? wedding.role}
               {wedding.plan === 'invitation' && (wedding.paid ? ' · Invitation Pack' : ' · Free invitation draft')}</p></div>
             {wedding.plan === 'invitation' ? (wedding.exportOnly ? <p>Refunded. This invitation is no longer available.</p>

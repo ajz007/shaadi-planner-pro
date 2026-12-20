@@ -27,12 +27,12 @@ func TestProfessionalEmailValidation(t *testing.T) {
 }
 
 // The dedicated CI job migrates a disposable database using the reviewed
-// pre-professional main revision (version 43). Seed existing family data
+// pre-professional main revision (version 44). Seed existing wedding and preview data
 // before migrating, then exercise both old and new routes.
 func TestProfessionalWorkspacePilot(t *testing.T) {
 	connection := os.Getenv("SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL")
 	if connection == "" {
-		t.Skip("set SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL to a dedicated version 43 test database")
+		t.Skip("set SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL to a dedicated version 44 test database")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -42,8 +42,8 @@ func TestProfessionalWorkspacePilot(t *testing.T) {
 	}
 	defer db.Close()
 	var version int
-	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 43 {
-		t.Fatalf("expected the version 43 baseline, got %d: %v", version, err)
+	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 44 {
+		t.Fatalf("expected the version 44 baseline, got %d: %v", version, err)
 	}
 
 	legacy := &workspaceStore{db: db}
@@ -70,7 +70,8 @@ func TestProfessionalWorkspacePilot(t *testing.T) {
 	}
 	owner, staff, outsider := newUser("owner"), newUser("staff"), newUser("outsider")
 	date := time.Now().AddDate(0, 2, 0).Format("2006-01-02")
-	personalWedding, err := createWorkspaceWedding(ctx, db, owner.id, "Family wedding", date, "Asia/Kolkata")
+	personalWedding, err := legacy.createPlannedWedding(ctx, owner.id, "Family wedding", date, "Asia/Kolkata",
+		&weddingDraft{Bride: "Meera", Groom: "Aarav", Function: "Wedding", FunctionTime: "19:30", Template: "royal-scroll"}, false)
 	personalWedding = requireWorkspaceID(t, personalWedding, err)
 	staffWedding, err := createWorkspaceWedding(ctx, db, staff.id, "Staff personal wedding", date, "Asia/Kolkata")
 	staffWedding = requireWorkspaceID(t, staffWedding, err)
@@ -108,13 +109,28 @@ func TestProfessionalWorkspacePilot(t *testing.T) {
 	}
 	request(disabled, "GET", "/api/workspace/professional", "", "", owner.cookie, 404)
 
+	// Create a real pre-upgrade family preview through the existing version-44 route.
+	var preview invitationPreviewLink
+	previewRoute := "/api/workspace/weddings/" + personalWedding + "/guest-rsvp/invitation/preview-link"
+	decode(request(disabled, "POST", previewRoute, `{"enabled":true}`, origin, owner.cookie, 200), &preview)
+	slug := strings.TrimPrefix(preview.URL, origin+"/p/")
+	if slug == "" || slug == preview.URL || preview.ExpiresAt == nil {
+		t.Fatalf("missing pre-upgrade preview link: %+v", preview)
+	}
+	publicPreviewRoute := "/api/invitation-preview/" + slug
+	previewBefore := request(disabled, "GET", publicPreviewRoute, "", "", nil, 200).Body.String()
+	var storedExpiry time.Time
+	if err := db.QueryRowContext(ctx, "SELECT preview_expires_at FROM wedding_invitations WHERE wedding_id=$1", personalWedding).Scan(&storedExpiry); err != nil {
+		t.Fatal(err)
+	}
+
 	store, err := openWorkspace(ctx, connection)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 44 {
-		t.Fatalf("expected migration 44, got %d: %v", version, err)
+	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 45 {
+		t.Fatalf("expected migration 45, got %d: %v", version, err)
 	}
 	// The migration is replay-safe on startup.
 	if err := store.migrate(ctx); err != nil {
@@ -146,10 +162,21 @@ func TestProfessionalWorkspacePilot(t *testing.T) {
 	if got := request(postUpgradeDisabled, "GET", "/api/workspace/session", "", "", owner.cookie, 200).Body.String(); got != sessionBefore {
 		t.Fatal("migration changed existing session response")
 	}
+	if got := request(postUpgradeDisabled, "GET", publicPreviewRoute, "", "", nil, 200).Body.String(); got != previewBefore {
+		t.Fatal("migration changed existing invitation preview")
+	}
+	var expiryAfter time.Time
+	var slugAfter string
+	if err := db.QueryRowContext(ctx, "SELECT preview_slug, preview_expires_at FROM wedding_invitations WHERE wedding_id=$1", personalWedding).Scan(&slugAfter, &expiryAfter); err != nil || slugAfter != slug || !expiryAfter.Equal(storedExpiry) {
+		t.Fatalf("migration changed preview slug or expiry: %s %v %v", slugAfter, expiryAfter, err)
+	}
 
 	app := &workspaceHTTP{store: store, origin: origin, professionalPilot: true, professionalCreators: " " + strings.ToUpper(owner.email) + " "}
 	mux := http.NewServeMux()
 	app.Register(mux)
+	if got := request(mux, "GET", publicPreviewRoute, "", "", nil, 200).Body.String(); got != previewBefore {
+		t.Fatal("enabling professional workspace changed existing invitation preview")
+	}
 	const root = "/api/workspace/professional"
 	get := func(path string, user testUser, status int) *httptest.ResponseRecorder {
 		t.Helper()

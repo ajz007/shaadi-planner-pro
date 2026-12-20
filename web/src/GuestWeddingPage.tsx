@@ -390,3 +390,33 @@ export function SharedInvitation({ slug }: { slug: string }) {
   return <Invitation page={data} invitation={data.invitation} loadMusic={music}
     rsvp={reply || undefined} source="shared_invite" />
 }
+
+// A family preview link, /p/{slug}: the saved draft, marked as a preview, for
+// parents and siblings to check before it is published.
+export function FamilyPreview({ slug }: { slug: string }) {
+  const [data, setData] = useState<SharedPage>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/invitation-preview/' + slug, { credentials: 'omit', signal: controller.signal })
+      .then(response => {
+        if (response.status === 404) throw new Error('This preview link has ended. Ask whoever sent it for a new one.')
+        if (!response.ok) throw new Error('This preview can’t be opened right now. Try again in a minute.')
+        return response.json() as Promise<SharedPage>
+      })
+      .then(result => { if (!controller.signal.aborted) setData(result) })
+      .catch(error => { if (!controller.signal.aborted) setError(error.message) })
+    return () => controller.abort()
+  }, [slug])
+  if (!data) return <main className="guest-wedding-page">
+    <h1>Invitation preview</h1>
+    {error ? <p role="alert">{error}</p> : <p role="status">Opening the preview…</p>}
+  </main>
+  return <>
+    <div className="family-preview-mark" aria-hidden="true"><span>PREVIEW</span></div>
+    <p className="family-preview-note"><strong>Preview</strong> · not sent to guests yet</p>
+    <Invitation page={data} invitation={data.invitation} source="family_preview" rsvp={<div className="shared-reply">
+      <p>This is a preview. Tell whoever sent you the link what to change, or that it’s ready to send.</p>
+    </div>} />
+  </>
+}

@@ -1,0 +1,39 @@
+name: Professional planner checks
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/professional-planner-checks.yml'
+      - 'web/**'
+      - 'cmd/shaadi-planner/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  planner-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - name: Wedding list filters
+        run: node --experimental-strip-types --test scripts/wedding-list-filters.test.mjs
+        working-directory: web
+      - name: Build production frontend
+        run: npm run build
+        working-directory: web
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Verify public and protected routes
+        run: go test ./cmd/shaadi-planner -run '^TestPaidKitCannotBeServedAsStaticFile$' -count=1

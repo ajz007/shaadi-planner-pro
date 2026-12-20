@@ -2,7 +2,9 @@
 
 ## Rollout
 
-The professional workspace is disabled by default. The application still applies additive migration 044 on startup; it creates only new organization, staff and invitation tables. No existing wedding, account, invitation, guest or payment records are changed. The previous server can run against the expanded schema because existing tables and constraints are unchanged.
+The professional workspace is disabled by default. The application still applies additive migration 045 on startup, following the invitation-preview migration 044; it creates only new organization, staff and invitation tables. No existing wedding, account, invitation, guest or payment records are changed. The previous server can run against the expanded schema because existing tables and constraints are unchanged. The upgrade test seeds an existing version-44 wedding and a working family preview; it verifies the preview's content, slug and expiry before and after migration 045.
+
+Before deployment, confirm version 044, if present, is the invitation-preview schema. If the old, unmerged professional pilot branch was deployed separately with version 044, stop and reconcile that database explicitly; do not renumber or delete its migration history manually.
 
 To enable the pilot in a test environment (then a limited rollout after review):
 - Set `SHAADI_PROFESSIONAL_PILOT=1`.

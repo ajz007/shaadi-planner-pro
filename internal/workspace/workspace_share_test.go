@@ -302,6 +302,143 @@ func TestInvitationShareLink(t *testing.T) {
 	}
 }
 
+// The family's preview link shows the saved draft of an unpaid wedding for a
+// week, without contacts, and never opens the share link it stands before.
+func TestInvitationShareLinkPreview(t *testing.T) {
+	connection := os.Getenv("SHAADI_TEST_DATABASE_URL")
+	if connection == "" {
+		t.Skip("set SHAADI_TEST_DATABASE_URL to a dedicated test database")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	store, err := openWorkspace(ctx, connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.db.Close()
+	store.invitationPack = true
+	const origin = "http://127.0.0.1:8080"
+	subject := "preview-link-test:" + workspaceSecret()
+	var owner, other, wedding string
+	for _, account := range []struct {
+		subject string
+		id      *string
+	}{{subject + ":owner", &owner}, {subject + ":other", &other}} {
+		if err := store.db.QueryRowContext(ctx, `INSERT INTO workspace_accounts (identity_subject, display_name) VALUES ($1, 'Tester') RETURNING id`,
+			account.subject).Scan(account.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		for _, query := range []string{`DELETE FROM weddings WHERE id IN (SELECT m.wedding_id FROM wedding_memberships m
+			JOIN workspace_accounts a ON a.id = m.account_id WHERE a.identity_subject LIKE $1)`,
+			`DELETE FROM family_passes WHERE source LIKE $1`, `DELETE FROM workspace_accounts WHERE identity_subject LIKE $1`} {
+			if _, err := store.db.ExecContext(cleanup, query, subject+"%"); err != nil {
+				t.Error(err)
+			}
+		}
+	}()
+	wedding, err = store.createPlannedWedding(ctx, owner, "Aarav & Meera", "2027-02-14", "Asia/Kolkata",
+		&weddingDraft{Bride: "Meera", Groom: "Aarav", Function: "Wedding", FunctionTime: "19:30", Template: "royal-scroll"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_functions (wedding_id, name, starts_at, family_only)
+		VALUES ($1, 'Family puja', '2027-02-13 09:00+05:30', true)`, wedding); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_invitations SET content = jsonb_set(content, '{contacts}',
+		'[{"name":"Ravi","role":"Uncle","phone":"9800000000"}]') WHERE wedding_id = $1`, wedding); err != nil {
+		t.Fatal(err)
+	}
+	app := &workspaceHTTP{store: store, origin: origin, indexFile: writeTestIndex(t)}
+	// As the signed-in account, past the session check.
+	change := func(account, body string, want int) (link invitationPreviewLink) {
+		t.Helper()
+		r := httptest.NewRequest("POST", origin+"/preview-link", strings.NewReader(body)).WithContext(ctx)
+		r.Header.Set("Content-Type", "application/json")
+		r.SetPathValue("wedding", wedding)
+		w := httptest.NewRecorder()
+		app.saveInvitationPreview(w, r, account)
+		if w.Code != want {
+			t.Fatalf("preview link %s: got %d, want %d: %s", body, w.Code, want, w.Body)
+		}
+		if want == http.StatusOK {
+			if err := json.Unmarshal(w.Body.Bytes(), &link); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return link
+	}
+	mux := http.NewServeMux()
+	app.login = testWorkspaceLogin{prefix: subject}
+	app.Register(mux)
+	get := func(path string, want int) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", origin+path, nil).WithContext(ctx))
+		if w.Code != want {
+			t.Fatalf("GET %s: got %d, want %d: %s", path, w.Code, want, w.Body)
+		}
+		return w.Body.String()
+	}
+
+	change(other, `{"enabled":true}`, http.StatusNotFound)
+	link := change(owner, `{"enabled":true}`, http.StatusOK)
+	slug := strings.TrimPrefix(link.URL, origin+"/p/")
+	if !strings.HasPrefix(slug, "aarav-meera-") || link.ExpiresAt == nil || time.Until(*link.ExpiresAt) < 6*24*time.Hour {
+		t.Fatalf("preview link: %+v", link)
+	}
+	var shown struct {
+		Name       string
+		Invitation publicInvitation
+	}
+	body := get("/api/invitation-preview/"+slug, http.StatusOK)
+	if err := json.Unmarshal([]byte(body), &shown); err != nil {
+		t.Fatal(err)
+	}
+	if shown.Name != "Aarav & Meera" || shown.Invitation.Template.ID != "royal-scroll" || shown.Invitation.HasMusic ||
+		len(shown.Invitation.Events) != 1 || shown.Invitation.Events[0].Name != "Wedding" || strings.Contains(body, "9800000000") {
+		t.Fatalf("previewed invitation: %s", body)
+	}
+	if page := get("/p/"+slug, http.StatusOK); !strings.Contains(page, `<title>Aarav &amp; Meera · Invitation preview</title>`) ||
+		!strings.Contains(page, `/share-cards/royal-scroll.jpg`) || !strings.Contains(page, `content="noindex"`) {
+		t.Fatalf("preview page head:\n%s", page)
+	}
+	// It is not a share link, and asking again keeps it.
+	get("/api/public-invitation/"+slug, http.StatusNotFound)
+	get("/i/"+slug, http.StatusNotFound)
+	if again := change(owner, `{"enabled":true}`, http.StatusOK); again.URL != link.URL {
+		t.Fatalf("the link changed from %s to %s", link.URL, again.URL)
+	}
+	// After a week it ends, and the next one is new.
+	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_invitations SET preview_expires_at = now() - interval '1 minute' WHERE wedding_id = $1`, wedding); err != nil {
+		t.Fatal(err)
+	}
+	get("/api/invitation-preview/"+slug, http.StatusNotFound)
+	get("/p/"+slug, http.StatusNotFound)
+	renewed := change(owner, `{"enabled":true}`, http.StatusOK)
+	if renewed.URL == link.URL {
+		t.Fatal("an ended link came back")
+	}
+	slug = strings.TrimPrefix(renewed.URL, origin+"/p/")
+	get("/api/invitation-preview/"+slug, http.StatusOK)
+	if off := change(owner, `{"enabled":false}`, http.StatusOK); off.URL != "" {
+		t.Fatalf("link after turning it off: %+v", off)
+	}
+	get("/api/invitation-preview/"+slug, http.StatusNotFound)
+	// Access that has ended closes it too.
+	slug = strings.TrimPrefix(change(owner, `{"enabled":true}`, http.StatusOK).URL, origin+"/p/")
+	get("/api/invitation-preview/"+slug, http.StatusOK)
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO family_passes (account_id, source, mode, wedding_id, consumed_at, revoked_at)
+		VALUES ($1, $2, 'test', $3, now(), now())`, owner, subject+":pass", wedding); err != nil {
+		t.Fatal(err)
+	}
+	get("/api/invitation-preview/"+slug, http.StatusNotFound)
+}
+
 // Every design has a link card, and only design cards are served.
 func TestShareCards(t *testing.T) {
 	designs, err := web.InvitationTemplates.ReadDir("src/invitation/templates")

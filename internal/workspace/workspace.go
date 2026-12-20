@@ -146,7 +146,10 @@ var guestPagePhotoNameMigration string
 //go:embed migrations/043_invitation_couple_photo.sql
 var invitationCouplePhotoMigration string
 
-//go:embed migrations/044_professional_organizations.sql
+//go:embed migrations/044_invitation_preview_link.sql
+var invitationPreviewLinkMigration string
+
+//go:embed migrations/045_professional_organizations.sql
 var professionalOrganizationsMigration string
 
 var (
@@ -200,7 +203,7 @@ func (s *workspaceStore) migrate(ctx context.Context) error {
 		workspaceGuestLabelsMigration, workspaceBudgetMigration, workspaceInvitationMigration, workspaceInvitationPublishingMigration, familyPassMigration, familyPassAccessMigration,
 		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration, weddingTeamAccessMigration, delegatedFamilyInvitesMigration,
 		paymentPayersMigration, invitationFunnelMigration, invitationPlanMigration, invitationShareMigration, invitationUpgradeMigration, saveTheDateDesignMigration, coupleNamesMigration, accountSigninsMigration, roomPlannerMigration, roomHotelsMigration, roomBookingDetailsMigration, stayDatesMigration, guestPhoneMigration, travelDepartureMigration,
-		weddingPhotosMigration, guestPagePhotoNameMigration, invitationCouplePhotoMigration, professionalOrganizationsMigration,
+		weddingPhotosMigration, guestPagePhotoNameMigration, invitationCouplePhotoMigration, invitationPreviewLinkMigration, professionalOrganizationsMigration,
 	}
 	for i, migration := range migrations {
 		version := i + 1

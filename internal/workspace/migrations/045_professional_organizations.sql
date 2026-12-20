@@ -1,3 +1,16 @@
+-- Ensure migration 044 is the invitation-preview migration on main. A
+-- separately deployed old pilot draft also used version 044; do not silently
+-- proceed on a database whose recorded version does not match its schema.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_attribute
+        WHERE attrelid = 'wedding_invitations'::regclass AND attname = 'preview_slug' AND NOT attisdropped)
+        OR NOT EXISTS (SELECT 1 FROM pg_attribute
+        WHERE attrelid = 'wedding_invitations'::regclass AND attname = 'preview_expires_at' AND NOT attisdropped) THEN
+        RAISE EXCEPTION 'Migration 044 must contain invitation preview columns before professional migration 045';
+    END IF;
+END $$;
+
 -- Independent professional pilot records. Existing weddings, memberships,
 -- passes and invitations are neither altered nor backfilled.
 CREATE TABLE professional_organizations (
