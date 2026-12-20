@@ -22,6 +22,7 @@ const GuestEditor = lazy(async () => {
   await import('./focus.css')
   return { default: (await import('./invitations/GuestEditor')).GuestEditor }
 })
+const ProfessionalPlannerLanding = lazy(() => import('./ProfessionalPlannerLanding').then(module => ({ default: module.ProfessionalPlannerLanding })))
 const OnlinePlanner = lazy(() => import('./OnlinePlanner').then(module => ({ default: module.OnlinePlanner })))
 
 type Status = 'pending' | 'accepted' | 'declined'
@@ -287,6 +288,9 @@ function App() {
   } else if (path === '/invitations/design') {
     page = <GuestEditor />
     loading = 'Opening your invitation…'
+  } else if (path === '/for-wedding-planners') {
+    page = <ProfessionalPlannerLanding />
+    loading = 'Opening the professional planner pilot…'
   } else if (path === '/excel-kit/purchase' || path === '/shop/purchase') {
     page = <ShopPurchase key={hash} code={hash.slice(1)} />
   } else if (item) {
@@ -326,9 +330,9 @@ function App() {
   const section = hash.split('?')[0]
   const demo = path === '/' && /^#demo(?:\/[a-z-]+)?$/.test(section)
   const sample = path === '/' && section === '#dashboard'
-  const publicPage = (hash === '' && (path === '/' || path === '/shop' || path === '/invitations' || path === '/invitations/design' || !!item)) || demo || sample
+  const publicPage = (hash === '' && (path === '/' || path === '/shop' || path === '/invitations' || path === '/invitations/design' || path === '/for-wedding-planners' || !!item)) || demo || sample
   const purchasePage = path === '/shop/purchase' || path === '/excel-kit/purchase'
-  const analyticsPath = purchasePage || path === '/shop' || path === '/invitations' || path === '/invitations/design' || item || (path === '/' && !hash) ? path : undefined
+  const analyticsPath = purchasePage || path === '/shop' || path === '/invitations' || path === '/invitations/design' || path === '/for-wedding-planners' || item || (path === '/' && !hash) ? path : undefined
   return <ShopMeasurement pageKey={publicPage ? path + section : undefined} analyticsPath={analyticsPath} item={item} demo={demo || sample}>
     <AppErrorBoundary key={path + section}>{content}</AppErrorBoundary>
   </ShopMeasurement>
