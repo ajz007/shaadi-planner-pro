@@ -1,5 +1,7 @@
 # Professional wedding portfolio (Phase 1B)
 
+> Phase 2A adds reusable templates and a read-only cross-wedding operations dashboard. The Phase 1B contract below is preserved; see [Phase 2 workflow](PROFESSIONAL-PHASE-2.md).
+
 ## Pilot workflow
 Use the existing Phase 1A configuration (`SHAADI_PROFESSIONAL_PILOT=1`, approved creator emails). Open `/#professional` after signing in. An organization owner can create new client wedding projects, filter by name or venue-calendar date, open the full existing planner, invite staff and assign/unassign individual weddings. Staff can see only their explicitly assigned projects, not the owner's personal weddings, other organization weddings or the owner-only roster. All current normal wedding access remains available from My weddings.
 
