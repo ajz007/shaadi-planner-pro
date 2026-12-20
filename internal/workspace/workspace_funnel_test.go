@@ -72,6 +72,12 @@ func TestInvitationFunnelAndDesignedDraft(t *testing.T) {
 	if views := sessions("landing_view", source); views != 2 {
 		t.Fatalf("rejected requests were counted: %d views", views)
 	}
+	// Later steps keep their source too, so ad groups can be compared.
+	for step, times := range map[string]int{"try_names": 2, "guest_edit": 3, "guest_save": 4, "wedding_created": 5, "video_render": 6, "pack_checkout": 7} {
+		for range times {
+			count(origin, `{"step":"`+step+`","source":"`+source+`"}`, http.StatusNoContent)
+		}
+	}
 	// A source that isn't a plain campaign tag is counted without it.
 	before := sessions("design_preview", "")
 	count(origin, `{"step":"design_preview","source":"<script>"}`, http.StatusNoContent)
@@ -92,7 +98,7 @@ func TestInvitationFunnelAndDesignedDraft(t *testing.T) {
 	found := false
 	for _, row := range sources {
 		if row.Source == source {
-			found = row.Views == 2 && row.Starts == 1
+			found = row == analyticsFunnelSource{Source: source, Views: 2, Tries: 2, Starts: 1, Edits: 3, Saves: 4, Weddings: 5, Videos: 6, Checkouts: 7}
 		}
 	}
 	if !found {
