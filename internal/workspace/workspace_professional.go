@@ -31,6 +31,7 @@ type professionalHome struct {
 	CanCreate     bool                       `json:"canCreate"`
 	Organizations []professionalOrganization `json:"organizations"`
 	Invitations   []professionalInvite       `json:"invitations"`
+	PilotRequest  *professionalPilotRequest  `json:"pilotRequest,omitempty"`
 }
 
 type professionalDetail struct {
@@ -42,6 +43,7 @@ type professionalDetail struct {
 	PassAvailable bool                          `json:"passAvailable"`
 	Templates     []professionalTemplateSummary `json:"templates,omitempty"`
 	Credits       *professionalCreditStatus     `json:"credits,omitempty"`
+	Activation    *professionalActivation       `json:"activation,omitempty"`
 }
 
 func professionalEmail(raw string) string {
@@ -95,6 +97,9 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 		})
 	}
 	mux.HandleFunc("GET /api/workspace/professional", guard(a.professionalHome))
+	if a.professionalOnboarding {
+		mux.HandleFunc("POST /api/workspace/professional/pilot-request", guard(a.submitProfessionalPilotRequest))
+	}
 	mux.HandleFunc("POST /api/workspace/professional/organizations", guard(a.createProfessionalOrganization))
 	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}", guard(a.professionalDetail))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/invitations", guard(a.inviteProfessionalStaff))
@@ -149,7 +154,14 @@ func (a *workspaceHTTP) professionalHome(w http.ResponseWriter, r *http.Request,
 		workspaceFailure(w, err)
 		return
 	}
-	httpx.Reply(w, http.StatusOK, professionalHome{CanCreate: canCreate, Organizations: orgs, Invitations: invites})
+	result := professionalHome{CanCreate: canCreate, Organizations: orgs, Invitations: invites}
+	if a.professionalOnboarding {
+		// Tracking is best effort and never authorizes a request or blocks
+		// an existing workspace. Application read failure is isolated too.
+		result.PilotRequest = a.readProfessionalPilotRequest(ctx, actor)
+		a.noteProfessionalHomeVisit(ctx, actor, canCreate)
+	}
+	httpx.Reply(w, http.StatusOK, result)
 }
 
 func (a *workspaceHTTP) createProfessionalOrganization(w http.ResponseWriter, r *http.Request, actor string) {
@@ -239,6 +251,12 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		workspaceFailure(w, err)
 		return
+	}
+	if a.professionalOnboarding {
+		if result.Organization.Role == "owner" {
+			result.Activation = a.readProfessionalActivation(ctx, org, actor)
+		}
+		a.noteProfessionalOrganizationVisit(ctx, org, actor)
 	}
 	httpx.Reply(w, http.StatusOK, result)
 }

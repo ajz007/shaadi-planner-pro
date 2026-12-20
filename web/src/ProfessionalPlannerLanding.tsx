@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { workspaceRequest } from './WorkspaceData'
 import { SiteNav } from './SiteNav'
 import { PlannerExploreLink } from './PlannerExploreLink'
 import { analyticsChoice, trackStorefrontEvent } from './shopAnalytics'
@@ -15,35 +16,43 @@ const capabilities = [
   { title: 'Budgets & vendor coordination', detail: 'Track vendor comparisons, expenses, payments and the wedding budget; grant finance access selectively.', href: '/#demo', action: 'Explore the wedding planner' },
 ] as const
 
-function measure(event: 'planner_pilot_contact_click' | 'planner_demo_click', placement: string) {
+function measure(event: 'planner_pilot_contact_click' | 'planner_demo_click' | 'planner_pilot_open_click', placement: string) {
   if (analyticsChoice() === 'yes') trackStorefrontEvent(event, { placement })
 }
 
 export function ProfessionalPlannerLanding() {
+  const [pilot, setPilot] = useState<{ professionalOnboarding?: boolean; professionalURL?: string }>()
   useEffect(() => {
     document.title = 'For Wedding Planners | Shaadi Planner Pro'
+    const controller = new AbortController()
+    void workspaceRequest<{ professionalOnboarding?: boolean; professionalURL?: string }>('/session', undefined, controller.signal)
+      .then(result => { if (!controller.signal.aborted) setPilot(result) }).catch(() => {})
+    return () => controller.abort()
   }, [])
+  const workspaceURL = pilot?.professionalURL || '/#professional'
 
   return <main className="public-shell professional-landing">
     <SiteNav />
     <section className="public-hero professional-hero" aria-labelledby="professional-title">
       <div className="public-hero-copy">
         <p className="public-kicker">FOR WEDDING PLANNERS &amp; EVENT TEAMS</p>
-        <h1 id="professional-title">Bring every wedding’s moving parts together.</h1>
-        <p className="public-intro">Coordinate guests, stays, arrivals, RSVPs, vendors and family responsibilities in a shared Indian wedding planner.</p>
+        <h1 id="professional-title">Manage every client wedding from one workspace.</h1>
+        <p className="public-intro">Plan guests, rooms, arrivals, RSVPs, vendors and team responsibilities for multiple weddings. Reuse your planning templates instead of rebuilding spreadsheets for every client.</p>
         <div className="public-actions">
-          <a className="public-primary" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'hero')}>Enquire about the pilot</a>
+          {pilot?.professionalOnboarding ?
+            <a className="public-primary" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'hero')}>Get started with the pilot</a> :
+            <a className="public-primary" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'hero')}>Enquire about the pilot</a>}
           <PlannerExploreLink className="public-sample-link" href="/#demo" onClick={() => measure('planner_demo_click', 'hero')}>Explore sample wedding</PlannerExploreLink>
         </div>
-        <p className="public-sample-note">The sample uses fictional data and needs no sign-in.</p>
+        <p className="public-sample-note">The sample uses fictional data and needs no sign-in. Professional organization setup requires pilot approval.</p>
       </div>
       <div className="professional-brief">
-        <h2>One wedding, one shared plan</h2>
+        <h2>Your agency at a glance</h2>
         <ul>
-          <li><strong>Guest logistics</strong><span>RSVPs, hotels and transport</span></li>
-          <li><strong>Team coordination</strong><span>Assignments and event schedules</span></li>
-          <li><strong>Financial tracking</strong><span>Budgets and vendor payments</span></li>
-          <li><strong>Client communication</strong><span>Digital invitations and guest links</span></li>
+          <li><strong>Wedding portfolio</strong><span>Separate client projects under one organization</span></li>
+          <li><strong>Team coordination</strong><span>Assign staff, track deadlines and upcoming events</span></li>
+          <li><strong>Repeatable delivery</strong><span>Start new weddings from reusable templates</span></li>
+          <li><strong>Client communication</strong><span>Private progress portal and digital invitations</span></li>
         </ul>
       </div>
     </section>
@@ -62,19 +71,23 @@ export function ProfessionalPlannerLanding() {
 
     <section className="professional-section professional-pilot" aria-labelledby="professional-pilot-title">
       <div>
-        <h2 id="professional-pilot-title">Help shape the professional workspace</h2>
-        <p>We’re inviting wedding planning firms to try the existing planner on a real wedding and tell us where it saves time or gets in the way.</p>
+        <h2 id="professional-pilot-title">Start with your first client wedding</h2>
+        <p>We’re inviting wedding planning firms to try the professional workspace on a real project.</p>
         <ol>
-          <li>Tell us about your team and typical weddings.</li>
-          <li>Try the shared wedding planner on a suitable project.</li>
-          <li>Tell us what you need for repeat weddings and team access.</li>
+          <li>Request pilot access with your business details.</li>
+          <li>Once approved, create your organization and set up a wedding using an available entitlement.</li>
+          <li>Add guests, invite staff and share a private client progress portal.</li>
         </ol>
       </div>
       <div className="professional-status">
         <h3>Pilot scope</h3>
-        <p>Today, each wedding has its own workspace and permissions. Agency accounts, a firm-wide dashboard, white-labeling and professional credit packs are not yet available.</p>
-        <p>Professional pricing will be discussed during the pilot. No payment is required to enquire.</p>
-        <a className="professional-contact" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'pilot_details')}>Email us about the pilot</a>
+        <p>Approved organizations can manage separate wedding projects, staff assignments, templates, operational deadlines and client portals. Each wedding keeps its own permissions.</p>
+        <h3>Pay per wedding</h3>
+        <p>One organization wedding credit unlocks one full wedding project. Credits are separate from personal Family Passes; unused credits do not expire. Package availability and prices are shown inside the workspace when sales are enabled.</p>
+        <p>No payment is required to request pilot access. Ask us about a complimentary pilot credit.</p>
+        {pilot?.professionalOnboarding ?
+          <a className="professional-contact" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'pilot_details')}>Open professional workspace</a> :
+          <a className="professional-contact" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'pilot_details')}>Email us about the pilot</a>}
         <p className="professional-email">Or contact <a href={'mailto:' + supportEmail} onClick={() => measure('planner_pilot_contact_click', 'email')}>{supportEmail}</a>.</p>
       </div>
     </section>

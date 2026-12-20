@@ -1,0 +1,111 @@
+package workspace
+
+import (
+	"context"
+	"time"
+)
+
+type professionalApplicationRow struct {
+	Email, BusinessName, Volume, Submitted, Updated string
+	HasOrganization, Approved                       bool
+}
+
+type professionalAnalyticsReport struct {
+	HomeVisitors, FirstVisitors, ApprovedVisitors, ReturningVisitors                                                                int64
+	MaturedFirstVisitors, ReturnedWithinSevenDays                                                                                   int64
+	RequestsSubmitted, OrganizationsOpened, OrganizationsOpenedMultipleDays                                                         int64
+	NewOrganizations, WithProject, WithGuests, WithInvite, WithStaff, WithTemplate, WithPortal, WithRepeatProject, WithLivePurchase int64
+	Applications                                                                                                                    []professionalApplicationRow
+}
+
+// Distinguish tracked account activity from an organization creation cohort.
+// Never infer a conversion rate across these different denominators.
+func (s *workspaceStore) professionalAnalytics(ctx context.Context, start, end, now time.Time) (*professionalAnalyticsReport, error) {
+	result := &professionalAnalyticsReport{}
+	err := s.db.QueryRowContext(ctx, `WITH period_visits AS (
+		SELECT account_id, count(*) AS days, bool_or(approved) AS approved
+		FROM professional_home_visit_days
+		WHERE day >= ($1::timestamptz AT TIME ZONE 'Asia/Kolkata')::date AND day < ($2::timestamptz AT TIME ZONE 'Asia/Kolkata')::date
+		GROUP BY account_id
+	), first_visits AS (
+		SELECT p.account_id,p.days,p.approved,min(v.day) AS first_day FROM period_visits p
+		JOIN professional_home_visit_days v ON v.account_id=p.account_id
+		GROUP BY p.account_id,p.days,p.approved
+	)
+	SELECT count(*),
+		count(*) FILTER (WHERE first_day >= ($1::timestamptz AT TIME ZONE 'Asia/Kolkata')::date),
+		count(*) FILTER (WHERE approved),
+		count(*) FILTER (WHERE days>1 OR first_day<($1::timestamptz AT TIME ZONE 'Asia/Kolkata')::date),
+		count(*) FILTER (WHERE first_day>=($1::timestamptz AT TIME ZONE 'Asia/Kolkata')::date
+			AND first_day+7<($3::timestamptz AT TIME ZONE 'Asia/Kolkata')::date),
+		count(*) FILTER (WHERE first_day>=($1::timestamptz AT TIME ZONE 'Asia/Kolkata')::date
+			AND first_day+7<($3::timestamptz AT TIME ZONE 'Asia/Kolkata')::date
+			AND EXISTS (SELECT 1 FROM professional_home_visit_days r WHERE r.account_id=f.account_id
+				AND r.day>f.first_day AND r.day<=f.first_day+7))
+	FROM first_visits f`, start, end, now).Scan(&result.HomeVisitors, &result.FirstVisitors, &result.ApprovedVisitors, &result.ReturningVisitors,
+		&result.MaturedFirstVisitors, &result.ReturnedWithinSevenDays)
+	if err != nil {
+		return nil, err
+	}
+	err = s.db.QueryRowContext(ctx, `WITH opened AS (
+		SELECT organization_id,count(*) AS days FROM professional_organization_visit_days
+		WHERE day>=($1::timestamptz AT TIME ZONE 'Asia/Kolkata')::date AND day<($2::timestamptz AT TIME ZONE 'Asia/Kolkata')::date
+		GROUP BY organization_id
+	)
+	SELECT (SELECT count(*) FROM professional_pilot_requests WHERE submitted_at >= $1 AND submitted_at < $2),
+		count(*),count(*) FILTER (WHERE days>1) FROM opened`, start, end).
+		Scan(&result.RequestsSubmitted, &result.OrganizationsOpened, &result.OrganizationsOpenedMultipleDays)
+	if err != nil {
+		return nil, err
+	}
+
+	// Snapshot of retained organization projects and current data, not
+	// historical events. Expired/refunded projects don't count as active
+	// activation; a purchased grant is durable even if later refunded.
+	err = s.db.QueryRowContext(ctx, `WITH cohort AS (
+		SELECT o.id FROM professional_organizations o WHERE o.created_at >= $1 AND o.created_at < $2
+	), projects AS (
+		SELECT p.organization_id,p.wedding_id FROM professional_organization_weddings p JOIN cohort o ON o.id=p.organization_id
+		WHERE NOT EXISTS (SELECT 1 FROM family_wedding_access a WHERE a.wedding_id=p.wedding_id
+			AND (a.delete_at<=$3 OR a.revoked_at IS NOT NULL))
+	), snapshot AS (
+		SELECT c.id,
+			(SELECT count(*) FROM projects p WHERE p.organization_id=c.id) AS project_count,
+			EXISTS (SELECT 1 FROM projects p JOIN wedding_guests g ON g.wedding_id=p.wedding_id WHERE p.organization_id=c.id) AS guests,
+			EXISTS (SELECT 1 FROM professional_organization_invites i WHERE i.organization_id=c.id) AS invite,
+			EXISTS (SELECT 1 FROM professional_organization_staff s WHERE s.organization_id=c.id) AS staff,
+			EXISTS (SELECT 1 FROM professional_wedding_templates t WHERE t.organization_id=c.id) AS template,
+			EXISTS (SELECT 1 FROM projects p JOIN professional_client_portals cp ON cp.wedding_id=p.wedding_id AND cp.published
+				WHERE p.organization_id=c.id) AS portal,
+			EXISTS (SELECT 1 FROM professional_credit_grants g WHERE g.organization_id=c.id AND g.kind='purchase' AND g.mode='live') AS paid
+		FROM cohort c
+	)
+	SELECT count(*),count(*) FILTER (WHERE project_count>0),count(*) FILTER (WHERE guests),
+		count(*) FILTER (WHERE invite),count(*) FILTER (WHERE staff),count(*) FILTER (WHERE template),
+		count(*) FILTER (WHERE portal),count(*) FILTER (WHERE project_count>1), count(*) FILTER (WHERE paid)
+	FROM snapshot`, start, end, now).Scan(&result.NewOrganizations, &result.WithProject, &result.WithGuests, &result.WithInvite,
+		&result.WithStaff, &result.WithTemplate, &result.WithPortal, &result.WithRepeatProject, &result.WithLivePurchase)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := s.db.QueryContext(ctx, `SELECT COALESCE(a.google_email,''),r.business_name,r.wedding_volume,r.submitted_at,r.updated_at,
+		EXISTS (SELECT 1 FROM professional_organizations o WHERE o.owner_account_id=r.account_id)
+		FROM professional_pilot_requests r JOIN workspace_accounts a ON a.id=r.account_id
+		WHERE a.identity_subject LIKE $1 ORDER BY r.updated_at DESC,r.account_id LIMIT 100`, googleSubjectPrefix+"%")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var row professionalApplicationRow
+		var submitted, updated time.Time
+		if err := rows.Scan(&row.Email, &row.BusinessName, &row.Volume, &submitted, &updated, &row.HasOrganization); err != nil {
+			return nil, err
+		}
+		row.Submitted = submitted.In(indiaTime).Format("2 Jan 2006, 15:04")
+		row.Updated = updated.In(indiaTime).Format("2 Jan 2006, 15:04")
+		result.Applications = append(result.Applications, row)
+	}
+	return result, rows.Err()
+}

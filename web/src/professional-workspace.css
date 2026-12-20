@@ -19,3 +19,16 @@
 .professional-feedback { padding: .75rem 1rem; border: 1px solid #cfd9c6; border-radius: .5rem; background: #fffefa; }
 .professional-workspace .professional-team-list + h3 { margin-top: 1.3rem; }
 @media (max-width: 740px) { .professional-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.professional-onboarding-card { max-width: 42rem; }
+.professional-onboarding-card form { display: grid; gap: .8rem; }
+.professional-onboarding-card form button { justify-self: start; }
+.professional-getting-started { background: #f1f3eb; border: 1px solid #cfd9c6; border-radius: .75rem; padding: 1rem; margin: 1rem 0; }
+.professional-getting-started summary { font-weight: 650; cursor: pointer; }
+.professional-getting-started[open] summary { margin-bottom: .6rem; }
+.professional-setup-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; }
+.professional-setup-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .55rem; padding-top: .7rem; border-top: 1px solid #d5dacb; }
+.professional-setup-list li div { flex: 1 1 12rem; min-width: 0; }
+.professional-setup-list li div span, .professional-setup-list li div strong { display: block; }
+.professional-setup-list li div span { font-size: .85rem; color: #52635b; }
+.professional-setup-state { color: #294c3c; font-weight: 650; font-size: .85rem; }
