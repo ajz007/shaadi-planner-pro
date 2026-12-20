@@ -48,6 +48,6 @@ export function ProfessionalPilotRequestForm({ request, busy, mutate }: Props) {
       <p className="professional-help">No payment required. Your request is not automatic approval. <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>.</p>
     </>}
     <p><strong>Joining someone else’s team?</strong> Ask the organization owner to invite your exact Google email. An invitation appears here after signing in.</p>
-    <a className="focus-secondary" href="/#demo">Explore a fictional sample wedding</a>
+    <a className="focus-secondary" href="/for-wedding-planners/demo">Explore a fictional sample agency</a>
   </section>
 }

@@ -158,6 +158,14 @@
         </table>
       </div>
       <p class="note">Independent milestones, not an ordered conversion funnel. Counts show retained current data; deleted, expired and refunded weddings do not count as active projects. Earlier activity before tracking isn't inferred from sign-in history.</p>
+      <h3>Campaign cohorts · current onboarding stage</h3>
+      <p class="note">First observed authenticated professional visitors in this period, grouped by the first consented campaign label (same-browser pilot journey). Unattributed includes direct visits, missing labels and visitors who chose not to share campaign data. One current stage per account; previously approved visitors are based on observed approval, not the current allowlist. Counts include existing organizations and current retained data, not a historical click-to-purchase funnel. Recent accounts have had less time to activate.</p>
+      {{if .CampaignsUnavailable}}<p class="note">Campaign cohorts temporarily unavailable.</p>{{else if .Campaigns}}
+      <div class="scroll limited-height" role="region" aria-label="Professional campaign cohorts" tabindex="0">
+        <table><thead><tr><th scope="col">Source / medium / campaign</th><th scope="col">Visitors</th><th scope="col">No request</th><th scope="col">Requested, no observed approval</th><th scope="col">Approved, no organization</th><th scope="col">Staff only</th><th scope="col">Organization, no active wedding</th><th scope="col">Wedding, no guests</th><th scope="col">Wedding with guests</th><th scope="col">2+ projects</th><th scope="col">Live purchase ever</th></tr></thead>
+        <tbody>{{range .Campaigns}}<tr><th scope="row">{{if .Source}}{{.Source}}{{if .Medium}} / {{.Medium}}{{end}}{{if .Campaign}} / {{.Campaign}}{{end}}{{else}}Unattributed{{end}}</th><td>{{.Visitors}}</td><td>{{.NoRequest}}</td><td>{{.Pending}}</td><td>{{.ApprovedNoOrg}}</td><td>{{.TeamOnly}}</td><td>{{.OrganizationNoProject}}</td><td>{{.ProjectNoGuests}}</td><td>{{.WithGuests}}</td><td>{{.Repeat}}</td><td>{{.Paid}}</td></tr>{{end}}</tbody></table>
+      </div><p class="note">Top 50 campaign groups by visitor count; repeat projects and purchases are overlapping milestones, not extra funnel stages. Campaign labels are self-reported and do not prove an ad generated a sale.</p>
+      {{else}}<p class="note">No first observed professional visitors in this period.</p>{{end}}
       <h3>Professional pilot requests · latest 100 across all dates</h3>
       {{if .Applications}}
       <div class="scroll limited-height" role="region" aria-label="Pilot requests" tabindex="0">

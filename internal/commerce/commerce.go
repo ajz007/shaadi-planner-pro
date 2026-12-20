@@ -163,6 +163,7 @@ func migrate(ctx context.Context, db *sql.DB) error {
 func (s *Shop) Close() { s.db.Close() }
 
 func (s *Shop) Register(mux *http.ServeMux) {
+	s.registerPublicProfessionalPricing(mux)
 	mux.HandleFunc("GET /api/excel/shop", func(w http.ResponseWriter, r *http.Request) {
 		products := make(map[string]bool)
 		if s != nil {

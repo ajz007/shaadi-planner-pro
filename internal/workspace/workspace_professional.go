@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/mail"
 	"strings"
+	"time"
 
 	"github.com/ajz007/shaadi-planner-pro/internal/httpx"
 )
@@ -17,9 +18,10 @@ type professionalOrganization struct {
 }
 
 type professionalInvite struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email,omitempty"`
+	ID        string     `json:"id"`
+	Name      string     `json:"name"`
+	Email     string     `json:"email,omitempty"`
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 }
 
 type professionalStaff struct {
@@ -99,6 +101,7 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/workspace/professional", guard(a.professionalHome))
 	if a.professionalOnboarding {
 		mux.HandleFunc("POST /api/workspace/professional/pilot-request", guard(a.submitProfessionalPilotRequest))
+		mux.HandleFunc("POST /api/workspace/professional/campaign", guard(a.recordProfessionalCampaign))
 	}
 	mux.HandleFunc("POST /api/workspace/professional/organizations", guard(a.createProfessionalOrganization))
 	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}", guard(a.professionalDetail))
@@ -144,8 +147,8 @@ func (a *workspaceHTTP) professionalHome(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	invites, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalInvite) error {
-		return row.Scan(&item.ID, &item.Name)
-	}, `SELECT i.id, o.name FROM professional_organization_invites i
+		return row.Scan(&item.ID, &item.Name, &item.ExpiresAt)
+	}, `SELECT i.id, o.name, i.expires_at FROM professional_organization_invites i
 		JOIN professional_organizations o ON o.id = i.organization_id
 		JOIN workspace_accounts a ON a.id = $1 AND lower(btrim(a.google_email)) = i.email
 		WHERE a.identity_subject LIKE $2 AND i.state = 'pending' AND i.expires_at > now()
@@ -225,8 +228,8 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 			WHERE o.id = $1 AND o.owner_account_id = $2 ORDER BY a.display_name, s.account_id`, org, actor)
 		if err == nil {
 			result.Invitations, err = queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalInvite) error {
-				return row.Scan(&item.ID, &item.Name, &item.Email)
-			}, `SELECT i.id, o.name, i.email FROM professional_organization_invites i
+				return row.Scan(&item.ID, &item.Name, &item.Email, &item.ExpiresAt)
+			}, `SELECT i.id, o.name, i.email, i.expires_at FROM professional_organization_invites i
 				JOIN professional_organizations o ON o.id = i.organization_id
 				WHERE o.id = $1 AND o.owner_account_id = $2 AND i.state = 'pending' AND i.expires_at > now()
 				ORDER BY i.email`, org, actor)

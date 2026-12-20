@@ -5,6 +5,8 @@ declare global {
   }
 }
 
+import { forgetProfessionalCampaign } from './ProfessionalCampaign'
+
 const choiceKey = 'spp-google-analytics'
 const campaignKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id']
 let initializedID = ''
@@ -17,6 +19,7 @@ export function analyticsChoice() {
 }
 
 export function rememberAnalytics(allow: boolean) {
+  if (!allow) forgetProfessionalCampaign()
   try { localStorage.setItem(choiceKey, allow ? 'yes' : 'no') } catch { /* Use the current-page choice. */ }
 }
 

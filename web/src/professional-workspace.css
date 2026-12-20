@@ -32,3 +32,9 @@
 .professional-setup-list li div span, .professional-setup-list li div strong { display: block; }
 .professional-setup-list li div span { font-size: .85rem; color: #52635b; }
 .professional-setup-state { color: #294c3c; font-weight: 650; font-size: .85rem; }
+
+.professional-invite-address { min-width: 0; flex: 1 1 18rem; overflow-wrap: anywhere; }
+.professional-invite-sharing { display: grid; gap: .5rem; margin-top: .4rem; }
+.professional-invite-sharing small,.professional-team-list li div small { display: block; font-size: .85rem; color: #52635b; }
+.professional-invite-share-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.professional-invite-sharing textarea { width: 100%; font: inherit; box-sizing: border-box; }
