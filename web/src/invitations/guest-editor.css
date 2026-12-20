@@ -1,0 +1,10 @@
+/* The invitation editor on the public site: the studio without an account. */
+.guest-editor-head { display: grid; gap: .35rem; margin-bottom: 1rem; }
+.guest-editor-head h1, .guest-editor-head p { margin: 0; }
+.guest-editor-head h1 { font: 700 clamp(1.7rem, 5vw, 2.4rem)/1.15 Georgia, serif; }
+.guest-editor-brand { justify-self: start; display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--planner-accent); font-weight: 650; }
+.focus .guest-editor-link { min-height: 0; padding: 0; border: 0; background: none; color: var(--planner-accent); font: inherit; font-weight: 650; text-decoration: underline; cursor: pointer; }
+.guest-editor-next { margin: 0; color: var(--studio-muted); font-size: .92rem; }
+@media (max-width: 760px) {
+  .guest-editor .studio-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

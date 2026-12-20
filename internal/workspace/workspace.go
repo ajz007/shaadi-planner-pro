@@ -270,6 +270,39 @@ type weddingDraft struct {
 	// TimeUnknown: setup filled in FunctionTime as a default, because the
 	// couple didn't choose a time. Guests then read "Time to be announced".
 	TimeUnknown bool
+	// What a visitor wrote in the editor on the public site before signing in.
+	// Its one function is filed under guestFunctionID until it has its own id.
+	Content *invitationContent
+	Options map[string]any
+	Venue   string
+}
+
+// guestFunctionID matches guestFunctionId in web/src/invitationStart.ts.
+const guestFunctionID = "00000000-0000-4000-8000-000000000001"
+
+// content is the new invitation's content, for a function with this id.
+func (d *weddingDraft) content(function string) ([]byte, error) {
+	style := invitationEventStyle{}
+	if d.Content != nil {
+		style = d.Content.Events[guestFunctionID]
+	}
+	// A time setup filled in by default isn't shown to guests: they read
+	// "Time to be announced" until the organizer clears the label in the
+	// studio. A time the couple chose, even midnight, shows as usual.
+	if d.TimeUnknown && style.TimeLabel == "" {
+		style.TimeLabel = "Time to be announced"
+	}
+	events := map[string]invitationEventStyle{}
+	if style != (invitationEventStyle{}) {
+		events[function] = style
+	}
+	bride, groom := strings.TrimSpace(d.Bride), strings.TrimSpace(d.Groom)
+	if d.Content == nil {
+		return json.Marshal(map[string]any{"bride": map[string]string{"name": bride}, "groom": map[string]string{"name": groom}, "events": events})
+	}
+	content := *d.Content
+	content.Bride.Name, content.Groom.Name, content.Events = bride, groom, events
+	return json.Marshal(content)
 }
 
 // design returns the draft's chosen design, or the default design when the
@@ -287,7 +320,12 @@ func (d *weddingDraft) design() (id string, version int, options []byte, ok bool
 	if d.Palette != "" {
 		chosen["palette"] = d.Palette
 	}
-	normalized, valid := template.normalize(chosen, true)
+	strict := true
+	if d.Options != nil {
+		// Kept in a browser, perhaps since before the design last changed.
+		chosen, strict = d.Options, false
+	}
+	normalized, valid := template.normalize(chosen, strict)
 	if !valid {
 		return "", 0, nil, false
 	}
@@ -320,7 +358,12 @@ func (s *workspaceStore) createPlannedWedding(ctx context.Context, account, name
 		startsAt, err = time.ParseInLocation("2006-01-02T15:04", date+"T"+draft.FunctionTime, location)
 		templateID, templateVersion, templateOptions, designed = draft.design()
 		if err != nil || !designed || (draft.Date != "" && draft.Date != date) ||
-			!validLabel(draft.Bride, 56) || !validLabel(draft.Groom, 56) || !validLabel(draft.Function, 120) {
+			!validLabel(draft.Bride, 56) || !validLabel(draft.Groom, 56) || !validLabel(draft.Function, 120) ||
+			!cleanText(&draft.Venue, 200, false) {
+			return "", errWorkspaceInput
+		}
+		// Photos need an account, so a draft made before signing in has none.
+		if draft.Content != nil && (!draft.Content.normalize() || len(draft.Content.photoNames()) > 0) {
 			return "", errWorkspaceInput
 		}
 	}
@@ -341,20 +384,15 @@ func (s *workspaceStore) createPlannedWedding(ctx context.Context, account, name
 	if draft != nil {
 		var function string
 		if err = tx.QueryRowContext(ctx, `INSERT INTO wedding_functions (wedding_id, name, venue, starts_at)
-			VALUES ($1, $2, '', $3) RETURNING id`, id, strings.TrimSpace(draft.Function), startsAt).Scan(&function); err != nil {
+			VALUES ($1, $2, $3, $4) RETURNING id`, id, strings.TrimSpace(draft.Function), draft.Venue, startsAt).Scan(&function); err != nil {
 			return "", err
 		}
-		// A time setup filled in by default isn't shown to guests: they read
-		// "Time to be announced" until the organizer clears the label in the
-		// studio. A time the couple chose, even midnight, shows as usual.
-		events := "{}"
-		if draft.TimeUnknown {
-			events = `{"` + function + `":{"icon":"","subtitle":"","timeLabel":"Time to be announced"}}`
+		content, err := draft.content(function)
+		if err != nil {
+			return "", err
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO wedding_invitations (wedding_id, content, template_id, template_version, template_options)
-			VALUES ($1, jsonb_build_object('bride', jsonb_build_object('name', $2::text),
-			'groom', jsonb_build_object('name', $3::text), 'events', $7::jsonb), $4, $5, $6::jsonb)`, id, strings.TrimSpace(draft.Bride), strings.TrimSpace(draft.Groom),
-			templateID, templateVersion, string(templateOptions), events)
+			VALUES ($1, $2::jsonb, $3, $4, $5::jsonb)`, id, string(content), templateID, templateVersion, string(templateOptions))
 		if err != nil {
 			return "", err
 		}

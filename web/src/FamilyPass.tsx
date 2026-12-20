@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import './family-pass.css'
 import { productByID, rupees, WeddingPrice, type WeddingQuote } from './Shop'
 import { marketingChoice, attribution } from './shopMeta'
 import { workspaceRequest } from './WorkspaceData'
 import { trackFunnel } from './funnel'
-import { templates } from './invitation/model'
+import { optionsFor, templates, type InvitationContent, type InvitationPerson } from './invitation/model'
+import { askToSave, readInvitationStart, saveAsked } from './invitationStart'
 import { WorkspaceImport } from './WorkspaceImport'
 import { focusLink } from './FocusPages'
 import { markFirstVideo, useWeddingDraft, WeddingDetailsFields, WeddingInvitationPreview } from './WeddingInvitationPreview'
@@ -16,13 +17,16 @@ const checkoutURL = (code: string) => '/shop/purchase#' + code
 type OwnWedding = { id: string; name: string; role: string; plan?: 'family' | 'invitation'; paid?: boolean; exportOnly?: boolean }
 const studioLink = (id: string) => '#workspace/' + id + '/' + focusLink('Digital Invitation').slice(7)
 
-export function FamilyPass({ accountId, onCreated, invitationPack = false, weddings = [] }: {
+export function FamilyPass({ accountId, onCreated, invitationPack = false, weddings: ownWeddings }: {
   accountId: string; onCreated: (id: string, section?: string) => Promise<void>
   weddings?: OwnWedding[]
   // Offer a free invitation-only wedding beside the Family Pass.
   invitationPack?: boolean
 }) {
+  const weddings = ownWeddings ?? []
   const { draft, valid, change, clear } = useWeddingDraft(accountId)
+  // What they wrote in the public editor before signing in.
+  const [edits, setEdits] = useState(() => readInvitationStart()?.edits)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [status, setStatus] = useState<Status>()
   const [revision, setRevision] = useState(0)
@@ -59,6 +63,7 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
 
   async function finish(id: string, section?: string) {
     clear()
+    setEdits(undefined)
     await onCreated(id, section)
     // The parent stays mounted when navigating between weddings.
     setStatus(undefined)
@@ -70,11 +75,14 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
     setBusy(true)
     setError('')
     setInviteError('')
+    // A name changed on this page drops the cover name that went with the old one.
+    const person = (who: InvitationPerson, name: string) => who.name.trim() === name.trim() ? who : { ...who, name, shortName: '' }
     try {
       const result = await workspaceRequest<{ id: string }>('/weddings', {
         name: draft.bride.trim() + ' & ' + draft.groom.trim(), date: draft.date, timeZone: 'Asia/Kolkata',
         draft: { bride: draft.bride, groom: draft.groom, function: draft.function, functionTime: draft.functionTime, timeUnknown: !draft.timeSet,
-          template: draft.template, palette: draft.palette },
+          template: draft.template, palette: draft.palette,
+          ...(edits ? { content: { ...edits.content, bride: person(edits.content.bride, draft.bride), groom: person(edits.content.groom, draft.groom) }, options: edits.options, venue: edits.venue } : {}) },
         ...(invitationOnly ? { plan: 'invitation' } : {}),
       })
       trackFunnel('wedding_created')
@@ -107,12 +115,46 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
   const draftWedding = weddings.find(wedding => wedding.plan === 'invitation' && wedding.paid === false && wedding.role === 'owner' && !wedding.exportOnly)
   const plannerWedding = weddings.find(wedding => wedding.plan !== 'invitation' && !wedding.exportOnly
     && (wedding.role === 'owner' || wedding.role === 'co-organizer'))
+  // They pressed Save in the editor and signed in: save it without asking for the same details again.
+  // An account with a Family Pass to use, or a wedding already, chooses for itself below.
+  const saved = useRef(false)
+  const saveNow = Boolean(edits) && saveAsked() && invitationPack && valid && ownWeddings !== undefined && status?.available === false && !draftWedding && !plannerWedding
+  useEffect(() => {
+    if (!saveNow || saved.current) return
+    saved.current = true
+    askToSave(false)
+    void create(true)
+  }, [saveNow]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // One free draft per account: put what they just made into the one they have.
+  // Its date, functions, photo and contacts stay.
+  async function replaceDraft(id: string) {
+    if (!edits) return
+    setBusy(true)
+    setInviteError('')
+    try {
+      const path = '/weddings/' + id + '/guest-rsvp/invitation'
+      const current = await workspaceRequest<{ content: InvitationContent; revision: number }>(path)
+      const { contacts, couplePhoto, events } = current.content
+      await workspaceRequest(path, { revision: current.revision, content: { ...edits.content, contacts, couplePhoto, events },
+        template: { id: draft.template, options: chosen ? optionsFor(chosen, edits.options) : {} } })
+      clear()
+      window.location.assign(studioLink(id))
+    } catch (failure) {
+      setInviteError(failure instanceof Error ? failure.message : 'The invitation could not be saved.')
+      setBusy(false)
+    }
+  }
   const invitationOnly = invitationPack && <section className="focus-card family-pass-invitation" aria-labelledby="family-pass-invitation-title">
     <h2 id="family-pass-invitation-title">{draftWedding ? 'Continue your invitation' : invitationFirst ? 'Start your invitation' : 'Just need the invitation?'}</h2>
     {draftWedding ? <>
       <p>You’re already designing a free invitation for <strong>{draftWedding.name}</strong>. Carry on there: you can still change the names,
         date and design{chosen ? <>, including switching to <strong>{chosen.name}</strong></> : ''}.</p>
-      <div className="focus-actions"><a className="package-button" href={studioLink(draftWedding.id)}>Continue designing</a></div>
+      <div className="focus-actions"><a className="package-button" href={studioLink(draftWedding.id)}>Continue designing</a>
+        {edits && chosen && <button type="button" className="focus-secondary" disabled={busy} onClick={() => {
+          if (window.confirm('Replace the names, wording and design in ' + draftWedding.name + ' with the invitation you just made? Its date, functions, photo and contacts stay.')) void replaceDraft(draftWedding.id)
+        }}>{busy ? 'Saving…' : 'Use the one I just made'}</button>}</div>
+      {inviteError && <p role="alert">{inviteError}</p>}
       <p className="family-pass-aside">Making invitations for two couples? Get the Invitation Pack for this one when it’s ready, and
         you can start the next one free.</p>
     </> : <>
@@ -121,14 +163,14 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
       <a className="package-button" href={studioLink(plannerWedding.id)}>Open its invitation studio</a>
       <p className="family-pass-aside">Making one for another couple? Start a separate invitation below.</p>
     </div>}
-    {invitationFirst && chosen && <p className="family-pass-chosen">You chose <strong>{chosen.name}</strong>. Add your wedding details to start designing.</p>}
+    {invitationFirst && chosen && <p className="family-pass-chosen">You chose <strong>{chosen.name}</strong>. {edits ? 'Everything you wrote comes with it.' : 'Add your wedding details to start designing.'}</p>}
     <p>Design it free: try every design with your names and functions, and watch preview videos. Get the Invitation Pack only when you’re
       ready to publish and send it. Guest lists and household RSVPs stay with the Family Pass.</p>
     {!invitationOpen ? <button type="button" className="focus-secondary" onClick={() => setInvitationOpen(true)}>Start my free invitation</button>
       : <form onSubmit={event => { event.preventDefault(); if (valid && !busy) void create(true) }}>
         <fieldset className="workspace-fields" disabled={busy}>
           <WeddingDetailsFields draft={draft} change={change} />
-          <div className="focus-actions"><button disabled={!valid || busy}>{busy ? 'Starting…' : 'Start designing'}</button></div>
+          <div className="focus-actions"><button disabled={!valid || busy}>{busy ? edits ? 'Saving your invitation…' : 'Starting…' : edits ? 'Save my invitation' : 'Start designing'}</button></div>
         </fieldset>
         {inviteError && <p role="alert">{inviteError}</p>}
       </form>}
