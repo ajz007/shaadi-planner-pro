@@ -23,6 +23,8 @@ var workspaceUUID = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error) {
 	connection, id, secret := os.Getenv("SHAADI_DATABASE_URL"), os.Getenv("SHAADI_GOOGLE_CLIENT_ID"), os.Getenv("SHAADI_GOOGLE_CLIENT_SECRET")
 	localTest := os.Getenv("SHAADI_LOCAL_TEST_LOGIN") == "1"
+	professionalPilot := os.Getenv("SHAADI_PROFESSIONAL_PILOT") == "1"
+	professionalCreators := os.Getenv("SHAADI_PROFESSIONAL_PILOT_EMAILS")
 	adminEmail := strings.ToLower(strings.TrimSpace(os.Getenv("SHAADI_ADMIN_GOOGLE_EMAIL")))
 	if adminEmail != "" {
 		address, err := mail.ParseAddress(adminEmail)
@@ -93,7 +95,7 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 		video = renderer
 	}
 	if localTest {
-		return &workspaceHTTP{store: store, origin: origin, localTest: true, video: video}, nil
+		return &workspaceHTTP{store: store, origin: origin, localTest: true, video: video, professionalPilot: professionalPilot, professionalCreators: professionalCreators}, nil
 	}
 	config := oauth2.Config{
 		ClientID: id, ClientSecret: secret, RedirectURL: origin + "/auth/google/callback",
@@ -103,7 +105,7 @@ func Configure(ctx context.Context, publicOrigin string) (*workspaceHTTP, error)
 			AuthStyle: oauth2.AuthStyleInParams,
 		},
 	}
-	return &workspaceHTTP{store: store, origin: origin, login: googleWorkspaceLogin{config: config}, adminEmail: adminEmail, video: video}, nil
+	return &workspaceHTTP{store: store, origin: origin, login: googleWorkspaceLogin{config: config}, adminEmail: adminEmail, video: video, professionalPilot: professionalPilot, professionalCreators: professionalCreators}, nil
 }
 
 func (a *workspaceHTTP) matchesHost(r *http.Request) bool {
@@ -171,8 +173,12 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 			workspaceFailure(w, err)
 			return
 		}
-		httpx.Reply(w, http.StatusOK, map[string]any{"configured": true, "name": name, "localTest": a.localTest,
-			"familyPassRequired": a.store.passMode != "", "invitationPack": a.store.invitationPack, "accountId": account})
+		response := map[string]any{"configured": true, "name": name, "localTest": a.localTest,
+			"familyPassRequired": a.store.passMode != "", "invitationPack": a.store.invitationPack, "accountId": account}
+		if a.professionalPilot && account != "" {
+			response["professionalPilot"] = true
+		}
+		httpx.Reply(w, http.StatusOK, response)
 	})
 	if a == nil {
 		return
@@ -188,6 +194,9 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 			a.startLogin(w, r)
 		})
 		mux.HandleFunc("GET /auth/google/callback", a.finishLogin)
+	}
+	if a.professionalPilot {
+		a.registerProfessionalWorkspace(mux)
 	}
 	mux.HandleFunc("POST /api/workspace/logout", a.logout)
 	mux.HandleFunc("POST /api/funnel", a.countFunnelStep)
@@ -291,7 +300,7 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 	case errors.Is(err, errInvitationDraftLimit):
 		httpx.Fail(w, http.StatusConflict, "You already have a free invitation in progress. Open it from My weddings: you can still change its names, date and design there.")
 	case errors.Is(err, errCoupleNamesChanged):
-		httpx.Fail(w, http.StatusConflict, "The couple’s names are fixed once you’ve paid, so one payment is for one wedding. Small spelling fixes are fine. Need a bigger correction? Write to us at support@shaadiplannerpro.com.")
+		httpx.Fail(w, http.StatusConflict, "The couple's names are fixed once you've paid, so one payment is for one wedding. Small spelling fixes are fine. Need a bigger correction? Write to us at support@shaadiplannerpro.com.")
 	case errors.Is(err, errInvitationUnpaid):
 		httpx.Fail(w, http.StatusPaymentRequired, "Get the Invitation Pack to publish your invitation and download its videos.")
 	case errors.Is(err, errFamilyPassRequired):
@@ -420,7 +429,7 @@ func (a *workspaceHTTP) view(w http.ResponseWriter, r *http.Request, actor strin
 	}
 	functions, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *workspaceFunction) error {
 		return row.Scan(&item.ID, &item.Name, &item.Venue, &item.StartsAt, &item.FamilyOnly)
-	}, `SELECT f.id, f.name, concat_ws(' · ', p.name, NULLIF(f.venue,'')), f.starts_at, f.family_only FROM wedding_functions f
+	}, `SELECT f.id, f.name, concat_ws(' � ', p.name, NULLIF(f.venue,'')), f.starts_at, f.family_only FROM wedding_functions f
 		JOIN wedding_memberships m ON f.wedding_id = m.wedding_id
 		LEFT JOIN wedding_places p ON p.wedding_id=f.wedding_id AND p.id=f.place_id
 		WHERE f.wedding_id = $1 AND m.account_id = $2 ORDER BY f.starts_at, f.id`, wedding, actor)

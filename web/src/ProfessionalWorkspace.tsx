@@ -1,0 +1,213 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { workspaceRequest } from './WorkspaceData'
+import './focus.css'
+import './professional-workspace.css'
+
+type Session = { configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string }
+type Organization = { id: string; name: string; role: 'owner' | 'staff' }
+type Invitation = { id: string; name: string; email?: string }
+type Staff = { accountId: string; name: string }
+type Home = { canCreate: boolean; organizations: Organization[]; invitations: Invitation[] }
+type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[] }
+
+const root = '/professional'
+const orgPath = (id: string) => root + '/organizations/' + encodeURIComponent(id)
+const errorText = (error: unknown) => error instanceof Error ? error.message : 'Could not complete the request.'
+
+export function ProfessionalWorkspace() {
+  const [session, setSession] = useState<Session>()
+  const [home, setHome] = useState<Home>()
+  const [detail, setDetail] = useState<Detail>()
+  const [selected, setSelected] = useState('')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [revision, setRevision] = useState(0)
+
+  // Always load the current authenticated session. Do not store client data
+  // or organization memberships in local/session storage.
+  useEffect(() => {
+    const controller = new AbortController()
+    void workspaceRequest<Session>('/session', undefined, controller.signal).then(next => {
+      if (!controller.signal.aborted) setSession(next)
+    }).catch(failure => { if (!controller.signal.aborted) setError(errorText(failure)) })
+    return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    if (!session?.name || !session.professionalPilot) return
+    const controller = new AbortController()
+    const refresh = () => {
+      void workspaceRequest<Home>(root, undefined, controller.signal).then(next => {
+        if (controller.signal.aborted) return
+        setHome(next)
+        setSelected(current => next.organizations.some(org => org.id === current)
+          ? current : next.organizations[0]?.id ?? '')
+      }).catch(failure => {
+        if (!controller.signal.aborted) {
+          setHome(undefined); setDetail(undefined); setError(errorText(failure))
+        }
+      })
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => { controller.abort(); window.removeEventListener('focus', refresh) }
+  }, [session, revision])
+
+  useEffect(() => {
+    setDetail(undefined)
+    if (!selected || !session?.professionalPilot || !home?.organizations.some(org => org.id === selected)) return
+    const controller = new AbortController()
+    const refresh = () => {
+      void workspaceRequest<Detail>(orgPath(selected), undefined, controller.signal).then(next => {
+        if (!controller.signal.aborted) setDetail(next)
+      }).catch(failure => {
+        if (!controller.signal.aborted) { setDetail(undefined); setError(errorText(failure)) }
+      })
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => { controller.abort(); window.removeEventListener('focus', refresh) }
+  }, [selected, session, home, revision])
+
+  async function mutate(action: () => Promise<void>, message: string) {
+    setBusy(true); setError(''); setNotice('')
+    try {
+      await action()
+      setNotice(message)
+      setRevision(current => current + 1)
+    } catch (failure) {
+      setError(errorText(failure))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void mutate(async () => {
+      const organization = await workspaceRequest<Organization>(root + '/organizations', { name })
+      setName('')
+      setSelected(organization.id)
+    }, 'Organization ready.')
+  }
+
+  function invite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void mutate(async () => {
+      await workspaceRequest(orgPath(selected) + '/invitations', { email })
+      setEmail('')
+    }, 'Invitation saved. Tell your teammate to sign in with the invited Google email and open Professional workspace.')
+  }
+
+  const current = home?.organizations.find(org => org.id === selected)
+  const opened = detail?.organization.id === selected ? detail : undefined
+  return <main className="focus professional-workspace">
+    <header className="wedding-entry-header">
+      <div>
+        <a className="wedding-entry-brand" href="/">Shaadi Planner Pro</a>
+        <h1>Professional workspace</h1>
+        {session?.name && <p className="professional-account">Signed in as {session.name}</p>}
+      </div>
+      <a className="focus-secondary" href="#workspace">← My weddings</a>
+    </header>
+    {error && <p role="alert" className="professional-feedback">{error}</p>}
+    {notice && <p role="status" className="professional-feedback">{notice}</p>}
+    {!session && !error && <p role="status">Opening workspace…</p>}
+    {session && !session.name && <section className="focus-card">
+      <h2>Sign in to continue</h2>
+      <p>Sign in with your Google account, then return to Professional workspace from My weddings.</p>
+      <a className="package-button" href={session.workspaceURL || '#workspace'}>Open My weddings</a>
+    </section>}
+    {session?.name && !session.professionalPilot && <section className="focus-card">
+      <h2>Professional pilot is not enabled</h2>
+      <p>Your existing weddings and invitation projects are still available from My weddings.</p>
+    </section>}
+    {session?.name && session.professionalPilot && <>
+      <p className="professional-pilot-note">Pilot: create an organization and invite your team. Existing weddings remain in My weddings with their current access and payments. Joining a team does not share any wedding.</p>
+      {!home && !error && <p role="status">Loading organizations…</p>}
+      {home && <div className="professional-layout">
+        <aside className="professional-sidebar">
+          <section className="focus-card">
+            <h2>Your organizations</h2>
+            {home.organizations.length === 0 && <p>No organizations yet.</p>}
+            <ul className="professional-organization-list">{home.organizations.map(org => <li key={org.id}>
+              <button type="button" className="focus-secondary professional-org-button" disabled={busy}
+                aria-pressed={selected === org.id} onClick={() => { setSelected(org.id); setEmail('') }}>
+                <strong>{org.name}</strong><small>{org.role === 'owner' ? 'Owner' : 'Staff'}</small>
+              </button>
+            </li>)}</ul>
+          </section>
+          {home.canCreate ? <section className="focus-card">
+            <h2>Create an organization</h2>
+            <form onSubmit={create}>
+              <label className="focus-field">Business name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} /></label>
+              <button type="submit" disabled={busy || !name.trim()}>Create organization</button>
+            </form>
+          </section> : home.organizations.length === 0 && <section className="focus-card"><h2>Join your team</h2>
+            <p>Ask your organization owner to invite the Google email you signed in with. Creating an organization requires pilot approval.</p>
+          </section>}
+          {!!home.invitations.length && <section className="focus-card">
+            <h2>Team invitations</h2>
+            <ul className="professional-team-list">{home.invitations.map(item => <li key={item.id}>
+              <strong>{item.name}</strong>
+              <button type="button" disabled={busy} onClick={() => void mutate(async () => {
+                const result = await workspaceRequest<{ id: string }>(root + '/invitations/' + encodeURIComponent(item.id) + '/accept', {})
+                setSelected(result.id)
+              }, 'You joined the organization.')}>Accept</button>
+            </li>)}</ul>
+          </section>}
+        </aside>
+        <div className="professional-detail">
+          {current && !opened && <section className="focus-card"><h2>{current.name}</h2><p role="status">Opening organization…</p></section>}
+          {opened && home.organizations.some(org => org.id === opened.organization.id) && <>
+            <section className="focus-card professional-org-heading">
+              <div><h2>{opened.organization.name}</h2><p>{opened.organization.role === 'owner' ? 'Organization owner' : 'Staff member'}</p></div>
+              <span className="professional-role">Pilot workspace</span>
+            </section>
+            <section className="focus-card">
+              <h2>Wedding projects</h2>
+              <p>Organization wedding projects are not enabled yet. Keep planning and sharing your existing weddings in My weddings.</p>
+              <a href="#workspace">Open My weddings →</a>
+            </section>
+            {opened.organization.role === 'owner' && <section className="focus-card">
+              <h2>Team</h2>
+              <p>Staff invitations are tied to their verified Google email. They expire after seven days and can be withdrawn before acceptance.</p>
+              <form onSubmit={invite} className="professional-invite-form">
+                <label className="focus-field">Staff Google email<input placeholder="name@example.com" type="email" value={email}
+                  onChange={event => setEmail(event.target.value)} required maxLength={254} /></label>
+                <button type="submit" disabled={busy || !email.trim()}>Invite staff</button>
+              </form>
+              <p className="professional-help">No email is sent automatically. Ask your teammate to open <a href="/#professional">Professional workspace</a> after signing in.</p>
+              <h3>Active staff ({opened.staff.length})</h3>
+              {opened.staff.length === 0 && <p>No staff members yet.</p>}
+              <ul className="professional-team-list">{opened.staff.map(member => <li key={member.accountId}>
+                <strong>{member.name}</strong>
+                <button className="focus-secondary" type="button" disabled={busy} aria-label={'Remove ' + member.name}
+                  onClick={() => {
+                    if (window.confirm('Remove this staff member from the organization? Their existing wedding access will not change.')) {
+                      void mutate(async () => {
+                        await workspaceRequest(orgPath(selected) + '/staff/' + encodeURIComponent(member.accountId) + '/remove', {})
+                      }, 'Staff member removed.')
+                    }
+                  }}>Remove</button>
+              </li>)}</ul>
+              <h3>Pending invitations ({opened.invitations.length})</h3>
+              {opened.invitations.length === 0 && <p>No pending invitations.</p>}
+              <ul className="professional-team-list">{opened.invitations.map(item => <li key={item.id}>
+                <span>{item.email}</span>
+                <button className="focus-secondary" type="button" disabled={busy} aria-label={'Withdraw invitation for ' + item.email}
+                  onClick={() => void mutate(async () => {
+                    await workspaceRequest(orgPath(selected) + '/invitations/' + encodeURIComponent(item.id) + '/revoke', {})
+                  }, 'Invitation withdrawn.')}>Withdraw</button>
+              </li>)}</ul>
+            </section>}
+          </>}
+        </div>
+      </div>}
+    </>}
+  </main>
+}
