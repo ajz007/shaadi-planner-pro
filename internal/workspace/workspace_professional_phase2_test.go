@@ -1,0 +1,333 @@
+package workspace
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestProfessionalTemplateCalendar(t *testing.T) {
+	if offset, err := professionalDateOffset("2027-03-13", "2027-03-15"); err != nil || offset != 2 {
+		t.Fatalf("calendar day offset: %d %v", offset, err)
+	}
+	zone, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := professionalTemplateBody{Functions: []professionalTemplateFunction{{Name: "Event", DayOffset: 1, Time: "02:30"}}}
+	if _, err := body.localStarts("2027-03-13", zone); err == nil {
+		t.Fatal("nonexistent DST time was accepted")
+	}
+	body.Functions[0].Time = "18:00"
+	starts, err := body.localStarts("2027-03-13", zone)
+	if err != nil || starts[0].In(zone).Format("2006-01-02 15:04") != "2027-03-14 18:00" {
+		t.Fatalf("event calendar shift: %v %v", starts, err)
+	}
+}
+
+// Dedicated disposable database migrated with the exact merged Phase 1B
+// binary. Seed existing portfolio data before applying migration 047.
+func TestProfessionalPhase2(t *testing.T) {
+	connection := os.Getenv("SHAADI_PROFESSIONAL_PHASE2_UPGRADE_DATABASE_URL")
+	if connection == "" {
+		t.Skip("set SHAADI_PROFESSIONAL_PHASE2_UPGRADE_DATABASE_URL to a dedicated version 46 test database")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	db, err := sql.Open("pgx", connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var version int
+	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 46 {
+		t.Fatalf("expected v46 baseline: %d %v", version, err)
+	}
+	legacy := &workspaceStore{db: db}
+	const origin = "https://planner.example.test"
+	const root = "/api/workspace/professional/organizations/"
+	const weddingRoot = "/api/workspace/weddings/"
+	prefix := googleSubjectPrefix + "phase2-test-" + workspaceSecret()[:8] + "-"
+	type user struct {
+		id     string
+		cookie *http.Cookie
+	}
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := db.ExecContext(ctx, query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	id := func(query string, args ...any) string {
+		t.Helper()
+		var result string
+		if err := db.QueryRowContext(ctx, query, args...).Scan(&result); err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	count := func(query string, args ...any) int {
+		t.Helper()
+		var n int
+		if err := db.QueryRowContext(ctx, query, args...).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	newUser := func(name string) user {
+		t.Helper()
+		account, err := legacy.syncAccount(ctx, prefix+name, name)
+		account = requireWorkspaceID(t, account, err)
+		token := workspaceSecret()
+		exec("INSERT INTO workspace_sessions (token_hash,account_id,expires_at) VALUES ($1,$2,$3)", inviteHash(token), account, time.Now().Add(time.Hour))
+		return user{account, &http.Cookie{Name: workspaceSessionCookie, Value: token}}
+	}
+	owner, staff, outsider := newUser("Owner"), newUser("Staff"), newUser("Outsider")
+	org := id("INSERT INTO professional_organizations (owner_account_id,name) VALUES ($1,'Agency One') RETURNING id", owner.id)
+	otherOrg := id("INSERT INTO professional_organizations (owner_account_id,name) VALUES ($1,'Agency Two') RETURNING id", owner.id)
+	exec("INSERT INTO professional_organization_staff (organization_id,account_id) VALUES ($1,$2)", org, staff.id)
+	path, otherPath := root+org, root+otherOrg
+	zone, err := time.LoadLocation("Asia/Kolkata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	today := time.Now().In(zone)
+	date := today.AddDate(0, 0, 2).Format(time.DateOnly)
+	overdue := today.AddDate(0, 0, -1).Format(time.DateOnly)
+	future := today.AddDate(0, 0, 3).Format(time.DateOnly)
+	wedding := func(name, organization string) string {
+		t.Helper()
+		w, err := createWorkspaceWedding(ctx, db, owner.id, name, date, "Asia/Kolkata")
+		w = requireWorkspaceID(t, w, err)
+		if organization != "" {
+			exec("INSERT INTO professional_organization_weddings (organization_id,wedding_id,creation_key) VALUES ($1,$2,gen_random_uuid())", organization, w)
+		}
+		return w
+	}
+	source := wedding("Source client", org)
+	unassigned := wedding("Unassigned secret", org)
+	other := wedding("Other agency secret", otherOrg)
+	personal := wedding("Personal secret", "")
+	addMembership := func(w string, who user) string {
+		t.Helper()
+		p := id("INSERT INTO wedding_people (wedding_id,name) VALUES ($1,'Staff person') RETURNING id", w)
+		exec("INSERT INTO wedding_memberships (wedding_id,account_id,person_id,role) VALUES ($1,$2,$3,'co-organizer')", w, who.id, p)
+		return p
+	}
+	person := addMembership(source, staff)
+	exec("INSERT INTO professional_wedding_assignments (organization_id,wedding_id,account_id) VALUES ($1,$2,$3)", org, source, staff.id)
+	// Direct membership on an organization wedding is not an assignment.
+	addMembership(unassigned, staff)
+	start := today.AddDate(0, 0, 1).Format(time.DateOnly) + " 18:30:00+05:30"
+	event := id(`INSERT INTO wedding_functions (wedding_id,name,starts_at,venue,duration_minutes,family_only)
+		VALUES ($1,'Sangeet',$2::timestamptz,'Client venue confidential',90,true) RETURNING id`, source, start)
+	exec(`INSERT INTO wedding_tasks (wedding_id,title,function_id,due_date,assignee_id)
+		VALUES ($1,'Review checklist',$2,$3::date,$4)`, source, event, overdue, person)
+	exec(`INSERT INTO wedding_tasks (wedding_id,title,due_date,done) VALUES ($1,'Completed checklist',$2::date,true),($1,'Upcoming task',$3::date,false)`, source, overdue, future)
+	for _, w := range []string{unassigned, other, personal} {
+		exec("INSERT INTO wedding_tasks (wedding_id,title,due_date) VALUES ($1,'Private deadline',$2::date)", w, overdue)
+	}
+
+	request := func(mux *http.ServeMux, method, path, body string, who user, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest(method, origin+path, strings.NewReader(body)).WithContext(ctx)
+		req.Header.Set("Origin", origin)
+		req.Header.Set("Content-Type", "application/json")
+		req.AddCookie(who.cookie)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Fatalf("%s %s got %d want %d: %s", method, path, rec.Code, want, rec.Body)
+		}
+		return rec
+	}
+	legacyMux := http.NewServeMux()
+	(&workspaceHTTP{store: legacy, origin: origin}).Register(legacyMux)
+	before := request(legacyMux, "GET", strings.TrimSuffix(weddingRoot, "/"), "", owner, 200).Body.String()
+	beforeView := request(legacyMux, "GET", weddingRoot+source, "", owner, 200).Body.String()
+	store, err := openWorkspace(ctx, connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.db.Close()
+	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 47 {
+		t.Fatalf("expected v47 schema: %d %v", version, err)
+	}
+	if err := store.migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	disabled := http.NewServeMux()
+	(&workspaceHTTP{store: store, origin: origin}).Register(disabled)
+	if after := request(disabled, "GET", strings.TrimSuffix(weddingRoot, "/"), "", owner, 200).Body.String(); after != before {
+		t.Fatal("legacy wedding list changed")
+	}
+	if after := request(disabled, "GET", weddingRoot+source, "", owner, 200).Body.String(); after != beforeView {
+		t.Fatal("legacy wedding content changed")
+	}
+	request(disabled, "GET", path+"/operations", "", owner, 404)
+	store.passMode = "test"
+	mux := http.NewServeMux()
+	(&workspaceHTTP{store: store, origin: origin, professionalPilot: true}).Register(mux)
+	get := func(path string, who user, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		return request(mux, "GET", path, "", who, want)
+	}
+	post := func(path, body string, who user, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		return request(mux, "POST", path, body, who, want)
+	}
+	decode := func(rec *httptest.ResponseRecorder, target any) {
+		t.Helper()
+		if err := json.Unmarshal(rec.Body.Bytes(), target); err != nil {
+			t.Fatalf("invalid JSON: %v %s", err, rec.Body)
+		}
+	}
+	ops := func(path string, who user) professionalOperationsData {
+		t.Helper()
+		var d professionalOperationsData
+		decode(get(path+"/operations", who, 200), &d)
+		return d
+	}
+	get(path+"/operations", outsider, 404)
+	get(otherPath+"/operations", staff, 404)
+	if d := ops(path, owner); len(d.Projects) != 2 || len(d.Tasks) != 3 || len(d.Events) != 1 {
+		t.Fatalf("owner operations: %+v", d)
+	}
+	if d := ops(path, staff); len(d.Projects) != 1 || d.Projects[0].ID != source || d.Projects[0].Open != 2 || d.Projects[0].Overdue != 1 || d.Projects[0].DueSoon != 1 || d.Projects[0].Unassigned != 1 || len(d.Tasks) != 2 || len(d.Events) != 1 {
+		t.Fatalf("staff operations: %+v", d)
+	}
+	if d := ops(otherPath, owner); len(d.Projects) != 1 || d.Projects[0].ID != other {
+		t.Fatalf("cross org operations: %+v", d)
+	}
+	var filtered professionalOperationsData
+	decode(get(path+"/operations?project="+unassigned, staff, 200), &filtered)
+	if len(filtered.Tasks) != 0 || len(filtered.Events) != 0 || len(filtered.Projects) != 1 {
+		t.Fatal("project filter bypassed assignment")
+	}
+
+	draftPath := path + "/weddings/" + source + "/template-draft"
+	get(draftPath, staff, 404)
+	get(draftPath, outsider, 404)
+	get(otherPath+"/weddings/"+source+"/template-draft", owner, 404)
+	get(path+"/weddings/"+personal+"/template-draft", owner, 404)
+	var draft professionalTemplateBody
+	rec := get(draftPath, owner, 200)
+	for _, secret := range []string{source, event, person, "Client venue confidential", "Source client", "Staff person", "assignee", "done"} {
+		if strings.Contains(rec.Body.String(), secret) {
+			t.Fatalf("template draft copied excluded data: %s", secret)
+		}
+	}
+	decode(rec, &draft)
+	if len(draft.Functions) != 1 || draft.Functions[0].DayOffset != -1 || draft.Functions[0].Time != "18:30" || !draft.Functions[0].FamilyOnly ||
+		draft.Functions[0].Duration == nil || *draft.Functions[0].Duration != 90 || len(draft.Tasks) != 3 {
+		t.Fatalf("unexpected template draft: %+v", draft)
+	}
+	for _, task := range draft.Tasks {
+		if task.Title == "Review checklist" && (task.FunctionIndex == nil || *task.FunctionIndex != 0 || task.DueOffset == nil || *task.DueOffset != -3) {
+			t.Fatalf("template task not remapped: %+v", task)
+		}
+	}
+	payload := func(name string, revision int, body professionalTemplateBody, reviewed bool) string {
+		t.Helper()
+		data, err := json.Marshal(map[string]any{"name": name, "revision": revision, "contents": body, "reviewed": reviewed})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	templates := path + "/templates"
+	post(templates, payload("Standard", 0, draft, false), owner, 422)
+	invalid := draft
+	invalid.Tasks = append([]professionalTemplateTask{}, draft.Tasks...)
+	badIndex := 99
+	invalid.Tasks[0].FunctionIndex = &badIndex
+	post(templates, payload("Invalid", 0, invalid, true), owner, 422)
+	post(templates, payload("Standard", 0, draft, true), staff, 404)
+	post(templates, payload("Standard", 0, draft, true), outsider, 404)
+	var summary professionalTemplateSummary
+	decode(post(templates, payload("Standard", 0, draft, true), owner, 201), &summary)
+	if summary.ID == "" || summary.Revision != 1 || summary.TaskCount != 3 {
+		t.Fatalf("template save failed: %+v", summary)
+	}
+	post(templates, payload("standard", 0, draft, true), owner, 409)
+	get(templates+"/"+summary.ID, staff, 404)
+	get(otherPath+"/templates/"+summary.ID, owner, 404)
+	var detail professionalDetail
+	decode(get(path, staff, 200), &detail)
+	if len(detail.Templates) != 0 {
+		t.Fatal("staff received owner template library")
+	}
+	decode(get(path, owner, 200), &detail)
+	if len(detail.Templates) != 1 || detail.Templates[0].ID != summary.ID {
+		t.Fatal("owner template library missing")
+	}
+	decode(post(templates+"/"+summary.ID, payload("Updated standard", 1, draft, true), owner, 200), &summary)
+	if summary.Revision != 2 {
+		t.Fatal("template revision not advanced")
+	}
+	post(templates+"/"+summary.ID, payload("Stale", 1, draft, true), owner, 409)
+	post(templates+"/"+summary.ID+"/remove", `{"revision":1}`, owner, 409)
+	post(otherPath+"/templates/"+summary.ID+"/remove", `{"revision":2}`, owner, 404)
+
+	// Use only the existing test-mode pass and confirm all failed uses leave it untouched.
+	exec("INSERT INTO family_passes (account_id,source,mode) VALUES ($1,$2,'test')", owner.id, prefix+"-pass")
+	newDate := today.AddDate(0, 0, 40).Format(time.DateOnly)
+	const key = "12345678-1234-4234-8234-123456789abc"
+	create := func(rev int, confirmed bool) string {
+		return fmt.Sprintf(`{"name":"New client","date":%q,"timeZone":"Asia/Kolkata","creationKey":%q,"templateId":%q,"templateRevision":%d,"useFamilyPass":%t}`, newDate, key, summary.ID, rev, confirmed)
+	}
+	post(path+"/weddings", create(2, false), owner, 422)
+	post(path+"/weddings", create(1, true), owner, 409)
+	post(otherPath+"/weddings", create(2, true), owner, 404)
+	if count("SELECT count(*) FROM family_passes WHERE account_id=$1 AND consumed_at IS NOT NULL", owner.id) != 0 {
+		t.Fatal("failed template use consumed pass")
+	}
+	var result map[string]string
+	decode(post(path+"/weddings", create(2, true), owner, 201), &result)
+	created := result["id"]
+	if created == "" || created == source {
+		t.Fatal("no new independent wedding")
+	}
+	newEvent := id(`SELECT id FROM wedding_functions WHERE wedding_id=$1 AND name='Sangeet' AND family_only AND duration_minutes=90
+		AND venue='' AND place_id IS NULL AND to_char(starts_at AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD HH24:MI')=$2`, created, today.AddDate(0, 0, 39).Format(time.DateOnly)+" 18:30")
+	if newEvent == event {
+		t.Fatal("source event ID reused")
+	}
+	if count("SELECT count(*) FROM wedding_tasks WHERE wedding_id=$1 AND NOT done AND assignee_id IS NULL AND claimed_by IS NULL AND NOT claimable", created) != 3 ||
+		count("SELECT count(*) FROM wedding_tasks WHERE wedding_id=$1 AND function_id=$2 AND due_date=$3::date AND title='Review checklist'", created, newEvent, today.AddDate(0, 0, 37).Format(time.DateOnly)) != 1 {
+		t.Fatal("task copy retained client state or wrong dates")
+	}
+	if count("SELECT count(*) FROM wedding_memberships WHERE wedding_id=$1", created) != 1 || count("SELECT count(*) FROM wedding_people WHERE wedding_id=$1", created) != 1 {
+		t.Fatal("copied client memberships")
+	}
+	if count("SELECT count(*) FROM wedding_tasks WHERE wedding_id=$1 AND done", source) != 1 {
+		t.Fatal("source client data changed")
+	}
+	post(templates+"/"+summary.ID+"/remove", `{"revision":2}`, owner, 204)
+	get(templates+"/"+summary.ID, owner, 404)
+	decode(post(path+"/weddings", create(2, true), owner, 200), &result)
+	if result["id"] != created || count("SELECT count(*) FROM family_passes WHERE account_id=$1 AND consumed_at IS NOT NULL", owner.id) != 1 ||
+		count("SELECT count(*) FROM wedding_tasks WHERE wedding_id=$1", created) != 3 {
+		t.Fatal("retry after template deletion re-created data or redeemed pass")
+	}
+	// Refunded source is export-only, not available to the operational dashboard or template draft.
+	exec("INSERT INTO family_passes (account_id,source,mode,wedding_id,consumed_at,revoked_at) VALUES ($1,$2,'test',$3,now(),now())", owner.id, prefix+"-refund", source)
+	get(draftPath, owner, 404)
+	if d := ops(path, staff); len(d.Projects) != 0 || len(d.Tasks) != 0 || len(d.Events) != 0 {
+		t.Fatal("refunded wedding leaked in staff dashboard")
+	}
+	for _, p := range ops(path, owner).Projects {
+		if p.ID == source {
+			t.Fatal("export-only wedding leaked into live operations")
+		}
+	}
+	post(path+"/staff/"+staff.id+"/remove", "{}", owner, 204)
+	get(path+"/operations", staff, 404)
+}

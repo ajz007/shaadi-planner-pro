@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 import './professional-projects.css'
+import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
 
 export type ProfessionalWedding = {
   id: string; name: string; date: string; timeZone: string; role: 'owner' | 'co-organizer'
@@ -11,7 +12,7 @@ type Staff = { accountId: string; name: string }
 type DateFilter = 'all' | 'upcoming' | 'past'
 type Props = {
   organizationId: string; owner: boolean; staff: Staff[]; weddings: ProfessionalWedding[]
-  passRequired: boolean; passAvailable: boolean; busy: boolean
+  passRequired: boolean; passAvailable: boolean; busy: boolean; templates: ProfessionalTemplateSummary[]
   mutate: (action: () => Promise<void>, message: string) => Promise<void>
 }
 
@@ -19,9 +20,10 @@ const projectRoot = (organization: string) => '/professional/organizations/' + e
 const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL?.trim() || 'support@shaadiplannerpro.com'
 
 function calendarToday(zone: string) {
-  const date = new Intl.DateTimeFormat('en-GB', {
-    timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(new Date())
+  const options = { year: 'numeric', month: '2-digit', day: '2-digit' } as const
+  let date: Intl.DateTimeFormatPart[]
+  try { date = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: zone }).formatToParts(new Date()) }
+  catch { date = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).formatToParts(new Date()) }
   return ['year', 'month', 'day'].map(type => date.find(part => part.type === type)?.value ?? '').join('-')
 }
 
@@ -32,7 +34,7 @@ function weddingDate(date: string) {
     .format(new Date(date + 'T00:00:00Z'))
 }
 
-export function ProfessionalProjects({ organizationId, owner, staff, weddings, passRequired, passAvailable, busy, mutate }: Props) {
+export function ProfessionalProjects({ organizationId, owner, staff, weddings, passRequired, passAvailable, busy, templates, mutate }: Props) {
   const [search, setSearch] = useState('')
   const [dateFilter, setDateFilter] = useState<DateFilter>('all')
   const [creating, setCreating] = useState(false)
@@ -40,6 +42,8 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
   const [date, setDate] = useState('')
   const [zone, setZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata')
   const [confirmPass, setConfirmPass] = useState(false)
+  const [templateId, setTemplateId] = useState('')
+  const selectedTemplate = templates.find(item => item.id === templateId)
   const creationKey = useRef('')
 
   const upcoming = weddings.filter(item => item.date >= calendarToday(item.timeZone)).length
@@ -54,11 +58,13 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
     // Keep the same key across failures/retries so an unclear response cannot
     // consume two passes for the same submit.
     creationKey.current ||= crypto.randomUUID()
-    const payload = { name, date, timeZone: zone.trim(), creationKey: creationKey.current, useFamilyPass: confirmPass }
+    if (templateId && !selectedTemplate) return
+    const payload = { name, date, timeZone: zone.trim(), creationKey: creationKey.current, useFamilyPass: confirmPass,
+      ...(selectedTemplate ? { templateId: selectedTemplate.id, templateRevision: selectedTemplate.revision } : {}) }
     void mutate(async () => {
       await workspaceRequest<{ id: string }>(projectRoot(organizationId), payload)
       creationKey.current = ''
-      setName(''); setDate(''); setConfirmPass(false); setCreating(false)
+      setName(''); setDate(''); setConfirmPass(false); setCreating(false); setTemplateId('')
     }, 'Wedding project created.')
   }
 
@@ -94,11 +100,19 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
           <label className="focus-field">Wedding date<input type="date" required disabled={busy} value={date} onChange={event => setDate(event.target.value)} /></label>
           <label className="focus-field">Venue time zone<input required disabled={busy} value={zone} onChange={event => setZone(event.target.value)} placeholder="Asia/Kolkata" /></label>
         </div>
+        {templates.length > 0 || templateId ? <label className="focus-field">Planning template (optional)
+          <select value={templateId} onChange={event => setTemplateId(event.target.value)} disabled={busy}>
+            <option value="">Start from a blank wedding</option>
+            {templateId && !selectedTemplate && <option value={templateId} disabled>Template no longer available</option>}
+            {templates.map(template => <option key={template.id} value={template.id}>{template.name} ({template.functionCount} events, {template.taskCount} tasks)</option>)}
+          </select>
+        </label> : null}
+        {selectedTemplate && <p className="professional-help">This creates new event and task records with dates relative to the new wedding. No guests, staff assignments or payments will be copied.</p>}
         {passRequired && <label className="professional-pass-confirm">
           <input type="checkbox" disabled={busy} checked={confirmPass} onChange={event => setConfirmPass(event.target.checked)} required />
           Use one available Family Pass for this organization wedding.
         </label>}
-        <button type="submit" disabled={busy || !name.trim() || !date || !zone.trim() || (passRequired && ((!passAvailable && !creationKey.current) || !confirmPass))}>Create wedding</button>
+        <button type="submit" disabled={busy || !name.trim() || !date || !zone.trim() || (templateId !== '' && !selectedTemplate) || (passRequired && ((!passAvailable && !creationKey.current) || !confirmPass))}>Create wedding</button>
       </form>
     </div>}
     <div className="professional-project-fields professional-project-filter">
@@ -142,7 +156,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
                 </select></label>
                 <button type="submit" disabled={busy}>Assign</button>
               </form>}
-              {!item.exportOnly && eligible.length === 0 && staff.length === 0 && <p>Invite your team below before assigning a wedding.</p>}
+              {!item.exportOnly && eligible.length === 0 && staff.length === 0 && <p>Invite your team from the Team section before assigning a wedding.</p>}
             </div>}
           </li>
         })}

@@ -86,14 +86,18 @@ func (a *workspaceHTTP) createProfessionalWedding(w http.ResponseWriter, r *http
 	var input struct {
 		Name, Date, TimeZone, CreationKey string
 		UseFamilyPass                     bool
+		TemplateID                        string
+		TemplateRevision                  int
 	}
 	if !httpx.ReadJSON(w, r, &input) {
 		return
 	}
 	_, dateErr := time.Parse(time.DateOnly, input.Date)
-	_, zoneErr := time.LoadLocation(input.TimeZone)
+	location, zoneErr := time.LoadLocation(input.TimeZone)
 	if !validLabel(input.Name, 120) || dateErr != nil || zoneErr != nil ||
-		input.TimeZone == "" || input.TimeZone == "Local" || !workspaceUUID.MatchString(input.CreationKey) {
+		input.TimeZone == "" || input.TimeZone == "Local" || !workspaceUUID.MatchString(input.CreationKey) ||
+		(input.TemplateID != "" && (!workspaceUUID.MatchString(input.TemplateID) || input.TemplateRevision < 1)) ||
+		(input.TemplateID == "" && input.TemplateRevision != 0) {
 		workspaceFailure(w, errWorkspaceInput)
 		return
 	}
@@ -130,10 +134,32 @@ func (a *workspaceHTTP) createProfessionalWedding(w http.ResponseWriter, r *http
 		httpx.Fail(w, http.StatusUnprocessableEntity, "Confirm that this wedding will use one available Family Pass.")
 		return
 	}
+	var template professionalTemplateBody
+	if input.TemplateID != "" {
+		item, err := loadProfessionalTemplate(ctx, tx, org, actor, input.TemplateID)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		if item.Revision != input.TemplateRevision {
+			workspaceFailure(w, errWorkspaceConflict)
+			return
+		}
+		template = item.Contents
+		// Reject invalid local times (e.g. a daylight saving gap) before
+		// consuming a pass; creation and template insertion still share a tx.
+		if _, err := template.localStarts(input.Date, location); err != nil {
+			httpx.Fail(w, http.StatusUnprocessableEntity, "A template event time is invalid on the selected date in the venue time zone. Review the template or choose a different date.")
+			return
+		}
+	}
 	wedding, err = a.store.createWeddingWithPass(ctx, tx, actor, strings.TrimSpace(input.Name), input.Date, input.TimeZone)
 	if err == nil {
 		_, err = tx.ExecContext(ctx, `INSERT INTO professional_organization_weddings
 			(organization_id, wedding_id, creation_key) VALUES ($1,$2,$3)`, org, wedding, input.CreationKey)
+	}
+	if err == nil && input.TemplateID != "" {
+		err = applyProfessionalTemplate(ctx, tx, wedding, input.Date, location, template)
 	}
 	if err == nil {
 		err = tx.Commit()

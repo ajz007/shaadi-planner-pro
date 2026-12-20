@@ -1,0 +1,139 @@
+package workspace
+
+import (
+	"database/sql"
+	"net/http"
+	"time"
+
+	"github.com/ajz007/shaadi-planner-pro/internal/httpx"
+)
+
+// This matches the Phase 1B portfolio authorization and excludes even
+// owner-visible export-only weddings. Direct, independent access alone is
+// not an organization assignment. Every query uses this scope.
+const professionalActiveProjects = `WITH active_projects AS (
+	SELECT w.id,w.name,w.wedding_date,w.time_zone,
+		(now() AT TIME ZONE w.time_zone)::date AS today
+	FROM professional_organization_weddings p
+	JOIN professional_organizations o ON o.id=p.organization_id
+	JOIN weddings w ON w.id=p.wedding_id
+	JOIN wedding_memberships m ON m.wedding_id=w.id AND m.account_id=$2
+	WHERE p.organization_id=$1 AND w.plan='family' AND (
+		(o.owner_account_id=$2 AND m.role='owner') OR
+		(m.role='co-organizer' AND EXISTS (
+			SELECT 1 FROM professional_wedding_assignments a
+			JOIN professional_organization_staff s ON s.organization_id=a.organization_id AND s.account_id=a.account_id
+			WHERE a.organization_id=p.organization_id AND a.wedding_id=p.wedding_id AND a.account_id=$2
+		))
+	) AND NOT EXISTS (SELECT 1 FROM family_wedding_access a WHERE a.wedding_id=w.id
+		AND (a.revoked_at IS NOT NULL OR a.delete_at<=now()))
+)`
+
+type professionalOperationsProject struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Date       string `json:"date"`
+	Open       int    `json:"open"`
+	Overdue    int    `json:"overdue"`
+	DueSoon    int    `json:"dueSoon"`
+	Unassigned int    `json:"unassigned"`
+	NextEvents int    `json:"nextEvents"`
+}
+type professionalOperationsTask struct {
+	ID          string `json:"id"`
+	WeddingID   string `json:"weddingId"`
+	WeddingName string `json:"weddingName"`
+	Title       string `json:"title"`
+	Due         string `json:"due"`
+	Overdue     bool   `json:"overdue"`
+}
+type professionalOperationsEvent struct {
+	ID          string    `json:"id"`
+	WeddingID   string    `json:"weddingId"`
+	WeddingName string    `json:"weddingName"`
+	Name        string    `json:"name"`
+	StartsAt    time.Time `json:"startsAt"`
+	LocalStart  string    `json:"localStart"`
+	TimeZone    string    `json:"timeZone"`
+}
+type professionalOperationsData struct {
+	Projects []professionalOperationsProject `json:"projects"`
+	Tasks    []professionalOperationsTask    `json:"tasks"`
+	Events   []professionalOperationsEvent   `json:"events"`
+}
+
+func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Request, actor string) {
+	org := r.PathValue("organization")
+	if !workspaceUUID.MatchString(org) {
+		workspaceFailure(w, errWorkspaceNotFound)
+		return
+	}
+	project := r.URL.Query().Get("project")
+	if project != "" && !workspaceUUID.MatchString(project) {
+		workspaceFailure(w, errWorkspaceNotFound)
+		return
+	}
+	ctx := r.Context()
+	tx, err := a.store.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	defer tx.Rollback()
+	// Check the organization itself as well as individual project membership.
+	var id string
+	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT o.id FROM professional_organizations o
+		WHERE o.id=$1 AND (o.owner_account_id=$2 OR EXISTS (SELECT 1 FROM professional_organization_staff s
+			WHERE s.organization_id=o.id AND s.account_id=$2))`, org, actor), &id)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	var data professionalOperationsData
+	data.Projects, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, p *professionalOperationsProject) error {
+		return rows.Scan(&p.ID, &p.Name, &p.Date, &p.Open, &p.Overdue, &p.DueSoon, &p.Unassigned, &p.NextEvents)
+	}, professionalActiveProjects+`
+	SELECT p.id,p.name,p.wedding_date::text,t.open,t.overdue,t.due_soon,t.unassigned,e.next_events
+	FROM active_projects p
+	CROSS JOIN LATERAL (
+		SELECT count(*) AS open,
+			count(*) FILTER (WHERE due_date<p.today) AS overdue,
+			count(*) FILTER (WHERE due_date>=p.today AND due_date<=p.today+7) AS due_soon,
+			count(*) FILTER (WHERE assignee_id IS NULL OR NOT EXISTS (
+				SELECT 1 FROM wedding_memberships m WHERE m.wedding_id=p.id AND m.person_id=t.assignee_id
+			)) AS unassigned
+		FROM wedding_tasks t WHERE t.wedding_id=p.id AND NOT t.done
+	) t
+	CROSS JOIN LATERAL (
+		SELECT count(*) AS next_events FROM wedding_functions e
+		WHERE e.wedding_id=p.id AND e.starts_at>=now() AND e.starts_at<now()+interval '14 days'
+	) e
+	ORDER BY t.overdue DESC,t.due_soon DESC,p.wedding_date,p.id`, org, actor)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	data.Tasks, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, t *professionalOperationsTask) error {
+		return rows.Scan(&t.ID, &t.WeddingID, &t.WeddingName, &t.Title, &t.Due, &t.Overdue)
+	}, professionalActiveProjects+`
+	SELECT t.id,p.id,p.name,t.title,t.due_date::text,t.due_date<p.today
+	FROM active_projects p JOIN wedding_tasks t ON t.wedding_id=p.id
+	WHERE NOT t.done AND t.due_date<=p.today+7 AND ($3='' OR p.id::text=$3)
+	ORDER BY t.due_date,p.id,t.id LIMIT 50`, org, actor, project)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	data.Events, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, e *professionalOperationsEvent) error {
+		return rows.Scan(&e.ID, &e.WeddingID, &e.WeddingName, &e.Name, &e.StartsAt, &e.LocalStart, &e.TimeZone)
+	}, professionalActiveProjects+`
+	SELECT e.id,p.id,p.name,e.name,e.starts_at,to_char(e.starts_at AT TIME ZONE p.time_zone,'YYYY-MM-DD HH24:MI'),p.time_zone
+	FROM active_projects p JOIN wedding_functions e ON e.wedding_id=p.id
+	WHERE e.starts_at>=now() AND e.starts_at<now()+interval '14 days' AND ($3='' OR p.id::text=$3)
+	ORDER BY e.starts_at,p.id,e.id LIMIT 50`, org, actor, project)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	httpx.Reply(w, http.StatusOK, data)
+}

@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 import { ProfessionalProjects } from './ProfessionalProjects'
+import { ProfessionalTemplates } from './ProfessionalTemplates'
+import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
+import { ProfessionalOperations } from './ProfessionalOperations'
+import './professional-phase2.css'
 import type { ProfessionalWedding } from './ProfessionalProjects'
 import './focus.css'
 import './professional-workspace.css'
@@ -11,7 +15,7 @@ type Organization = { id: string; name: string; role: 'owner' | 'staff' }
 type Invitation = { id: string; name: string; email?: string }
 type Staff = { accountId: string; name: string }
 type Home = { canCreate: boolean; organizations: Organization[]; invitations: Invitation[] }
-type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[]; weddings: ProfessionalWedding[]; passRequired: boolean; passAvailable: boolean }
+type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[]; weddings: ProfessionalWedding[]; passRequired: boolean; passAvailable: boolean; templates?: ProfessionalTemplateSummary[] }
 
 const root = '/professional'
 const orgPath = (id: string) => root + '/organizations/' + encodeURIComponent(id)
@@ -22,6 +26,7 @@ export function ProfessionalWorkspace() {
   const [home, setHome] = useState<Home>()
   const [detail, setDetail] = useState<Detail>()
   const [selected, setSelected] = useState('')
+  const [view, setView] = useState<'projects' | 'operations' | 'templates' | 'team'>('projects')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -108,8 +113,12 @@ export function ProfessionalWorkspace() {
     }, 'Invitation saved. Tell your teammate to sign in with the invited Google email and open Professional workspace.')
   }
 
+  useEffect(() => { setView('projects') }, [selected])
+
   const current = home?.organizations.find(org => org.id === selected)
   const opened = detail?.organization.id === selected ? detail : undefined
+  const isOwner = opened?.organization.role === 'owner'
+  const activeView = (!isOwner && (view === 'templates' || view === 'team')) ? 'projects' : view
   return <main className="focus professional-workspace">
     <header className="wedding-entry-header">
       <div>
@@ -132,7 +141,7 @@ export function ProfessionalWorkspace() {
       <p>Your existing weddings and invitation projects are still available from My weddings.</p>
     </section>}
     {session?.name && session.professionalPilot && <>
-      <p className="professional-pilot-note">Create and manage organization weddings, then assign individual projects to staff. Existing weddings remain in My weddings with their current access and payments. Joining a team does not automatically share weddings.</p>
+      <p className="professional-pilot-note">Manage organization weddings, reuse planning templates, and track deadlines across projects. Existing weddings remain in My weddings with their current access and payments. Joining a team does not automatically share weddings.</p>
       {!home && !error && <p role="status">Loading organizations…</p>}
       {home && <div className="professional-layout">
         <aside className="professional-sidebar">
@@ -173,10 +182,19 @@ export function ProfessionalWorkspace() {
               <div><h2>{opened.organization.name}</h2><p>{opened.organization.role === 'owner' ? 'Organization owner' : 'Staff member'}</p></div>
               <span className="professional-role">Pilot workspace</span>
             </section>
-            <ProfessionalProjects key={opened.organization.id} organizationId={opened.organization.id}
+            <nav className="professional-tabs" aria-label="Organization sections">
+              <button type="button" className="focus-secondary" aria-pressed={activeView === 'projects'} onClick={() => setView('projects')}>Projects</button>
+              <button type="button" className="focus-secondary" aria-pressed={activeView === 'operations'} onClick={() => setView('operations')}>Operations</button>
+              {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'templates'} onClick={() => setView('templates')}>Templates</button>}
+              {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'team'} onClick={() => setView('team')}>Team</button>}
+            </nav>
+            <div hidden={activeView !== 'projects'}><ProfessionalProjects key={opened.organization.id} organizationId={opened.organization.id}
               owner={opened.organization.role === 'owner'} staff={opened.staff} weddings={opened.weddings ?? []}
-              passRequired={opened.passRequired} passAvailable={opened.passAvailable} busy={busy} mutate={mutate} />
-            {opened.organization.role === 'owner' && <section className="focus-card">
+              passRequired={opened.passRequired} passAvailable={opened.passAvailable} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>
+            {activeView === 'operations' && <ProfessionalOperations key={opened.organization.id} organizationId={opened.organization.id} revision={revision} />}
+            {isOwner && <div hidden={activeView !== 'templates'}><ProfessionalTemplates key={opened.organization.id} organizationId={opened.organization.id}
+              weddings={opened.weddings ?? []} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>}
+            {isOwner && <div hidden={activeView !== 'team'}><section className="focus-card">
               <h2>Team</h2>
               <p>Staff invitations are tied to their verified Google email. They expire after seven days and can be withdrawn before acceptance.</p>
               <form onSubmit={invite} className="professional-invite-form">
@@ -207,7 +225,7 @@ export function ProfessionalWorkspace() {
                     await workspaceRequest(orgPath(selected) + '/invitations/' + encodeURIComponent(item.id) + '/revoke', {})
                   }, 'Invitation withdrawn.')}>Withdraw</button>
               </li>)}</ul>
-            </section>}
+            </section></div>}
           </>}
         </div>
       </div>}

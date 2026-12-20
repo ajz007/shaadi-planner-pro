@@ -34,12 +34,13 @@ type professionalHome struct {
 }
 
 type professionalDetail struct {
-	Organization  professionalOrganization `json:"organization"`
-	Staff         []professionalStaff      `json:"staff"`
-	Invitations   []professionalInvite     `json:"invitations"`
-	Weddings      []professionalWedding    `json:"weddings"`
-	PassRequired  bool                     `json:"passRequired"`
-	PassAvailable bool                     `json:"passAvailable"`
+	Organization  professionalOrganization      `json:"organization"`
+	Staff         []professionalStaff           `json:"staff"`
+	Invitations   []professionalInvite          `json:"invitations"`
+	Weddings      []professionalWedding         `json:"weddings"`
+	PassRequired  bool                          `json:"passRequired"`
+	PassAvailable bool                          `json:"passAvailable"`
+	Templates     []professionalTemplateSummary `json:"templates,omitempty"`
 }
 
 func professionalEmail(raw string) string {
@@ -102,6 +103,12 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings", guard(a.createProfessionalWedding))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/staff/{member}/assign", guard(a.assignProfessionalWeddingStaff))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/staff/{member}/remove", guard(a.unassignProfessionalWeddingStaff))
+	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}/weddings/{project}/template-draft", guard(a.professionalTemplateDraft))
+	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}/templates/{template}", guard(a.getProfessionalTemplate))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/templates", guard(a.saveProfessionalTemplate))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/templates/{template}", guard(a.saveProfessionalTemplate))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/templates/{template}/remove", guard(a.removeProfessionalTemplate))
+	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}/operations", guard(a.professionalOperations))
 }
 
 func (a *workspaceHTTP) professionalHome(w http.ResponseWriter, r *http.Request, actor string) {
@@ -212,6 +219,9 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 	if err == nil && result.Organization.Role == "owner" {
 		result.PassRequired = a.store.passMode != ""
 		result.PassAvailable, err = a.professionalPassAvailable(ctx, actor)
+		if err == nil {
+			result.Templates, err = a.professionalTemplateSummaries(ctx, org, actor)
+		}
 	}
 	if err != nil {
 		workspaceFailure(w, err)
