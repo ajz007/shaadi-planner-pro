@@ -100,7 +100,5 @@ jobs:
           git archive 448c3eaad1e207c20ba093cb79d282d8711be071 | tar -x -C "$credit_baseline"
           (cd "$credit_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CREDITS_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
           go test ./internal/workspace -run '^TestProfessionalCredits$' -count=1 -v
-          go test ./internal/commerce -run '^(TestProfessionalCreditPreservesPersonalOffer|TestProfessionalCreditPackConfiguration|TestProfessionalCreditCheckoutLifecycle) -count=1 -v
-          (cd "$credit_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CREDITS_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
- -count=1 -v
+          go test ./internal/commerce -run '^(TestProfessionalCreditPreservesPersonalOffer|TestProfessionalCreditPackConfiguration|TestProfessionalCreditCheckoutLifecycle)$' -count=1 -v
           (cd "$credit_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CREDITS_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
