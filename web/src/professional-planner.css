@@ -1,0 +1,49 @@
+.professional-landing { max-width: 68rem; }
+.professional-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
+.professional-brief {
+  min-width: 0;
+  background: #fffefa;
+  color: #20372f;
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 1.8rem);
+  border: 1px solid #d5dacb;
+}
+.professional-brief h2 { margin: 0; font-size: 1.4rem; }
+.professional-brief ul { list-style: none; padding: 0; margin: 1rem 0 0; }
+.professional-brief li { padding: .8rem 0; border-top: 1px solid #dce2d5; }
+.professional-brief li:last-child { padding-bottom: 0; }
+.professional-brief li strong, .professional-brief li span { display: block; }
+.professional-brief li span { font-size: .9rem; color: #4a5c53; }
+.professional-section { margin-top: 2.75rem; }
+.professional-section h2 { font: 700 clamp(1.65rem, 3vw, 2.3rem)/1.2 Georgia, serif; margin: 0 0 1rem; }
+.professional-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.professional-modules h3 { margin: 0 0 .45rem; font-size: 1.1rem; }
+.professional-modules p { margin-bottom: .6rem; }
+.professional-modules a, .professional-invitations a { color: #294c3c; }
+.professional-pilot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
+  gap: 1.5rem 2.5rem;
+  padding: clamp(1.2rem, 4vw, 2.5rem);
+  background: #f1e7dc;
+  border-radius: 1rem;
+}
+.professional-pilot ol { padding-left: 1.4rem; }
+.professional-pilot li + li { margin-top: .55rem; }
+.professional-status { background: #fffefa; border-radius: .8rem; padding: 1.2rem; border: 1px solid #e1d9ca; }
+.professional-status h3 { margin: 0 0 .55rem; }
+.professional-status p { margin: 0 0 .85rem; }
+.professional-status .professional-contact {
+  display: inline-flex; align-items: center; min-height: 2.75rem;
+  padding: .6rem .9rem; background: #294c3c; color: #fffefa;
+  font-weight: 700; text-decoration: none; border-radius: .6rem;
+}
+.professional-status .professional-contact:hover { background: #20372f; }
+.professional-status .professional-email { margin: .8rem 0 0; font-size: .9rem; overflow-wrap: anywhere; }
+.professional-email a { color: #294c3c; }
+.professional-landing :focus-visible { outline: 2px solid #a35821; outline-offset: 3px; }
+.professional-hero :focus-visible { outline-color: #ffc981; }
+@media (max-width: 740px) {
+  .professional-hero, .professional-modules, .professional-pilot { grid-template-columns: minmax(0, 1fr); }
+  .professional-section { margin-top: 2rem; }
+}
