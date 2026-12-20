@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/ajz007/shaadi-planner-pro/internal/commerce"
@@ -59,13 +60,15 @@ type analyticsReport struct {
 	Period      string
 	HasCommerce bool
 	// Today points at the first entry of Days: today so far, India time.
-	Today          *analyticsDay
-	Total          analyticsDay
-	Days           []analyticsDay
-	Products       []analyticsProduct
-	GoogleAccounts []analyticsGoogleAccount
-	Funnel         []analyticsFunnelStep
-	FunnelSources  []analyticsFunnelSource
+	Today                   *analyticsDay
+	Total                   analyticsDay
+	Days                    []analyticsDay
+	Products                []analyticsProduct
+	GoogleAccounts          []analyticsGoogleAccount
+	Funnel                  []analyticsFunnelStep
+	FunnelSources           []analyticsFunnelSource
+	Professional            *professionalAnalyticsReport
+	ProfessionalUnavailable bool
 }
 
 func (a *workspaceHTTP) RegisterAdmin(mux *http.ServeMux, shop *commerce.Shop) {
@@ -111,7 +114,29 @@ func (a *workspaceHTTP) renderAnalytics(ctx context.Context, w http.ResponseWrit
 	case "90":
 		days = 90
 	}
-	report, err := a.store.analytics(ctx, shop, time.Now(), days)
+	now := time.Now()
+	report, err := a.store.analytics(ctx, shop, now, days)
+	if err == nil && a.professionalPilot {
+		// Keep existing admin analytics usable even if optional pilot analytics fail.
+		y, m, d := now.In(indiaTime).Date()
+		today := time.Date(y, m, d, 0, 0, 0, 0, indiaTime)
+		pro, proErr := a.store.professionalAnalytics(ctx, today.AddDate(0, 0, 1-days), today.AddDate(0, 0, 1), now)
+		if proErr != nil {
+			log.Printf("professional analytics unavailable: %T", proErr)
+			report.ProfessionalUnavailable = true
+		} else {
+			approved := map[string]bool{}
+			for _, email := range strings.Split(a.professionalCreators, ",") {
+				if address := professionalEmail(email); address != "" {
+					approved[address] = true
+				}
+			}
+			for i := range pro.Applications {
+				pro.Applications[i].Approved = approved[professionalEmail(pro.Applications[i].Email)]
+			}
+			report.Professional = pro
+		}
+	}
 	var body bytes.Buffer
 	if err == nil {
 		err = analyticsPage.Execute(&body, report)

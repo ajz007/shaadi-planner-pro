@@ -79,8 +79,9 @@ type workspaceHTTP struct {
 	localTest  bool
 	adminEmail string
 	// Professional pilot is opt-in and separate from wedding authorization.
-	professionalPilot    bool
-	professionalCreators string
+	professionalPilot      bool
+	professionalCreators   string
+	professionalOnboarding bool
 	// Empty when organization credit redemption is disabled; otherwise test or live.
 	professionalCreditMode string
 	// reminders offers the studio's reminder email (StartReminders).
@@ -115,6 +116,8 @@ func (a *workspaceHTTP) startLogin(w http.ResponseWriter, r *http.Request) {
 		flow += ".setup"
 	} else if a.professionalPilot && r.URL.Query().Get("clientPortal") == "1" {
 		flow += ".client"
+	} else if a.professionalPilot && a.professionalOnboarding && r.URL.Query().Get("professional") == "1" {
+		flow += ".professional"
 	}
 	a.cookie(w, workspaceFlowCookie, flow, "/auth/google/callback", 300)
 	http.Redirect(w, r, a.login.authorizationURL(state, verifier), http.StatusSeeOther)
@@ -131,6 +134,7 @@ func (a *workspaceHTTP) finishLogin(w http.ResponseWriter, r *http.Request) {
 	flow, admin := strings.CutSuffix(cookie.Value, ".admin")
 	flow, setup := strings.CutSuffix(flow, ".setup")
 	flow, clientPortal := strings.CutSuffix(flow, ".client")
+	flow, professional := strings.CutSuffix(flow, ".professional")
 	state, verifier, valid := strings.Cut(flow, ".")
 	code := r.URL.Query().Get("code")
 	if !valid || len(state) != 43 || len(verifier) != 43 || code == "" ||
@@ -153,6 +157,8 @@ func (a *workspaceHTTP) finishLogin(w http.ResponseWriter, r *http.Request) {
 		destination += "/setup"
 	} else if clientPortal && a.professionalPilot {
 		destination = "/#client-portal"
+	} else if professional && a.professionalPilot && a.professionalOnboarding {
+		destination = "/#professional"
 	}
 	http.Redirect(w, r, destination, http.StatusSeeOther)
 }

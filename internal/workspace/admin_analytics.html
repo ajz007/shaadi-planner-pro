@@ -124,6 +124,55 @@
       </div>
       {{end}}
     </section>
+    {{if .ProfessionalUnavailable}}<p class="note">Professional analytics could not be loaded; other analytics are still available.</p>{{end}}
+    {{with .Professional}}
+    <section aria-labelledby="professional-activity">
+      <h2 id="professional-activity">Professional workspace · activation &amp; retention</h2>
+      <p class="note">Distinct authenticated Google accounts and organizations opening the professional workspace, in the selected period. Tracking begins with professional onboarding; a Google login alone does not count.</p>
+      <dl>
+        <div><dt>Professional visitors</dt><dd>{{.HomeVisitors}}</dd></div>
+        <div><dt>First observed visitors</dt><dd>{{.FirstVisitors}}</dd></div>
+        <div><dt>Approved creators who visited</dt><dd>{{.ApprovedVisitors}}</dd></div>
+        <div><dt>Returning professional visitors</dt><dd>{{.ReturningVisitors}}</dd></div>
+        <div><dt>Actual pilot requests submitted</dt><dd>{{.RequestsSubmitted}}</dd></div>
+        <div><dt>Organizations opened</dt><dd>{{.OrganizationsOpened}}</dd></div>
+        <div><dt>Organizations opened on 2+ days</dt><dd>{{.OrganizationsOpenedMultipleDays}}</dd></div>
+        <div><dt>Returned within 7 days</dt><dd>{{.ReturnedWithinSevenDays}} / {{.MaturedFirstVisitors}}</dd></div>
+      </dl>
+      <p class="note">Seven-day return denominator: first observed visitors in this period whose seven subsequent India-calendar days have fully elapsed. Returns on the same day do not count. A zero denominator means no mature cohort, not zero retention.</p>
+      <h3>Activation snapshot of organizations created this period</h3>
+      <div class="scroll" role="region" aria-label="Professional activation snapshot" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Current state</th><th scope="col">Organizations</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Organizations created</th><td>{{.NewOrganizations}}</td></tr>
+            <tr><th scope="row">At least one active wedding project</th><td>{{.WithProject}}</td></tr>
+            <tr><th scope="row">Active project with guests</th><td>{{.WithGuests}}</td></tr>
+            <tr><th scope="row">Staff invitation recorded</th><td>{{.WithInvite}}</td></tr>
+            <tr><th scope="row">Active staff member joined</th><td>{{.WithStaff}}</td></tr>
+            <tr><th scope="row">Reusable template</th><td>{{.WithTemplate}}</td></tr>
+            <tr><th scope="row">Published client portal on active project</th><td>{{.WithPortal}}</td></tr>
+            <tr><th scope="row">Two or more active projects</th><td>{{.WithRepeatProject}}</td></tr>
+            <tr><th scope="row">Live purchased credits (including later refunds)</th><td>{{.WithLivePurchase}}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Independent milestones, not an ordered conversion funnel. Counts show retained current data; deleted, expired and refunded weddings do not count as active projects. Earlier activity before tracking isn't inferred from sign-in history.</p>
+      <h3>Professional pilot requests · latest 100 across all dates</h3>
+      {{if .Applications}}
+      <div class="scroll limited-height" role="region" aria-label="Pilot requests" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Business</th><th scope="col" class="text">Verified email</th><th scope="col">Weddings/year</th><th scope="col">Submitted</th><th scope="col">Updated</th><th scope="col">Access</th></tr></thead>
+          <tbody>{{range .Applications}}
+            <tr><th scope="row">{{.BusinessName}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{end}}</td><td>{{.Volume}}</td><td>{{.Submitted}}</td><td>{{.Updated}}</td>
+              <td>{{if .HasOrganization}}Organization created{{else if .Approved}}Approved · awaiting setup{{else}}Not approved yet{{end}}</td></tr>
+          {{end}}</tbody>
+        </table>
+      </div>
+      <p class="note">Applicants gave permission to contact them about their request. Approval remains the server pilot-creator allowlist; a request never creates access or a credit.</p>
+      {{else}}<p class="note">No in-app pilot requests submitted yet.</p>{{end}}
+    </section>
+    {{end}}
     <section aria-labelledby="accounts">
       <h2 id="accounts">Google accounts</h2>
       <p class="note">All registered Google accounts, newest first, across all dates. Sign-ins and days active count from when per-account history started; older accounts show a dash until they sign in again. Owners and co-organizers count as managers. Planner weddings are full planners; invitations are invitation-only weddings, paid or not, and unpaid ones are removed after 60 days.</p>

@@ -84,8 +84,8 @@ func TestProfessionalCredits(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if count("SELECT max(version) FROM workspace_migrations") != 50 {
-		t.Fatal("expected v50")
+	if count("SELECT max(version) FROM workspace_migrations") != 51 {
+		t.Fatal("expected v51")
 	}
 	if err := store.migrate(ctx); err != nil {
 		t.Fatal(err)
