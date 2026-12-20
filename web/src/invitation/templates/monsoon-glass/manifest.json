@@ -1,0 +1,47 @@
+{
+  "id": "monsoon-glass",
+  "version": 1,
+  "order": 32,
+  "name": "Monsoon Glass",
+  "description": "Rain runs down a fogged window until a fingertip wipes it clear to show your names, then the invitation unfolds behind rain-streaked glass, with every function floating down a stream on its own paper boat.",
+  "premium": false,
+  "tags": {
+    "mood": ["romantic", "serene"],
+    "region": ["all-india"],
+    "time": "any"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "monsoon",
+      "choices": [
+        { "value": "monsoon", "label": "Monsoon Green & Grey", "swatch": ["#e6ece7", "#2f6b4f", "#16302a"] },
+        { "value": "rain-blue", "label": "Rain Blue & Marigold", "swatch": ["#e3eaf2", "#e89a1c", "#17283f"] },
+        { "value": "night-rain", "label": "Night Rain (dark)", "swatch": ["#0f1d22", "#e8b65a", "#e9f1ee"] }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the window",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the glass to wipe away the mist”."
+    },
+    {
+      "key": "rainfall",
+      "label": "Rain falling behind the page",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "paperBoats",
+      "label": "“Float a paper boat” button",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
