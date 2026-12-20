@@ -16,6 +16,8 @@ type professionalAnalyticsReport struct {
 	RequestsSubmitted, OrganizationsOpened, OrganizationsOpenedMultipleDays                                                         int64
 	NewOrganizations, WithProject, WithGuests, WithInvite, WithStaff, WithTemplate, WithPortal, WithRepeatProject, WithLivePurchase int64
 	Applications                                                                                                                    []professionalApplicationRow
+	Campaigns                                                                                                                       []professionalCampaignRow
+	CampaignsUnavailable                                                                                                            bool
 }
 
 // Distinguish tracked account activity from an organization creation cohort.

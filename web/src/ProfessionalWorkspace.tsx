@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
+import { readProfessionalCampaign, forgetProfessionalCampaign } from './ProfessionalCampaign'
+import { ProfessionalInvitationShare, invitationExpiry } from './ProfessionalInvitationShare'
+import type { TeamInvitation } from './ProfessionalInvitationShare'
 import { ProfessionalProjects } from './ProfessionalProjects'
 import { ProfessionalTemplates } from './ProfessionalTemplates'
 import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
@@ -15,7 +18,7 @@ import './professional-workspace.css'
 
 type Session = { configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
 type Organization = { id: string; name: string; role: 'owner' | 'staff' }
-type Invitation = { id: string; name: string; email?: string }
+type Invitation = TeamInvitation
 type Staff = { accountId: string; name: string }
 type Home = { canCreate: boolean; organizations: Organization[]; invitations: Invitation[]; pilotRequest?: ProfessionalPilotRequest }
 type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[]; weddings: ProfessionalWedding[]; passRequired: boolean; passAvailable: boolean; credits?: ProfessionalCredits; templates?: ProfessionalTemplateSummary[]; activation?: ProfessionalActivation }
@@ -54,6 +57,11 @@ export function ProfessionalWorkspace() {
       void workspaceRequest<Home>(root, undefined, controller.signal).then(next => {
         if (controller.signal.aborted) return
         setHome(next)
+        if (session.professionalOnboarding && !session.localTest) {
+          const campaign = readProfessionalCampaign()
+          if (campaign) void workspaceRequest('/professional/campaign', campaign)
+            .then(() => forgetProfessionalCampaign()).catch(() => {})
+        }
         setSelected(current => next.organizations.some(org => org.id === current)
           ? current : next.organizations[0]?.id ?? '')
       }).catch(failure => {
@@ -113,7 +121,7 @@ export function ProfessionalWorkspace() {
     void mutate(async () => {
       await workspaceRequest(orgPath(selected) + '/invitations', { email })
       setEmail('')
-    }, 'Invitation saved. Tell your teammate to sign in with the invited Google email and open Professional workspace.')
+    }, 'Invitation saved. Copy the invitation message or open an addressed email draft below. No email was sent automatically.')
   }
 
   useEffect(() => { setView('projects') }, [selected])
@@ -179,8 +187,9 @@ export function ProfessionalWorkspace() {
           </section>}
           {!!home.invitations.length && <section className="focus-card">
             <h2>Team invitations</h2>
+            <p>Accept an invitation to join the organization you were invited to. You do not need to request pilot creator access.</p>
             <ul className="professional-team-list">{home.invitations.map(item => <li key={item.id}>
-              <strong>{item.name}</strong>
+              <div><strong>{item.name}</strong>{item.expiresAt && <small>Expires {invitationExpiry(item.expiresAt)}</small>}</div>
               <button type="button" disabled={busy} onClick={() => void mutate(async () => {
                 const result = await workspaceRequest<{ id: string }>(root + '/invitations/' + encodeURIComponent(item.id) + '/accept', {})
                 setSelected(result.id)
@@ -229,7 +238,7 @@ export function ProfessionalWorkspace() {
                   onChange={event => setEmail(event.target.value)} required maxLength={254} /></label>
                 <button type="submit" disabled={busy || !email.trim()}>Invite staff</button>
               </form>
-              <p className="professional-help">No email is sent automatically. Ask your teammate to open <a href="/#professional">Professional workspace</a> after signing in.</p>
+              <p className="professional-help">No email is sent automatically. After saving an invitation, copy its message or open an email draft below. Only the invited verified Google email can accept it. Reinviting the same email renews the seven-day window.</p>
               <h3>Active staff ({opened.staff.length})</h3>
               {opened.staff.length === 0 && <p>No staff members yet.</p>}
               <ul className="professional-team-list">{opened.staff.map(member => <li key={member.accountId}>
@@ -246,7 +255,7 @@ export function ProfessionalWorkspace() {
               <h3>Pending invitations ({opened.invitations.length})</h3>
               {opened.invitations.length === 0 && <p>No pending invitations.</p>}
               <ul className="professional-team-list">{opened.invitations.map(item => <li key={item.id}>
-                <span>{item.email}</span>
+                <div className="professional-invite-address"><strong>{item.email}</strong><ProfessionalInvitationShare invite={item} organization={opened.organization.name} busy={busy} /></div>
                 <button className="focus-secondary" type="button" disabled={busy} aria-label={'Withdraw invitation for ' + item.email}
                   onClick={() => void mutate(async () => {
                     await workspaceRequest(orgPath(selected) + '/invitations/' + encodeURIComponent(item.id) + '/revoke', {})

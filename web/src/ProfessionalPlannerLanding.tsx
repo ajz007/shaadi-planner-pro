@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { workspaceRequest } from './WorkspaceData'
+import { useEffect } from 'react'
+import { useProfessionalPublic } from './ProfessionalPublicActions'
 import { SiteNav } from './SiteNav'
 import { PlannerExploreLink } from './PlannerExploreLink'
 import { analyticsChoice, trackStorefrontEvent } from './shopAnalytics'
@@ -16,19 +16,13 @@ const capabilities = [
   { title: 'Budgets & vendor coordination', detail: 'Track vendor comparisons, expenses, payments and the wedding budget; grant finance access selectively.', href: '/#demo', action: 'Explore the wedding planner' },
 ] as const
 
-function measure(event: 'planner_pilot_contact_click' | 'planner_demo_click' | 'planner_pilot_open_click', placement: string) {
+function measure(event: 'planner_pilot_contact_click' | 'planner_demo_click' | 'planner_pilot_open_click' | 'planner_pricing_click', placement: string) {
   if (analyticsChoice() === 'yes') trackStorefrontEvent(event, { placement })
 }
 
 export function ProfessionalPlannerLanding() {
-  const [pilot, setPilot] = useState<{ professionalOnboarding?: boolean; professionalURL?: string }>()
-  useEffect(() => {
-    document.title = 'For Wedding Planners | Shaadi Planner Pro'
-    const controller = new AbortController()
-    void workspaceRequest<{ professionalOnboarding?: boolean; professionalURL?: string }>('/session', undefined, controller.signal)
-      .then(result => { if (!controller.signal.aborted) setPilot(result) }).catch(() => {})
-    return () => controller.abort()
-  }, [])
+  const pilot = useProfessionalPublic()
+  useEffect(() => { document.title = 'For Wedding Planners | Shaadi Planner Pro' }, [])
   const workspaceURL = pilot?.professionalURL || '/#professional'
 
   return <main className="public-shell professional-landing">
@@ -42,9 +36,10 @@ export function ProfessionalPlannerLanding() {
           {pilot?.professionalOnboarding ?
             <a className="public-primary" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'hero')}>Get started with the pilot</a> :
             <a className="public-primary" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'hero')}>Enquire about the pilot</a>}
-          <PlannerExploreLink className="public-sample-link" href="/#demo" onClick={() => measure('planner_demo_click', 'hero')}>Explore sample wedding</PlannerExploreLink>
+          <a className="public-sample-link" href="/for-wedding-planners/demo" onClick={() => measure('planner_demo_click', 'agency_hero')}>Explore sample agency</a>
+          <a className="public-sample-link" href="/for-wedding-planners/pricing" onClick={() => measure('planner_pricing_click', 'hero')}>See pricing</a>
         </div>
-        <p className="public-sample-note">The sample uses fictional data and needs no sign-in. Professional organization setup requires pilot approval.</p>
+        <p className="public-sample-note">The sample agency uses fictional data and needs no sign-in. Professional organization setup requires pilot approval.</p>
       </div>
       <div className="professional-brief">
         <h2>Your agency at a glance</h2>
@@ -83,8 +78,9 @@ export function ProfessionalPlannerLanding() {
         <h3>Pilot scope</h3>
         <p>Approved organizations can manage separate wedding projects, staff assignments, templates, operational deadlines and client portals. Each wedding keeps its own permissions.</p>
         <h3>Pay per wedding</h3>
-        <p>One organization wedding credit unlocks one full wedding project. Credits are separate from personal Family Passes; unused credits do not expire. Package availability and prices are shown inside the workspace when sales are enabled.</p>
+        <p>One organization wedding credit unlocks one full wedding project. Credits are separate from personal Family Passes; unused credits do not expire. View available or proposed packages on our professional pricing page. Checkout is only available to approved owners when enabled.</p>
         <p>No payment is required to request pilot access. Ask us about a complimentary pilot credit.</p>
+        <p><a href="/for-wedding-planners/pricing" onClick={() => measure('planner_pricing_click', 'pilot_details')}>View professional pricing →</a></p>
         {pilot?.professionalOnboarding ?
           <a className="professional-contact" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'pilot_details')}>Open professional workspace</a> :
           <a className="professional-contact" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'pilot_details')}>Email us about the pilot</a>}

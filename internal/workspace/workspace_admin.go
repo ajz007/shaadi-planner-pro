@@ -134,6 +134,15 @@ func (a *workspaceHTTP) renderAnalytics(ctx context.Context, w http.ResponseWrit
 			for i := range pro.Applications {
 				pro.Applications[i].Approved = approved[professionalEmail(pro.Applications[i].Email)]
 			}
+			campaignCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+			campaigns, campaignErr := a.store.professionalCampaignAnalytics(campaignCtx, today.AddDate(0, 0, 1-days), today.AddDate(0, 0, 1), now)
+			cancel()
+			if campaignErr != nil {
+				pro.CampaignsUnavailable = true
+				log.Printf("professional campaign analysis unavailable: %T", campaignErr)
+			} else {
+				pro.Campaigns = campaigns
+			}
 			report.Professional = pro
 		}
 	}

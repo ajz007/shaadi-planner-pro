@@ -22,6 +22,8 @@ const GuestEditor = lazy(async () => {
   await import('./focus.css')
   return { default: (await import('./invitations/GuestEditor')).GuestEditor }
 })
+const ProfessionalAgencyDemo = lazy(() => import('./ProfessionalAgencyDemo').then(module => ({ default: module.ProfessionalAgencyDemo })))
+const ProfessionalPricing = lazy(() => import('./ProfessionalPricing').then(module => ({ default: module.ProfessionalPricing })))
 const ProfessionalPlannerLanding = lazy(() => import('./ProfessionalPlannerLanding').then(module => ({ default: module.ProfessionalPlannerLanding })))
 const OnlinePlanner = lazy(() => import('./OnlinePlanner').then(module => ({ default: module.OnlinePlanner })))
 
@@ -288,6 +290,12 @@ function App() {
   } else if (path === '/invitations/design') {
     page = <GuestEditor />
     loading = 'Opening your invitation…'
+  } else if (path === '/for-wedding-planners/demo') {
+    page = <ProfessionalAgencyDemo />
+    loading = 'Opening sample agency…'
+  } else if (path === '/for-wedding-planners/pricing') {
+    page = <ProfessionalPricing />
+    loading = 'Opening professional pricing…'
   } else if (path === '/for-wedding-planners') {
     page = <ProfessionalPlannerLanding />
     loading = 'Opening the professional planner pilot…'
@@ -330,9 +338,10 @@ function App() {
   const section = hash.split('?')[0]
   const demo = path === '/' && /^#demo(?:\/[a-z-]+)?$/.test(section)
   const sample = path === '/' && section === '#dashboard'
-  const publicPage = (hash === '' && (path === '/' || path === '/shop' || path === '/invitations' || path === '/invitations/design' || path === '/for-wedding-planners' || !!item)) || demo || sample
+  const professionalPublic = ['/for-wedding-planners', '/for-wedding-planners/demo', '/for-wedding-planners/pricing'].includes(path)
+  const publicPage = (hash === '' && (path === '/' || path === '/shop' || path === '/invitations' || path === '/invitations/design' || professionalPublic || !!item)) || demo || sample
   const purchasePage = path === '/shop/purchase' || path === '/excel-kit/purchase'
-  const analyticsPath = purchasePage || path === '/shop' || path === '/invitations' || path === '/invitations/design' || path === '/for-wedding-planners' || item || (path === '/' && !hash) ? path : undefined
+  const analyticsPath = purchasePage || path === '/shop' || path === '/invitations' || path === '/invitations/design' || professionalPublic || item || (path === '/' && !hash) ? path : undefined
   return <ShopMeasurement pageKey={publicPage ? path + section : undefined} analyticsPath={analyticsPath} item={item} demo={demo || sample}>
     <AppErrorBoundary key={path + section}>{content}</AppErrorBoundary>
   </ShopMeasurement>

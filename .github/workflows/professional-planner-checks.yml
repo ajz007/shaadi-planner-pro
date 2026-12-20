@@ -37,3 +37,23 @@ jobs:
           go-version-file: go.mod
       - name: Verify public and protected routes
         run: go test ./cmd/shaadi-planner -run '^TestPaidKitCannotBeServedAsStaticFile$' -count=1
+
+      - name: Desktop and mobile professional smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$chrome" ]; then
+            (cd web && npx playwright-core install --with-deps chromium)
+          else
+            export CHROME_PATH="$chrome"
+          fi
+          go run ./cmd/shaadi-planner > /tmp/shaadi-professional-smoke.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat /tmp/shaadi-professional-smoke.log' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/healthz >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/healthz >/dev/null
+          (cd web && node scripts/professional-public.test.mjs)
