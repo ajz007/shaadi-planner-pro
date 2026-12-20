@@ -15,6 +15,7 @@ import { WeddingDate } from './WeddingDate'
 import { PhotoField } from './PhotoField'
 import { MonogramEditor, StoryEditor } from './StoryEditor'
 import { photoUrl } from '../invitation/photos'
+import { PreviewLink, type InvitationPreviewLink } from './PreviewLink'
 import { ShareLink, type InvitationShare } from './ShareLink'
 import { InvitationPackCheckout, packReturnKey, payment } from './InvitationPackCheckout'
 import { trackFunnel } from '../funnel'
@@ -22,7 +23,7 @@ import { takeFirstVideo } from '../WeddingInvitationPreview'
 import './studio.css'
 
 type Status = { live: boolean; everPublished: boolean; publishedAt?: string; savedAt?: string; unpublishedChanges: boolean }
-type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[]; share?: InvitationShare
+type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[]; share?: InvitationShare; preview?: InvitationPreviewLink
   // namesKept: the couple's names are fixed now that this paid wedding has published or made a video.
   namesKept?: boolean }
 type View = 'designs' | 'edit' | 'publish' | 'videos'
@@ -205,6 +206,10 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     setError('')
     if (dirty) await saveDraft()
   }
+  // The family's preview shows the saved draft, so there has to be one.
+  async function beforePreview() {
+    if (dirty || settings!.revision === 0) await saveDraft()
+  }
   async function run(work: () => Promise<string>) {
     setBusy(true)
     setError('')
@@ -274,6 +279,9 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
   const canPublish = dirty || settings.unpublishedChanges || !settings.live
   // An unpaid invitation-only wedding can design and preview, not publish.
   const mayPublish = wedding.paid !== false
+  // Once live, guests have the share link; a preview link still working can be turned off.
+  const familyPreview = (!settings.live || settings.preview?.url) && <PreviewLink path={path} link={settings.preview} saveDraft={beforePreview}
+    onChange={preview => setSettings(current => current && { ...current, preview })} />
   const status = !settings.everPublished ? ['Not published yet', '']
     : !settings.live ? ['Hidden from guests', '']
       : settings.unpublishedChanges || dirty ? ['Live · unpublished changes', ' is-pending'] : ['Live for guests', ' is-live']
@@ -471,6 +479,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
           }}>Stop showing to guests</button>}
         </div>}
       </section>
+      {familyPreview}
       {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} beforeCheckout={beforeCheckout} />}
       {settings.share && <ShareLink path={path} share={settings.share} live={settings.live} weddingName={wedding.name}
         onChange={share => setSettings(current => current && { ...current, share })} />}
@@ -494,6 +503,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       </section>}
       <WhatsAppVideo path={path} publishedAt={settings.publishedAt} weddingName={wedding.name} autoStart={firstVideo}
         invitationOnly={wedding.plan === 'invitation'} onPublish={() => setView('publish')} />
+      {familyPreview}
       {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} beforeCheckout={beforeCheckout} />}
       {mayPublish && !settings.live && <section className="focus-card studio-next">
         <h2>Next: Publish & send</h2>

@@ -235,20 +235,9 @@ func (a *workspaceHTTP) sharedPhoto(w http.ResponseWriter, r *http.Request) {
 // sharePage serves the app with the invitation's title and preview card in
 // the page head, because WhatsApp reads those without running scripts.
 func (a *workspaceHTTP) sharePage(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Robots-Tag", "noindex")
-	file := a.indexFile
-	if file == "" {
-		file = "web/dist/index.html"
-	}
-	index, err := os.ReadFile(file)
-	if err != nil {
-		http.Error(w, "unavailable", http.StatusServiceUnavailable)
-		return
-	}
 	slug := r.PathValue("slug")
 	var shared sharedInvitation
-	err = errWorkspaceNotFound
+	err := errWorkspaceNotFound
 	if shareSlugPattern.MatchString(slug) {
 		shared, err = findSharedInvitation(r.Context(), a.store.db, slug)
 	}
@@ -271,11 +260,36 @@ func (a *workspaceHTTP) sharePage(w http.ResponseWriter, r *http.Request) {
 			`<meta property="og:url" content="`+html.EscapeString(a.shareURL(slug))+`" />`)
 		if shared.Photo {
 			tags = append(tags, `<meta property="og:image" content="`+html.EscapeString(a.shareURL(slug)+"/photo.jpg")+`" />`)
-		} else if card := shareCard(shared.Design); card != nil {
+		} else {
 			// Without the couple's photo, the card shows the invitation's design.
-			tags = append(tags, `<meta property="og:image" content="`+html.EscapeString(a.origin+"/share-cards/"+shared.Design+".jpg")+`" />`,
-				`<meta property="og:image:width" content="1200" />`, `<meta property="og:image:height" content="630" />`)
+			tags = append(tags, a.designCardTags(shared.Design)...)
 		}
+	}
+	a.writeLinkPage(w, status, title, description, tags)
+}
+
+// designCardTags are the head tags for a design's link card, if it has one.
+func (a *workspaceHTTP) designCardTags(design string) []string {
+	if shareCard(design) == nil {
+		return nil
+	}
+	return []string{`<meta property="og:image" content="` + html.EscapeString(a.origin+"/share-cards/"+design+".jpg") + `" />`,
+		`<meta property="og:image:width" content="1200" />`, `<meta property="og:image:height" content="630" />`}
+}
+
+// writeLinkPage serves the app with a link's own title, description and card
+// tags. Search engines are told not to list it.
+func (a *workspaceHTTP) writeLinkPage(w http.ResponseWriter, status int, title, description string, tags []string) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex")
+	file := a.indexFile
+	if file == "" {
+		file = "web/dist/index.html"
+	}
+	index, err := os.ReadFile(file)
+	if err != nil {
+		http.Error(w, "unavailable", http.StatusServiceUnavailable)
+		return
 	}
 	tags = append(tags, `<meta name="robots" content="noindex" />`,
 		`<meta property="og:title" content="`+html.EscapeString(title)+`" />`,

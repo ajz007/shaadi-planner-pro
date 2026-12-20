@@ -18,6 +18,7 @@ Reference for turning Shaadi Planner Pro's guest page into a full digital invita
 | 2026-12-05 | Launch blocker for the pack: `SHAADI_FIRST_WEDDING_DISCOUNT_PERCENT` defaults to 100, which makes the first Family Pass free. Lower it or limit it to pilot accounts before taking pack orders. |
 | 2026-12-05 | Buying the Invitation Pack uses up the account's first-wedding Family Pass offer; after the pack, the way to the planner is the ₹2,000 upgrade. When pack orders open, the first-wedding discount goes to 50% (first Family Pass ₹1,499). The server refuses to open pack orders while the discount is 100%. |
 | 2026-12-05 | The ₹2,000 upgrade turns the pack's pass and wedding into the Family Pass in place and includes the All-in-One download. Refunding the upgrade turns the wedding back into an Invitation Pack wedding (planner records kept but locked); refunding the pack closes the whole wedding, so support refunds both together. Upgrades are open whenever pack orders are. |
+| 2026-12-20 | First ad test (7–19 December, ₹4,638): about half the people who chose a design left at sign-in, and almost nobody who made an invitation came back or paid. Sign-in now talks about the invitation they chose. A free family preview link (`/p/{slug}`) shows the saved draft for 7 days with a PREVIEW mark, without contacts or music, so it doesn’t replace the paid share link. The funnel counts `preview_link` (links made) and `preview_view` (openings, organizers included). |
 
 ## Status
 

@@ -144,3 +144,10 @@
 .invite-stay h3 small { font-weight: 400; }
 .invite-stay p { margin: .2rem 0; }
 .invite-stay-address { white-space: pre-line; opacity: .85; }
+
+/* A family preview stays marked over the opening and every section, and lets taps through. */
+.family-preview-mark { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+.family-preview-mark span { transform: rotate(-32deg); color: #fff; font: 800 clamp(3.4rem, 19vw, 9rem)/1 system-ui, sans-serif; letter-spacing: .06em;
+  opacity: .3; text-shadow: 0 0 2px #000, 0 0 14px rgb(0 0 0 / .55); }
+.family-preview-note { position: fixed; top: .5rem; left: 50%; z-index: 91; margin: 0; padding: .3rem .85rem; transform: translateX(-50%); border-radius: 999px;
+  background: #24382f; color: #fff; font: 500 .82rem/1.5 system-ui, sans-serif; white-space: nowrap; pointer-events: none; }

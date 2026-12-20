@@ -10,7 +10,7 @@ import { PreviewFrame, type Device } from '../studio/PreviewFrame'
 import { SampleVideo, sampleLength, type SampleKind } from '../studio/SampleVideo'
 import { Swatch } from '../studio/fields'
 import { moodLabels, palettesOf, thumbnailFor, timeLabels } from '../studio/designs'
-import { invitationStartKey, type InvitationStart } from '../WeddingInvitationPreview'
+import { invitationStartKey, type InvitationStart } from '../invitationStart'
 import { trackFunnel } from '../funnel'
 import sample from '../invitation/sample-wedding.json'
 import { Toran } from '../home/art'
@@ -119,7 +119,7 @@ export function InvitationsLanding() {
   }
 
   function start(item = template, palette = design.palette) {
-    const choice: InvitationStart = { bride: names.bride.trim(), groom: names.groom.trim(), date: names.date, template: item.id, palette }
+    const choice: InvitationStart = { bride: names.bride.trim(), groom: names.groom.trim(), date: names.date, template: item.id, palette, design: item.name }
     try { localStorage.setItem(invitationStartKey, JSON.stringify(choice)) } catch { /* Setup asks for the details again. */ }
     trackFunnel('start_click')
     window.location.assign('/#workspace/setup')
