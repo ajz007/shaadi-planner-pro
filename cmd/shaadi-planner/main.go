@@ -99,6 +99,7 @@ func main() {
 	shop.Register(mux)
 	app.RegisterAdmin(mux, shop)
 	app.RegisterFamilyPass(mux, shop.FamilyPassStatus, shop.CreateFamilyPassOrder)
+	app.RegisterProfessionalCreditCheckout(mux, shop.ProfessionalCreditPacks, shop.CreateProfessionalCreditOrder)
 	app.RegisterInvitationPack(mux, shop.InvitationPackStatus, shop.CreateInvitationPackOrder)
 	app.RegisterInvitationUpgrade(mux, shop.InvitationUpgradeStatus, shop.CreateInvitationUpgradeOrder)
 	server := &http.Server{

@@ -32,6 +32,14 @@ func (s *Shop) recover(w http.ResponseWriter, r *http.Request) {
 		s.fail(w)
 		return
 	}
+	_, err = s.db.ExecContext(r.Context(), `UPDATE professional_credit_orders SET receipt_due_at=now(),
+		receipt_version=receipt_version+1, receipt_requested_at=now()
+		WHERE mode=$1 AND buyer_email=$2 AND paid_at IS NOT NULL AND refunded_at IS NULL AND receipt_due_at IS NULL
+		AND receipt_requested_at <= now()-interval '10 minutes'`, s.mode, email)
+	if err != nil {
+		s.fail(w)
+		return
+	}
 	httpx.Reply(w, 202, map[string]bool{"accepted": true})
 }
 
@@ -47,6 +55,18 @@ func (s *Shop) SendReceipts(ctx context.Context) {
 			if err != nil {
 				if ctx.Err() == nil {
 					log.Printf("Shop receipt queue: %v", err)
+				}
+				break
+			}
+			if !work {
+				break
+			}
+		}
+		for range 20 {
+			work, err := s.sendProfessionalCreditReceipt(ctx)
+			if err != nil {
+				if ctx.Err() == nil {
+					log.Print("Professional credit receipt queue unavailable")
 				}
 				break
 			}

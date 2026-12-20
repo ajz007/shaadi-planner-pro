@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 import './professional-projects.css'
+import { ProfessionalCreditCheckout } from './ProfessionalCreditCheckout'
 import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
 
 export type ProfessionalWedding = {
@@ -106,6 +107,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
         <div><strong>{credits.revoked}</strong><span>Revoked (all time)</span></div>
       </div>
       <p>One credit creates one full wedding project. Unused credits do not expire. Existing personal passes remain separate.</p>
+      <ProfessionalCreditCheckout organizationId={organizationId} busy={busy} />
       <p><a href={'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Professional wedding credits — ' + organizationId)}>Contact support about wedding credits</a></p>
       {(credits.grants ?? []).length > 0 && <details>
         <summary>Credit grant and redemption history</summary>
