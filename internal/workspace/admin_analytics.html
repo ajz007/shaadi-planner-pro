@@ -118,8 +118,8 @@
       <h2 id="funnel-sources" style="margin-top:1.2rem">By campaign source</h2>
       <div class="scroll limited-height" role="region" aria-labelledby="funnel-sources" tabindex="0">
         <table aria-labelledby="funnel-sources">
-          <thead><tr><th scope="col">Source</th><th scope="col">Page visits</th><th scope="col">Chose to make one</th><th scope="col">Made a video</th></tr></thead>
-          <tbody>{{range .FunnelSources}}<tr><th scope="row">{{.Source}}</th><td>{{.Views}}</td><td>{{.Starts}}</td><td>{{.Videos}}</td></tr>{{end}}</tbody>
+          <thead><tr><th scope="col">Source</th><th scope="col">Page visits</th><th scope="col">Tried names</th><th scope="col">Chose to make one</th><th scope="col">Edited as a guest</th><th scope="col">Chose to save</th><th scope="col">Created a wedding</th><th scope="col">Made a video</th><th scope="col">Started pack checkout</th></tr></thead>
+          <tbody>{{range .FunnelSources}}<tr><th scope="row">{{.Source}}</th><td>{{.Views}}</td><td>{{.Tries}}</td><td>{{.Starts}}</td><td>{{.Edits}}</td><td>{{.Saves}}</td><td>{{.Weddings}}</td><td>{{.Videos}}</td><td>{{.Checkouts}}</td></tr>{{end}}</tbody>
         </table>
       </div>
       {{end}}

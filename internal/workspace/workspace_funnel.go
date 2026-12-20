@@ -105,8 +105,8 @@ type analyticsFunnelStep struct {
 }
 
 type analyticsFunnelSource struct {
-	Source                string
-	Views, Starts, Videos int64
+	Source                                                          string
+	Views, Tries, Starts, Edits, Saves, Weddings, Videos, Checkouts int64
 }
 
 func (s *workspaceStore) funnelAnalytics(ctx context.Context, start, end time.Time) ([]analyticsFunnelStep, []analyticsFunnelSource, error) {
@@ -138,10 +138,20 @@ func (s *workspaceStore) funnelAnalytics(ctx context.Context, start, end time.Ti
 		switch step {
 		case "landing_view":
 			row.Views += sessions
+		case "try_names":
+			row.Tries += sessions
 		case "start_click":
 			row.Starts += sessions
+		case "guest_edit":
+			row.Edits += sessions
+		case "guest_save":
+			row.Saves += sessions
+		case "wedding_created":
+			row.Weddings += sessions
 		case "video_render":
 			row.Videos += sessions
+		case "pack_checkout":
+			row.Checkouts += sessions
 		}
 	}
 	if err := rows.Err(); err != nil {
