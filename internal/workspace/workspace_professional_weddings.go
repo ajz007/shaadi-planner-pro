@@ -86,6 +86,7 @@ func (a *workspaceHTTP) createProfessionalWedding(w http.ResponseWriter, r *http
 	var input struct {
 		Name, Date, TimeZone, CreationKey string
 		UseFamilyPass                     bool
+		UseProfessionalCredit             bool
 		TemplateID                        string
 		TemplateRevision                  int
 	}
@@ -127,10 +128,13 @@ func (a *workspaceHTTP) createProfessionalWedding(w http.ResponseWriter, r *http
 		return
 	}
 
-	// This is a full existing planner wedding, not an invitation draft or a
-	// new entitlement. Do not consume a personal account pass unexpectedly,
-	// and never bypass the existing Family Pass requirement.
-	if a.store.passMode != "" && !input.UseFamilyPass {
+	// A request must choose exactly one funding source when access is required.
+	// Older clients can still explicitly use their personal Family Pass.
+	if input.UseProfessionalCredit && (a.professionalCreditMode == "" || input.UseFamilyPass) {
+		httpx.Fail(w, http.StatusUnprocessableEntity, "Choose one available funding method for this wedding.")
+		return
+	}
+	if !input.UseProfessionalCredit && a.store.passMode != "" && !input.UseFamilyPass {
 		httpx.Fail(w, http.StatusUnprocessableEntity, "Confirm that this wedding will use one available Family Pass.")
 		return
 	}
@@ -153,7 +157,11 @@ func (a *workspaceHTTP) createProfessionalWedding(w http.ResponseWriter, r *http
 			return
 		}
 	}
-	wedding, err = a.store.createWeddingWithPass(ctx, tx, actor, strings.TrimSpace(input.Name), input.Date, input.TimeZone)
+	if input.UseProfessionalCredit {
+		wedding, err = a.createWeddingWithCredit(ctx, tx, org, actor, strings.TrimSpace(input.Name), input.Date, input.TimeZone)
+	} else {
+		wedding, err = a.store.createWeddingWithPass(ctx, tx, actor, strings.TrimSpace(input.Name), input.Date, input.TimeZone)
+	}
 	if err == nil {
 		_, err = tx.ExecContext(ctx, `INSERT INTO professional_organization_weddings
 			(organization_id, wedding_id, creation_key) VALUES ($1,$2,$3)`, org, wedding, input.CreationKey)

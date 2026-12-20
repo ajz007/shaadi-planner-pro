@@ -41,6 +41,7 @@ type professionalDetail struct {
 	PassRequired  bool                          `json:"passRequired"`
 	PassAvailable bool                          `json:"passAvailable"`
 	Templates     []professionalTemplateSummary `json:"templates,omitempty"`
+	Credits       *professionalCreditStatus     `json:"credits,omitempty"`
 }
 
 func professionalEmail(raw string) string {
@@ -229,6 +230,10 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 		result.PassAvailable, err = a.professionalPassAvailable(ctx, actor)
 		if err == nil {
 			result.Templates, err = a.professionalTemplateSummaries(ctx, org, actor)
+		}
+		if err == nil && a.professionalCreditMode != "" {
+			// Billing is owner-only; staff never receive balance or grant history.
+			result.Credits, err = a.professionalCredits(ctx, org, actor)
 		}
 	}
 	if err != nil {

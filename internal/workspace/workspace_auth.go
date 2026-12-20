@@ -81,6 +81,8 @@ type workspaceHTTP struct {
 	// Professional pilot is opt-in and separate from wedding authorization.
 	professionalPilot    bool
 	professionalCreators string
+	// Empty when organization credit redemption is disabled; otherwise test or live.
+	professionalCreditMode string
 	// reminders offers the studio's reminder email (StartReminders).
 	reminders bool
 	// video renders WhatsApp videos; nil when they are not configured.

@@ -8,11 +8,15 @@ export type ProfessionalWedding = {
   id: string; name: string; date: string; timeZone: string; role: 'owner' | 'co-organizer'
   exportOnly?: boolean; accessEndsAt?: string; assignedStaff?: string[]
 }
+export type ProfessionalCredits = {
+  available: number; used: number; revoked: number
+  grants: { id: string; kind: 'complimentary' | 'purchase'; quantity: number; available: number; used: number; revoked: number; grantedAt: string }[]
+}
 type Staff = { accountId: string; name: string }
 type DateFilter = 'all' | 'upcoming' | 'past'
 type Props = {
   organizationId: string; owner: boolean; staff: Staff[]; weddings: ProfessionalWedding[]
-  passRequired: boolean; passAvailable: boolean; busy: boolean; templates: ProfessionalTemplateSummary[]
+  passRequired: boolean; passAvailable: boolean; credits?: ProfessionalCredits; busy: boolean; templates: ProfessionalTemplateSummary[]
   mutate: (action: () => Promise<void>, message: string) => Promise<void>
 }
 
@@ -34,7 +38,7 @@ function weddingDate(date: string) {
     .format(new Date(date + 'T00:00:00Z'))
 }
 
-export function ProfessionalProjects({ organizationId, owner, staff, weddings, passRequired, passAvailable, busy, templates, mutate }: Props) {
+export function ProfessionalProjects({ organizationId, owner, staff, weddings, passRequired, passAvailable, credits, busy, templates, mutate }: Props) {
   const [search, setSearch] = useState('')
   const [dateFilter, setDateFilter] = useState<DateFilter>('all')
   const [creating, setCreating] = useState(false)
@@ -42,6 +46,10 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
   const [date, setDate] = useState('')
   const [zone, setZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata')
   const [confirmPass, setConfirmPass] = useState(false)
+  const [funding, setFunding] = useState<'credit' | 'family'>(() => credits && (credits.available > 0 || !passAvailable) ? 'credit' : 'family')
+  const useCredit = Boolean(credits && funding === 'credit')
+  const fundsAvailable = useCredit ? (credits?.available ?? 0) > 0 : passAvailable
+  const needsConfirm = passRequired || useCredit
   const [templateId, setTemplateId] = useState('')
   const selectedTemplate = templates.find(item => item.id === templateId)
   const creationKey = useRef('')
@@ -59,7 +67,8 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
     // consume two passes for the same submit.
     creationKey.current ||= crypto.randomUUID()
     if (templateId && !selectedTemplate) return
-    const payload = { name, date, timeZone: zone.trim(), creationKey: creationKey.current, useFamilyPass: confirmPass,
+    const payload = { name, date, timeZone: zone.trim(), creationKey: creationKey.current, useFamilyPass: confirmPass && !useCredit,
+      ...(useCredit ? { useProfessionalCredit: confirmPass } : {}),
       ...(selectedTemplate ? { templateId: selectedTemplate.id, templateRevision: selectedTemplate.revision } : {}) }
     void mutate(async () => {
       await workspaceRequest<{ id: string }>(projectRoot(organizationId), payload)
@@ -89,10 +98,28 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
       <div><strong>{upcoming}</strong><span>Today &amp; upcoming</span></div>
       <div><strong>{weddings.length - upcoming}</strong><span>Past wedding dates</span></div>
     </div>
+    {owner && credits && <div className="professional-project-create">
+      <h3>Organization wedding credits</h3>
+      <div className="professional-project-stats" aria-label="Wedding credit balance">
+        <div><strong>{credits.available}</strong><span>Available</span></div>
+        <div><strong>{credits.used}</strong><span>Redeemed (all time)</span></div>
+        <div><strong>{credits.revoked}</strong><span>Revoked (all time)</span></div>
+      </div>
+      <p>One credit creates one full wedding project. Unused credits do not expire. Existing personal passes remain separate.</p>
+      <p><a href={'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Professional wedding credits — ' + organizationId)}>Contact support about wedding credits</a></p>
+      {(credits.grants ?? []).length > 0 && <details>
+        <summary>Credit grant and redemption history</summary>
+        <ul className="professional-team-list">{credits.grants.map(grant => <li key={grant.id}>
+          <div><strong>{grant.quantity} {grant.kind === 'purchase' ? 'purchased' : 'complimentary'} {grant.quantity === 1 ? 'credit' : 'credits'}</strong>
+            <p>{new Date(grant.grantedAt).toLocaleDateString('en-IN')} · {grant.available} available · {grant.used} redeemed{grant.revoked > 0 ? ' · ' + grant.revoked + ' revoked' : ''}</p></div>
+        </li>)}</ul>
+      </details>}
+    </div>}
     {owner && creating && <div className="professional-project-create">
       <h3>Create a new organization wedding</h3>
       <p>This opens the existing full wedding planner for a new client project. Personal weddings are not moved or duplicated.</p>
-      {passRequired && <p>{passAvailable ? 'One unused Family Pass on your account is available. Creating this project consumes it and uses its usual access period.' :
+      {credits ? <p>Choose which entitlement to use. A wedding credit is spent only when the project is successfully created.</p> :
+        passRequired && <p>{passAvailable ? 'One unused Family Pass on your account is available. Creating this project consumes it and uses its usual access period.' :
         <>No unused Family Pass is available. <a href={'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Professional pilot wedding pass')}>Contact pilot support</a> about a pass before creating a wedding.</>}</p>}
       <form onSubmit={create}>
         <label className="focus-field">Wedding / client name<input required disabled={busy} maxLength={120} value={name} onChange={event => setName(event.target.value)} /></label>
@@ -108,11 +135,18 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
           </select>
         </label> : null}
         {selectedTemplate && <p className="professional-help">This creates new event and task records with dates relative to the new wedding. No guests, staff assignments or payments will be copied.</p>}
-        {passRequired && <label className="professional-pass-confirm">
-          <input type="checkbox" disabled={busy} checked={confirmPass} onChange={event => setConfirmPass(event.target.checked)} required />
-          Use one available Family Pass for this organization wedding.
+        {credits && <label className="focus-field">Project funding
+          <select value={funding} disabled={busy} onChange={event => { setFunding(event.target.value as 'credit' | 'family'); setConfirmPass(false) }}>
+            <option value="credit">Organization credit ({credits.available} available)</option>
+            <option value="family">Personal Family Pass ({passAvailable ? 'available' : 'unavailable'})</option>
+          </select>
         </label>}
-        <button type="submit" disabled={busy || !name.trim() || !date || !zone.trim() || (templateId !== '' && !selectedTemplate) || (passRequired && ((!passAvailable && !creationKey.current) || !confirmPass))}>Create wedding</button>
+        {needsConfirm && <label className="professional-pass-confirm">
+          <input type="checkbox" disabled={busy} checked={confirmPass} onChange={event => setConfirmPass(event.target.checked)} required />
+          {useCredit ? 'Spend one organization wedding credit for this project.' : 'Use one available Family Pass for this organization wedding.'}
+        </label>}
+        {credits && !fundsAvailable && !creationKey.current && <p>No unused {useCredit ? 'organization credit' : 'Family Pass'} is available.</p>}
+        <button type="submit" disabled={busy || !name.trim() || !date || !zone.trim() || (templateId !== '' && !selectedTemplate) || (needsConfirm && ((!fundsAvailable && !creationKey.current) || !confirmPass))}>Create wedding</button>
       </form>
     </div>}
     <div className="professional-project-fields professional-project-filter">
