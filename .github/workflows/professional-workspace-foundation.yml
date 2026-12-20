@@ -17,7 +17,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Verify version-44, version-45 and version-46 upgrades and professional isolation
+      - name: Verify version-44 through version-47 upgrades and professional isolation
         shell: bash
         run: |
           db_password="$(openssl rand -hex 24)"
@@ -82,3 +82,12 @@ jobs:
           (cd "$phase2_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_PHASE2_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
           go test ./internal/workspace -run '^(TestProfessionalTemplateCalendar|TestProfessionalPhase2)$' -count=1 -v
           (cd "$phase2_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_PHASE2_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
+
+          # Phase 2B starts from the actual merged Phase 2A binary.
+          docker exec "$container" createdb -U shaadi_ci shaadi_professional_client
+          export SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL="postgres://shaadi_ci:$db_password@127.0.0.1:${port_binding##*:}/shaadi_professional_client?sslmode=disable"
+          client_baseline="$(mktemp -d)"
+          git archive 6eee68b288f8fa5084c596423ec989689daa2dde | tar -x -C "$client_baseline"
+          (cd "$client_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
+          go test ./internal/workspace -run '^TestProfessionalClientPortal$' -count=1 -v
+          (cd "$client_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)

@@ -710,7 +710,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
         <div className="focus-actions wedding-list-actions">
           <a className={weddings?.length ? 'focus-secondary' : 'package-button'} href="#workspace/setup">Create a wedding</a>
           <a className="focus-secondary" href="#workspace/join">Join a wedding</a>
-          {session.professionalPilot && <a className="focus-secondary" href="#professional">Professional workspace</a>}
+          {session.professionalPilot && <><a className="focus-secondary" href="#professional">Professional workspace</a><a className="focus-secondary" href="#client-portal">Client portal</a></>}
           {session.accountId && <button type="button" className="focus-secondary" aria-expanded={previewOpen}
             aria-controls="wedding-list-preview" onClick={() => setPreviewOpen(open => !open)}>
             {previewOpen ? 'Hide wedding preview' : 'Preview a wedding'}
