@@ -109,6 +109,14 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/templates/{template}", guard(a.saveProfessionalTemplate))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/templates/{template}/remove", guard(a.removeProfessionalTemplate))
 	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}/operations", guard(a.professionalOperations))
+	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal", guard(a.professionalClientSettings))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal", guard(a.saveProfessionalClientSettings))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal/unpublish", guard(a.unpublishProfessionalClientPortal))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal/invitations", guard(a.inviteProfessionalClient))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal/invitations/{invite}/revoke", guard(a.revokeProfessionalClient))
+	mux.HandleFunc("GET /api/workspace/client-portals", guard(a.clientPortalHome))
+	mux.HandleFunc("POST /api/workspace/client-portals/invitations/{invite}/accept", guard(a.acceptClientPortal))
+	mux.HandleFunc("GET /api/workspace/client-portals/{portal}", guard(a.clientPortalView))
 }
 
 func (a *workspaceHTTP) professionalHome(w http.ResponseWriter, r *http.Request, actor string) {

@@ -1,5 +1,7 @@
 # Professional workflow: reusable templates and operations dashboard (Phase 2A)
 
+> Phase 2B adds a private, read-only client progress portal. See [Professional client portal](PROFESSIONAL-CLIENT-PORTAL.md).
+
 ## Pilot workflow
 
 Keep the existing professional-pilot feature flag and approved-creator configuration. From `/#professional`, select an organization. Projects and Team retain Phase 1B functionality. Operations is available to its owner and assigned staff; Templates is owner-only.

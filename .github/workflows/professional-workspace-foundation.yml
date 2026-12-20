@@ -17,7 +17,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Verify version-44, version-45 and version-46 upgrades and professional isolation
+      - name: Verify version-44 through version-48 upgrades and professional isolation
         shell: bash
         run: |
           db_password="$(openssl rand -hex 24)"
@@ -59,7 +59,7 @@ jobs:
           git archive 533e6aefc3cf2a9cc5545b7f3c1d973be3e72e72 | tar -x -C "$baseline"
           (cd "$baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
           go test ./internal/workspace -run '^(TestProfessionalEmailValidation|TestProfessionalWorkspacePilot)$' -count=1 -v
-          SHAADI_TEST_DATABASE_URL="$SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL" go test ./internal/workspace -run '^(TestWorkspaceFamilyWorkflow|TestPrivateWorkspaceHTTP|TestInvitationShareLinkPreview)$' -count=1 -v
+          SHAADI_TEST_DATABASE_URL="$SHAADI_PROFESSIONAL_UPGRADE_DATABASE_URL" go test ./internal/workspace -run '^(TestWorkspaceFamilyWorkflow|TestPrivateWorkspaceHTTP|TestInvitationShareLinkPreview|TestInvitationShareLinkReminder)$' -count=1 -v
           go test ./cmd/shaadi-planner -count=1
           node --experimental-strip-types --test web/scripts/wedding-list-filters.test.mjs
           # Verify the previous main binary still accepts the expanded schema on rollback.
@@ -82,3 +82,12 @@ jobs:
           (cd "$phase2_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_PHASE2_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
           go test ./internal/workspace -run '^(TestProfessionalTemplateCalendar|TestProfessionalPhase2)$' -count=1 -v
           (cd "$phase2_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_PHASE2_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
+
+          # Phase 2B upgrades the actual merged reminder-enabled v48 binary.
+          docker exec "$container" createdb -U shaadi_ci shaadi_professional_client
+          export SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL="postgres://shaadi_ci:$db_password@127.0.0.1:${port_binding##*:}/shaadi_professional_client?sslmode=disable"
+          client_baseline="$(mktemp -d)"
+          git archive 38f5104138b176c77ae34f2e23a4799dfb04b5e8 | tar -x -C "$client_baseline"
+          (cd "$client_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)
+          go test ./internal/workspace -run '^TestProfessionalClientPortal$' -count=1 -v
+          (cd "$client_baseline" && SHAADI_DATABASE_URL="$SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL" go run ./cmd/shaadi-planner migrate-workspace)

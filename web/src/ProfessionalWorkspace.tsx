@@ -5,6 +5,7 @@ import { ProfessionalProjects } from './ProfessionalProjects'
 import { ProfessionalTemplates } from './ProfessionalTemplates'
 import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
 import { ProfessionalOperations } from './ProfessionalOperations'
+import { ProfessionalClientAdmin } from './ProfessionalClientAdmin'
 import './professional-phase2.css'
 import type { ProfessionalWedding } from './ProfessionalProjects'
 import './focus.css'
@@ -26,7 +27,7 @@ export function ProfessionalWorkspace() {
   const [home, setHome] = useState<Home>()
   const [detail, setDetail] = useState<Detail>()
   const [selected, setSelected] = useState('')
-  const [view, setView] = useState<'projects' | 'operations' | 'templates' | 'team'>('projects')
+  const [view, setView] = useState<'projects' | 'operations' | 'templates' | 'clients' | 'team'>('projects')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -118,7 +119,7 @@ export function ProfessionalWorkspace() {
   const current = home?.organizations.find(org => org.id === selected)
   const opened = detail?.organization.id === selected ? detail : undefined
   const isOwner = opened?.organization.role === 'owner'
-  const activeView = (!isOwner && (view === 'templates' || view === 'team')) ? 'projects' : view
+  const activeView = (!isOwner && (view === 'templates' || view === 'clients' || view === 'team')) ? 'projects' : view
   return <main className="focus professional-workspace">
     <header className="wedding-entry-header">
       <div>
@@ -186,6 +187,7 @@ export function ProfessionalWorkspace() {
               <button type="button" className="focus-secondary" aria-pressed={activeView === 'projects'} onClick={() => setView('projects')}>Projects</button>
               <button type="button" className="focus-secondary" aria-pressed={activeView === 'operations'} onClick={() => setView('operations')}>Operations</button>
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'templates'} onClick={() => setView('templates')}>Templates</button>}
+              {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'clients'} onClick={() => setView('clients')}>Clients</button>}
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'team'} onClick={() => setView('team')}>Team</button>}
             </nav>
             <div hidden={activeView !== 'projects'}><ProfessionalProjects key={opened.organization.id} organizationId={opened.organization.id}
@@ -194,6 +196,7 @@ export function ProfessionalWorkspace() {
             {activeView === 'operations' && <ProfessionalOperations key={opened.organization.id} organizationId={opened.organization.id} revision={revision} />}
             {isOwner && <div hidden={activeView !== 'templates'}><ProfessionalTemplates key={opened.organization.id} organizationId={opened.organization.id}
               weddings={opened.weddings ?? []} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>}
+            {isOwner && <div hidden={activeView !== 'clients'}><ProfessionalClientAdmin key={opened.organization.id} organizationId={opened.organization.id} weddings={opened.weddings ?? []} /></div>}
             {isOwner && <div hidden={activeView !== 'team'}><section className="focus-card">
               <h2>Team</h2>
               <p>Staff invitations are tied to their verified Google email. They expire after seven days and can be withdrawn before acceptance.</p>

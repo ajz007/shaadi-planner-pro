@@ -10,6 +10,7 @@ import { PrintSection } from './PlanActions'
 import './planner.css'
 
 const ProfessionalWorkspace = lazy(() => import('./ProfessionalWorkspace').then(module => ({ default: module.ProfessionalWorkspace })))
+const ClientPortal = lazy(() => import('./ClientPortal').then(module => ({ default: module.ClientPortal })))
 
 const navigation = [
   { label: 'Wedding plan', sections: ['Dashboard', 'Start Here', 'Settings', 'Functions & Events', 'Wedding Timeline', 'Family Responsibilities'] },
@@ -171,6 +172,7 @@ function PlannerRoutes({ rsvpDemo }: { rsvpDemo: React.ReactNode }) {
   if (page === 'demo' || page.startsWith('demo/')) {
     return <WorkspaceDemo section={workspaceSection(page.slice(5))} layout={layout} guestSearch={filter} awaitingReply={awaitingReply} />
   }
+  if (page === 'client-portal') return <Suspense fallback={<main className="route-loading"><p role="status">Opening client portal…</p></main>}><ClientPortal /></Suspense>
   if (page === 'professional') return <Suspense fallback={<main className="route-loading"><p role="status">Opening professional workspace…</p></main>}>
     <ProfessionalWorkspace />
   </Suspense>
