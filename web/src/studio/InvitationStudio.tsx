@@ -318,7 +318,14 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
       <label className="inv-editor-toggle"><input type="checkbox" checked={content.brideFirst} onChange={event => set({ brideFirst: event.target.checked })} />
         Show the bride first (for invitations from the bride’s family)</label>
       <PhotoField path={path} label="Couple photo" photo={content.couplePhoto} onChange={couplePhoto => set({ couplePhoto })}
-        hint="Shown in the design’s photo frame. It reaches guests when you publish, like the rest of the invitation." />
+        hint="It reaches guests when you publish, like the rest of the invitation." />
+      {content.couplePhoto && <fieldset className="inv-editor-box">
+        <legend>Show the photo</legend>
+        <label className="inv-editor-toggle"><input type="radio" name="couple-photo-style" checked={content.couplePhotoStyle !== 'watermark'}
+          onChange={() => set({ couplePhotoStyle: undefined })} /> In the design’s photo frame</label>
+        <label className="inv-editor-toggle"><input type="radio" name="couple-photo-style" checked={content.couplePhotoStyle === 'watermark'}
+          onChange={() => set({ couplePhotoStyle: 'watermark' })} /> As a soft watermark behind the opening screen, in the design’s colours</label>
+      </fieldset>}
       {wedding.paid !== false && <p className="inv-editor-hint">{settings.namesKept
         ? 'The couple’s names are now fixed for this wedding. Small spelling fixes are fine.'
         : 'Once you publish or make a video, the couple’s names are fixed for this wedding. Small spelling fixes stay possible.'}</p>}

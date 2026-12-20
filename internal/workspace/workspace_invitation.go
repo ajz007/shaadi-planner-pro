@@ -121,6 +121,8 @@ type invitationContent struct {
 	// CouplePhoto goes live with the rest of the invitation when it is
 	// published, unlike the RSVP page's own photo.
 	CouplePhoto *invitationPhoto `json:"couplePhoto,omitempty"`
+	// CouplePhotoStyle is "" (in the design's frame) or "watermark".
+	CouplePhotoStyle string `json:"couplePhotoStyle,omitempty"`
 	// Story, Gallery and Monogram show only when the family adds them.
 	Story    []invitationStoryChapter `json:"story,omitempty"`
 	Gallery  []invitationPhoto        `json:"gallery,omitempty"`
@@ -218,7 +220,8 @@ func (p *invitationPerson) normalize() bool {
 }
 
 func (c *invitationContent) normalize() bool {
-	if !c.Groom.normalize() || !c.Bride.normalize() || len(c.Symbols) > 3 || (c.CouplePhoto != nil && !c.CouplePhoto.valid()) {
+	if !c.Groom.normalize() || !c.Bride.normalize() || len(c.Symbols) > 3 || (c.CouplePhoto != nil && !c.CouplePhoto.valid()) ||
+		(c.CouplePhotoStyle != "" && c.CouplePhotoStyle != "frame" && c.CouplePhotoStyle != "watermark") {
 		return false
 	}
 	seen := map[string]bool{}

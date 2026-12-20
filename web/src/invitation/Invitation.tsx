@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import type { ComponentType, LazyExoticComponent } from 'react'
 import { defaultTemplateId, optionsFor, templateFor } from './model'
 import type { TemplateProps } from './types'
+import { Watermark } from './Watermark'
 
 export type { InvitationPage } from './types'
 
@@ -21,8 +22,12 @@ function component(id: string) {
 export function Invitation({ source = 'wedding_invitation', ...props }: Omit<TemplateProps, 'manifest' | 'options'> & { source?: string }) {
   const manifest = templateFor(props.invitation.template?.id)
   const Template = component(manifest.id)
+  // A watermark replaces the photo in the design's own frame.
+  const watermark = props.invitation.content.couplePhotoStyle === 'watermark'
+  const page = watermark ? { ...props.page, design: { ...props.page.design, coverPhoto: undefined, coverPhotoUrl: undefined } } : props.page
   return <Suspense fallback={<p className="guest-wedding-page" role="status">Opening your invitation…</p>}>
-    <Template {...props} manifest={manifest} options={optionsFor(manifest, props.invitation.template?.options)} />
+    <Template {...props} page={page} manifest={manifest} options={optionsFor(manifest, props.invitation.template?.options)} />
+    <Watermark content={props.invitation.content} />
     {!props.preview && <footer className="inv-brand-footer">
       <a href={'/invitations?utm_source=' + source} referrerPolicy="no-referrer">Made with Shaadi Planner Pro</a>
     </footer>}
