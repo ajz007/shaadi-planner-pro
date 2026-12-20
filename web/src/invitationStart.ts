@@ -31,6 +31,20 @@ export function saveInvitationStart(start: InvitationStart) {
   } catch { return false }
 }
 
+// Set by the editor's Save button, for this tab only. Without it, someone who
+// left a draft here and signs in for something else, such as a Family Pass,
+// isn't given a wedding they didn't ask for.
+const saveKey = 'shaadi-invitation-save'
+export function askToSave(asked: boolean) {
+  try {
+    if (asked) sessionStorage.setItem(saveKey, '1')
+    else sessionStorage.removeItem(saveKey)
+  } catch { /* Setup shows its Save button instead. */ }
+}
+export function saveAsked() {
+  try { return sessionStorage.getItem(saveKey) === '1' } catch { return false }
+}
+
 // The design and names waiting to be saved, for the sign-in page. Undefined when there are none.
 export function waitingInvitation(): { design: string; couple: string; edited: boolean } | undefined {
   const start = readInvitationStart()

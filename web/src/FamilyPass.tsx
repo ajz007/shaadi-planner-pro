@@ -5,8 +5,8 @@ import { productByID, rupees, WeddingPrice, type WeddingQuote } from './Shop'
 import { marketingChoice, attribution } from './shopMeta'
 import { workspaceRequest } from './WorkspaceData'
 import { trackFunnel } from './funnel'
-import { optionsFor, templates, type InvitationContent } from './invitation/model'
-import { readInvitationStart } from './invitationStart'
+import { optionsFor, templates, type InvitationContent, type InvitationPerson } from './invitation/model'
+import { askToSave, readInvitationStart, saveAsked } from './invitationStart'
 import { WorkspaceImport } from './WorkspaceImport'
 import { focusLink } from './FocusPages'
 import { markFirstVideo, useWeddingDraft, WeddingDetailsFields, WeddingInvitationPreview } from './WeddingInvitationPreview'
@@ -26,7 +26,7 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
   const weddings = ownWeddings ?? []
   const { draft, valid, change, clear } = useWeddingDraft(accountId)
   // What they wrote in the public editor before signing in.
-  const [edits] = useState(() => readInvitationStart()?.edits)
+  const [edits, setEdits] = useState(() => readInvitationStart()?.edits)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [status, setStatus] = useState<Status>()
   const [revision, setRevision] = useState(0)
@@ -63,6 +63,7 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
 
   async function finish(id: string, section?: string) {
     clear()
+    setEdits(undefined)
     await onCreated(id, section)
     // The parent stays mounted when navigating between weddings.
     setStatus(undefined)
@@ -74,12 +75,14 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
     setBusy(true)
     setError('')
     setInviteError('')
+    // A name changed on this page drops the cover name that went with the old one.
+    const person = (who: InvitationPerson, name: string) => who.name.trim() === name.trim() ? who : { ...who, name, shortName: '' }
     try {
       const result = await workspaceRequest<{ id: string }>('/weddings', {
         name: draft.bride.trim() + ' & ' + draft.groom.trim(), date: draft.date, timeZone: 'Asia/Kolkata',
         draft: { bride: draft.bride, groom: draft.groom, function: draft.function, functionTime: draft.functionTime, timeUnknown: !draft.timeSet,
           template: draft.template, palette: draft.palette,
-          ...(edits ? { content: edits.content, options: edits.options, venue: edits.venue } : {}) },
+          ...(edits ? { content: { ...edits.content, bride: person(edits.content.bride, draft.bride), groom: person(edits.content.groom, draft.groom) }, options: edits.options, venue: edits.venue } : {}) },
         ...(invitationOnly ? { plan: 'invitation' } : {}),
       })
       trackFunnel('wedding_created')
@@ -115,10 +118,11 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
   // They pressed Save in the editor and signed in: save it without asking for the same details again.
   // An account with a Family Pass to use, or a wedding already, chooses for itself below.
   const saved = useRef(false)
-  const saveNow = Boolean(edits) && invitationPack && valid && ownWeddings !== undefined && status?.available === false && !draftWedding && !plannerWedding
+  const saveNow = Boolean(edits) && saveAsked() && invitationPack && valid && ownWeddings !== undefined && status?.available === false && !draftWedding && !plannerWedding
   useEffect(() => {
     if (!saveNow || saved.current) return
     saved.current = true
+    askToSave(false)
     void create(true)
   }, [saveNow]) // eslint-disable-line react-hooks/exhaustive-deps
 

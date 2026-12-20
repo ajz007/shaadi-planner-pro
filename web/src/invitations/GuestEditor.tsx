@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { defaultContent, firstName, optionsFor, templateFor, templates } from '../invitation/model'
 import type { InvitationContent, InvitationDesign, InvitationPerson, SectionKey } from '../invitation/model'
 import type { PreviewDraft } from '../invitation/InvitationPreview'
-import { guestFunctionId, invitationStartKey, readInvitationStart, saveInvitationStart, type GuestEdits, type InvitationStart } from '../invitationStart'
+import { askToSave, guestFunctionId, invitationStartKey, readInvitationStart, saveInvitationStart, type GuestEdits, type InvitationStart } from '../invitationStart'
 import { trackFunnel } from '../funnel'
 import { Gallery } from '../studio/Gallery'
 import { PreviewFrame } from '../studio/PreviewFrame'
@@ -62,7 +62,10 @@ export function GuestEditor() {
   const content = edits.content
   const design = templateFor(work.template)
 
-  useEffect(() => { document.title = 'Make your wedding invitation | ShaadiPlannerPro' }, [])
+  useEffect(() => {
+    document.title = 'Make your wedding invitation | ShaadiPlannerPro'
+    askToSave(false) // They came back to keep editing.
+  }, [])
   useEffect(() => { setKept(saveInvitationStart(stored(work))) }, [work])
   useEffect(() => { if (error) message.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [error])
   useEffect(() => {
@@ -110,6 +113,7 @@ export function GuestEditor() {
       return
     }
     trackFunnel('guest_save')
+    askToSave(true)
     window.location.assign('/#workspace/setup')
   }
   function startAgain() {
