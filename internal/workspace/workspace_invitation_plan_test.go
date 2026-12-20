@@ -27,6 +27,7 @@ func TestInvitationRoutes(t *testing.T) {
 		"GET /api/workspace/weddings/{wedding}/snapshot.xlsx", "GET /api/workspace/weddings/{wedding}/team-access",
 		"POST /api/workspace/weddings/{wedding}/invitation-pack", "POST /api/workspace/weddings/{wedding}/guest-rsvp/videos/design",
 		"POST /api/workspace/weddings/{wedding}/guest-rsvp/invitation/preview-link",
+		"POST /api/workspace/weddings/{wedding}/guest-rsvp/invitation/reminder",
 	} {
 		mux.HandleFunc(pattern, func(_ http.ResponseWriter, r *http.Request) { allowed = invitationRoute(r) })
 	}
@@ -51,6 +52,7 @@ func TestInvitationRoutes(t *testing.T) {
 		"POST " + wedding + "/invitation-pack":                    true,
 		"POST " + wedding + "/guest-rsvp/videos/design":           true,
 		"POST " + wedding + "/guest-rsvp/invitation/preview-link": true,
+		"POST " + wedding + "/guest-rsvp/invitation/reminder":     true,
 	} {
 		method, target, _ := strings.Cut(path, " ")
 		allowed = !want

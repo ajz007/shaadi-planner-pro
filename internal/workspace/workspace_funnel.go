@@ -26,6 +26,9 @@ var funnelSteps = []struct{ Key, Label string }{
 	{"studio_open", "Opened the invitation studio"},
 	{"video_render", "Made a WhatsApp video"},
 	{"preview_link", "Made a family preview link"},
+	{"reminder_on", "Asked for a reminder email"},
+	{"reminder_sent", "Were sent the reminder"},
+	{"reminder_return", "Opened the studio after the reminder"},
 	{"pack_checkout", "Started Invitation Pack checkout"},
 	{"invitation_published", "Published an invitation"},
 	{"upgrade_checkout", "Started the Family Pass upgrade"},
@@ -33,6 +36,10 @@ var funnelSteps = []struct{ Key, Label string }{
 	{"share_view", "Guests opened a shared invitation"},
 	{"preview_view", "Family opened a preview link"},
 }
+
+// serverFunnelSteps are counted by the server only.
+var serverFunnelSteps = map[string]bool{"share_view": true, "preview_view": true,
+	"reminder_on": true, "reminder_sent": true, "reminder_return": true}
 
 var funnelSource = regexp.MustCompile(`^[a-z0-9_.-]{1,40}$`)
 
@@ -57,8 +64,7 @@ func (a *workspaceHTTP) countFunnelStep(w http.ResponseWriter, r *http.Request) 
 	if !httpx.ReadJSON(w, r, &input) {
 		return
 	}
-	// Shared invitation and preview views are counted by the server only.
-	if !knownFunnelStep(input.Step) || input.Step == "share_view" || input.Step == "preview_view" {
+	if !knownFunnelStep(input.Step) || serverFunnelSteps[input.Step] {
 		httpx.Fail(w, http.StatusBadRequest, "Unknown step.")
 		return
 	}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"mime"
 	"net/http"
 	"net/url"
@@ -423,6 +424,8 @@ type invitationSettings struct {
 	Share              invitationShare   `json:"share"`
 	// Preview is the family's link to the draft, while it works.
 	Preview invitationPreviewLink `json:"preview"`
+	// Reminder is this organizer's reminder email choice, when it is offered.
+	Reminder *invitationReminder `json:"reminder,omitempty"`
 	// NamesKept: a paid wedding's couple names are fixed (workspace_names.go).
 	NamesKept bool `json:"namesKept"`
 }
@@ -465,6 +468,11 @@ func (a *workspaceHTTP) invitationSettings(w http.ResponseWriter, r *http.Reques
 	settings.Share.URL = a.shareURL(slug)
 	if previewSlug != "" {
 		settings.Preview = invitationPreviewLink{URL: a.previewURL(previewSlug), ExpiresAt: &previewEnds.Time}
+	}
+	// The studio opens without the reminder box if it can't be read.
+	settings.Reminder, err = a.reminderChoice(ctx, wedding, actor)
+	if err != nil {
+		log.Printf("Could not read an invitation reminder choice: %T", err)
 	}
 	settings.Content = decodeInvitationContent(raw)
 	settings.Template = storedDesign(template, version, options)

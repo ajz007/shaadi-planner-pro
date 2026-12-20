@@ -1,3 +1,12 @@
+-- Migration 048 on main is the invitation reminder schema. Do not proceed
+-- with a database that recorded a separately deployed draft under version 048.
+DO $$
+BEGIN
+    IF to_regclass('invitation_reminders') IS NULL THEN
+        RAISE EXCEPTION 'Migration 048 must be invitation reminders before client portal migration 049';
+    END IF;
+END $$;
+
 -- An explicitly published, read-only client view of a NEW organization
 -- project. Never create ordinary wedding or organization membership.
 CREATE TABLE professional_client_portals (

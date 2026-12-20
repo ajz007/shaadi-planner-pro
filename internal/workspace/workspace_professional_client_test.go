@@ -14,11 +14,11 @@ import (
 	"time"
 )
 
-// CI prepares a disposable database using the actual merged Phase 2A binary.
+// CI prepares a disposable database using the actual merged invitation-reminder binary.
 func TestProfessionalClientPortal(t *testing.T) {
 	connection := os.Getenv("SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL")
 	if connection == "" {
-		t.Skip("set SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL to a dedicated version 47 test database")
+		t.Skip("set SHAADI_PROFESSIONAL_CLIENT_UPGRADE_DATABASE_URL to a dedicated version 48 test database")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
@@ -28,8 +28,8 @@ func TestProfessionalClientPortal(t *testing.T) {
 	}
 	defer db.Close()
 	var version int
-	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 47 {
-		t.Fatalf("expected v47 baseline: %d %v", version, err)
+	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 48 {
+		t.Fatalf("expected v48 baseline: %d %v", version, err)
 	}
 	const origin = "https://planner.example.test"
 	const root = "/api/workspace/professional/organizations/"
@@ -102,6 +102,18 @@ func TestProfessionalClientPortal(t *testing.T) {
 	otherProject := wedding("Other confidential wedding", otherOrg, owner.id)
 	personal := wedding("Personal family wedding", "", owner.id)
 	clientPersonal := wedding("Client own wedding", "", client.id)
+	// Seed a real invitation and reminder record using the already-applied
+	// migration 048. Migration 049 must preserve the reminder, including
+	// its delivery state and opt-out token hash, byte for byte.
+	reminderOwner := newUser("ReminderOwner", true)
+	legacy.invitationPack = true
+	reminderWedding, err := legacy.createPlannedWedding(ctx, reminderOwner.id, "Reminder test wedding", date, "Asia/Kolkata",
+		&weddingDraft{Bride: "Meera", Groom: "Aarav", Function: "Wedding", FunctionTime: "19:30", Template: "royal-scroll"}, true)
+	reminderWedding = requireWorkspaceID(t, reminderWedding, err)
+	legacy.invitationPack = false
+	exec(`INSERT INTO invitation_reminders (wedding_id,account_id,asked_at,attempts,sent_at,stop_hash)
+		VALUES ($1,$2,now()-interval '4 days',1,now()-interval '1 day',$3)`, reminderWedding, reminderOwner.id, inviteHash(prefix+"-reminder"))
+	reminderBefore := id("SELECT row_to_json(r)::text FROM invitation_reminders r WHERE wedding_id=$1", reminderWedding)
 	person := id("INSERT INTO wedding_people (wedding_id,name) VALUES ($1,'Internal staff person') RETURNING id", project)
 	exec("INSERT INTO wedding_memberships (wedding_id,account_id,person_id,role) VALUES ($1,$2,$3,'co-organizer')", project, staff.id, person)
 	exec("INSERT INTO professional_wedding_assignments (organization_id,wedding_id,account_id) VALUES ($1,$2,$3)", org, project, staff.id)
@@ -139,14 +151,17 @@ func TestProfessionalClientPortal(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 48 {
-		t.Fatalf("expected v48 schema: %d %v", version, err)
+	if err := db.QueryRowContext(ctx, "SELECT max(version) FROM workspace_migrations").Scan(&version); err != nil || version != 49 {
+		t.Fatalf("expected v49 schema: %d %v", version, err)
 	}
 	if err := store.migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
 	disabled := http.NewServeMux()
 	(&workspaceHTTP{store: store, origin: origin, login: testWorkspaceLogin{prefix: prefix}}).Register(disabled)
+	if reminderAfter := id("SELECT row_to_json(r)::text FROM invitation_reminders r WHERE wedding_id=$1", reminderWedding); reminderAfter != reminderBefore {
+		t.Fatal("client portal migration changed existing invitation reminder record")
+	}
 	if after := request(disabled, "GET", strings.TrimSuffix(weddingRoot, "/"), "", "", client.cookie, 200).Body.String(); after != before {
 		t.Fatal("migration changed legacy client wedding list")
 	}
