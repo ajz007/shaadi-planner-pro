@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"mime"
 	"net/http"
 	"net/url"
@@ -468,10 +469,10 @@ func (a *workspaceHTTP) invitationSettings(w http.ResponseWriter, r *http.Reques
 	if previewSlug != "" {
 		settings.Preview = invitationPreviewLink{URL: a.previewURL(previewSlug), ExpiresAt: &previewEnds.Time}
 	}
+	// The studio opens without the reminder box if it can't be read.
 	settings.Reminder, err = a.reminderChoice(ctx, wedding, actor)
 	if err != nil {
-		workspaceFailure(w, err)
-		return
+		log.Printf("Could not read an invitation reminder choice: %T", err)
 	}
 	settings.Content = decodeInvitationContent(raw)
 	settings.Template = storedDesign(template, version, options)

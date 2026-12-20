@@ -76,9 +76,11 @@ func main() {
 	}
 	if os.Getenv("SHAADI_INVITATION_REMINDERS") == "1" {
 		if app == nil || shop == nil {
-			log.Fatal("SHAADI_INVITATION_REMINDERS needs the shared workspace and the shop's email settings.")
+			// An optional email must not keep the site from starting.
+			log.Print("Invitation reminders are off: they need the shared workspace and the shop's email settings.")
+		} else {
+			app.StartReminders(maintenance, shop.SendReminder)
 		}
-		app.StartReminders(maintenance, shop.SendReminder)
 	}
 	mux := routes(http.Dir("web/dist"), publicOrigin == "")
 	mux.HandleFunc("GET /api/storefront-analytics", storefrontAnalytics(os.Getenv("GA4_MEASUREMENT_ID")))
