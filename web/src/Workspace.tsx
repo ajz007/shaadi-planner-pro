@@ -16,6 +16,8 @@ import { VoiceField, VoiceNotice } from './VoiceField'
 import { functionLocalTime, WorkspaceFunctionReadiness, WorkspacePlaces } from './WorkspacePlanning'
 import type { Planning } from './WorkspacePlanning'
 import { useWorkspaceData, workspaceRequest } from './WorkspaceData'
+import { filterWeddingList } from './WeddingListFilters'
+import type { WeddingListType, WeddingListSort } from './WeddingListFilters'
 import { WeddingNavigation } from './WeddingNavigation'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
@@ -481,6 +483,9 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
   const [session, setSession] = useState<Session>()
   const [previewOpen, setPreviewOpen] = useState(false)
   const [weddings, setWeddings] = useState<Wedding[]>()
+  const [weddingSearch, setWeddingSearch] = useState('')
+  const [weddingType, setWeddingType] = useState<WeddingListType>('all')
+  const [weddingSort, setWeddingSort] = useState<WeddingListSort>('default')
   const [plan, setPlan] = useState<Plan>()
   const [error, setError] = useState('')
   const [planError, setPlanError] = useState('')
@@ -621,6 +626,12 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
   </main>
 
   const weddingList = !weddingID && !pendingInvite && !setup
+  // Filter only the existing, server-authorized wedding list. No new access
+  // or billing rules, and the original order remains the default.
+  const showWeddingFilters = (weddings?.length ?? 0) > 1
+  const visibleWeddings = filterWeddingList(weddings ?? [], showWeddingFilters
+    ? { search: weddingSearch, type: weddingType, sort: weddingSort }
+    : { search: '', type: 'all', sort: 'default' })
   return <main className="focus wedding-entry">
     <header className="wedding-entry-header">
       <div><a className="wedding-entry-brand" href="/">Shaadi Planner Pro</a>
@@ -646,8 +657,33 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
           <h2>Plan your first wedding</h2>
           <p>Start from scratch, import your Excel workbook, or join with an invitation.</p>
         </section>}
-        {!!weddings?.length && <ul className="wedding-list" aria-label="Your wedding plans">
-          {weddings.map(wedding => <li className="focus-card wedding-list-item" key={wedding.id}>
+        {showWeddingFilters && <section className="focus-card focus-filters wedding-list-filters" aria-label="Filter wedding plans">
+          <label className="focus-field">Search weddings
+            <input type="search" value={weddingSearch} onChange={event => setWeddingSearch(event.target.value)} placeholder="Wedding name" />
+          </label>
+          <label className="focus-field">Type
+            <select value={weddingType} onChange={event => setWeddingType(event.target.value as WeddingListType)}>
+              <option value="all">All weddings</option>
+              <option value="family">Full wedding planners</option>
+              <option value="invitation">Invitation-only</option>
+            </select>
+          </label>
+          <label className="focus-field">Sort
+            <select value={weddingSort} onChange={event => setWeddingSort(event.target.value as WeddingListSort)}>
+              <option value="default">Default order</option>
+              <option value="earliest">Wedding date: earliest</option>
+              <option value="latest">Wedding date: latest</option>
+            </select>
+          </label>
+          <p className="focus-note" role="status">Showing {visibleWeddings.length} of {weddings?.length} weddings.
+            {' '}<button type="button" className="focus-secondary" onClick={() => {
+              setWeddingSearch(''); setWeddingType('all'); setWeddingSort('default')
+            }}>Clear filters</button>
+          </p>
+        </section>}
+        {showWeddingFilters && visibleWeddings.length === 0 && <p>No weddings match these filters.</p>}
+        {!!visibleWeddings.length && <ul className="wedding-list" aria-label="Your wedding plans">
+          {visibleWeddings.map(wedding => <li className="focus-card wedding-list-item" key={wedding.id}>
             <div><h2>{wedding.name}</h2><p>{shownDate(wedding.date)} · {weddingRoleLabels[wedding.role] ?? wedding.role}
               {wedding.plan === 'invitation' && (wedding.paid ? ' · Invitation Pack' : ' · Free invitation draft')}</p></div>
             {wedding.plan === 'invitation' ? (wedding.exportOnly ? <p>Refunded. This invitation is no longer available.</p>
