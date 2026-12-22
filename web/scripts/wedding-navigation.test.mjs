@@ -1,0 +1,138 @@
+// Moves between sections of a wedding with real records, against the local Go
+// server and its test sign-in (SHAADI_LOCAL_TEST_LOGIN=1 and a disposable
+// shaadi_local database). Fictional data only.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+
+const base = process.env.PREVIEW_URL || 'http://localhost:8080'
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+const wrongScreens = /Sign in to your wedding planner|My weddings/
+
+async function api(page, path, body) {
+  return page.evaluate(async ([path, body]) => {
+    const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    if (!response.ok) throw new Error(path + ': ' + response.status + ' ' + await response.text())
+    return response.status === 204 ? undefined : response.json().catch(() => undefined)
+  }, [path, body])
+}
+
+try {
+  await Promise.all([['mobile', 390, 844], ['desktop', 1440, 900]].map(async ([name, width, height]) => {
+    const context = await browser.newContext({ viewport: { width, height } })
+    const page = await context.newPage()
+    page.setDefaultTimeout(10_000)
+    const problems = []
+    page.on('pageerror', error => problems.push(error.message))
+    await page.goto(base + '/#workspace')
+    await page.getByRole('heading', { name: 'Sign in to your wedding planner' }).waitFor()
+    await api(page, '/auth/local', { account: 'owner' })
+    const { id } = await api(page, '/api/workspace/weddings', { name: 'Navigation ' + name, date: '2027-02-10', timeZone: 'Asia/Kolkata' })
+    for (const guest of ['Rahul Sample', 'Priya Sample', 'Dev Sample']) {
+      await api(page, '/api/workspace/weddings/' + id + '/guests', { name: guest, household: 'Sample family', side: 'Bride', rsvp: 'Pending',
+        arrivalDate: '', arrivalTime: '', arrivalMode: '', transportRequired: 'Yes', stayRequired: 'Yes', revision: 0 })
+    }
+
+    // Every heading that appears is recorded, however briefly.
+    await context.addInitScript(() => {
+      window.headings = []
+      new MutationObserver(() => {
+        const text = document.querySelector('h1')?.textContent
+        if (text && window.headings.at(-1) !== text) window.headings.push(text)
+      }).observe(document, { subtree: true, childList: true, characterData: true })
+    })
+    let requests = []
+    const workspace = '**/api/workspace/**'
+    await context.route(workspace, async route => {
+      requests.push(new URL(route.request().url()).pathname)
+      await wait(200)
+      await route.continue()
+    })
+    const wedding = '#workspace/' + id
+    const title = text => page.getByRole('heading', { level: 1, name: text, exact: true })
+    const open = path => page.evaluate(hash => { window.location.hash = hash }, wedding + path)
+
+    // Opening directly shows neither sign-in nor the wedding list while loading.
+    await page.goto(base + '/' + wedding + '/guests')
+    await page.reload()
+    await page.getByText('3 of 3 guests').waitFor()
+    for (const [move, heading] of [[() => open('/accommodation'), 'Accommodation'], [() => open('/guests'), 'Guest List'],
+      [() => page.goBack(), 'Accommodation'], [() => open(''), 'Overview'], [() => open('/budget-vs-actual'), 'Budget vs Actual']]) {
+      requests = []
+      await move()
+      await title(heading).waitFor()
+      await page.waitForLoadState('networkidle')
+      assert.ok(!requests.some(path => path.endsWith('/session') || path.endsWith('/weddings')), name + ': signed-in state was loaded again for ' + heading)
+      assert.equal(requests.filter(path => path.endsWith('/weddings/' + id)).length, 1, name + ': access should be checked once for ' + heading)
+    }
+    const seen = await page.evaluate(() => window.headings)
+    assert.ok(!seen.some(text => wrongScreens.test(text)), name + ': wrong screen while signed in: ' + seen.join(' > '))
+
+    // A date changed in the invitation studio reaches the rest of the planner.
+    await open('/digital-invitation')
+    await page.getByRole('navigation', { name: 'Invitation studio' }).getByRole('button').nth(1).click()
+    await page.locator('.studio-steps').getByRole('button', { name: 'Couple' }).click()
+    await page.getByRole('button', { name: 'Change date' }).click()
+    await page.getByLabel('New wedding date').fill('2027-03-15')
+    await page.getByRole('button', { name: 'Save date' }).click()
+    await page.locator('.wedding-hero').getByText('15 Mar 2027').waitFor()
+    await open('/functions-events')
+    await title('Functions & Events').waitFor()
+    await page.locator('.wedding-hero').getByText('15 Mar 2027').waitFor()
+
+    // An invite link doesn't follow its maker to another section and back.
+    await open('/invitations')
+    await api(page, '/api/workspace/weddings/' + id + '/people', { name: 'Sample cousin' })
+    await open('/settings'); await title('Settings').waitFor()
+    await open('/invitations')
+    await page.getByLabel('Link to planning person').selectOption({ label: 'Sample cousin' })
+    await page.getByRole('button', { name: 'Create invite link' }).click()
+    await page.getByRole('heading', { name: 'Share the invite link' }).waitFor()
+    await open('/settings'); await title('Settings').waitFor()
+    await open('/invitations'); await title('Invitations').waitFor()
+    assert.equal(await page.getByRole('heading', { name: 'Share the invite link' }).count(), 0)
+
+    // One screen crashing doesn't take the others with it.
+    const guests = '**/api/workspace/weddings/*/guests'
+    await context.route(guests, route => route.fulfill({ json: { unexpected: true } }))
+    const before = problems.length
+    await open('/guests')
+    await page.getByRole('heading', { name: 'This page didn’t load' }).waitFor()
+    problems.length = before
+    await context.unroute(guests)
+    await open('/budget-vs-actual')
+    await title('Budget vs Actual').waitFor()
+
+    // A dropped connection keeps the wedding open; losing access closes it.
+    const plan = '**/api/workspace/weddings/' + id
+    await context.route(plan, route => route.abort())
+    await open('/settings'); await title('Settings').waitFor(); await wait(300)
+    assert.ok(await title('Settings').isVisible())
+    await context.unroute(plan)
+    await context.route(plan, route => route.fulfill({ status: 404, json: { error: 'This record is unavailable.' } }))
+    await open('/guests')
+    await page.getByText('This record is unavailable.').waitFor()
+    assert.equal(await page.locator('.wedding-content').count(), 0)
+    await context.unroute(plan)
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await title('Guest List').waitFor()
+
+    // The session can't be checked: offer a retry, not sign-in.
+    const session = '**/api/workspace/session'
+    await context.route(session, route => route.abort())
+    await page.reload()
+    await page.getByRole('button', { name: 'Try again' }).waitFor()
+    assert.equal(await page.getByRole('heading', { name: /Sign in/ }).count(), 0)
+    await context.unroute(session)
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await title('Guest List').waitFor()
+
+    // A session that has really ended still leads to sign-in.
+    await context.clearCookies()
+    await open('/accommodation')
+    await page.getByRole('heading', { name: 'Sign in to your wedding planner' }).waitFor()
+    assert.deepEqual(problems, [], name)
+    await context.close()
+  }))
+  console.log('Wedding navigation, date change, access loss, retry and sign-in, desktop and mobile: PASS')
+} finally { await browser.close() }

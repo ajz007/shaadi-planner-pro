@@ -1,5 +1,5 @@
 import { plannerShowcaseURL, sourceWorkbook } from './Shop'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { ImportedPlanningRecords, useImportedPlanningRecords, WorkspaceImport } from './WorkspaceImport'
 import { needsReply, shownDate, WorkspaceGuests } from './WorkspaceGuests'
@@ -16,7 +16,7 @@ import { WorkspaceBudget } from './WorkspaceBudget'
 import { VoiceField, VoiceNotice } from './VoiceField'
 import { functionLocalTime, WorkspaceFunctionReadiness, WorkspacePlaces } from './WorkspacePlanning'
 import type { Planning } from './WorkspacePlanning'
-import { useWorkspaceData, workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData, workspaceRequest, WorkspaceRefused } from './WorkspaceData'
 import { filterWeddingList } from './WeddingListFilters'
 import type { WeddingListType, WeddingListSort } from './WeddingListFilters'
 import { WeddingNavigation } from './WeddingNavigation'
@@ -133,17 +133,21 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   // Rooms in the room planner: once there are some, the older room list folds away.
   const [plannerRooms, setPlannerRooms] = useState(0)
   const [planningError, setPlanningError] = useState('')
+  // This component stays mounted between sections; an invite link and messages belong to the section that made them.
+  useEffect(() => { setInvite(''); setFeedback('') }, [section])
   const showPlanning = organizer && (section === 'Functions & Events' || section === 'Places' || section === 'Schedule Board'
     || section === 'Accommodation' || section === 'Transportation' || section === 'Wedding Timeline')
   useEffect(() => {
     if (!showPlanning) return
     const controller = new AbortController()
+    // Each section starts from current records, never from ones another section loaded earlier.
+    setPlanning(undefined)
     setPlanningError('')
     request<Planning>(path + '/planning', undefined, controller.signal)
       .then(data => { if (!controller.signal.aborted) setPlanning(data) })
       .catch(error => { if (!controller.signal.aborted) setPlanningError(errorText(error)) })
     return () => controller.abort()
-  }, [path, request, showPlanning])
+  }, [path, request, showPlanning, section])
   useEffect(() => {
     if (!organizer || section !== undefined) return
     const controller = new AbortController()
@@ -256,7 +260,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const overviewLabel = organizer ? 'Overview' : 'My wedding tasks'
   return <div className="wedding-workspace">
     <WeddingNavigation section={section} href={href} canSee={canSee} overviewLabel={overviewLabel} />
-    <main className="focus wedding-content">
+    <main className="focus wedding-content" key={section ?? ''}>
     {accountBar}
     <header className="planner-hero wedding-hero">
       <div>
@@ -298,7 +302,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       : section === 'Digital Invitation' ? <Suspense fallback={<p role="status">Opening the invitation studio…</p>}>
         {/* A paid Invitation Pack wedding's organizers are offered the Family Pass upgrade in the publish step. */}
         <InvitationStudio key={wedding.id} wedding={wedding} rsvpHref={invitationOnly ? undefined : href('Guest RSVP')}
-          upgradable={invitationOnly && wedding.paid && organizer && !preview} /></Suspense>
+          upgradable={invitationOnly && wedding.paid && organizer && !preview} onDateChanged={refresh} /></Suspense>
       : section === 'Guest RSVP' ? <WorkspaceRSVP key={rsvpHousehold} wedding={wedding} functions={functions}
         invitationHref={href('Digital Invitation')} guestsHref={href('Guest List')} functionsHref={href('Functions & Events')} followUpHref={href('RSVP Follow-up')} initialHousehold={rsvpHousehold} />
       : section === 'Transportation' ? <WorkspaceTransport wedding={wedding} people={people} workbookView={workbookView}
@@ -508,35 +512,59 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     if (pendingInvite) try { sessionStorage.setItem(pendingInviteKey, pendingInvite) } catch { /* Reopen the invite if storage is disabled. */ }
   }
 
-  useEffect(() => {
-    workspaceRequest<Session>('/session').then(async session => {
+  const loadSession = useCallback(async () => {
+    setError('')
+    try {
+      const session = await workspaceRequest<Session>('/session')
       setSession(session)
       if (session.name) setWeddings(await workspaceRequest<Wedding[]>('/weddings'))
-    }).catch(error => setError(errorText(error)))
+    } catch (error) { setError(errorText(error)) }
   }, [])
+  useEffect(() => { void loadSession() }, [loadSession])
+
+  // Only the latest plan request counts, so a slow older answer can't undo a newer one.
+  const planTurn = useRef(0)
+  const loadPlan = useCallback(async (id: string) => {
+    const turn = ++planTurn.current
+    try {
+      const data = await workspaceRequest<Plan>('/weddings/' + id)
+      if (turn !== planTurn.current) return
+      setPlan(data)
+      setPlanError('')
+    } catch (failure) {
+      if (turn !== planTurn.current) return
+      setPlanError(errorText(failure))
+      if (!(failure instanceof WorkspaceRefused)) return
+      // Signed out, removed or ended: stop showing the wedding.
+      setPlan(undefined)
+      if (failure.status === 401) void loadSession()
+    }
+  }, [loadSession])
 
   const signedIn = Boolean(session?.name)
   useEffect(() => {
     setPlan(undefined)
     setPlanError('')
     if (!signedIn || !weddingID) return
-    const controller = new AbortController()
-    const load = () => workspaceRequest<Plan>('/weddings/' + weddingID, undefined, controller.signal)
-    void load().then(data => { if (!controller.signal.aborted) setPlan(data) })
-      .catch(error => { if (!controller.signal.aborted) setPlanError(errorText(error)) })
-    const onFocus = () => {
-      // A wedding owner may have changed this member's access in another session.
-      void load().then(data => {
-        if (!controller.signal.aborted) setPlan(current => current?.wedding.id === weddingID ? data : current)
-      }).catch(() => undefined)
-    }
+    void loadPlan(weddingID)
+    // A wedding owner may have changed this member's access in another session.
+    const onFocus = () => { void loadPlan(weddingID) }
     window.addEventListener('focus', onFocus)
-    return () => { controller.abort(); window.removeEventListener('focus', onFocus) }
-  }, [signedIn, weddingID])
+    return () => { planTurn.current++; window.removeEventListener('focus', onFocus) }
+  }, [signedIn, weddingID, loadPlan])
+
+  // Moving to another section shows it at once and checks access and the plan behind it.
+  const shownSection = useRef(section)
+  useEffect(() => {
+    if (shownSection.current === section) return
+    shownSection.current = section
+    if (signedIn && weddingID) void loadPlan(weddingID)
+  }, [section, signedIn, weddingID, loadPlan])
 
   async function refreshPlan(id: string) {
+    const turn = ++planTurn.current
     const refreshed = await workspaceRequest<Plan>('/weddings/' + id)
-    setPlan(current => current?.wedding.id === id ? refreshed : current)
+    if (turn === planTurn.current) setPlan(current => current?.wedding.id === id ? refreshed : current)
   }
 
   const refreshList = useCallback(async (id: string, section?: string) => {
@@ -601,10 +629,18 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     <div className="focus-record-grid"><JoinWeddingForm /></div>
   </main>
 
+  // Until the session is known, show neither the sign-in page nor someone's weddings.
+  if (!session || (session.name && weddingID && !planError)) return <main className="focus wedding-entry route-loading">
+    {!session && error ? <>
+      <p role="alert">{error}</p>
+      <button type="button" onClick={() => void loadSession()}>Try again</button>
+    </> : <p role="status">Opening your wedding planner…</p>}
+  </main>
+
   // Someone who chose a design on the invitations page signs in to keep that invitation, not to open a planner.
   // A sign-in that didn't finish comes back without the setup address, so the choice is offered again.
-  const invitation = !session?.name && !pendingInvite && (setup || loginFailed) ? waitingInvitation() : undefined
-  if (!session?.name) return <main className="focus wedding-entry wedding-sign-in">
+  const invitation = !session.name && !pendingInvite && (setup || loginFailed) ? waitingInvitation() : undefined
+  if (!session.name) return <main className="focus wedding-entry wedding-sign-in">
     <section className="focus-card" aria-labelledby="wedding-sign-in-title">
       <a className="wedding-entry-brand" href="/">Shaadi Planner Pro</a>
       <h1 id="wedding-sign-in-title">{pendingInvite ? 'Join a wedding' : invitation ? 'Save your invitation and keep going' : 'Sign in to your wedding planner'}</h1>
@@ -612,10 +648,9 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
         {invitation.design && <strong>{invitation.design}</strong>}{invitation.design && invitation.couple && ' for '}{invitation.couple && <strong>{invitation.couple}</strong>}</p>}
       {error && <p role="alert">{error}</p>}
       {loginFailed && !error && <p role="alert">Sign-in could not finish. Try again.</p>}
-      {!session && !error && <p role="status">{invitation ? 'One moment…' : 'Opening your wedding planner…'}</p>}
-      {session && !session.configured && <p>Wedding sign-in is currently unavailable.</p>}
-      {session?.workspaceURL && <a className="package-button" href={session.workspaceURL}>Open your wedding planner</a>}
-      {session?.configured && !session.workspaceURL && (session.localTest ? <>
+      {!session.configured && <p>Wedding sign-in is currently unavailable.</p>}
+      {session.workspaceURL && <a className="package-button" href={session.workspaceURL}>Open your wedding planner</a>}
+      {session.configured && !session.workspaceURL && (session.localTest ? <>
         <p>Local test accounts share this computer’s test database. Use sample data.</p>
         <div className="focus-actions">{[['owner', 'Test owner'], ['family', 'Test family member'], ['cousin', 'Test cousin']].map(([account, label]) =>
           <button className={account === 'owner' ? undefined : 'focus-secondary'} key={account} disabled={busy} onClick={() => {
@@ -660,7 +695,8 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
           </div>
         </> : <p role="status">Joining the wedding…</p>}
       </section> : weddingID ? (
-        planError ? <p role="alert">{planError}</p> : <p role="status">Opening wedding…</p>
+        <><p role="alert">{planError}</p>
+          <button type="button" onClick={() => void loadPlan(weddingID)}>Try again</button></>
       ) : weddingList ? <>
         {!weddings && !error && <p role="status">Loading your weddings…</p>}
         {weddings?.length === 0 && <section className="focus-card">

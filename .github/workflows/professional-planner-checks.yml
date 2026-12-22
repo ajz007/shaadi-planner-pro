@@ -6,6 +6,7 @@ on:
       - '.github/workflows/professional-planner-checks.yml'
       - 'web/**'
       - 'cmd/shaadi-planner/**'
+      - 'internal/workspace/**'
   workflow_dispatch:
 
 permissions:
@@ -37,6 +38,41 @@ jobs:
           go-version-file: go.mod
       - name: Verify public and protected routes
         run: go test ./cmd/shaadi-planner -run '^TestPaidKitCannotBeServedAsStaticFile$' -count=1
+
+      - name: Move between sections of a signed-in wedding
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$chrome" ]; then
+            (cd web && npx playwright-core install --with-deps chromium)
+          else
+            export CHROME_PATH="$chrome"
+          fi
+          db_password="$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$db_password"
+          container="$(POSTGRES_PASSWORD="$db_password" docker run --detach --rm \
+            --env POSTGRES_PASSWORD --env POSTGRES_USER=shaadi_ci --env POSTGRES_DB=shaadi_local \
+            --publish 127.0.0.1::5432 postgres:18)"
+          server=''
+          trap '[ -z "$server" ] || kill "$server" 2>/dev/null || true; docker rm --force "$container" >/dev/null; cat /tmp/shaadi-navigation.log 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if docker exec "$container" pg_isready -h 127.0.0.1 -U shaadi_ci -d shaadi_local >/dev/null; then break; fi
+            sleep 2
+          done
+          port_binding="$(docker port "$container" 5432/tcp)"
+          # A built binary, so stopping it frees the port for the next step.
+          go build -o /tmp/shaadi-navigation ./cmd/shaadi-planner
+          SHAADI_DATABASE_URL="postgres://shaadi_ci:$db_password@127.0.0.1:${port_binding##*:}/shaadi_local?sslmode=disable" \
+            SHAADI_LOCAL_TEST_LOGIN=1 /tmp/shaadi-navigation > /tmp/shaadi-navigation.log 2>&1 &
+          server=$!
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/healthz >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/healthz >/dev/null
+          (cd web && node scripts/wedding-navigation.test.mjs)
+          kill "$server"; wait "$server" || true; server=''
 
       - name: Desktop and mobile professional smoke tests
         shell: bash

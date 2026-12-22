@@ -336,6 +336,9 @@ function App() {
     {page}{path !== '/invitation-preview' && <PublicFooter />}
   </Suspense>
   const section = hash.split('?')[0]
+  // One wedding stays open while its sections change, so its session and plan
+  // aren't loaded again. Anything else starts fresh, including another wedding.
+  const screen = section.replace(/^(#workspace\/[0-9a-f-]{36})\/[a-z-]+$/i, '$1')
   const demo = path === '/' && /^#demo(?:\/[a-z-]+)?$/.test(section)
   const sample = path === '/' && section === '#dashboard'
   const professionalPublic = ['/for-wedding-planners', '/for-wedding-planners/demo', '/for-wedding-planners/pricing'].includes(path)
@@ -343,7 +346,7 @@ function App() {
   const purchasePage = path === '/shop/purchase' || path === '/excel-kit/purchase'
   const analyticsPath = purchasePage || path === '/shop' || path === '/invitations' || path === '/invitations/design' || professionalPublic || item || (path === '/' && !hash) ? path : undefined
   return <ShopMeasurement pageKey={publicPage ? path + section : undefined} analyticsPath={analyticsPath} item={item} demo={demo || sample}>
-    <AppErrorBoundary key={path + section}>{content}</AppErrorBoundary>
+    <AppErrorBoundary key={path + screen} resetKey={path + section}>{content}</AppErrorBoundary>
   </ShopMeasurement>
 }
 

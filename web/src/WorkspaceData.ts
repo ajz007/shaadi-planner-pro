@@ -25,9 +25,18 @@ function createWorkspaceRequest(fetchWorkspace: WorkspaceFetch) {
     if (result.status === 204) return undefined as T
     // A proxy in front of the app can answer with an HTML error page.
     const data = await result.json().catch(() => ({}))
-    if (!result.ok) throw new Error(data.error || 'The workspace request could not be completed.')
+    if (!result.ok) {
+      const message = data.error || 'The workspace request could not be completed.'
+      throw result.status >= 400 && result.status < 500 ? new WorkspaceRefused(message, result.status) : new Error(message)
+    }
     return data
   }
+}
+
+// The server refused (signed out, removed or access ended), as opposed to a
+// dropped connection or a server fault, where what's on screen can stay.
+export class WorkspaceRefused extends Error {
+  constructor(message: string, readonly status: number) { super(message) }
 }
 
 export const workspaceRequest = createWorkspaceRequest(liveFetch)
