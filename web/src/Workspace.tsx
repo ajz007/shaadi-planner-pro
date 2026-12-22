@@ -127,7 +127,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const canEditFinance = owner || (coOrganizer && wedding.financeAccess === 'edit')
   const canViewFinance = canEditFinance || (coOrganizer && wedding.financeAccess === 'view')
   const inviteURL = invite ? window.location.origin + '/' + inviteRoute(invite) : ''
-  const imported = useImportedPlanningRecords(wedding.id, owner && !invitationOnly)
+  const imported = useImportedPlanningRecords(wedding.id, owner && !invitationOnly, section)
   const [guests, setGuests] = useState<Guest[]>()
   const [planning, setPlanning] = useState<Planning>()
   // Rooms in the room planner: once there are some, the older room list folds away.
@@ -522,14 +522,28 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
   }, [])
   useEffect(() => { void loadSession() }, [loadSession])
 
+  // Another tab signed out or into another account: show nothing until we know who this is.
+  const restartSession = useCallback(() => {
+    setSession(undefined)
+    setWeddings(undefined)
+    void loadSession()
+  }, [loadSession])
+
   // Only the latest plan request counts, so a slow older answer can't undo a newer one.
   const planTurn = useRef(0)
+  // Each account has its own person in a wedding, so a different one means the account changed.
+  const planPerson = useRef('')
+  const showPlan = useCallback((data: Plan) => {
+    if (planPerson.current && planPerson.current !== data.wedding.personId) { restartSession(); return }
+    planPerson.current = data.wedding.personId
+    setPlan(data)
+  }, [restartSession])
   const loadPlan = useCallback(async (id: string) => {
     const turn = ++planTurn.current
     try {
       const data = await workspaceRequest<Plan>('/weddings/' + id)
       if (turn !== planTurn.current) return
-      setPlan(data)
+      showPlan(data)
       setPlanError('')
     } catch (failure) {
       if (turn !== planTurn.current) return
@@ -537,14 +551,16 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
       if (!(failure instanceof WorkspaceRefused)) return
       // Signed out, removed or ended: stop showing the wedding.
       setPlan(undefined)
-      if (failure.status === 401) void loadSession()
+      if (failure.status === 401) restartSession()
+      else void loadSession()
     }
-  }, [loadSession])
+  }, [loadSession, restartSession, showPlan])
 
   const signedIn = Boolean(session?.name)
   useEffect(() => {
     setPlan(undefined)
     setPlanError('')
+    planPerson.current = ''
     if (!signedIn || !weddingID) return
     void loadPlan(weddingID)
     // A wedding owner may have changed this member's access in another session.
@@ -558,13 +574,14 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
   useEffect(() => {
     if (shownSection.current === section) return
     shownSection.current = section
+    if (error) void loadSession()
     if (signedIn && weddingID) void loadPlan(weddingID)
-  }, [section, signedIn, weddingID, loadPlan])
+  }, [section, signedIn, weddingID, error, loadPlan, loadSession])
 
   async function refreshPlan(id: string) {
     const turn = ++planTurn.current
     const refreshed = await workspaceRequest<Plan>('/weddings/' + id)
-    if (turn === planTurn.current) setPlan(current => current?.wedding.id === id ? refreshed : current)
+    if (turn === planTurn.current) showPlan(refreshed)
   }
 
   const refreshList = useCallback(async (id: string, section?: string) => {

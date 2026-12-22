@@ -117,6 +117,59 @@ try {
     await page.getByRole('button', { name: 'Try again' }).click()
     await title('Guest List').waitFor()
 
+    // A busy reply on returning to the tab keeps the page and what's being typed.
+    await page.getByRole('button', { name: 'Add guest' }).click()
+    await page.getByRole('textbox', { name: 'Guest name' }).fill('Half typed')
+    await context.route(plan, route => route.fulfill({ status: 429, json: { error: 'Too many requests.' } }))
+    const busy = page.waitForResponse(response => response.status() === 429)
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await busy; await wait(100)
+    assert.equal(await page.getByRole('textbox', { name: 'Guest name' }).inputValue(), 'Half typed')
+    await context.unroute(plan)
+
+    // Back closes an open Sections menu.
+    if (name === 'mobile') {
+      await open('/settings'); await title('Settings').waitFor()
+      await page.getByRole('button', { name: 'Sections' }).click()
+      await page.goBack()
+      await title('Guest List').waitFor()
+      await page.getByRole('button', { name: 'Sections', exact: true }).waitFor()
+    }
+
+    // One failed load of the workbook records or wedding list is tried again on the next section.
+    for (const [glob, failed] of [['**/api/workspace/weddings/*/imported-sections', 'Records are resting.'], ['**/api/workspace/weddings', 'List is resting.']]) {
+      await context.route(glob, route => route.fulfill({ status: 503, json: { error: failed } }))
+      await open('/gifts')
+      await page.reload()
+      await page.getByText(failed).waitFor()
+      await context.unroute(glob)
+      await open('/budget-vs-actual'); await title('Budget vs Actual').waitFor()
+      await open('/gifts')
+      await page.getByText('No gifts records have been imported for this wedding.').waitFor()
+      await page.waitForLoadState('networkidle')
+      assert.equal(await page.getByText(failed).count(), 0, name + ': error stayed after recovery')
+    }
+
+    // Another tab signs in as someone else in this wedding: the name follows the account.
+    const { token } = await api(page, '/api/workspace/weddings/' + id + '/invite', { person: await page.evaluate(async id =>
+      (await (await fetch('/api/workspace/weddings/' + id)).json()).people.find(person => person.name === 'Sample cousin').id, id), role: 'co-organizer' })
+    const accountName = () => page.evaluate(async () => (await (await fetch('/api/workspace/session')).json()).name)
+    const owner = await accountName()
+    await page.getByText('Signed in as ' + owner).waitFor({ state: 'attached' })
+    const other = await context.newPage()
+    await other.goto(base + '/')
+    await api(other, '/auth/local', { account: 'cousin' })
+    await api(other, '/api/workspace/join', { token })
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    const cousin = await accountName()
+    assert.notEqual(cousin, owner)
+    await page.getByText('Signed in as ' + cousin).waitFor({ state: 'attached' })
+    assert.equal(await page.getByText('Signed in as ' + owner).count(), 0)
+    await api(other, '/auth/local', { account: 'owner' })
+    await other.close()
+    await open('/guests'); await page.getByText('Signed in as ' + owner).waitFor({ state: 'attached' })
+    await title('Guest List').waitFor()
+
     // The session can't be checked: offer a retry, not sign-in.
     const session = '**/api/workspace/session'
     await context.route(session, route => route.abort())
@@ -129,10 +182,12 @@ try {
 
     // A session that has really ended still leads to sign-in.
     await context.clearCookies()
+    await page.evaluate(() => { window.headings = [] })
     await open('/accommodation')
     await page.getByRole('heading', { name: 'Sign in to your wedding planner' }).waitFor()
+    assert.ok(!(await page.evaluate(() => window.headings)).includes('My weddings'), name + ': wedding list shown before sign-in')
     assert.deepEqual(problems, [], name)
     await context.close()
   }))
-  console.log('Wedding navigation, date change, access loss, retry and sign-in, desktop and mobile: PASS')
+  console.log('Wedding navigation, date change, failed loads, account switch, access loss and sign-in, desktop and mobile: PASS')
 } finally { await browser.close() }
