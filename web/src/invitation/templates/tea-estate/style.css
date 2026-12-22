@@ -1,0 +1,603 @@
+/* Tea Estate. Every rule is scoped to .t-tea-estate. Colours are tokens per
+   palette; motion uses only opacity and transform and switches off for
+   reduced motion. A hill-station tea garden: misty terraced rows, a morning
+   cup of tea, vintage tea-tin labels and leaf tags hanging on strings. */
+
+.t-tea-estate {
+  --te-serif: 'Libre Caslon Text', Georgia, serif;
+  --te-script: 'Petit Formal Script', 'Libre Caslon Text', cursive;
+  --te-slab: 'Zilla Slab', Georgia, serif;
+  --te-deva: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', serif;
+
+  --te-bg: #f5f0e1;
+  --te-paper: #fffbf2;
+  --te-paper-2: #f3ecd9;
+  --te-ink: #17321f;
+  --te-text: #283a2b;
+  --te-muted: #55654f;
+  --te-accent: #2e6b3f;
+  --te-accent-ink: #245a35;
+  --te-accent-deep: #1d4a2b;
+  --te-on-accent: #fffbf2;
+  --te-gold: #b88d3f;
+  --te-gold-ink: #85601c;
+  --te-line: rgb(46 107 63 / .26);
+  --te-shadow: rgb(23 50 31 / .4);
+  --te-on-dark: #fdf8ea;
+  --te-tag: #f0e4c6;
+  --te-string: #a1834f;
+  --te-bamboo: #b59a5c;
+  --te-bamboo-hi: #dcc68f;
+  --te-bamboo-lo: #7d6634;
+
+  --te-sky-top: #c7dccb;
+  --te-sky-bottom: #f6f1df;
+  --te-sun: #fff7dc;
+  --te-mist: #f7f4e8;
+  --te-ridge: #c3d6cb;
+  --te-ridge-near: #adc6b6;
+  --te-band-back: #8fb489;
+  --te-band-backrow: #a5c79b;
+  --te-tag-line: rgb(133 96 28 / .35);
+  --te-far: #a8c2a4;
+  --te-far-row: #bad0b2;
+  --te-mid: #44784b;
+  --te-mid-row: #649a5b;
+  --te-mid-light: #94c180;
+  --te-near: #2a5731;
+  --te-near-row: #3b763c;
+  --te-near-light: #6aa457;
+  --te-trunk: #5a4a39;
+  --te-crown: #35643a;
+  --te-crown-light: #5b8c4b;
+  --te-wall: #f6f0e2;
+  --te-roof: #b4523a;
+  --te-post: #6b4a32;
+  --te-window: #3c4d42;
+  --te-band-ground: #4f8550;
+  --te-band-row: #6d9f5f;
+  --te-band-light: #a3cb8a;
+
+  --te-leaf: #3f7d43;
+  --te-leaf-2: #5a9a4d;
+  --te-bud: #9cc56f;
+  --te-vein: #c9e2b0;
+  --te-stem: #6b5a3a;
+  --te-china: #fdfaf3;
+  --te-china-shade: #e3dccb;
+  --te-tea: #b5702b;
+  --te-tea-shine: #e7b46c;
+  --te-kettle: #2e6b3f;
+  --te-kettle-shade: #1f4c2c;
+  --te-kettle-trim: #e8d7a6;
+  --te-wood: #8a5f3d;
+  --te-wood-hi: #a77a52;
+  --te-wood-lo: #5e3d25;
+
+  --inv-gold-light: #f1dca5;
+  --inv-gold: #c39a48;
+  --inv-gold-deep: #7d5a1c;
+  --inv-medallion-face: #fffbf2;
+  --inv-sindoor: #b5523a;
+}
+
+.t-tea-estate[data-palette="chai"] {
+  --te-bg: #f4e9d8;
+  --te-paper: #fffaf1;
+  --te-paper-2: #f3e5cf;
+  --te-ink: #3b2115;
+  --te-text: #45291c;
+  --te-muted: #6b4f3f;
+  --te-accent: #8a4b26;
+  --te-accent-ink: #7a3f1d;
+  --te-accent-deep: #5e2f15;
+  --te-on-accent: #fffaf1;
+  --te-gold: #6f8a4a;
+  --te-gold-ink: #4f6a2c;
+  --te-line: rgb(138 75 38 / .26);
+  --te-shadow: rgb(59 33 21 / .42);
+  --te-tag: #eedcbd;
+  --te-string: #9c7650;
+
+  --te-sky-top: #f0d3ae;
+  --te-sky-bottom: #f8ecda;
+  --te-sun: #ffe7b3;
+  --te-mist: #fbf1e2;
+  --te-ridge: #e6ccad;
+  --te-ridge-near: #d6bb98;
+  --te-band-back: #a9b27c;
+  --te-band-backrow: #bcc493;
+  --te-tag-line: rgb(122 63 29 / .32);
+  --te-far: #c4c39b;
+  --te-far-row: #d2d0ad;
+  --te-mid: #6f7f45;
+  --te-mid-row: #899a56;
+  --te-mid-light: #b8c27c;
+  --te-near: #4c5f2e;
+  --te-near-row: #63793b;
+  --te-near-light: #97ab5a;
+  --te-crown: #5c7039;
+  --te-crown-light: #849a52;
+  --te-roof: #8a4b26;
+  --te-band-ground: #73834a;
+  --te-band-row: #8d9e5a;
+  --te-band-light: #c0c98a;
+
+  --te-leaf: #6f8a4a;
+  --te-leaf-2: #8aa45c;
+  --te-bud: #bfd08a;
+  --te-vein: #eef0cf;
+  --te-tea: #c18a57;
+  --te-tea-shine: #e9c597;
+  --te-kettle: #8a4b26;
+  --te-kettle-shade: #62321a;
+  --te-kettle-trim: #f0d9a8;
+
+  --inv-gold-light: #f4dcaa;
+  --inv-gold: #c2924a;
+  --inv-gold-deep: #7a521d;
+  --inv-medallion-face: #fffaf1;
+  --inv-sindoor: #a2401f;
+}
+
+html.t-tea-estate-locked, html.t-tea-estate-locked body { overflow: hidden; }
+.t-tea-estate *, .t-tea-estate *::before, .t-tea-estate *::after { box-sizing: border-box; }
+.t-tea-estate :where(h1, h2, h3, p, figure, ol) { margin: 0; padding: 0; }
+.t-tea-estate :where(a, button):focus-visible { outline: 3px solid var(--te-gold); outline-offset: 3px; }
+.t-tea-estate .te-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.t-tea-estate {
+  position: relative; min-height: 100vh; overflow-x: clip; background: var(--te-bg); color: var(--te-text);
+  font: 400 1.05rem/1.6 var(--te-serif); -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Artwork colours ---------- */
+.t-tea-estate .te-hill.is-far .te-hill-ground { fill: var(--te-far); }
+.t-tea-estate .te-hill.is-far .te-row { stroke: var(--te-far-row); }
+.t-tea-estate .te-hill.is-mid .te-hill-ground { fill: var(--te-mid); }
+.t-tea-estate .te-hill.is-mid .te-row { stroke: var(--te-mid-row); }
+.t-tea-estate .te-hill.is-mid .te-row-light { stroke: var(--te-mid-light); }
+.t-tea-estate .te-hill.is-near .te-hill-ground { fill: var(--te-near); }
+.t-tea-estate .te-hill.is-near .te-row { stroke: var(--te-near-row); }
+.t-tea-estate .te-hill.is-near .te-row-light { stroke: var(--te-near-light); }
+.t-tea-estate :is(.te-row, .te-row-light, .te-band-row, .te-band-light) { fill: none; stroke-linecap: round; stroke-dasharray: 70 4 120 5 46 4 90 3; }
+.t-tea-estate .te-row-light, .t-tea-estate .te-band-light { opacity: .55; }
+.t-tea-estate .te-hill.is-far .te-tree { opacity: .55; }
+.t-tea-estate .te-tree-trunk { fill: none; stroke: var(--te-trunk); stroke-width: 4; stroke-linecap: round; }
+.t-tea-estate .te-tree-crown { fill: var(--te-crown); }
+.t-tea-estate .te-tree-crown.is-light { fill: var(--te-crown-light); }
+.t-tea-estate .te-wall { fill: var(--te-wall); }
+.t-tea-estate .te-roof { fill: var(--te-roof); }
+.t-tea-estate .te-post { stroke: var(--te-post); stroke-width: 3; }
+.t-tea-estate .te-window { fill: var(--te-window); }
+.t-tea-estate .te-door { fill: var(--te-post); }
+.t-tea-estate .te-band-ground { fill: var(--te-band-ground); }
+.t-tea-estate .te-band-back { fill: var(--te-band-back); }
+.t-tea-estate .te-band-backrow { fill: none; stroke: var(--te-band-backrow); stroke-linecap: round; stroke-dasharray: 60 3 100 4 40 3; }
+.t-tea-estate .te-ridge { fill: var(--te-ridge); }
+.t-tea-estate .te-ridge.is-near { fill: var(--te-ridge-near); }
+.t-tea-estate .te-table-shadow { fill: rgb(0 0 0 / .1); }
+.t-tea-estate .te-band-row { stroke: var(--te-band-row); }
+.t-tea-estate .te-band-light { stroke: var(--te-band-light); }
+.t-tea-estate .te-leaf { fill: var(--te-leaf); }
+.t-tea-estate .te-leaf.is-2 { fill: var(--te-leaf-2); }
+.t-tea-estate .te-bud { fill: var(--te-bud); }
+.t-tea-estate .te-vein { fill: none; stroke: var(--te-vein); stroke-width: 1.4; stroke-linecap: round; opacity: .8; }
+.t-tea-estate .te-stem { fill: none; stroke: var(--te-stem); stroke-width: 3; stroke-linecap: round; }
+.t-tea-estate .te-china { fill: var(--te-china); }
+.t-tea-estate .te-china-shade { fill: var(--te-china-shade); }
+.t-tea-estate .te-china-rim { fill: var(--te-china); stroke: var(--te-china-shade); stroke-width: 2; }
+.t-tea-estate .te-saucer-shadow { fill: rgb(0 0 0 / .16); }
+.t-tea-estate .te-cup-handle { fill: none; stroke: var(--te-china); stroke-width: 11; stroke-linecap: round; }
+.t-tea-estate .te-cup-band { fill: var(--te-accent); }
+.t-tea-estate .te-cup-leaf { fill: var(--te-leaf); }
+.t-tea-estate .te-tea { fill: var(--te-tea); }
+.t-tea-estate .te-tea-shine { fill: var(--te-tea-shine); opacity: .7; }
+.t-tea-estate .te-kettle-body { fill: var(--te-kettle); }
+.t-tea-estate .te-kettle-shade { fill: var(--te-kettle-shade); opacity: .6; }
+.t-tea-estate .te-kettle-handle { fill: none; stroke: var(--te-post); stroke-width: 8; stroke-linecap: round; }
+.t-tea-estate .te-kettle-base, .t-tea-estate .te-kettle-lid { fill: var(--te-kettle-shade); }
+.t-tea-estate .te-kettle-knob { fill: var(--inv-gold); }
+.t-tea-estate .te-kettle-shine { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; opacity: .28; }
+.t-tea-estate .te-kettle-shine.is-dot { fill: #fff; stroke: none; opacity: .4; }
+.t-tea-estate .te-kettle-band { fill: none; stroke: var(--te-kettle-trim); stroke-width: 4; stroke-dasharray: 2 7; stroke-linecap: round; }
+.t-tea-estate .te-wisp { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+.t-tea-estate .te-wisp.is-2, .t-tea-estate .te-wisp.is-3 { stroke-width: 5; }
+.t-tea-estate .te-wisp { animation: te-wisp 3.8s ease-in-out infinite; }
+.t-tea-estate .te-wisp.is-2 { animation-delay: -1.3s; }
+.t-tea-estate .te-wisp.is-3 { animation-delay: -2.5s; }
+@keyframes te-wisp {
+  0% { opacity: 0; transform: translateY(24px) scaleX(.8); }
+  35% { opacity: .75; }
+  100% { opacity: 0; transform: translateY(-34px) scaleX(1.2); }
+}
+
+/* ---------- Opening ---------- */
+.t-tea-estate .te-opening {
+  position: fixed; inset: 0; z-index: 30; overflow: hidden; cursor: default;
+  background: linear-gradient(var(--te-sky-top), var(--te-sky-bottom) 72%);
+  transition: opacity .8s ease, transform .8s ease;
+}
+.t-tea-estate .te-opening[data-stage="ready"] { cursor: pointer; }
+.t-tea-estate .te-opening[data-stage="leaving"] { opacity: 0; transform: scale(1.04); }
+.t-tea-estate .te-o-sky { position: absolute; inset: 0; }
+.t-tea-estate .te-o-sun {
+  position: absolute; left: 58%; top: 16%; width: 46vmin; height: 46vmin; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, var(--te-sun), var(--te-sun) 34%, transparent);
+}
+.t-tea-estate .te-o-pano {
+  position: absolute; left: 0; bottom: 0; display: block; height: 74%; aspect-ratio: 2400 / 700;
+  transform: translateY(-2%); transition: transform 2.6s cubic-bezier(.5, 0, .2, 1) .8s;
+}
+.t-tea-estate .te-o-hills { display: block; width: 100%; height: 100%; }
+.t-tea-estate .te-opening:not([data-stage="closed"]) .te-o-pano { transform: translateX(calc(-100% + 100vw)); }
+
+.t-tea-estate .te-o-intro {
+  position: absolute; left: 16px; right: 16px; top: 12%; z-index: 4; display: grid; justify-items: center; gap: .5rem; text-align: center;
+  color: var(--te-ink); transition: opacity .6s ease, transform .8s ease;
+}
+.t-tea-estate .te-o-intro span { font: 600 .8rem/1.4 var(--te-slab); letter-spacing: .3em; text-transform: uppercase; color: var(--te-accent-ink); }
+.t-tea-estate .te-o-intro b { font: italic 400 clamp(1.9rem, 8vw, 3rem)/1.15 var(--te-serif); text-wrap: balance; }
+.t-tea-estate .te-opening:not([data-stage="closed"]) .te-o-intro { opacity: 0; transform: translateY(-30px); }
+.t-tea-estate .te-o-card {
+  position: absolute; left: 50%; top: 9%; z-index: 4; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .35rem;
+  width: min(100% - 40px, 27rem); padding: 2.2rem 1.4rem 1.9rem; text-align: center; isolation: isolate;
+  opacity: 0; transform: translate(-50%, 26px) scale(.96); color: var(--te-ink);
+}
+.t-tea-estate .te-o-card.is-ghost { filter: blur(7px); }
+.t-tea-estate .te-o-frame {
+  position: absolute; inset: 0; z-index: -1; border-radius: 4px; background: var(--te-paper); opacity: 0; transform: scale(.94);
+  box-shadow: 0 0 0 1px var(--te-line), 0 30px 50px -30px var(--te-shadow);
+}
+.t-tea-estate .te-o-frame::before, .t-tea-estate .te-o-frame::after { content: ''; position: absolute; inset: 7px; border: 2px solid var(--te-accent); border-radius: 2px; }
+.t-tea-estate .te-o-frame::after { inset: 12px; border: 1px solid var(--te-gold); }
+.t-tea-estate .te-o-sprig { position: absolute; bottom: -18px; width: 54px; height: auto; }
+.t-tea-estate .te-o-sprig.is-l { left: -14px; transform: rotate(-28deg); }
+.t-tea-estate .te-o-sprig.is-r { right: -14px; transform: scaleX(-1) rotate(-28deg); }
+.t-tea-estate .te-o-dear { font: 400 1.2rem/1.5 var(--te-script); color: var(--te-gold-ink); }
+.t-tea-estate .te-o-title { font: 600 .78rem/1.4 var(--te-slab); letter-spacing: .3em; text-transform: uppercase; color: var(--te-accent-ink); }
+.t-tea-estate .te-o-names { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; margin: .2rem 0; }
+.t-tea-estate .te-o-name { display: block; max-width: 100%; white-space: nowrap; font: 400 clamp(2.5rem, 11.5vw, 3.9rem)/1.3 var(--te-script); }
+.t-tea-estate .te-o-amp { font: italic 400 1.5rem/1 var(--te-serif); color: var(--te-gold-ink); }
+.t-tea-estate .te-o-date { font: 600 .95rem/1.4 var(--te-slab); letter-spacing: .18em; text-transform: uppercase; }
+
+.t-tea-estate .te-opening:not([data-stage="closed"]) .te-o-card.is-ghost { animation: te-ghost 1.7s .3s ease-out forwards; }
+.t-tea-estate .te-opening:not([data-stage="closed"]) .te-o-card:not(.is-ghost) { animation: te-condense 1.1s .85s ease-out forwards; }
+.t-tea-estate .te-opening:not([data-stage="closed"]) .te-o-frame { transition: opacity .9s ease 1.7s, transform 1s cubic-bezier(.2, .8, .3, 1.2) 1.7s; opacity: 1; transform: none; }
+@keyframes te-ghost {
+  0% { opacity: 0; transform: translate(-50%, 70px) scale(.8); }
+  55% { opacity: .8; }
+  100% { opacity: 0; transform: translate(-50%, 0) scale(1.02); }
+}
+@keyframes te-condense { to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+
+.t-tea-estate .te-o-table {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: 46%;
+  transition: transform 1.4s cubic-bezier(.6, 0, .3, 1) .75s;
+}
+.t-tea-estate .te-opening:not([data-stage="closed"]) .te-o-table { transform: translateY(110%); }
+.t-tea-estate .te-o-wood {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 52%;
+  background:
+    repeating-linear-gradient(176deg, transparent 0 22px, rgb(0 0 0 / .07) 22px 24px, transparent 24px 47px),
+    linear-gradient(var(--te-wood-hi), var(--te-wood) 14%, var(--te-wood-lo));
+  box-shadow: 0 -2px 0 var(--te-wood-hi), 0 -16px 30px -10px rgb(0 0 0 / .25);
+}
+.t-tea-estate .te-o-kettle { position: absolute; right: max(4%, calc(50% - 15rem)); bottom: 40%; width: min(30vw, 150px); height: auto; filter: drop-shadow(0 10px 8px rgb(0 0 0 / .25)); }
+.t-tea-estate .te-o-cup {
+  position: absolute; left: 50%; bottom: 20%; width: min(60vw, 260px); padding: 0; border: 0; background: none; cursor: pointer;
+  transform: translateX(-56%); -webkit-tap-highlight-color: transparent;
+}
+.t-tea-estate .te-o-cupart { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 10px rgb(0 0 0 / .22)); }
+.t-tea-estate .te-o-cup:focus-visible { outline-offset: 8px; border-radius: 12px; }
+.t-tea-estate .te-o-steam { position: absolute; left: 30%; bottom: 62%; width: 40%; height: auto; overflow: visible; }
+.t-tea-estate .te-opening:not([data-stage="closed"]) .te-o-steam { animation: te-billow 1.9s ease-out forwards; }
+@keyframes te-billow {
+  0% { opacity: 1; transform: none; }
+  55% { opacity: .9; transform: translateY(-55%) scale(2.2); }
+  100% { opacity: 0; transform: translateY(-95%) scale(3.2); }
+}
+.t-tea-estate .te-o-tag { position: absolute; left: 76%; top: 34%; display: block; transform-origin: 0 0; animation: te-dangle 4s ease-in-out infinite; }
+.t-tea-estate .te-o-string { position: absolute; left: 0; top: 0; width: 1.5px; height: 70px; background: var(--te-string); transform: rotate(-12deg); transform-origin: 0 0; }
+.t-tea-estate .te-o-tagcard {
+  position: absolute; left: 0; top: 66px; display: grid; justify-items: center; gap: .15rem; width: max-content; max-width: 8.5rem;
+  padding: .55rem .65rem .5rem; background: var(--te-tag); color: var(--te-ink); border-radius: 3px;
+  font: 600 .74rem/1.25 var(--te-slab); letter-spacing: .04em; text-align: center; box-shadow: 0 6px 12px -6px rgb(0 0 0 / .4);
+}
+.t-tea-estate .te-o-tagleaf { width: 26px; height: auto; }
+@keyframes te-dangle { 50% { transform: rotate(4deg); } }
+.t-tea-estate .te-o-hint {
+  position: absolute; left: 16px; right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 5; text-align: center;
+  font: 600 1rem/1.4 var(--te-slab); letter-spacing: .06em; color: var(--te-on-dark); text-shadow: 0 1px 6px rgb(0 0 0 / .45);
+}
+.t-tea-estate .te-o-hint { transition: opacity .5s ease; }
+.t-tea-estate .te-opening[data-stage="brewing"] .te-o-hint { opacity: 0; }
+
+/* ---------- Page ---------- */
+.t-tea-estate .te-backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.t-tea-estate .te-mist {
+  position: absolute; left: -30%; width: 160%; height: 34vh; border-radius: 50%; opacity: .7;
+  background: radial-gradient(closest-side, var(--te-mist), transparent); animation: te-drift 46s ease-in-out infinite alternate;
+}
+.t-tea-estate .te-mist.is-1 { top: 6%; }
+.t-tea-estate .te-mist.is-2 { top: 44%; animation-duration: 60s; animation-delay: -20s; }
+.t-tea-estate .te-mist.is-3 { top: 78%; animation-duration: 52s; animation-delay: -34s; }
+.t-tea-estate[data-mist="off"] .te-mist { display: none; }
+@keyframes te-drift { from { transform: translateX(-10%); } to { transform: translateX(10%); } }
+
+.t-tea-estate .te-main { position: relative; z-index: 1; display: flow-root; width: auto; max-width: none; margin: 0; padding: 0; }
+.t-tea-estate .te-main::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 110svh; z-index: -1;
+  background: linear-gradient(var(--te-sky-top), var(--te-sky-bottom) 55%, transparent);
+}
+.t-tea-estate .te-preview {
+  position: relative; z-index: 2; margin: 0; padding: .65rem 16px; text-align: center;
+  background: var(--te-ink); color: var(--te-bg); font: 600 .85rem/1.4 var(--te-slab); letter-spacing: .03em;
+}
+.t-tea-estate [data-reveal] { opacity: 0; transform: translateY(22px); transition: opacity .8s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
+.t-tea-estate [data-reveal].is-in { opacity: 1; transform: none; }
+
+.t-tea-estate .te-section { position: relative; padding: 0 0 3.4rem; }
+.t-tea-estate .te-wrap { position: relative; width: min(100% - 32px, 34rem); margin: 0 auto; }
+.t-tea-estate .te-wrap.is-wide { width: min(100% - 32px, 62rem); }
+.t-tea-estate .te-terrace { display: block; width: 100%; height: clamp(104px, 12vw, 176px); margin: 0 0 3rem; -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent); }
+.t-tea-estate .te-terrace.is-foot { height: clamp(130px, 14vw, 200px); margin: 1rem 0 0; -webkit-mask-image: none; mask-image: none; }
+
+/* The tea-tin label every section sits on */
+.t-tea-estate .te-label {
+  position: relative; padding: 2.7rem 1.4rem 2.2rem; border-radius: 4px; text-align: center; background: var(--te-paper);
+  box-shadow: 0 0 0 1px var(--te-line), 0 26px 44px -32px var(--te-shadow);
+}
+.t-tea-estate .te-label::before, .t-tea-estate .te-label::after {
+  content: ''; position: absolute; inset: 7px; border: 2px solid var(--te-accent); border-radius: 2px; pointer-events: none;
+}
+.t-tea-estate .te-label::after { inset: 12px; border: 1px solid var(--te-gold); }
+.t-tea-estate .te-band {
+  position: absolute; left: 50%; top: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: .5rem;
+  width: max-content; max-width: calc(100% - 28px); padding: .5rem 1.7rem; transform: translate(-50%, -50%);
+  background: var(--te-accent); color: var(--te-on-accent); text-align: center;
+  font: 600 .78rem/1.3 var(--te-slab); letter-spacing: .2em; text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 50%, 100% 100%, 0 100%, 11px 50%);
+}
+.t-tea-estate .te-band-leaf { flex: none; width: 20px; height: auto; }
+.t-tea-estate .te-band-leaf.is-r { transform: scaleX(-1); }
+.t-tea-estate .te-band .te-leaf { fill: var(--te-on-accent); opacity: .9; }
+.t-tea-estate .te-band .te-vein { stroke: var(--te-accent); }
+.t-tea-estate .te-head { margin-bottom: 2.6rem; text-align: center; }
+.t-tea-estate .te-kicker { margin-bottom: .45rem; font: 600 .8rem/1.4 var(--te-slab); letter-spacing: .2em; text-transform: uppercase; color: var(--te-accent-ink); }
+.t-tea-estate .te-title { font: italic 400 clamp(2rem, 8vw, 2.75rem)/1.15 var(--te-serif); color: var(--te-ink); text-wrap: balance; }
+.t-tea-estate .te-rule { display: flex; align-items: center; justify-content: center; gap: .6rem; margin: .9rem auto 1.1rem; }
+.t-tea-estate .te-rule i { width: 3.2rem; height: 1px; background: var(--te-gold); }
+.t-tea-estate .te-rule-leaf { width: 28px; height: auto; }
+.t-tea-estate .te-rule.is-small { margin: .7rem auto .6rem; }
+.t-tea-estate .te-rule.is-small i { width: 2rem; }
+.t-tea-estate .te-small-caps { font: 600 .76rem/1.4 var(--te-slab); letter-spacing: .16em; text-transform: uppercase; color: var(--te-gold-ink); }
+.t-tea-estate .te-soft { font: italic 400 1.05rem/1.5 var(--te-serif); color: var(--te-muted); }
+.t-tea-estate .te-caps { font: 600 1.1rem/1.4 var(--te-slab); letter-spacing: .18em; text-transform: uppercase; color: var(--te-ink); }
+.t-tea-estate .te-elders { font: 400 1.15rem/1.5 var(--te-serif); color: var(--te-ink); }
+.t-tea-estate .te-note { font-size: .95rem; color: var(--te-muted); }
+
+/* Buttons */
+.t-tea-estate .te-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin-top: 1.5rem; }
+.t-tea-estate .te-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .7rem 1.35rem;
+  border: 1.5px solid var(--te-accent); border-radius: 4px; background: var(--te-accent); color: var(--te-on-accent);
+  font: 600 .88rem/1.2 var(--te-slab); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: pointer;
+  box-shadow: 0 10px 18px -12px var(--te-shadow); transition: transform .2s ease;
+}
+.t-tea-estate .te-button:hover { transform: translateY(-2px); }
+.t-tea-estate .te-button.is-line { background: transparent; color: var(--te-accent-ink); border-color: var(--te-accent-ink); box-shadow: none; }
+.t-tea-estate .te-button.is-small { min-height: 2.7rem; padding: .5rem 1rem; font-size: .8rem; }
+.t-tea-estate .te-button svg, .t-tea-estate .te-where svg, .t-tea-estate .te-tag-place svg {
+  flex: none; width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.t-tea-estate .te-link, .t-tea-estate .te-where a, .t-tea-estate .te-tag-place a {
+  color: var(--te-accent-ink); font: 600 .8rem/1.3 var(--te-slab); letter-spacing: .12em; text-transform: uppercase; text-underline-offset: 3px;
+}
+
+/* ---------- Blessing ---------- */
+.t-tea-estate .te-blessing { padding-top: 3.6rem; }
+.t-tea-estate .te-blessing-label { display: grid; justify-items: center; gap: 1rem; padding-top: 2.4rem; }
+.t-tea-estate .te-symbols { display: flex; align-items: center; justify-content: center; gap: .8rem; }
+.t-tea-estate .inv-medallion { width: clamp(52px, 14vw, 64px); height: auto; filter: drop-shadow(0 6px 8px var(--te-shadow)); }
+.t-tea-estate .inv-medallion.is-large { width: clamp(68px, 18vw, 82px); }
+.t-tea-estate .te-invocation { font: 400 1.35rem/1.5 var(--te-deva); color: var(--te-accent-ink); }
+.t-tea-estate .te-shloka { display: grid; font: 400 1.08rem/1.85 var(--te-deva); color: var(--te-text); }
+.t-tea-estate .te-grace { display: grid; gap: .2rem; }
+.t-tea-estate .te-dear { font: 400 1.45rem/1.5 var(--te-script); color: var(--te-accent-ink); }
+.t-tea-estate .te-intro { max-width: 26rem; font-size: 1.1rem; color: var(--te-text); }
+.t-tea-estate .te-photo { position: relative; width: min(100%, 21rem); margin: 2.4rem auto 0; padding: 10px 10px 40px; background: var(--te-paper); transform: rotate(-2deg); box-shadow: 0 22px 40px -26px var(--te-shadow); }
+.t-tea-estate .te-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.t-tea-estate .te-photo-sprig { position: absolute; right: -22px; bottom: -14px; width: 70px; height: auto; transform: rotate(18deg); }
+
+/* ---------- Hero ---------- */
+.t-tea-estate .te-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 100svh; padding: 4rem 0 9rem; overflow: hidden; }
+.t-tea-estate .te-hero-hills { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; }
+.t-tea-estate .te-hero-hills::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(transparent, var(--te-bg)); }
+.t-tea-estate .te-hero-pano { display: block; width: 100%; height: 100%; }
+.t-tea-estate .te-hero-label { padding: 3.4rem 1.4rem 2.4rem; }
+.t-tea-estate .te-hero-title { font: 600 .82rem/1.4 var(--te-slab); letter-spacing: .3em; text-transform: uppercase; color: var(--te-accent-ink); }
+.t-tea-estate .te-names { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; margin: .4rem 0 .2rem; font-weight: 400; color: var(--te-ink); }
+.t-tea-estate .te-name { display: block; max-width: 100%; white-space: nowrap; font: 400 clamp(2.8rem, 13vw, 5rem)/1.32 var(--te-script); }
+.t-tea-estate .te-amp { font: italic 400 1.8rem/1 var(--te-serif); color: var(--te-gold-ink); }
+.t-tea-estate .te-hero-blend { font: italic 400 1.1rem/1.4 var(--te-serif); color: var(--te-muted); }
+.t-tea-estate .te-date { display: grid; gap: .15rem; margin-top: 1.1rem; padding: .7rem 0; border-block: 1px solid var(--te-line); font: 600 1.08rem/1.3 var(--te-slab); letter-spacing: .16em; text-transform: uppercase; color: var(--te-ink); }
+.t-tea-estate .te-date span { font-size: .7rem; letter-spacing: .26em; color: var(--te-gold-ink); }
+
+/* ---------- Countdown ---------- */
+.t-tea-estate .te-countdown { padding-top: 1rem; }
+.t-tea-estate .te-count { display: grid; justify-items: center; gap: 1rem; padding-top: 1.6rem; }
+.t-tea-estate .te-count-cup { position: relative; display: block; width: 116px; margin-top: 1.8rem; }
+.t-tea-estate .te-count-cupart { display: block; width: 100%; height: auto; }
+.t-tea-estate .te-count-steam { position: absolute; left: 30%; bottom: 60%; width: 40%; height: auto; }
+.t-tea-estate .te-count-steam .te-wisp, .t-tea-estate .te-service-steam .te-wisp { stroke: var(--te-gold); stroke-width: 8; }
+.t-tea-estate .te-count-steam, .t-tea-estate .te-service-steam { opacity: .55; }
+.t-tea-estate .te-count-body { display: grid; gap: 1rem; width: 100%; }
+.t-tea-estate .te-caddies { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; width: 100%; }
+.t-tea-estate .te-caddy {
+  position: relative; display: grid; justify-items: center; gap: .15rem; padding: .95rem .2rem .6rem; border-radius: 8px 8px 5px 5px;
+  background: var(--te-accent); color: var(--te-on-accent); box-shadow: inset 0 -5px 0 var(--te-accent-deep);
+}
+.t-tea-estate .te-caddy::before { content: ''; position: absolute; left: 12%; right: 12%; top: -6px; height: 9px; border-radius: 4px 4px 1px 1px; background: var(--te-gold); }
+.t-tea-estate .te-caddy strong { font: 700 clamp(1.5rem, 7vw, 2.2rem)/1 var(--te-slab); font-variant-numeric: tabular-nums; }
+.t-tea-estate .te-caddy span { font: 600 .6rem/1.2 var(--te-slab); letter-spacing: .14em; text-transform: uppercase; }
+
+/* ---------- Couple ---------- */
+.t-tea-estate .te-pair { display: grid; justify-items: center; gap: 2.2rem; }
+.t-tea-estate .te-person { width: 100%; padding-top: 2.6rem; }
+.t-tea-estate .te-honorific { font: 600 .8rem/1.4 var(--te-slab); letter-spacing: .16em; text-transform: uppercase; color: var(--te-muted); }
+.t-tea-estate .te-person h3 { font: italic 400 clamp(1.7rem, 6.5vw, 2.1rem)/1.2 var(--te-serif); color: var(--te-ink); overflow-wrap: anywhere; }
+.t-tea-estate .te-parents { margin-top: .25rem; font-size: 1.08rem; color: var(--te-text); }
+.t-tea-estate .te-pair-sprig { width: 58px; height: auto; margin: -.6rem 0; }
+
+/* ---------- Functions: leaf tags on strings ---------- */
+.t-tea-estate .te-where { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .6rem; margin: -1.2rem auto 2.4rem; text-align: center; color: var(--te-text); }
+.t-tea-estate .te-days { display: grid; gap: 2.8rem; list-style: none; }
+.t-tea-estate .te-rail { position: relative; z-index: 2; display: flex; justify-content: center; padding: .2rem 0; }
+.t-tea-estate .te-rail-pole {
+  position: absolute; left: 0; right: 0; top: 50%; height: 12px; margin-top: -6px; border-radius: 6px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 110px, rgb(0 0 0 / .28) 110px 112px, var(--te-bamboo-hi) 112px 114px, transparent 114px 230px),
+    linear-gradient(var(--te-bamboo-hi), var(--te-bamboo) 45%, var(--te-bamboo-lo));
+  box-shadow: 0 6px 8px -5px var(--te-shadow);
+}
+.t-tea-estate .te-day-label {
+  position: relative; padding: .4rem 1.1rem; border: 1.5px solid var(--te-gold); border-radius: 4px; background: var(--te-paper);
+  font: 600 .82rem/1.35 var(--te-slab); letter-spacing: .12em; text-transform: uppercase; color: var(--te-ink); text-align: center;
+}
+.t-tea-estate .te-tags { display: grid; justify-items: center; list-style: none; }
+.t-tea-estate .te-tag-hang { --drop: 36px; position: relative; width: min(100%, 17.5rem); padding-top: var(--drop); filter: drop-shadow(0 12px 10px rgb(0 0 0 / .14)); }
+.t-tea-estate .te-tag-hang::before { content: ''; position: absolute; left: 50%; top: 0; width: 1.5px; height: calc(var(--drop) + 1.5rem); margin-left: -.75px; background: var(--te-string); }
+.t-tea-estate .te-tag-hang[data-reveal] { transform-origin: 50% 0; transform: rotate(-6deg); transition: opacity .6s ease, transform 1.5s cubic-bezier(.25, 1.9, .45, 1); }
+.t-tea-estate .te-tag-hang[data-reveal]:nth-child(even) { transform: rotate(5deg); }
+.t-tea-estate .te-tag-hang[data-reveal].is-in { transform: none; }
+.t-tea-estate .te-tag {
+  position: relative; display: grid; justify-items: center; gap: .25rem; padding: 2.6rem 1.3rem 1.8rem; text-align: center;
+  background: linear-gradient(var(--te-tag) calc(100% - 9px), var(--te-accent) 0); color: var(--te-text);
+  clip-path: polygon(20% 0, 80% 0, 100% 2.3rem, 100% 100%, 0 100%, 0 2.3rem);
+}
+.t-tea-estate .te-tag::after { content: ''; position: absolute; left: 9px; right: 9px; top: 2.6rem; bottom: 18px; border: 1px dashed var(--te-tag-line); pointer-events: none; }
+.t-tea-estate .te-tag > * { position: relative; z-index: 1; }
+.t-tea-estate .te-tag-eye { position: absolute; left: 50%; top: 1.1rem; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 50%; background: var(--te-bg); box-shadow: 0 0 0 3px var(--te-gold), inset 0 1px 2px rgb(0 0 0 / .3); }
+.t-tea-estate .te-tag-no { font: 600 .72rem/1.3 var(--te-slab); letter-spacing: .22em; text-transform: uppercase; color: var(--te-gold-ink); }
+.t-tea-estate .te-tag-icon { display: grid; place-items: center; width: 3rem; height: 3rem; margin: .45rem 0 .15rem; border-radius: 50% 4px; background: var(--te-accent); color: var(--te-on-accent); }
+.t-tea-estate .te-tag-icon .inv-event-icon { width: 2.1rem; height: 2.1rem; }
+.t-tea-estate .te-tag-icon .inv-ic-a { fill: var(--te-on-accent); fill-opacity: .22; }
+.t-tea-estate .te-tag-icon .inv-ic-b { fill: var(--inv-gold-light); fill-opacity: .55; }
+.t-tea-estate .te-tag h3 { font: italic 400 clamp(1.6rem, 6vw, 1.9rem)/1.15 var(--te-serif); color: var(--te-ink); overflow-wrap: anywhere; }
+.t-tea-estate .te-tag-sub { font-size: 1rem; line-height: 1.4; color: var(--te-muted); }
+.t-tea-estate .te-tag .inv-x-function { margin: .3rem 0 0; color: var(--te-text); }
+.t-tea-estate .te-tag-time { margin-top: .5rem; padding: .3rem .9rem; border: 1.5px solid var(--te-accent-ink); border-radius: 999px; font: 600 .85rem/1.3 var(--te-slab); letter-spacing: .1em; color: var(--te-accent-ink); }
+.t-tea-estate .te-tag-place { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .5rem; margin-top: .5rem; font-size: .95rem; }
+
+/* ---------- RSVP ---------- */
+.t-tea-estate .te-lede { margin-top: -.3rem; font: italic 400 1.1rem/1.4 var(--te-serif); color: var(--te-muted); }
+.t-tea-estate .te-rsvp-body { margin-top: 1.4rem; text-align: left; }
+.t-tea-estate .invite-panel { margin: 0; border: 1px solid var(--te-line); border-radius: 6px; background: var(--te-paper-2); color: var(--te-text); box-shadow: none; }
+.t-tea-estate .invite-panel ~ .invite-panel { margin-top: 1rem; }
+.t-tea-estate .invite-panel h2 { font: italic 400 clamp(1.6rem, 6vw, 2rem)/1.15 var(--te-serif); color: var(--te-ink); }
+.t-tea-estate .invite-panel h3, .t-tea-estate .invite-panel p { color: var(--te-text); }
+.t-tea-estate .invite-panel button { border-radius: 4px; background: var(--te-accent); border-color: var(--te-accent); color: var(--te-on-accent); font-family: var(--te-slab); font-weight: 600; letter-spacing: .04em; }
+.t-tea-estate .invite-panel .invite-secondary { background: transparent; color: var(--te-accent-ink); border-color: var(--te-accent-ink); }
+.t-tea-estate .invite-panel .invite-secondary[aria-pressed="true"] { background: var(--te-accent); border-color: var(--te-accent); color: var(--te-on-accent); }
+.t-tea-estate .invite-panel a { color: var(--te-accent-ink); }
+.t-tea-estate .invite-day { border-color: var(--te-line); }
+.t-tea-estate .invite-toolbar :is(select, input) { background: var(--te-paper); color: var(--te-text); border-color: var(--te-line); }
+.t-tea-estate .invite-feedback { background: var(--te-paper); color: var(--te-text); border-color: var(--te-line); }
+
+/* ---------- Family ---------- */
+.t-tea-estate .te-family { display: grid; gap: 2.6rem; }
+.t-tea-estate .te-family-card { padding-top: 2.6rem; }
+.t-tea-estate .te-family-card .te-band { letter-spacing: .14em; }
+.t-tea-estate .te-family-line { padding: .75rem 0; }
+.t-tea-estate .te-family-line ~ .te-family-line { border-top: 1px dashed var(--te-line); }
+.t-tea-estate .te-family-line .te-small-caps { margin-bottom: .2rem; }
+.t-tea-estate .te-family-name { font: 400 clamp(1.15rem, 4.4vw, 1.3rem)/1.45 var(--te-serif); color: var(--te-ink); }
+
+/* ---------- Venue ---------- */
+.t-tea-estate .te-venue { padding-top: 3rem; }
+.t-tea-estate .te-venue-art { display: block; width: min(100%, 300px); height: auto; margin: -.2rem auto 1.2rem; border-radius: 3px; }
+.t-tea-estate .te-venue-list { display: grid; gap: 1rem; max-width: 26rem; margin: 0 auto; }
+.t-tea-estate .te-venue-item h3 { font: italic 400 1.6rem/1.2 var(--te-serif); color: var(--te-ink); }
+.t-tea-estate .te-venue-item p { font-size: 1.05rem; color: var(--te-text); }
+.t-tea-estate .te-venue-item.is-dress { padding-top: 1rem; border-top: 1px dashed var(--te-line); }
+
+/* ---------- Contacts ---------- */
+.t-tea-estate .te-contacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); gap: 1.4rem; }
+.t-tea-estate .te-contact { display: grid; justify-items: center; gap: .3rem; padding: 2rem 1rem 1.7rem; }
+.t-tea-estate .te-contact h3 { font: italic 400 1.55rem/1.2 var(--te-serif); color: var(--te-ink); }
+.t-tea-estate .te-contact-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; margin-top: .8rem; }
+
+/* ---------- Closing ---------- */
+.t-tea-estate .te-closing { padding-bottom: 1rem; }
+.t-tea-estate .te-closing-label { display: grid; justify-items: center; gap: .7rem; padding-top: 1.6rem; }
+.t-tea-estate .te-service { position: relative; display: block; width: min(100%, 330px); }
+.t-tea-estate .te-service-art { display: block; width: 100%; height: auto; }
+.t-tea-estate .te-service-steam { position: absolute; left: 21%; bottom: 37%; width: 16%; height: auto; }
+.t-tea-estate .te-kettle-tilt { transform-box: fill-box; transform-origin: 80% 92%; }
+.t-tea-estate .te-pour { fill: none; stroke: var(--te-tea); stroke-width: 5; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: 100% 0; }
+.t-tea-estate .te-service[data-pour] .te-kettle-tilt { animation: te-tilt 3s ease-in-out; }
+.t-tea-estate .te-service[data-pour] .te-pour { animation: te-stream 3s ease-in-out; }
+@keyframes te-tilt { 30%, 70% { transform: translate(-24px, -72px) rotate(-20deg); } }
+@keyframes te-stream { 0%, 26% { opacity: 0; transform: scale(.2, 0); } 36%, 66% { opacity: 1; transform: none; } 76%, 100% { opacity: 0; transform: none; } }
+.t-tea-estate .te-closing-line { max-width: 26rem; font: italic 400 clamp(1.35rem, 5.4vw, 1.8rem)/1.35 var(--te-serif); color: var(--te-text); }
+.t-tea-estate .te-closing-names { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .55rem; font: 400 clamp(2.3rem, 10vw, 3.4rem)/1.35 var(--te-script); color: var(--te-ink); }
+.t-tea-estate .te-closing-names b { font: italic 400 .55em/1 var(--te-serif); color: var(--te-gold-ink); }
+.t-tea-estate .te-hosts { display: grid; gap: .15rem; margin-top: .5rem; }
+.t-tea-estate .te-pour-button { margin-top: 1rem; }
+.t-tea-estate .te-button-leaf { width: 24px; height: auto; }
+
+/* ---------- Shared family sections ---------- */
+.t-tea-estate .inv-x-section { position: relative; }
+.t-tea-estate .inv-x-section h2 { font: italic 400 clamp(2rem, 8vw, 2.6rem)/1.15 var(--te-serif); color: var(--te-ink); }
+.t-tea-estate .inv-x-when { font: 600 .8rem/1.4 var(--te-slab); letter-spacing: .18em; color: var(--te-accent-ink); opacity: 1; }
+.t-tea-estate .inv-x-text { font: italic 400 1.15rem/1.6 var(--te-serif); color: var(--te-text); }
+.t-tea-estate .inv-x-attire span { color: var(--te-gold-ink); opacity: 1; font-family: var(--te-slab); font-weight: 600; }
+.t-tea-estate .inv-x-monogram { position: relative; z-index: 1; font: 400 2rem/1 var(--te-script); color: var(--te-ink); background: var(--te-paper); }
+
+/* ---------- Music ---------- */
+.t-tea-estate .te-music {
+  position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 26;
+  display: inline-flex; align-items: center; gap: .55rem; min-height: 3.1rem; padding: .6rem 1.2rem;
+  border: 2px solid var(--te-gold); border-radius: 4px; background: var(--te-accent); color: var(--te-on-accent);
+  font: 700 .95rem var(--te-slab); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 14px 28px -12px var(--te-shadow);
+}
+.t-tea-estate .te-music svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.t-tea-estate .te-music.is-pulse { animation: te-attention 1.6s ease-in-out infinite; }
+@keyframes te-attention { 50% { transform: scale(1.06); } }
+
+/* ---------- Wider screens ---------- */
+@media (min-width: 760px) {
+  .t-tea-estate .te-section { padding-bottom: 4.6rem; }
+  .t-tea-estate .te-terrace { margin-bottom: 3.6rem; }
+  .t-tea-estate .te-label { padding: 3.1rem 2.4rem 2.6rem; }
+  .t-tea-estate .te-hero-label { padding: 3.8rem 2.6rem 2.8rem; }
+  .t-tea-estate .te-count { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 2rem; padding: 2.6rem 2.4rem 2.2rem; }
+  .t-tea-estate .te-count-cup { width: 132px; margin: 0; }
+  .t-tea-estate .te-wrap.is-pair { width: min(100% - 32px, 54rem); }
+  .t-tea-estate .te-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 1rem; }
+  .t-tea-estate .te-pair-sprig { align-self: center; }
+  .t-tea-estate .te-pair.is-single { grid-template-columns: minmax(0, 26rem); justify-content: center; }
+  .t-tea-estate .te-tags { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 0 1.6rem; }
+  .t-tea-estate .te-tag-hang { width: 17.5rem; }
+  .t-tea-estate .te-tag-hang::before { top: -1.1rem; height: calc(var(--drop) + 2.6rem); }
+  .t-tea-estate .te-o-intro { top: 14%; }
+  .t-tea-estate .te-tag-hang.is-long { --drop: 84px; }
+  .t-tea-estate .te-family { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+  .t-tea-estate .te-wrap.is-family { width: min(100% - 32px, 54rem); }
+  .t-tea-estate .te-o-card { top: 12%; }
+  .t-tea-estate .te-o-cup { width: 340px; }
+  .t-tea-estate .te-o-kettle { right: calc(50% - 23rem); width: 210px; }
+}
+
+@media (max-width: 380px) {
+  .t-tea-estate .te-label { padding-left: 1.1rem; padding-right: 1.1rem; }
+  .t-tea-estate .te-band { letter-spacing: .14em; padding-inline: 1.3rem; }
+  .t-tea-estate .te-music { min-height: 2.9rem; padding: .5rem .9rem; font-size: .85rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-tea-estate *, .t-tea-estate *::before, .t-tea-estate *::after { animation: none !important; transition: none !important; }
+  .t-tea-estate [data-reveal], .t-tea-estate .te-tag-hang[data-reveal] { opacity: 1; transform: none; }
+  .t-tea-estate .te-wisp { opacity: .55; }
+  .t-tea-estate .te-mist { display: none; }
+}

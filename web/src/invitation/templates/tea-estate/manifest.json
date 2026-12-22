@@ -1,0 +1,46 @@
+{
+  "id": "tea-estate",
+  "version": 1,
+  "order": 34,
+  "name": "Tea Estate",
+  "description": "Steam from a morning cup of tea curls into your names and the view drifts across misty terraced hills, then the invitation unfolds on vintage tea-tin labels, with every function on a leaf tag hanging from a string.",
+  "premium": false,
+  "tags": {
+    "mood": ["serene", "romantic"],
+    "region": ["all-india"],
+    "time": "day"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "estate",
+      "choices": [
+        { "value": "estate", "label": "Estate Green & Cream", "swatch": ["#f5f0e1", "#2e6b3f", "#17321f"] },
+        { "value": "chai", "label": "Masala Chai", "swatch": ["#f4e9d8", "#8a4b26", "#3b2115"] }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the teacup",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the cup to brew your invitation”."
+    },
+    {
+      "key": "mist",
+      "label": "Morning mist drifting behind the page",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "pourButton",
+      "label": "“Pour a cup” button at the end",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
