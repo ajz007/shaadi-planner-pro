@@ -27,8 +27,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
         working-directory: web
-      - name: Wedding list filters
-        run: node --experimental-strip-types --test scripts/wedding-list-filters.test.mjs
+      - name: Wedding list filters and guest search
+        run: node --experimental-strip-types --test scripts/wedding-list-filters.test.mjs scripts/guest-search.test.mjs
         working-directory: web
       - name: Build production frontend
         run: npm run build
