@@ -31,7 +31,8 @@ export function ProfessionalWorkspace() {
   const [session, setSession] = useState<Session>()
   const [home, setHome] = useState<Home>()
   const [detail, setDetail] = useState<Detail>()
-  const [selected, setSelected] = useState('')
+  // A wedding's agency link names the organization to come back to.
+  const [selected, setSelected] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('organization') ?? '')
   const [view, setView] = useState<'projects' | 'operations' | 'templates' | 'clients' | 'team'>('projects')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')

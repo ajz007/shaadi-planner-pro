@@ -31,7 +31,7 @@ const WorkspaceWeddingPreview = lazy(() => import('./WeddingInvitationPreview').
 
 type Session = { professionalPilot?: boolean; accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
 // plan is 'invitation' for an invitation-only wedding; paid is false until it has an invitation pass.
-type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string }
+type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string; organization?: { id: string; name: string } }
 type Person = { id: string; name: string; joined?: boolean }
 type WeddingFunction = { id: string; name: string; venue: string; startsAt: string; familyOnly?: boolean }
 type Task = { id: string; title: string; assignee: string | null; function: string | null; due: string | null; claimable: boolean; done: boolean; revision: number }
@@ -192,6 +192,10 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     const row = planning?.timeline?.[Number(id.slice(4))]
     return row ? href('Wedding Timeline') + (workbookView ? '&' : '?') + 'activity=' + row.id : href('Wedding Timeline')
   }
+  // Agency staff see working terms; the couple's family keep the family ones. Addresses stay the same.
+  const agency = !!wedding.organization
+  const labelFor = (page: string) => agency && page === 'Family Responsibilities' ? 'Tasks & assignments' : page
+  const inviteLabel = agency ? 'Invite people' : 'Invite family'
   const overview = section === undefined
   const showTasks = section === 'Family Responsibilities' || (overview && !organizer)
   const showFunctions = section === 'Functions & Events' || (overview && !organizer)
@@ -259,13 +263,13 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
 
   const overviewLabel = organizer ? 'Overview' : 'My wedding tasks'
   return <div className="wedding-workspace">
-    <WeddingNavigation section={section} href={href} canSee={canSee} overviewLabel={overviewLabel} />
+    <WeddingNavigation section={section} href={href} canSee={canSee} overviewLabel={overviewLabel} labelFor={labelFor} />
     <main className="focus wedding-content" key={section ?? ''}>
     {accountBar}
     <header className="planner-hero wedding-hero">
       <div>
         {preview && <span className="demo-badge">Demo</span>}
-        <h1>{section ?? overviewLabel}</h1>
+        <h1>{section ? labelFor(section) : overviewLabel}</h1>
         <p>{wedding.name} · {shownDate(wedding.date)}</p>
       </div>
       <div className="focus-actions">
@@ -279,7 +283,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         {owner && !preview && !invitationOnly && <details className="wedding-tools" key={section}>
           <summary className="focus-secondary">Wedding tools</summary>
           <div>
-            <a href={href('Invitations')}>Invite family</a>
+            <a href={href('Invitations')}>{inviteLabel}</a>
             <a href={root + path + '/snapshot.xlsx'} download>Download Excel snapshot</a>
           </div>
         </details>}
@@ -359,7 +363,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       <div className="focus-summary wedding-overview-metrics">
         <a className="focus-card" href={href('Guest List')}><strong>Guests</strong><span>{guests ? guests.length + ' guests · ' + guests.filter(guest => guest.rsvp === 'Confirmed').length + ' confirmed' : 'Open Guest List'}</span></a>
         <a className="focus-card" href={href('Functions & Events')}><strong>Functions</strong><span>{functions.length} scheduled</span></a>
-        <a className="focus-card" href={href('Family Responsibilities')}><strong>Family tasks</strong><span>{tasks.filter(task => !task.done).length} open</span></a>
+        <a className="focus-card" href={href('Family Responsibilities')}><strong>{agency ? 'Team tasks' : 'Family tasks'}</strong><span>{tasks.filter(task => !task.done).length} open</span></a>
         {canViewFinance && <a className="focus-card" href={href('Budget vs Actual')}><strong>Budget</strong><span>{imported.data?.sections.length
           ? displayMoney(imported.data.totals.paidPaise) + ' imported actuals' : 'Open budget'}</span></a>}
       </div>
@@ -397,7 +401,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
           weddingName={wedding.name} workbookView={workbookView} /> : <><h2>Wedding settings</h2><p>{wedding.name} · {wedding.date} · {wedding.timeZone}</p></>}
         {canInviteFamily && <div className="focus-actions">
           {owner && <a href={href('Import history')}>Import history →</a>}
-          <a href={href('Invitations')}>Invite family →</a>
+          <a href={href('Invitations')}>{inviteLabel} →</a>
         </div>}
       </section>}
       {organizer && !preview && (section === 'Settings' || section === 'Invitations') &&
@@ -416,7 +420,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
           <label className="focus-field">Related function<select name="function"><option value="">None</option>
             {functions.map(event => <option key={event.id} value={event.id}>{event.name}</option>)}</select></label>
           <TextField name="due" label="Due date" type="date" required={false} />
-          <label><input name="claimable" type="checkbox" /> Let a family member claim this unassigned task</label>
+          <label><input name="claimable" type="checkbox" /> Let {agency ? 'anyone in this wedding' : 'a family member'} claim this unassigned task</label>
         </WorkspaceForm>}
       {preview && section === 'Invitations' && <section className="focus-card">
         <h2>Invite your planning team</h2><p>Wedding owners can invite family members and co-organizers to plan together.</p>
@@ -627,8 +631,10 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     }
   }
 
+  const organization = plan && plan.wedding.id === weddingID ? plan.wedding.organization : undefined
   const accountBar = session?.name && <div className="focus-heading workspace-topline">
-    {(weddingID || setup || joining) && <a href="#workspace" onClick={clearInvite}>← My weddings</a>}
+    {organization && <a href={'#professional?organization=' + encodeURIComponent(organization.id)}>← {organization.name}</a>}
+    {(weddingID || setup || joining) && <a href="#workspace" onClick={clearInvite}>{organization ? 'My weddings' : '← My weddings'}</a>}
     <span><span className="wedding-account-name">Signed in as {session.name} · </span><button type="button" className="focus-secondary" disabled={busy}
       onClick={() => void signOut()}>{busy ? 'Signing out…' : 'Sign out'}</button></span>
   </div>

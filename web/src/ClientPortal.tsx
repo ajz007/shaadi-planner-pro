@@ -11,6 +11,7 @@ type View = {
   events: { label: string; localStart: string; duration?: number }[]
 }
 const dateLabel = (date: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date + 'T00:00:00Z'))
+const savedLabel = (time: string, zone: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone }).format(new Date(time))
 const errorText = (failure: unknown) => failure instanceof Error ? failure.message : 'The client portal could not be opened.'
 
 export function ClientPortal() {
@@ -100,6 +101,8 @@ export function ClientPortal() {
       {selectedPortal && view && <article className="client-portal-detail">
         <section className="focus-card client-portal-hero"><p className="client-muted">{view.organization}</p><h2>{view.title}</h2><p>{dateLabel(view.date)} · {view.timeZone}</p>
           {view.update && <div className="client-update"><h3>Update from your planner</h3><p>{view.update}</p></div>}
+          {/* The time the planner last saved this page, which may be for other details than the message. */}
+          <p className="client-muted">Page last updated by your planner: {savedLabel(view.updatedAt, view.timeZone)}</p>
         </section>
         <section className="focus-card"><h2>Planning milestones</h2>
           {view.milestones.length === 0 ? <p>No milestones shared yet.</p> : <>

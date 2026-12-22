@@ -184,6 +184,23 @@ func TestProfessionalWeddingPortfolio(t *testing.T) {
 	}
 	get(weddings+first, owner, 200)
 	get(weddings+first, staff, 404)
+	agency := func(server *http.ServeMux, wedding string, who user, want string) {
+		t.Helper()
+		var plan struct{ Wedding weddingSummary }
+		if err := json.Unmarshal(request(server, "GET", weddings+wedding, "", who, 200).Body.Bytes(), &plan); err != nil {
+			t.Fatal(err)
+		}
+		got := ""
+		if plan.Wedding.Organization != nil {
+			got = plan.Wedding.Organization.ID
+		}
+		if got != want {
+			t.Fatalf("wedding shows agency %q, want %q", got, want)
+		}
+	}
+	agency(mux, first, owner, org)
+	agency(mux, personal, owner, "")
+	agency(newDisabled, first, owner, "")
 	assign := func(base, wedding, member string, who user, want int) {
 		t.Helper()
 		post(base+"/weddings/"+wedding+"/staff/"+member+"/assign", "{}", who, want)
@@ -201,7 +218,7 @@ func TestProfessionalWeddingPortfolio(t *testing.T) {
 	if d := portfolio(path, staff); len(d.Weddings) != 1 || d.Weddings[0].ID != first || len(d.Weddings[0].AssignedStaff) != 0 {
 		t.Fatalf("unexpected staff portfolio: %+v", d)
 	}
-	get(weddings+first, staff, 200)
+	agency(mux, first, staff, org)
 	get(weddings+second, staff, 404)
 	get(weddings+first+"/team-access", staff, 404)
 	get(weddings+first+"/finance", staff, 404)
@@ -229,6 +246,8 @@ func TestProfessionalWeddingPortfolio(t *testing.T) {
 	if _, err := store.acceptInvite(ctx, direct.id, directInvite); err != nil {
 		t.Fatal(err)
 	}
+	// Working for the agency isn't enough: this account joined as family.
+	agency(mux, first, direct, "")
 	assign(path, first, direct.id, owner, 409)
 	assign(path, second, staff.id, owner, 204)
 	unassign(first, staff.id, staff, 404)

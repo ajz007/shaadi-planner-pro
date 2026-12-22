@@ -1,6 +1,6 @@
 // Moves between sections of a wedding with real records, against the local Go
 // server and its test sign-in (SHAADI_LOCAL_TEST_LOGIN=1 and a disposable
-// shaadi_local database). Fictional data only.
+// shaadi_local database), with SHAADI_PROFESSIONAL_PILOT=1. Fictional data only.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
@@ -83,6 +83,41 @@ try {
     await page.getByText('3 of 3 guests').waitFor()
     assert.equal(await search.inputValue(), '')
     await page.getByRole('button', { name: 'Clear filters' }).click()
+
+    // A pickup card shows whether the driver has confirmed.
+    await page.evaluate(async id => {
+      const url = '/api/workspace/weddings/' + id
+      const [guest] = await (await fetch(url + '/guests')).json()
+      for (const [driver, driverConfirmed, status] of [['Asha', 'Yes', 'Planned'], ['Bina', '', 'Planned'], ['Chetan', '', 'Completed']]) {
+        const response = await fetch(url + '/transportation', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date: '2027-02-09', time: '10:00', pickupPoint: 'Airport', dropPoint: 'Hotel ' + driver, vehicle: '', vehicleNumber: '', driver,
+            notes: '', ownerId: '', status, driverConfirmed, pickupPlaceId: '', dropPlaceId: '', passengers: [{ id: guest.id, revision: guest.revision }], revision: 0 }) })
+        if (!response.ok) throw new Error('pickup: ' + await response.text())
+      }
+    }, id)
+    await open('/transportation?layout=cards')
+    const card = driver => page.locator('article', { hasText: 'Hotel ' + driver })
+    await card('Asha').getByText('Driver confirmed: Yes').waitFor()
+    await card('Bina').getByText('Driver confirmed: Not recorded').waitFor()
+    assert.equal(await card('Chetan').getByText('Driver confirmed').count(), 0)
+
+    // A family wedding keeps its own wording and has no agency link.
+    await open('/family-responsibilities'); await title('Family Responsibilities').waitFor()
+    assert.equal(await page.locator('a[href^="#professional"]').count(), 0)
+    // An agency's wedding uses working terms and leads back to that agency, not the first one.
+    const agencies = []
+    for (const label of ['First agency ', 'Second agency ']) {
+      agencies.push(await api(page, '/api/workspace/professional/organizations', { name: label + name + ' ' + id.slice(0, 8) }))
+    }
+    const agency = agencies[1]
+    const project = await api(page, '/api/workspace/professional/organizations/' + agency.id + '/weddings', { name: 'Client ' + name,
+      date: '2027-02-10', timeZone: 'Asia/Kolkata', creationKey: crypto.randomUUID(), useFamilyPass: false })
+    await page.evaluate(id => { window.location.hash = '#workspace/' + id + '/family-responsibilities' }, project.id)
+    await title('Tasks & assignments').waitFor()
+    await page.getByRole('link', { name: 'My weddings', exact: true }).first().waitFor()
+    await page.getByRole('link', { name: '← ' + agency.name }).click()
+    await page.locator('.professional-org-heading').getByRole('heading', { name: agency.name }).waitFor()
+    await open('/guests'); await title('Guest List').waitFor()
 
     // A date changed in the invitation studio reaches the rest of the planner.
     await open('/digital-invitation')

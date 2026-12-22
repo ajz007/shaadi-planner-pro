@@ -64,7 +64,7 @@ jobs:
           # A built binary, so stopping it frees the port for the next step.
           go build -o /tmp/shaadi-navigation ./cmd/shaadi-planner
           SHAADI_DATABASE_URL="postgres://shaadi_ci:$db_password@127.0.0.1:${port_binding##*:}/shaadi_local?sslmode=disable" \
-            SHAADI_LOCAL_TEST_LOGIN=1 /tmp/shaadi-navigation > /tmp/shaadi-navigation.log 2>&1 &
+            SHAADI_LOCAL_TEST_LOGIN=1 SHAADI_PROFESSIONAL_PILOT=1 /tmp/shaadi-navigation > /tmp/shaadi-navigation.log 2>&1 &
           server=$!
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8080/healthz >/dev/null 2>&1; then break; fi

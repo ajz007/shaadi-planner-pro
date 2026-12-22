@@ -69,6 +69,17 @@ try {
   await ready(optOut.getByRole('link',{name:'Get started with the pilot'}))
   assert.equal(await optOut.evaluate(()=>sessionStorage.getItem('spp-professional-campaign-v1')),null)
   await optOut.close()
+  // A client sees when the planner last saved, in the wedding's time zone.
+  const client=await browser.newPage({viewport:{width:390,height:844}})
+  client.on('pageerror',error=>problems.push('client portal: '+error.message))
+  await client.route('**/api/workspace/session',route=>route.fulfill({json:{configured:true,name:'Sample client',professionalPilot:true}}))
+  await client.route('**/api/workspace/client-portals',route=>route.fulfill({json:[{id:'p1',inviteId:'i1',title:'Sample wedding',organization:'Jasmine Events',accepted:true,expiresAt:''}]}))
+  await client.route('**/api/workspace/client-portals/p1',route=>route.fulfill({json:{title:'Sample wedding',organization:'Jasmine Events',date:'2027-02-10',
+    timeZone:'Asia/Kolkata',update:'Rooms are nearly done.',updatedAt:'2026-12-20T20:00:00Z',milestones:[],events:[]}}))
+  await client.goto(base+'/#client-portal')
+  await ready(client.getByText(/Page last updated by your planner: 21 Dec 2026, 1:30\sam/i))
+  await overflow(client,'mobile client portal')
+  await client.close()
   assert.deepEqual(problems,[])
   console.log('Professional public routes, sample interactions, pricing gates, consented attribution, desktop and mobile overflow: PASS')
 } finally { await browser.close() }

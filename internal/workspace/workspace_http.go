@@ -365,6 +365,14 @@ type weddingSummary struct {
 	TimeZone        string     `json:"timeZone"`
 	Role            string     `json:"role"`
 	PersonID        string     `json:"personId"`
+	// Organization is the agency running this wedding. Only its owner and the
+	// staff assigned here see it; the couple's family never do.
+	Organization *weddingOrganization `json:"organization,omitempty"`
+}
+
+type weddingOrganization struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type workspacePerson struct {
@@ -444,16 +452,24 @@ func (a *workspaceHTTP) view(w http.ResponseWriter, r *http.Request, actor strin
 	}
 	ctx := r.Context()
 	var summary weddingSummary
+	var organization weddingOrganization
 	err := scanWorkspace(a.store.db.QueryRowContext(ctx, `
 		SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, m.person_id, m.finance_access, m.can_invite_family,
-			w.plan, w.plan = 'family' OR EXISTS (SELECT 1 FROM family_passes p WHERE p.wedding_id = w.id AND p.revoked_at IS NULL)
+			w.plan, w.plan = 'family' OR EXISTS (SELECT 1 FROM family_passes p WHERE p.wedding_id = w.id AND p.revoked_at IS NULL),
+			COALESCE(o.id::text, ''), COALESCE(o.name, '')
 		FROM weddings w JOIN wedding_memberships m ON w.id = m.wedding_id
-		WHERE w.id = $1 AND m.account_id = $2`, wedding, actor),
+		LEFT JOIN professional_organization_weddings ow ON ow.wedding_id = w.id AND $3
+		LEFT JOIN professional_organizations o ON o.id = ow.organization_id AND (o.owner_account_id = $2 OR EXISTS (
+			SELECT 1 FROM professional_wedding_assignments s WHERE s.wedding_id = w.id AND s.account_id = $2))
+		WHERE w.id = $1 AND m.account_id = $2`, wedding, actor, a.professionalPilot),
 		&summary.ID, &summary.Name, &summary.Date, &summary.TimeZone, &summary.Role, &summary.PersonID, &summary.FinanceAccess, &summary.CanInviteFamily,
-		&summary.Plan, &summary.Paid)
+		&summary.Plan, &summary.Paid, &organization.ID, &organization.Name)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
+	}
+	if organization.ID != "" {
+		summary.Organization = &organization
 	}
 	functions, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *workspaceFunction) error {
 		return row.Scan(&item.ID, &item.Name, &item.Venue, &item.StartsAt, &item.FamilyOnly)
