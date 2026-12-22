@@ -78,7 +78,7 @@ function backFromPayment(weddingId: string) {
 }
 
 // upgradable: a paid Invitation Pack wedding's organizer, offered the Family Pass upgrade.
-export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { wedding: Plan['wedding']; rsvpHref?: string; upgradable?: boolean }) {
+export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDateChanged }: { wedding: Plan['wedding']; rsvpHref?: string; upgradable?: boolean; onDateChanged?: () => Promise<void> }) {
   const { request } = useWorkspaceData()
   const path = '/weddings/' + wedding.id + '/guest-rsvp'
   const [settings, setSettings] = useState<Settings>()
@@ -301,6 +301,8 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false }: { we
     const [result, guestPage] = await Promise.all([request<Settings>(path + '/invitation'), request<GuestPage>(path + '/page')])
     setPage(guestPage)
     setSettings(current => current && { ...current, events: result.events })
+    // The date is saved; the header catches up on the next section if this fails.
+    await onDateChanged?.().catch(() => undefined)
   }
 
   const panels: Record<string, ReactNode> = {

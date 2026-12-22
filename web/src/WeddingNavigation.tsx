@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const groups = [
   { label: 'Wedding plan', pages: ['Functions & Events', 'Wedding Timeline', 'Schedule Board', 'Family Responsibilities', 'Places'] },
@@ -12,6 +12,8 @@ export function WeddingNavigation({ section, href, canSee, overviewLabel }: {
   section?: string; href: (page?: string) => string; canSee: (page: string) => boolean; overviewLabel: string
 }) {
   const [open, setOpen] = useState(false)
+  // Back and forward change the section without a tap on a link here.
+  useEffect(() => setOpen(false), [section])
   return <aside className="planner-sidebar wedding-sidebar">
     <div className="planner-brand">
       <a href={href()} onClick={() => setOpen(false)}>Shaadi Planner <span>PRO</span></a>

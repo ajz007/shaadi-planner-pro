@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
 
@@ -105,18 +105,21 @@ export function WorkspaceImport({ onCreated }: { onCreated: (id: string) => Prom
   </section>
 }
 
-export function useImportedPlanningRecords(wedding: string, enabled: boolean) {
+// Loads once. After a failure, opening another section tries again.
+export function useImportedPlanningRecords(wedding: string, enabled: boolean, section?: string) {
   const { request } = useWorkspaceData()
   const [data, setData] = useState<{ sections: ImportedSection[]; totals: ImportTotals }>()
   const [error, setError] = useState('')
+  const loaded = useRef('')
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || loaded.current === wedding) return
     const controller = new AbortController()
+    setError('')
     request<{ sections: ImportedSection[]; totals: ImportTotals }>('/weddings/' + wedding + '/imported-sections', undefined, controller.signal)
-      .then(data => { if (!controller.signal.aborted) setData(data) })
+      .then(data => { if (!controller.signal.aborted) { loaded.current = wedding; setData(data) } })
       .catch(error => { if (!controller.signal.aborted) setError(error.message) })
     return () => controller.abort()
-  }, [wedding, enabled, request])
+  }, [wedding, enabled, request, section])
   return { data, error }
 }
 

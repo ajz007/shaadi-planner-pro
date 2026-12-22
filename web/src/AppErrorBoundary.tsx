@@ -21,7 +21,8 @@ window.addEventListener('vite:preloadError', event => {
 })
 
 // Shows a way out instead of a blank page when a screen fails to load or crashes.
-export class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+// Moving elsewhere (a new resetKey) tries again.
+export class AppErrorBoundary extends Component<{ children: ReactNode; resetKey: string }, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
@@ -33,6 +34,10 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { faile
     if (/dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(message)) {
       reloadForUpdate()
     }
+  }
+
+  componentDidUpdate(previous: { resetKey: string }) {
+    if (this.state.failed && previous.resetKey !== this.props.resetKey) this.setState({ failed: false })
   }
 
   render() {
