@@ -93,10 +93,19 @@ func (a *workspaceHTTP) createProfessionalWedding(w http.ResponseWriter, r *http
 	if !httpx.ReadJSON(w, r, &input) {
 		return
 	}
+	// Browsers may report the legacy IANA alias Asia/Calcutta. Normalize
+	// it before Go template calculations and PostgreSQL entitlement checks;
+	// some deployments do not recognize the legacy name in AT TIME ZONE.
+	if input.TimeZone == "Asia/Calcutta" {
+		input.TimeZone = "Asia/Kolkata"
+	}
 	_, dateErr := time.Parse(time.DateOnly, input.Date)
 	location, zoneErr := time.LoadLocation(input.TimeZone)
-	if !validLabel(input.Name, 120) || dateErr != nil || zoneErr != nil ||
-		input.TimeZone == "" || input.TimeZone == "Local" || !workspaceUUID.MatchString(input.CreationKey) ||
+	if zoneErr != nil || input.TimeZone == "" || input.TimeZone == "Local" {
+		httpx.Fail(w, http.StatusUnprocessableEntity, "Choose a valid venue time zone (for example, Asia/Kolkata).")
+		return
+	}
+	if !validLabel(input.Name, 120) || dateErr != nil || !workspaceUUID.MatchString(input.CreationKey) ||
 		(input.TemplateID != "" && (!workspaceUUID.MatchString(input.TemplateID) || input.TemplateRevision < 1)) ||
 		(input.TemplateID == "" && input.TemplateRevision != 0) {
 		workspaceFailure(w, errWorkspaceInput)

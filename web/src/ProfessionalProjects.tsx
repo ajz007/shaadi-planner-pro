@@ -47,7 +47,10 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [date, setDate] = useState('')
-  const [zone, setZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata')
+  const [zone, setZone] = useState(() => {
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone
+    return !detected || detected === 'Asia/Calcutta' ? 'Asia/Kolkata' : detected
+  })
   const [confirmPass, setConfirmPass] = useState(false)
   const [funding, setFunding] = useState<'credit' | 'family'>(() => credits && (credits.available > 0 || !passAvailable) ? 'credit' : 'family')
   const useCredit = Boolean(credits && funding === 'credit')

@@ -134,7 +134,7 @@ func TestProfessionalCredits(t *testing.T) {
 	}
 	key := func() string { return id("SELECT gen_random_uuid()") }
 	payload := func(k string, useCredit, usePass bool) string {
-		return fmt.Sprintf(`{"name":"New client","date":%q,"timeZone":"Asia/Kolkata","creationKey":%q,"useProfessionalCredit":%t,"useFamilyPass":%t}`, date, k, useCredit, usePass)
+		return fmt.Sprintf(`{"name":"New client","date":%q,"timeZone":"Asia/Calcutta","creationKey":%q,"useProfessionalCredit":%t,"useFamilyPass":%t}`, date, k, useCredit, usePass)
 	}
 	post := func(mux *http.ServeMux, who user, organization, body string) *httptest.ResponseRecorder {
 		return request(mux, "POST", root+organization+"/weddings", body, who)
@@ -179,7 +179,14 @@ func TestProfessionalCredits(t *testing.T) {
 	// A personal wedding cannot use the organization entitlement.
 	want(request(enabled, "POST", "/api/workspace/weddings", fmt.Sprintf(`{"name":"Personal","date":%q,"timeZone":"Asia/Kolkata"}`, date), owner), 402)
 
-	// Race two distinct projects for a single credit. One must be rejected.
+	invalidZone := strings.Replace(payload(key(), true, false), "Asia/Calcutta", "Not/AZone", 1)
+	want(post(enabled, owner, org, invalidZone), 422)
+	if v := detail(enabled, owner, org).Credits; v.Available != 1 || v.Used != 0 {
+		t.Fatalf("invalid zone consumed a credit: %+v", v)
+	}
+
+	// Race two distinct projects using the browser's legacy timezone alias
+	// for a single credit. One must be rejected.
 	k1, k2 := key(), key()
 	type attempt struct {
 		k   string
@@ -209,7 +216,11 @@ func TestProfessionalCredits(t *testing.T) {
 	if project == "" || denied != 1 {
 		t.Fatal("one credit must create exactly one project")
 	}
+	if got := id("SELECT time_zone FROM weddings WHERE id=$1", project); got != "Asia/Kolkata" {
+		t.Fatalf("legacy timezone alias was not normalized: %s", got)
+	}
 	want(post(enabled, owner, org, payload(successfulKey, true, false)), 200)
+	want(post(enabled, owner, org, strings.Replace(payload(successfulKey, true, false), "Asia/Calcutta", "Asia/Kolkata", 1)), 200)
 	want(post(disabled, owner, org, payload(successfulKey, true, false)), 200)
 	if v := detail(enabled, owner, org).Credits; v.Available != 0 || v.Used != 1 {
 		t.Fatalf("redeemed balance: %+v", v)
@@ -224,7 +235,7 @@ func TestProfessionalCredits(t *testing.T) {
 	want(request(enabled, "GET", "/api/workspace/weddings/"+project, "", staff), 404)
 	// A separate personal pass still works through the legacy explicit route.
 	exec("INSERT INTO family_passes (account_id,mode,source) VALUES ($1,'test','owner-separate-pass')", owner.id)
-	want(post(disabled, owner, otherOrg, payload(key(), false, true)), 201)
+	want(post(disabled, owner, otherOrg, strings.Replace(payload(key(), false, true), "Asia/Calcutta", "Asia/Kolkata", 1)), 201)
 	if count("SELECT count(*) FROM family_passes WHERE account_id=$1 AND consumed_at IS NOT NULL", owner.id) != 1 {
 		t.Fatal("legacy pass was not consumed")
 	}
