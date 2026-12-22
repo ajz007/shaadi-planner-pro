@@ -1,0 +1,79 @@
+{
+  "id": "himalayan-dawn",
+  "version": 1,
+  "order": 33,
+  "name": "Himalayan Dawn",
+  "description": "The sun rises behind layered snow peaks to reveal your names, then a trail of stone cairns climbs through the celebrations as the sky warms.",
+  "premium": false,
+  "tags": {
+    "mood": [
+      "serene",
+      "romantic"
+    ],
+    "region": [
+      "north",
+      "all-india"
+    ],
+    "time": "day"
+  },
+  "sections": [
+    "blessing",
+    "hero",
+    "countdown",
+    "couple",
+    "events",
+    "rsvp",
+    "family",
+    "venue",
+    "contacts",
+    "closing"
+  ],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "alpine-dawn",
+      "choices": [
+        {
+          "value": "alpine-dawn",
+          "label": "Alpine Dawn",
+          "swatch": [
+            "#f7eee8",
+            "#de7d5f",
+            "#232d40"
+          ]
+        },
+        {
+          "value": "pine-snow",
+          "label": "Pine & Snow",
+          "swatch": [
+            "#f3f6f2",
+            "#b4652f",
+            "#14302a"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line on the opening screen",
+      "type": "text",
+      "max": 80,
+      "default": "",
+      "help": "Leave empty for “Tap to watch the sun rise”."
+    },
+    {
+      "key": "mist",
+      "label": "Drifting valley mist",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "echo",
+      "label": "“Call Across the Valley” button",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
