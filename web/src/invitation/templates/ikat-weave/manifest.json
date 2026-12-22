@@ -1,0 +1,41 @@
+{
+  "id": "ikat-weave",
+  "version": 1,
+  "order": 35,
+  "name": "Ikat Threads",
+  "description": "Scattered dyed threads slide into line until a crisp ikat diamond frames your names, then the invitation runs down plain handloom panels between bold ikat bands, with every function marked by a woven diamond and patterns that snap into register as guests scroll.",
+  "premium": false,
+  "tags": {
+    "mood": ["heritage", "playful"],
+    "region": ["east", "south", "west"],
+    "time": "any"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "indigo-madder",
+      "choices": [
+        { "value": "indigo-madder", "label": "Indigo & Madder", "swatch": ["#1c2748", "#b8382c", "#111a33"] },
+        { "value": "mustard-teal", "label": "Mustard & Teal", "swatch": ["#d69e2e", "#13605b", "#0b2f2d"] },
+        { "value": "black-red", "label": "Black & Red", "swatch": ["#161314", "#c42a2c", "#0c0a0a"] }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the threads",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the tag to pull the threads into line”."
+    },
+    {
+      "key": "registerShift",
+      "label": "Patterns snap into line as guests scroll",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
