@@ -28,8 +28,8 @@ try {
     await page.getByRole('heading', { name: 'Sign in to your wedding planner' }).waitFor()
     await api(page, '/auth/local', { account: 'owner' })
     const { id } = await api(page, '/api/workspace/weddings', { name: 'Navigation ' + name, date: '2027-02-10', timeZone: 'Asia/Kolkata' })
-    for (const guest of ['Rahul Sample', 'Priya Sample', 'Dev Sample']) {
-      await api(page, '/api/workspace/weddings/' + id + '/guests', { name: guest, household: 'Sample family', side: 'Bride', rsvp: 'Pending',
+    for (const [guest, phone] of [['Rahul Sample', '+91 98100 00123'], ['Priya Sample', '9820000456'], ['Dev Sample', '']]) {
+      await api(page, '/api/workspace/weddings/' + id + '/guests', { name: guest, phone, household: 'Sample family', side: 'Bride', rsvp: 'Pending',
         arrivalDate: '', arrivalTime: '', arrivalMode: '', transportRequired: 'Yes', stayRequired: 'Yes', revision: 0 })
     }
 
@@ -67,6 +67,22 @@ try {
     }
     const seen = await page.evaluate(() => window.headings)
     assert.ok(!seen.some(text => wrongScreens.test(text)), name + ': wrong screen while signed in: ' + seen.join(' > '))
+
+    // A guest is found by phone, and the list comes back as it was left.
+    await open('/guests')
+    const search = page.getByRole('searchbox', { name: 'Find name or phone' })
+    await search.fill('098100 001')
+    await page.getByText('1 of 3 guests').waitFor()
+    await page.getByRole('link', { name: 'Call Rahul Sample on +91 98100 00123' }).waitFor()
+    await open('/accommodation'); await title('Accommodation').waitFor()
+    await open('/guests')
+    await page.getByText('1 of 3 guests').waitFor()
+    assert.equal(await search.inputValue(), '098100 001')
+    // A link to awaited replies shows those, not the earlier search.
+    await open('/guests?rsvp=awaiting')
+    await page.getByText('3 of 3 guests').waitFor()
+    assert.equal(await search.inputValue(), '')
+    await page.getByRole('button', { name: 'Clear filters' }).click()
 
     // A date changed in the invitation studio reaches the rest of the planner.
     await open('/digital-invitation')
@@ -189,5 +205,5 @@ try {
     assert.deepEqual(problems, [], name)
     await context.close()
   }))
-  console.log('Wedding navigation, date change, failed loads, account switch, access loss and sign-in, desktop and mobile: PASS')
+  console.log('Wedding navigation, guest search, date change, failed loads, account switch, access loss and sign-in, desktop and mobile: PASS')
 } finally { await browser.close() }

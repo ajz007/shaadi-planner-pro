@@ -8,6 +8,7 @@ import { GuestImport } from './GuestImport'
 import { GuestFilters, matchesGuestRules, setGuestRule } from './GuestFilters'
 import type { FilterMode, GuestFilterOptions, GuestRules } from './GuestFilters'
 import { SavedGuestFilters } from './SavedGuestFilters'
+import { matchesGuestSearch } from './GuestSearch'
 
 export type Guest = {
   id: string; workbookId: string; name: string; household: string; side: string; rsvp: string;
@@ -48,6 +49,11 @@ function GuestLabels({ guest, onFilter }: { guest: Guest; onFilter: (label: stri
   </ul>
 }
 
+function GuestPhone({ guest }: { guest: Guest }) {
+  if (!guest.phone) return null
+  return <p><a href={'tel:' + guest.phone.replace(/[^+\d]/g, '')} aria-label={'Call ' + guest.name + ' on ' + guest.phone}>{guest.phone}</a></p>
+}
+
 export function localDay(zone: string) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts()
   return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type)?.value).join('-')
@@ -62,6 +68,10 @@ function GuestLinks({ guest }: { guest: Guest }) {
   </details>
 }
 
+// The last search, filters and order, so coming back from another section finds
+// the same list. Kept in memory only: guest names stay out of browser storage.
+const lastViews = new Map<string, { filters: GuestRules; search: string; sortBy: string }>()
+
 export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = false, workbookView = false }: {
   wedding: { id: string; personId: string; name: string; timeZone: string }
   initialSearch?: string; awaitingReply?: boolean; workbookView?: boolean
@@ -69,9 +79,13 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
   const { preview, fetchWorkspace } = useWorkspaceData()
   const [guests, setGuests] = useState<Guest[]>()
   const [editing, setEditing] = useState<Guest | 'new'>()
-  const [filters, setFilters] = useState<GuestRules>(awaitingReply ? { rsvp: { include: ['Pending', 'Maybe'] } } : {})
-  const [search, setSearch] = useState(initialSearch)
-  const [sortBy, setSortBy] = useState('arrival')
+  const viewKey = wedding.id + ':' + wedding.personId
+  // A link to one guest or to awaited replies opens exactly that.
+  const [last] = useState(() => initialSearch || awaitingReply ? undefined : lastViews.get(viewKey))
+  const [filters, setFilters] = useState<GuestRules>(last?.filters ?? (awaitingReply ? { rsvp: { include: ['Pending', 'Maybe'] } } : {}))
+  const [search, setSearch] = useState(last?.search ?? initialSearch)
+  const [sortBy, setSortBy] = useState(last?.sortBy ?? 'arrival')
+  useEffect(() => { lastViews.set(viewKey, { filters, search, sortBy }) }, [viewKey, filters, search, sortBy])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -124,7 +138,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
     }
   }
 
-  const query = search.trim().toLowerCase()
+  const query = search.trim()
   const labels = guestLabels(guests ?? [])
   const optionLabel = (field: GuestFilterOptions['field'], value: string) => {
     if (!value) return 'Not recorded'
@@ -139,8 +153,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       if (field === 'arrivalDate' && !values.includes(today)) values.unshift(today)
       return { field, label, options: [...values, ''].map(value => ({ value, label: optionLabel(field, value) })) }
     })
-  const searched = (guests ?? []).filter(guest => !query ||
-    [guest.name, guest.household, guest.workbookId].some(value => value.toLowerCase().includes(query)))
+  const searched = (guests ?? []).filter(guest => matchesGuestSearch(guest, query))
   const filtered = searched.filter(guest => matchesGuestRules(guest, filters, filterOptions))
     .sort((a, b) => {
       if (sortBy === 'name') return a.name.localeCompare(b.name)
@@ -289,7 +302,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
         <button className="focus-secondary" type="button" disabled={busy} onClick={() => { setEditing(undefined); setError('') }}>Cancel</button></div>
     </form>}
     <GuestFilters fields={filterOptions} rules={filters} sort={sortBy} disabled={!guests}
-      search={<VoiceField label="Find a guest" value={search} onValueChange={setSearch} search />}
+      search={<VoiceField label="Find name or phone" value={search} onValueChange={setSearch} search />}
       savedFilters={<SavedGuestFilters weddingId={wedding.id} personId={wedding.personId}
         canSave={!!guests && (!!filterLabel || sortBy !== 'arrival')}
         disabled={!guests} current={{ rules: filters, search: search.trim(), sort: sortBy }}
@@ -373,7 +386,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       <table className="imported-records workspace-sheet"><thead><tr>{['Guest', 'Household', 'Side', 'RSVP', 'Arrival date', 'Time', 'Mode', 'Stay required', 'Transport', 'Linked records', 'Edit']
         .map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{displayed.map(guest => <tr key={guest.id}>
-          <th scope="row">{bulkOpen && guestCheckbox(guest)} {guest.name}<GuestLabels guest={guest} onFilter={filterByLabel} /></th>
+          <th scope="row">{bulkOpen && guestCheckbox(guest)} {guest.name}<GuestPhone guest={guest} /><GuestLabels guest={guest} onFilter={filterByLabel} /></th>
           {[guest.household, guest.side, guest.rsvp, shownDate(guest.arrivalDate), guest.arrivalTime, guest.arrivalMode, guest.stayRequired, guest.transportRequired]
             .map((value, index) => <td key={index}>{value}</td>)}
           <td><GuestLinks guest={guest} /></td>
@@ -385,6 +398,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       <div className="guest-card-heading"><h3>{guest.name}</h3>{guest.rsvp && <span className="focus-chip" data-rsvp={guest.rsvp}>{guest.rsvp}</span>}
         {bulkOpen && guestCheckbox(guest)}</div>
       {(guest.household || guest.side) && <p>{[guest.household, guest.side].filter(Boolean).join(' · ')}</p>}
+      <GuestPhone guest={guest} />
       <GuestLabels guest={guest} onFilter={filterByLabel} />
       <p>{[shownDate(guest.arrivalDate), guest.arrivalTime, guest.arrivalMode].filter(Boolean).join(' · ') || 'Arrival not recorded'}</p>
       <p>Stay required: {guest.stayRequired || 'Not recorded'} · Transport: {guest.transportRequired || 'Not recorded'}</p>
