@@ -281,7 +281,7 @@ func TestProfessionalPhase2(t *testing.T) {
 	newDate := today.AddDate(0, 0, 40).Format(time.DateOnly)
 	const key = "12345678-1234-4234-8234-123456789abc"
 	create := func(rev int, confirmed bool) string {
-		return fmt.Sprintf(`{"name":"New client","date":%q,"timeZone":"Asia/Kolkata","creationKey":%q,"templateId":%q,"templateRevision":%d,"useFamilyPass":%t}`, newDate, key, summary.ID, rev, confirmed)
+		return fmt.Sprintf(`{"name":"New client","date":%q,"timeZone":"Asia/Calcutta","creationKey":%q,"templateId":%q,"templateRevision":%d,"useFamilyPass":%t}`, newDate, key, summary.ID, rev, confirmed)
 	}
 	post(path+"/weddings", create(2, false), owner, 422)
 	post(path+"/weddings", create(1, true), owner, 409)
@@ -294,6 +294,9 @@ func TestProfessionalPhase2(t *testing.T) {
 	created := result["id"]
 	if created == "" || created == source {
 		t.Fatal("no new independent wedding")
+	}
+	if got := id("SELECT time_zone FROM weddings WHERE id=$1", created); got != "Asia/Kolkata" {
+		t.Fatalf("template wedding timezone was not normalized: %s", got)
 	}
 	newEvent := id(`SELECT id FROM wedding_functions WHERE wedding_id=$1 AND name='Sangeet' AND family_only AND duration_minutes=90
 		AND venue='' AND place_id IS NULL AND to_char(starts_at AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD HH24:MI')=$2`, created, today.AddDate(0, 0, 39).Format(time.DateOnly)+" 18:30")
