@@ -362,6 +362,35 @@ func TestProfessionalClientPortal(t *testing.T) {
 		t.Fatal("live status/timing not isolated from internal labels")
 	}
 
+	// The client gets the message's own date and the contact the owner entered. The owner can tell
+	// which milestones changed since the message was checked, and checking it alters nothing the client sees.
+	if v.MessageAt == nil || v.Contact != (clientPortalContact{}) {
+		t.Fatalf("message date or contact: %v %+v", v.MessageAt, v.Contact)
+	}
+	messageAt := *v.MessageAt
+	for _, bad := range []clientPortalContact{{Phone: "98100 00123"}, {Phone: "+91 javascript"}, {Email: "not-an-email"}} {
+		contents := body
+		contents.Contact = bad
+		post(path, payload(2, true, true, contents), owner, 422)
+	}
+	post(path+"/message-checked", fmt.Sprintf(`{"done":[%q,%q]}`, task, hiddenTask), staff, 404)
+	post(path+"/message-checked", `{"done":["nonsense"]}`, owner, 422)
+	post(path+"/message-checked", `{}`, owner, 422)
+	if s := settings(); s.MessageDone != nil {
+		t.Fatalf("unchecked message: %v", s.MessageDone)
+	}
+	post(path+"/message-checked", fmt.Sprintf(`{"done":[%q,%q]}`, task, hiddenTask), owner, 204)
+	if s := settings(); s.Revision != 2 || !slices.Equal(s.MessageDone, []string{task, hiddenTask}) || s.UpdatedAt == nil || !s.UpdatedAt.Equal(v.UpdatedAt) {
+		t.Fatalf("message check: %+v", s)
+	}
+	exec("UPDATE professional_client_portals SET contents=jsonb_set(contents,'{contact}',$2) WHERE wedding_id=$1", project, `{"phone":"+91 98100 00123","email":"hello@example.test"}`)
+	if v = clientView(portal, client); v.Contact.Phone != "+91 98100 00123" || v.Contact.Email != "hello@example.test" || !v.MessageAt.Equal(messageAt) {
+		t.Fatalf("contact not shown: %+v", v)
+	}
+	if raw := get(clientRoot+"/"+portal, client, 200).Body.String(); strings.Contains(raw, task) || strings.Contains(raw, "messageDone") {
+		t.Fatal("client response leaked the message check")
+	}
+
 	// Simulate an email address being reassigned to another Google subject.
 	exec("UPDATE workspace_accounts SET google_email=$1 WHERE id=$2", client.email, outsider.id)
 	if len(home(outsider)) != 0 {
@@ -395,7 +424,10 @@ func TestProfessionalClientPortal(t *testing.T) {
 	post(path, payload(3, true, true, body), owner, 422)
 	body.Milestones = body.Milestones[:1]
 	post(path, payload(3, true, true, body), owner, 200)
-	get(clientRoot+"/"+portal, client, 200)
+	// Saving the same words keeps their date; the page's own date moves on.
+	if v = clientView(portal, client); !v.MessageAt.Equal(messageAt) || !v.UpdatedAt.After(messageAt) {
+		t.Fatalf("message date after an unrelated save: %+v", v)
+	}
 	post(path+"/invitations/"+i.ID+"/revoke", "{}", staff, 404)
 	post(path+"/invitations/"+i.ID+"/revoke", "{}", owner, 204)
 	get(clientRoot+"/"+portal, client, 404)

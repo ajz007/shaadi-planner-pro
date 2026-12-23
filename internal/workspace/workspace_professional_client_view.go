@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"time"
@@ -52,6 +53,8 @@ type clientPortalViewData struct {
 	TimeZone     string                  `json:"timeZone"`
 	Update       string                  `json:"update"`
 	UpdatedAt    time.Time               `json:"updatedAt"`
+	MessageAt    *time.Time              `json:"messageAt,omitempty"`
+	Contact      clientPortalContact     `json:"contact"`
 	Milestones   []clientPortalMilestone `json:"milestones"`
 	Events       []clientPortalEvent     `json:"events"`
 }
@@ -114,11 +117,18 @@ func (a *workspaceHTTP) clientPortalView(w http.ResponseWriter, r *http.Request,
 	}
 	defer tx.Rollback()
 	var data clientPortalViewData
+	var body []byte
 	err = scanWorkspace(tx.QueryRowContext(ctx, activeClientPortals+`
-		SELECT p.title,p.organization,p.date,p.time_zone,p.update_message,p.updated_at
+		SELECT p.title,p.organization,p.date,p.time_zone,p.update_message,p.updated_at,p.contents
 		FROM active_portals p JOIN professional_client_portal_invites i ON i.portal_id=p.id`+clientPortalIdentity+`
 		WHERE p.id=$3 AND i.state='accepted' AND i.accepted_account_id=$1`, actor, googleSubjectPrefix+"%", portal),
-		&data.Title, &data.Organization, &data.Date, &data.TimeZone, &data.Update, &data.UpdatedAt)
+		&data.Title, &data.Organization, &data.Date, &data.TimeZone, &data.Update, &data.UpdatedAt, &body)
+	// Only the message date and the contact leave the stored record: it also holds task IDs.
+	var record clientPortalRecord
+	if err == nil {
+		err = json.Unmarshal(body, &record)
+	}
+	data.MessageAt, data.Contact = record.MessageAt, record.Contact
 	if err != nil {
 		workspaceFailure(w, err)
 		return

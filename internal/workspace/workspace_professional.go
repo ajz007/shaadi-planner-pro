@@ -134,6 +134,7 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal", guard(a.professionalClientSettings))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal", guard(a.saveProfessionalClientSettings))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal/unpublish", guard(a.unpublishProfessionalClientPortal))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal/message-checked", guard(a.checkProfessionalClientMessage))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal/invitations", guard(a.inviteProfessionalClient))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal/invitations/{invite}/revoke", guard(a.revokeProfessionalClient))
 	mux.HandleFunc("GET /api/workspace/client-portals", guard(a.clientPortalHome))
@@ -232,6 +233,7 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 	}
 	// Staff see only their assigned projects, while only the owner receives
 	// the organization roster, pending invite addresses, and pass status.
+	// Expired invitations stay on the owner's list, so they can be renewed or withdrawn.
 	if result.Organization.Role == "owner" {
 		result.Staff, err = queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalStaff) error {
 			return row.Scan(&item.AccountID, &item.Name)
@@ -244,7 +246,7 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 				return row.Scan(&item.ID, &item.Name, &item.Email, &item.ExpiresAt)
 			}, `SELECT i.id, o.name, i.email, i.expires_at FROM professional_organization_invites i
 				JOIN professional_organizations o ON o.id = i.organization_id
-				WHERE o.id = $1 AND o.owner_account_id = $2 AND i.state = 'pending' AND i.expires_at > now()
+				WHERE o.id = $1 AND o.owner_account_id = $2 AND i.state = 'pending'
 				ORDER BY i.email`, org, actor)
 		}
 	}
