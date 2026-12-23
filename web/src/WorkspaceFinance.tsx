@@ -7,6 +7,9 @@ import { VoiceField, VoiceNotice } from './VoiceField'
 import { VendorDocuments } from './VendorDocuments'
 import { useEditorFocus } from './useEditorFocus'
 import { useWorkspaceData } from './WorkspaceData'
+import { FinanceTotals } from './FinanceTotals'
+import { categoryKey, financeTotals, useLinkedFilters, withQuery } from './financeLinks'
+import type { FinanceLinks } from './financeLinks'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type RecordRow = { id: string; values: string[]; revision: number }
@@ -18,15 +21,16 @@ export type Finance = { vendors: RecordRow[]; contracts: Contract[]; budgets: Ca
 type Request = <T>(path: string, body?: object, signal?: AbortSignal) => Promise<T>
 type Section = 'Vendor Comparison' | 'Vendor Payments'
 
+const views = { paid: 'With payments', unpaid: 'Still owing' }
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 const inr = (paise: number) => money.format(paise / 100)
 const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'The change could not be saved.'
 const vendorTextFields = [0, 1, 3, 4, 5, 6, 7, 9]
 
-export function WorkspaceFinance({ section, wedding, workbookView, request, vendorsHref, settleHref, canEdit, people }: {
+export function WorkspaceFinance({ section, wedding, workbookView, request, vendorsHref, settleHref, links, canEdit, people }: {
   section: Section; wedding: { id: string; name: string; timeZone: string; personId: string }
-  workbookView: boolean; request: Request; vendorsHref: string; settleHref: string; canEdit: boolean; people: Person[]
+  workbookView: boolean; request: Request; vendorsHref: string; settleHref: string; links: FinanceLinks; canEdit: boolean; people: Person[]
 }) {
   const { preview } = useWorkspaceData()
   const comparison = section === 'Vendor Comparison'
@@ -38,10 +42,10 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
   const [documentVendor, setDocumentVendor] = useState<RecordRow>()
   const [selectedVendor, setSelectedVendor] = useState('')
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
+  const { show, category, setFilters, list, toList } = useLinkedFilters(!!finance)
   const { heading, returnTarget, fallback } = useEditorFocus(editing ?? paying ?? documentVendor, busy)
 
   async function load(signal?: AbortSignal) {
@@ -64,16 +68,17 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
   const contract = finance?.contracts.find(record => record.id === current?.id)
   const records = (comparison ? finance?.vendors : finance?.contracts) ?? []
   const categories = new Map<string, string>()
-  if (comparison) {
-    for (const record of records) {
-      const label = record.values[0].trim()
-      const key = label.toLowerCase()
-      if (label && !categories.has(key)) categories.set(key, label)
-    }
+  for (const record of records) {
+    const label = record.values[0].trim()
+    const key = categoryKey(label)
+    if (label && !categories.has(key)) categories.set(key, label)
   }
   const activeCategory = categories.has(category) ? category : ''
+  const activeView = !comparison && Object.hasOwn(views, show) ? show as keyof typeof views : ''
+  const inView = new Set(finance?.contracts.filter(item => activeView === 'paid' ? item.paid > 0 : item.value > item.paid).map(item => item.id))
+  const importedPaid = finance && !comparison ? financeTotals(finance).importedPaid : 0
   const visible = records.filter(row =>
-    (!activeCategory || row.values[0].trim().toLowerCase() === activeCategory) &&
+    (!activeCategory || categoryKey(row.values[0]) === activeCategory) && (!activeView || inView.has(row.id)) &&
     row.values.join(' ').toLowerCase().includes(query.trim().toLowerCase()),
   )
 
@@ -234,25 +239,34 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
       </fieldset>
     </form>}
     {finance && <>
-      <div className="focus-filters">
+      {!comparison && <FinanceTotals finance={finance} links={links} onOpen={() => { setQuery(''); toList() }} />}
+      <div className="focus-filters finance-list" ref={list} tabIndex={-1} role="group" aria-label={comparison ? 'Vendors' : 'Contracts'}>
         <VoiceField label="Search vendors" value={query} onValueChange={setQuery} search />
-        {comparison && <label className="focus-field">Filter by category
-          <select value={activeCategory} onChange={event => setCategory(event.target.value)}>
+        {(comparison || categories.size > 0) && <label className="focus-field">Filter by category
+          <select value={activeCategory} onChange={event => setFilters({ category: event.target.value })}>
             <option value="">All categories</option>
             {[...categories].sort(([, a], [, b]) => a.localeCompare(b)).map(([key, label]) =>
               <option key={key} value={key}>{label}</option>)}
           </select>
         </label>}
+        {!comparison && <label className="focus-field">Show
+          <select value={activeView} onChange={event => setFilters({ show: event.target.value })}>
+            <option value="">All contracts</option>
+            {Object.entries(views).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>}
         {!!visible.length && <PrintSection title={section} columns={columns} records={visible.map(record => record.values)}
-          filters={activeCategory ? 'Category: ' + categories.get(activeCategory) : undefined} weddingName={wedding.name} />}
+          filters={[activeCategory && 'Category: ' + categories.get(activeCategory), activeView && 'Show: ' + views[activeView]].filter(Boolean).join(' · ') || undefined} weddingName={wedding.name} />}
         <VoiceNotice />
         <div className="filter-summary">
           <p role="status">{visible.length} of {records.length} {comparison ? 'vendors' : 'contracts'}</p>
-          <button className="focus-secondary" disabled={!query && !category} onClick={() => { setQuery(''); setCategory('') }}>
+          <button className="focus-secondary" disabled={!query && !activeCategory && !activeView} onClick={() => { setQuery(''); setFilters({ show: '', category: '' }) }}>
             Clear filters
           </button>
         </div>
       </div>
+      {importedPaid > 0 && !activeCategory && activeView !== 'unpaid' && <p className="focus-note">{inr(importedPaid)} of the paid total was imported for categories without a contract,
+        so it isn’t in this list. <a href={withQuery(links.budget, 'show', 'imported')}>See those categories</a></p>}
       {!visible.length && <EmptyNotice>{records.length ? 'No records match these filters.' : comparison ? 'No vendors yet.' : 'No contracts yet.'}</EmptyNotice>}
       {workbookView && !!visible.length && <div className="table-scroll" tabIndex={0} role="region" aria-label={section + ' table'}>
         <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}{(comparison || canEdit) && <th>Actions</th>}</tr></thead>

@@ -383,10 +383,90 @@ try {
       assert.equal(await frame.isVisible(), false)
       await studio.getByRole('button', { name: 'See it full screen' }).click()
       await studio.getByRole('button', { name: 'Close preview' }).click()
+      // Closing takes the preview off the page, so its music can't play on; the steps fit the screen.
+      assert.equal(await frame.count(), 0)
+      await goTo('2. Personalise')
+      assert.equal(await frame.count(), 0)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Personalise is wider than the screen')
+      await studio.getByRole('button', { name: 'Show live preview' }).click()
+      const section = page.frameLocator('iframe[title="Live preview"]').locator('[data-section="couple"]').first()
+      await section.waitFor({ state: 'attached' })
+      await page.waitForFunction(() => {
+        const box = document.querySelector('iframe[title="Live preview"]')?.contentDocument?.querySelector('[data-section="couple"]')?.getBoundingClientRect()
+        return box && Math.abs(box.top) < 200
+      })
+      await studio.getByRole('button', { name: 'Close preview' }).click()
+      assert.equal(await frame.count(), 0)
+      await goTo('3. Preview')
+      await studio.getByRole('button', { name: 'Close preview' }).click()
     }
     await studio.getByRole('heading', { name: 'WhatsApp videos', exact: true }).waitFor()
     await studio.getByRole('button', { name: 'Next: Share' }).first().click()
     await studio.getByRole('heading', { name: 'Publish to guests' }).waitFor()
+
+    // The five finance totals sit together, and each opens the records behind it.
+    const financePath = '/api/workspace/weddings/' + id + '/finance/'
+    const vendorIds = []
+    for (const [category, vendor] of [['Decor', 'Sample Decor'], ['Catering', 'Sample Caterer'], ['Photography', 'Sample Photos']]) {
+      vendorIds.push((await api(page, financePath + 'vendors/new', { values: [category, vendor, '', '', '', '', '', '', '', ''], vendorId: '', revision: 0 })).id)
+    }
+    const contractIds = []
+    for (const [index, value] of [[0, '1000'], [1, '5000']]) {
+      contractIds.push((await api(page, financePath + 'contracts/new', { values: ['', '', '', value, '', '', '', '', '', ''], vendorId: vendorIds[index], revision: 0 })).id)
+    }
+    const payer = await page.evaluate(async id => (await (await fetch('/api/workspace/weddings/' + id)).json()).wedding.personId, id)
+    await api(page, financePath + 'payments/' + contractIds[0], { amount: '1000', date: '2026-12-01', method: '', notes: '', paidBy: payer, revision: 1 })
+    await api(page, financePath + 'payments/' + contractIds[1], { amount: '2000', date: '2026-12-01', method: '', notes: '', paidBy: payer, revision: 1 })
+    for (const [category, budget] of [['Decor', '800'], ['Catering', '6000']]) await api(page, financePath + 'budgets/new', { category, budget, revision: 0 })
+    await open(''); await title('Overview').waitFor()
+    await page.locator('.wedding-overview-metrics').getByText(/3,000.* paid · .*3,000.* outstanding/).waitFor()
+    const figures = page.locator('.finance-totals')
+    const total = label => figures.locator('div', { has: page.locator('dt', { hasText: new RegExp('^' + label + '$') }) })
+    const openTotal = async (label, heading, cards) => {
+      await total(label).getByRole('link').click()
+      await title(heading).waitFor()
+      await page.waitForFunction(cards => JSON.stringify([...document.querySelectorAll('.focus-record-grid h3')].map(card => card.textContent)) === cards, JSON.stringify(cards))
+      await page.waitForFunction(() => document.activeElement?.classList.contains('finance-list'))
+    }
+    for (const path of ['/budget-vs-actual', '/vendor-payments']) {
+      await open(path); await figures.waitFor()
+      assert.deepEqual(await figures.locator('dd').evaluateAll(items => items.map(item => item.firstChild.textContent)), ['₹6,800.00', '₹6,000.00', '₹3,000.00', '₹3,000.00', '₹800.00'])
+    }
+    await openTotal('Outstanding', 'Vendor Payments', ['Sample Caterer'])
+    await openTotal('Paid', 'Vendor Payments', ['Sample Caterer', 'Sample Decor'])
+    await page.goBack()
+    await page.getByText('1 of 2 contracts').waitFor()
+    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await page.getByText('2 of 2 contracts').waitFor()
+    await openTotal('Budget remaining', 'Budget vs Actual', ['Decor'])
+    await page.getByRole('link', { name: 'Contracts for Decor' }).click()
+    await title('Vendor Payments').waitFor()
+    await page.getByText('1 of 2 contracts').waitFor()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'finance is wider than the screen')
+
+    // Someone with view-only finance sees the totals but no way to change them; without access there is nothing to see.
+    const weddingRecord = '**/api/workspace/weddings/' + id
+    for (const access of ['view', 'none']) {
+      await context.route(weddingRecord, async route => {
+        const response = await route.fetch(), body = await response.json()
+        await route.fulfill({ response, json: { ...body, wedding: { ...body.wedding, role: 'co-organizer', financeAccess: access } } })
+      })
+      await page.goto(base + '/' + wedding + '/budget-vs-actual'); await page.reload()
+      if (access === 'view') {
+        await total('Outstanding').getByRole('link').waitFor()
+        assert.equal(await page.getByRole('button', { name: /budget for|Add category/ }).count(), 0)
+        await openTotal('Outstanding', 'Vendor Payments', ['Sample Caterer'])
+        assert.equal(await page.getByRole('button', { name: /^Edit|Record payment|Add contract/ }).count(), 0)
+      } else {
+        await page.locator('.wedding-content').waitFor(); await page.waitForLoadState('networkidle')
+        assert.equal(await figures.count(), 0)
+        requests = []
+        await open(''); await title('Overview').waitFor(); await page.waitForLoadState('networkidle')
+        assert.equal(requests.filter(path => path.endsWith('/finance')).length, 0)
+      }
+      await context.unroute(weddingRecord)
+    }
+    await page.goto(base + '/' + wedding + '/family-responsibilities'); await page.reload()
 
     // A family wedding keeps its own wording and has no agency link.
     await open('/family-responsibilities'); await title('Family Responsibilities').waitFor()

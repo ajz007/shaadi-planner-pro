@@ -13,6 +13,19 @@ const devices: Record<Device, { width: number; height: number; label: string }> 
 
 // Matches the phone layout in studio.css.
 export const phoneScreen = '(max-width: 760px)'
+// Up to this width the editor's preview is closed until asked for.
+export const narrowScreen = '(max-width: 1100px)'
+export function useScreen(query: string) {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const screen = window.matchMedia(query)
+    const change = () => setMatches(screen.matches)
+    change()
+    screen.addEventListener('change', change)
+    return () => screen.removeEventListener('change', change)
+  }, [query])
+  return matches
+}
 
 // The live preview runs the real guest page inside an iframe. Designs use
 // full-screen openings, lock scrolling and bring their own fonts and styles,
@@ -49,6 +62,8 @@ export function PreviewFrame({ draft, focus, label = 'Live preview', video, onDe
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow || event.data?.source !== 'shaadi-preview') return
       ready.current = true
       send({ type: 'draft', draft })
+      // A preview opened partway through the steps shows the section being edited. The first step keeps the opening.
+      if (focus && focus !== 'hero') send({ type: 'focus', section: focus })
     }
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)

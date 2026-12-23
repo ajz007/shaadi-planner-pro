@@ -231,7 +231,7 @@
   .studio-draft-note { font-size: .9rem; }
 
   /* Sections: one row to swipe sideways. */
-  .studio-steps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding: .1rem 1rem .3rem; scroll-padding-inline: 1rem; }
+  .studio-steps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -.9rem; padding: .1rem .9rem .3rem; scroll-padding-inline: .9rem; }
   .studio-steps::-webkit-scrollbar { display: none; }
   .studio-steps li { flex: none; }
 
