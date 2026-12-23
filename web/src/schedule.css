@@ -21,7 +21,7 @@
 .schedule-people > label { display: inline-flex; align-items: center; min-height: 2.5rem; gap: .3rem; margin-right: .75rem; }
 .schedule-people legend { font-weight: 650; }
 
-.schedule-board .schedule-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: .8rem; background: #e9efdf; }
+.focus .schedule-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: .8rem; background: #e9efdf; }
 .schedule-next-event p, .schedule-day p { margin: .15rem 0 0; }
 .schedule-next-event h2 { margin: .1rem 0; }
 .schedule-days { display: flex; gap: .5rem; }

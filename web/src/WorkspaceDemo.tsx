@@ -156,7 +156,7 @@ const records = new Map<string, unknown>([
   ['guests', guests], ['planning', planning], ['transportation', pickups], ['rooms', { rooms: sampleRooms, hotels: sampleHotels, importable: 0 }],
   ['logistics/accommodation', logisticsRows(roomRows, [3, 4, 5, 6])],
   ['logistics/rsvp-follow-up', logisticsRows(followUpRows, [0])],
-  ['imported-sections', { sections, totals }], ['finance', { vendors, contracts, budgets: [...budgets.values()] }], ['settle-up', settleUp],
+  ['imported-sections', { sections, totals }], ['emergency-contacts', sections.find(section => section.name === 'Emergency Contacts')], ['finance', { vendors, contracts, budgets: [...budgets.values()] }], ['settle-up', settleUp],
 ])
 
 async function sampleFetch(url: string, options?: RequestInit) {

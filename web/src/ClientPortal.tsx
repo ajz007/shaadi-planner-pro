@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { clearSavedWeddingData } from './signOut'
 import { workspaceRequest } from './WorkspaceData'
 import { ClientPortalDetail } from './ClientPortalDetail'
 import type { ClientView } from './ClientPortalDetail'
@@ -61,7 +62,7 @@ export function ClientPortal() {
         {session?.name && !session.localTest && <a className="focus-secondary" href="/auth/google/start?clientPortal=1">Switch account</a>}
         {session?.name && <button type="button" className="focus-secondary" disabled={busy} onClick={() => {
           setBusy(true); setError(''); setPortals(undefined); setView(undefined)
-          void workspaceRequest('/logout', {}).then(() => { setSession(undefined); setSelected(''); refresh() })
+          void workspaceRequest('/logout', {}).then(() => { clearSavedWeddingData(); setSession(undefined); setSelected(''); refresh() })
             .catch(failure => setError(errorText(failure))).finally(() => setBusy(false))
         }}>Sign out</button>}</div>
     </header>

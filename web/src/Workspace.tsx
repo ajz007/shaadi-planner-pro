@@ -2,7 +2,7 @@ import { plannerShowcaseURL, sourceWorkbook } from './Shop'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { ImportedPlanningRecords, useImportedPlanningRecords, WorkspaceImport } from './WorkspaceImport'
-import { needsReply, shownDate, WorkspaceGuests } from './WorkspaceGuests'
+import { localDay, needsReply, shownDate, WorkspaceGuests } from './WorkspaceGuests'
 import type { Guest } from './WorkspaceGuests'
 import { waitingInvitation } from './invitationStart'
 import { focusLink, PlanningSection } from './FocusPages'
@@ -15,6 +15,7 @@ import type { Finance } from './WorkspaceFinance'
 import { financeTotals } from './financeLinks'
 import { WorkspaceSettleUp } from './WorkspaceSettleUp'
 import { InstallApp } from './InstallApp'
+import { clearSavedWeddingData } from './signOut'
 import { WorkspaceBudget } from './WorkspaceBudget'
 import { VoiceField, VoiceNotice } from './VoiceField'
 import { functionLocalTime, WorkspaceFunctionReadiness, WorkspacePlaces } from './WorkspacePlanning'
@@ -25,6 +26,7 @@ import type { WeddingListType, WeddingListSort } from './WeddingListFilters'
 import { WeddingNavigation } from './WeddingNavigation'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
+import { WeddingDay } from './WeddingDay'
 import { WorkspaceTasks } from './WorkspaceTasks'
 import { EmergencyContacts, WeddingTeamAccess } from './WeddingTeamAccess'
 import type { FinanceAccess } from './WeddingTeamAccess'
@@ -146,7 +148,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   // This component stays mounted between sections; an invite link and messages belong to the section that made them.
   useEffect(() => { setInvite(''); setFeedback(''); setSaved(''); setHint('') }, [section])
   const showPlanning = organizer && (section === 'Functions & Events' || section === 'Places' || section === 'Schedule Board'
-    || section === 'Accommodation' || section === 'Transportation' || section === 'Wedding Timeline')
+    || section === 'Accommodation' || section === 'Transportation' || section === 'Wedding Timeline' || section === 'Wedding Day')
   useEffect(() => {
     if (!showPlanning) return
     const controller = new AbortController()
@@ -185,7 +187,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     : page === 'Guest RSVP' || page === 'Digital Invitation' ? organizer && !preview
     : page === 'Invitations' ? canInviteFamily
     : ['Budget vs Actual', 'Vendor Comparison', 'Vendor Payments', 'Settle Up'].includes(page) ? canViewFinance
-    : owner || (coOrganizer && page === 'Emergency Contacts') || page === 'Functions & Events' || page === 'Family Responsibilities' ||
+    : owner || (coOrganizer && page === 'Emergency Contacts') || page === 'Functions & Events' || page === 'Family Responsibilities' || page === 'Wedding Day' ||
     (organizer && ['Guest List', 'Wedding Timeline', 'Schedule Board', 'Settings', 'Transportation', 'Accommodation', 'RSVP Follow-up', 'Places'].includes(page))
   const personName = (id: string | null) => people.find(person => person.id === id)?.name ?? 'Unassigned'
   const functionName = (id: string | null) => functions.find(event => event.id === id)?.name
@@ -209,7 +211,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   // The schedule's “now and next” keeps up with the clock while the page is open.
   const [now, setNow] = useState(() => functionLocalTime(new Date().toISOString(), wedding.timeZone))
   useEffect(() => {
-    if (section !== 'Schedule Board') return
+    if (section !== 'Schedule Board' && section !== 'Wedding Day') return
     const tick = () => setNow(functionLocalTime(new Date().toISOString(), wedding.timeZone))
     tick()
     const timer = setInterval(tick, 30_000)
@@ -226,6 +228,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const labelFor = (page: string) => agency && page === 'Family Responsibilities' ? 'Tasks & assignments' : page
   const inviteLabel = agency ? 'Invite people' : 'Invite family'
   const overview = section === undefined
+  const today = localDay(wedding.timeZone)
   const showTasks = section === 'Family Responsibilities' || (overview && !organizer)
   const showFunctions = section === 'Functions & Events' || (overview && !organizer)
   const activeSection = imported.data?.sections.find(item => item.name === section)
@@ -271,7 +274,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <p>{wedding.name} · {shownDate(wedding.date)}</p>
       </div>
       <div className="focus-actions">
-        {organizer && !invitationOnly && <a className="focus-secondary" href={layoutTarget} onClick={event => {
+        {organizer && !invitationOnly && section !== 'Wedding Day' && <a className="focus-secondary" href={layoutTarget} onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           setPreferredLayout(nextLayout)
@@ -349,6 +352,18 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
             editHref={preview ? undefined : scheduleEditLink}
             personLabel={id => people.find(person => person.id === id)?.name ?? id} />}
       </>
+      : section === 'Wedding Day' ? (
+        organizer && planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice>
+          : organizer && !planning ? <LoadingNotice>Loading the wedding day…</LoadingNotice>
+          : <WeddingDay plan={plan} entries={scheduleEntries(functionRows, timeline)} now={now} busy={busy} preview={preview} canViewVendors={canViewFinance}
+            update={update} href={href} reload={async signal => {
+              if (organizer) {
+                const data = await request<Planning>(path + '/planning', undefined, signal)
+                if (!signal.aborted) setPlanning(data)
+              }
+              if (!signal.aborted) await refresh()
+            }} />
+      )
       : section === 'Import history' ? <><p><a href={href('Settings')}>← Wedding settings</a></p><ImportedPlanningRecords {...imported} /></>
       : section && !showTasks && !showFunctions && section !== 'Settings' && section !== 'Invitations' ? <>
         {imported.error ? <ErrorNotice onRetry={imported.retry}>{imported.error}</ErrorNotice>
@@ -359,6 +374,9 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
               weddingName={wedding.name} hrefFor={href} workbookView={workbookView} />
           </> : <EmptyNotice>No {section.toLowerCase()} records have been imported for this wedding.</EmptyNotice>}
       </> : <>
+    {overview && !invitationOnly && (wedding.date === today || functions.some(event => functionLocalTime(event.startsAt, wedding.timeZone).startsWith(today))) &&
+      <a className="focus-card wedding-day-link" href={href('Wedding Day')}><strong>It’s a wedding day</strong>
+        <span>{organizer ? 'See what’s on now, pickups, rooms and who to call' : 'See what’s on now and what’s next'} →</span></a>}
     {organizer && overview && <>
       <div className="focus-summary wedding-overview-metrics">
         <a className="focus-card" href={href('Guest List')}><strong>Guests</strong><span>{guests ? guests.length + ' guests · ' + guests.filter(guest => guest.rsvp === 'Confirmed').length + ' confirmed' : 'Open Guest List'}</span></a>
@@ -623,6 +641,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     try {
       await workspaceRequest('/logout', {})
       clearInvite()
+      clearSavedWeddingData()
       // Moving between hashes keeps the account navigation cache alive.
       window.history.replaceState(null, '', '/')
       window.location.reload()

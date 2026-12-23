@@ -108,6 +108,7 @@ export function SavedGuestFilters({ weddingId, personId, canSave, disabled, curr
         <input value={name} maxLength={80} onChange={event => setName(event.target.value)} />
       </label>
       <button type="submit" className="focus-secondary" disabled={!name.trim()}>Save current filters</button>
+      <p className="focus-note">Kept in this browser until you sign out.</p>
     </form> : <p className="focus-note">Set a filter, search, or sort order to save it.</p>}
     {notice && <p className="focus-note" role="status">{notice}</p>}
   </details>
