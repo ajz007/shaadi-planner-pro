@@ -190,13 +190,46 @@ try {
     assert.equal(await page.getByRole('textbox', { name: 'Guest name' }).inputValue(), 'Half typed')
     await context.unroute(plan)
 
-    // Back closes an open Sections menu.
+    // Phones move between sections from the bar at the bottom; wider screens keep the sidebar.
+    const tabs = page.getByRole('navigation', { name: 'Main sections' })
+    const list = page.getByRole('navigation', { name: 'Wedding planning pages' })
     if (name === 'mobile') {
-      await open('/settings'); await title('Settings').waitFor()
-      await page.getByRole('button', { name: 'Sections' }).click()
+      const more = tabs.getByRole('button', { name: 'More' })
+      await tabs.getByRole('link', { name: 'Schedule' }).click()
+      await title('Functions & Events').waitFor()
+      await page.getByRole('navigation', { name: 'Schedule pages' }).getByRole('link', { name: 'Schedule Board' }).click()
+      await title('Schedule Board').waitFor()
+      assert.equal(await tabs.locator('[aria-current]').innerText(), 'Schedule')
+      await tabs.getByRole('link', { name: 'Tasks' }).click()
+      await title('Family Responsibilities').waitFor()
+      await more.click()
+      await page.keyboard.press('Escape')
+      await list.waitFor({ state: 'hidden' })
+      assert.ok(await more.evaluate(button => button === document.activeElement))
+      await more.click()
+      await list.getByRole('link', { name: 'Settings' }).click()
+      await title('Settings').waitFor()
+      await list.waitFor({ state: 'hidden' })
+      // Back closes the open list.
+      await more.click()
+      await list.waitFor()
       await page.goBack()
+      await title('Family Responsibilities').waitFor()
+      await list.waitFor({ state: 'hidden' })
+      // The end of the page clears the bar.
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+      assert.ok(await page.evaluate(() => document.querySelector('.wedding-content').getBoundingClientRect().bottom
+        <= document.querySelector('.wedding-tabs').getBoundingClientRect().top), 'the bar covers the end of the page')
+      // The invitation studio keeps its own bar, with the Sections button above.
+      await open('/digital-invitation')
+      await page.getByRole('navigation', { name: 'Invitation studio' }).waitFor()
+      assert.equal(await tabs.count(), 0)
+      await page.getByRole('button', { name: 'Sections' }).click()
+      await list.getByRole('link', { name: 'Guest List' }).click()
       await title('Guest List').waitFor()
-      await page.getByRole('button', { name: 'Sections', exact: true }).waitFor()
+    } else {
+      assert.ok(await list.isVisible())
+      assert.equal(await tabs.count(), 0)
     }
 
     // One failed load of the workbook records or wedding list is tried again on the next section.
