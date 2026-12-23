@@ -1,5 +1,5 @@
 .professional-tabs { display: flex; gap: .5rem; flex-wrap: wrap; }
-.professional-tabs button[aria-pressed="true"] { background: #294c3c; color: #fffefa; }
+.focus .professional-tabs button[aria-pressed="true"], .focus .professional-tabs button[aria-pressed="true"]:hover { background: #294c3c; color: #fffefa; }
 .professional-action-row, .professional-template-summary, .professional-template-row-footer, .professional-deadline { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; }
 .professional-action-row { justify-content: flex-start; }
 .professional-template-summary h3, .professional-template-summary p, .professional-deadline p { margin: 0; }

@@ -36,7 +36,8 @@ export function ProfessionalWorkspace() {
   // A wedding's agency link names the organization to come back to.
   const [selected, setSelected] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('organization') ?? '')
   const [view, setView] = useState<View>()
-  const [createRequest, setCreateRequest] = useState(0)
+  // Which organization "New wedding" was chosen in, so its form never opens in another one.
+  const [createRequest, setCreateRequest] = useState({ organization: '', count: 0 })
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -145,7 +146,10 @@ export function ProfessionalWorkspace() {
   const start: View = opened?.weddings?.some(wedding => !wedding.exportOnly) ? 'dashboard' : 'projects'
   const openedId = opened?.organization.id
   // Settled once per organization, so creating the first wedding doesn't move someone off its next steps.
-  useEffect(() => { setView(openedId ? start : undefined) }, [openedId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setView(openedId ? start : undefined)
+    setCreateRequest({ organization: '', count: 0 })
+  }, [openedId]) // eslint-disable-line react-hooks/exhaustive-deps
   const activeView = !view || (!isOwner && view !== 'dashboard' && view !== 'projects') ? start : view
   // The list is a menu that closes on choosing, so it is keyed to the choice.
   const switcher = home && <details className="wedding-tools professional-switcher" key={selected}>
@@ -229,7 +233,7 @@ export function ProfessionalWorkspace() {
               <div><h2>{opened.organization.name}</h2><p>{isOwner ? 'Organization owner' : 'Staff member'} · Pilot workspace</p></div>
               <div className="focus-actions">
                 {(home.organizations.length > 1 || home.canCreate) && switcher}
-                {isOwner && <button type="button" disabled={busy} onClick={() => { setView('projects'); setCreateRequest(count => count + 1) }}>New wedding</button>}
+                {isOwner && <button type="button" disabled={busy} onClick={() => { setView('projects'); setCreateRequest(request => ({ organization: opened.organization.id, count: request.count + 1 })) }}>New wedding</button>}
               </div>
               {isOwner && opened.credits && <p className="professional-credit-balance">{opened.credits.available} wedding {opened.credits.available === 1 ? 'credit' : 'credits'} available</p>}
             </section>
@@ -243,7 +247,7 @@ export function ProfessionalWorkspace() {
             <div hidden={activeView !== 'projects'}><ProfessionalProjects key={opened.organization.id} organizationId={opened.organization.id}
               owner={opened.organization.role === 'owner'} staff={opened.staff} weddings={opened.weddings ?? []}
               passRequired={opened.passRequired} passAvailable={opened.passAvailable} credits={opened.credits} templates={opened.templates ?? []}
-              onboarding={session.professionalOnboarding} activation={opened.activation} onNavigate={setView} createRequest={createRequest} busy={busy} mutate={mutate} /></div>
+              onboarding={session.professionalOnboarding} activation={opened.activation} onNavigate={setView} createRequest={createRequest.organization === opened.organization.id ? createRequest.count : 0} busy={busy} mutate={mutate} /></div>
             {activeView === 'dashboard' && <ProfessionalOperations key={opened.organization.id} organizationId={opened.organization.id} revision={revision} />}
             {isOwner && <div hidden={activeView !== 'templates'}><ProfessionalTemplates key={opened.organization.id} organizationId={opened.organization.id}
               weddings={opened.weddings ?? []} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>}

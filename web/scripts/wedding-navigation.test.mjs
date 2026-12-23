@@ -151,6 +151,14 @@ try {
     await agencyName(agencies[0].name).waitFor()
     await page.getByText('No organization weddings yet.').waitFor()
     assert.equal(await section('Projects').getAttribute('aria-pressed'), 'true')
+    // The open form stays behind: a wedding must not be created in the wrong agency.
+    const form = page.locator('#professional-project-create-form')
+    assert.equal(await form.count(), 0, name + ': the new wedding form followed to another agency')
+    await page.getByText('Switch organization').click()
+    await page.getByRole('button', { name: agency.name }).click()
+    await agencyName(agency.name).waitFor()
+    await deadlines.first().waitFor()
+    assert.equal(await form.count(), 0, name + ': the new wedding form reopened by itself')
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': the agency page scrolls sideways')
     await open('/guests'); await title('Guest List').waitFor()
 
