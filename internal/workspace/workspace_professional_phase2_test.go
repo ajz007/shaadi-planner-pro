@@ -203,6 +203,21 @@ func TestProfessionalPhase2(t *testing.T) {
 	if d := ops(path, staff); len(d.Projects) != 1 || d.Projects[0].ID != source || d.Projects[0].Open != 2 || d.Projects[0].Overdue != 1 || d.Projects[0].DueSoon != 1 || d.Projects[0].Unassigned != 1 || len(d.Tasks) != 2 || len(d.Events) != 1 {
 		t.Fatalf("staff operations: %+v", d)
 	}
+	assignees := map[string]string{}
+	for _, task := range ops(path, staff).Tasks {
+		assignees[task.Title] = task.Assignee
+		if task.DueToday {
+			t.Fatalf("task is not due today: %+v", task)
+		}
+	}
+	if assignees["Review checklist"] != "Staff person" || assignees["Upcoming task"] != "" {
+		t.Fatalf("task assignees: %v", assignees)
+	}
+	exec("UPDATE wedding_tasks SET due_date=$2::date WHERE wedding_id=$1 AND title='Upcoming task'", source, today.Format(time.DateOnly))
+	if d := ops(path, staff); len(d.Tasks) != 2 || !d.Tasks[1].DueToday || d.Tasks[1].Overdue {
+		t.Fatalf("task due today: %+v", d.Tasks)
+	}
+	exec("UPDATE wedding_tasks SET due_date=$2::date WHERE wedding_id=$1 AND title='Upcoming task'", source, future)
 	if d := ops(otherPath, owner); len(d.Projects) != 1 || d.Projects[0].ID != other {
 		t.Fatalf("cross org operations: %+v", d)
 	}

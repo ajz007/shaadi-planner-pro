@@ -6,6 +6,7 @@
 .professional-project-stats strong { font-size: 1.65rem; line-height: 1.2; }
 .professional-project-stats span { color: #43594b; font-size: .83rem; overflow-wrap: anywhere; }
 .professional-project-create { background: #f6f3ed; padding: 1rem; border: 1px solid #dedbd1; border-radius: .7rem; margin: 1rem 0; }
+.professional-project-create > summary { cursor: pointer; font-weight: 650; }
 .professional-project-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .professional-pass-confirm { display: flex; align-items: flex-start; gap: .6rem; margin: .9rem 0; }
 .professional-pass-confirm input { width: 1.2rem; height: 1.2rem; margin-top: .18rem; flex: none; }
