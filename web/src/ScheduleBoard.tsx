@@ -124,6 +124,11 @@ export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, p
   const [boardOpen] = useState(() => window.matchMedia('(min-width: 741px)').matches)
   if (!days.length) return <EmptyNotice>No functions or activities with a scheduled date and time yet.</EmptyNotice>
 
+  const print = <PrintSection title="Schedule Board" weddingName={weddingName} filters={showDate(date) + (scenario ? ' · Example scenario' : '')}
+        columns={['Event', 'Source', 'Start', 'Duration', 'Venue', 'Required people']}
+        records={visible.map(entry => [entry.name, entry.source, entry.date === date ? entry.time : 'Continues after midnight',
+          entry.duration === null ? 'Unknown' : entry.duration + ' min', entry.place,
+          entry.required === null ? 'Needs review' : entry.required.map(personLabel).join(', ') || 'None'])} />
   const board = <>
     <section className="focus-card">
       <div className="focus-heading">
@@ -136,11 +141,7 @@ export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, p
       </div>
       <p>Functions and run-sheet activities share one time axis.{saveEntry ? ' Select a row to try a new time or review who must be there.' : ' This view shows saved times and imported durations.'}</p>
       {scenario && <p className="focus-note"><strong>Example scenario.</strong> Changes here stay separate from the current plan.</p>}
-      <PrintSection title="Schedule Board" weddingName={weddingName} filters={showDate(date) + (scenario ? ' · Example scenario' : '')}
-        columns={['Event', 'Source', 'Start', 'Duration', 'Venue', 'Required people']}
-        records={visible.map(entry => [entry.name, entry.source, entry.date === date ? entry.time : 'Continues after midnight',
-          entry.duration === null ? 'Unknown' : entry.duration + ' min', entry.place,
-          entry.required === null ? 'Needs review' : entry.required.map(personLabel).join(', ') || 'None'])} />
+      {!now && print}
       <p className="focus-note">Bars show known durations. A diamond marks a start with no duration. Workbook owners are shown separately from required attendees.</p>
       <div className="schedule-scroll" tabIndex={0} role="region" aria-label="Day timeline, scroll horizontally for later hours">
         <div className="schedule-plot">
@@ -229,7 +230,7 @@ export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, p
   </>
   if (!now) return <div className="schedule-board">{board}</div>
   return <div className="schedule-board">
-    <ScheduleDay entries={entries} visible={visible} days={days} date={date} now={now} chooseDay={setDate} editHref={editHref} personLabel={personLabel} />
+    <ScheduleDay entries={entries} visible={visible} days={days} date={date} now={now} chooseDay={setDate} editHref={editHref} personLabel={personLabel} print={print} />
     <details className="schedule-compare" open={boardOpen}>
       <summary>Compare the day side by side</summary>
       <div className="schedule-board">{board}</div>

@@ -9,6 +9,7 @@ import (
 	"net/mail"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -500,6 +501,18 @@ func (a *workspaceHTTP) view(w http.ResponseWriter, r *http.Request, actor strin
 	if err != nil {
 		workspaceFailure(w, err)
 		return
+	}
+	if summary.Organization != nil && summary.Role != "family" {
+		shared, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, id *string) error { return row.Scan(id) },
+			`SELECT s.value->>'taskId' FROM professional_client_portals p
+			CROSS JOIN LATERAL jsonb_array_elements(p.contents->'milestones') s(value) WHERE p.wedding_id = $1 AND p.published`, wedding)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		for i := range tasks {
+			tasks[i].Shared = slices.Contains(shared, tasks[i].ID)
+		}
 	}
 	httpx.Reply(w, http.StatusOK, map[string]any{"wedding": summary, "people": people, "functions": functions, "tasks": tasks})
 }

@@ -22,6 +22,7 @@ import type { WeddingListType, WeddingListSort } from './WeddingListFilters'
 import { WeddingNavigation } from './WeddingNavigation'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
+import { WorkspaceTasks } from './WorkspaceTasks'
 import { EmergencyContacts, WeddingTeamAccess } from './WeddingTeamAccess'
 import type { FinanceAccess } from './WeddingTeamAccess'
 import { EmptyNotice, ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
@@ -35,7 +36,8 @@ type Session = { professionalPilot?: boolean; accountId?: string; familyPassRequ
 type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string; organization?: { id: string; name: string } }
 type Person = { id: string; name: string; joined?: boolean }
 type WeddingFunction = { id: string; name: string; venue: string; startsAt: string; familyOnly?: boolean }
-type Task = { id: string; title: string; assignee: string | null; function: string | null; due: string | null; claimable: boolean; done: boolean; revision: number }
+// shared: one of the milestones on the client's published page. Only the agency's team is told.
+export type Task = { id: string; title: string; assignee: string | null; function: string | null; due: string | null; claimable: boolean; done: boolean; revision: number; shared?: boolean }
 export type Plan = { wedding: Wedding; people: Person[]; functions: WeddingFunction[]; tasks: Task[] }
 const root = '/api/workspace'
 const pendingInviteKey = 'shaadi-pending-invite'
@@ -172,9 +174,6 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const personName = (id: string | null) => people.find(person => person.id === id)?.name ?? 'Unassigned'
   const functionName = (id: string | null) => functions.find(event => event.id === id)?.name
   const eventTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: wedding.timeZone })
-  const myTasks = tasks.filter(task => task.assignee === wedding.personId)
-  const help = tasks.filter(task => task.claimable && !task.assignee && !task.done)
-  const otherTasks = organizer ? tasks.filter(task => task.assignee !== wedding.personId && !help.includes(task)) : []
   const functionRows = (planning?.functions ?? functions).map(event => {
     const [date, time] = functionLocalTime(event.startsAt, wedding.timeZone).split('T')
     const details = planning?.functions.find(record => record.id === event.id)
@@ -234,45 +233,14 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     clearNotices()
     try {
       await mutate(action, body)
+      return true
     } catch (error) {
       setFeedback(errorText(error))
       await refresh().catch(() => undefined)
+      return false
     } finally {
       setBusy(false)
     }
-  }
-
-  function taskList(title: string, items: Task[], claim = false) {
-    const action = (task: Task) => <button disabled={busy || preview} className="focus-secondary" onClick={() => void update(claim ? 'claim' : 'complete', {
-      task: task.id, ...(claim ? {} : { revision: task.revision, done: !task.done }),
-    })}>{claim ? 'I’ll do it' : task.done ? 'Reopen' : 'Mark done'}</button>
-    const reassign = (task: Task) => organizer && !preview && <details className="focus-completed">
-      <summary>Reassign<span className="focus-sr-only"> {task.title}</span></summary>
-      <form key={task.revision} onSubmit={event => {
-        event.preventDefault()
-        const data = new FormData(event.currentTarget)
-        void update('reassign', { task: task.id, revision: task.revision, assignee: field(data, 'assignee') || null })
-      }}>
-        <label className="focus-field">Assign to<select name="assignee" defaultValue={task.assignee ?? ''} disabled={busy}>
-          <option value="">Unassigned</option>{people.map(person => <option key={person.id} value={person.id}>
-            {person.name}{person.id === wedding.personId ? ' (me)' : ''}
-          </option>)}
-        </select></label>
-        <button disabled={busy} className="focus-secondary">Save assignee</button>
-      </form>
-    </details>
-    return <section className="focus-card">
-      <div className="focus-heading"><h2>{title}</h2><span className="focus-chip">{items.filter(task => !task.done).length} open</span></div>
-      {items.length === 0 && <EmptyNotice>No tasks here yet.</EmptyNotice>}
-      {workbookView && items.length > 0 ? <div className="table-scroll" tabIndex={0} role="region" aria-label={title + ' table'}>
-        <table className="imported-records"><thead><tr><th>Task</th><th>Due</th><th>Assignee</th><th>Action</th></tr></thead>
-          <tbody>{items.map(task => <tr key={task.id}><td>{task.title}</td><td>{task.due}</td><td>{personName(task.assignee)}</td><td>{action(task)}{reassign(task)}</td></tr>)}</tbody>
-        </table>
-      </div> : items.map(task => <div className="focus-item" key={task.id}>
-        <span><strong>{task.title}</strong><small>{[task.done ? 'Done' : '', task.due ? 'Due ' + task.due : '', functionName(task.function), organizer && !claim ? personName(task.assignee) : ''].filter(Boolean).join(' · ')}</small></span>
-        <div>{action(task)}{reassign(task)}</div>
-      </div>)}
-    </section>
   }
 
   const overviewLabel = organizer ? 'Overview' : 'My wedding tasks'
@@ -400,9 +368,8 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       </div>
     </>}
     {(!overview || !organizer) && <div className="focus-record-grid">
-      {showTasks && taskList('My tasks', myTasks)}
-      {showTasks && taskList('Help needed', help, true)}
-      {showTasks && organizer && taskList('Other tasks', otherTasks)}
+      {showTasks && <WorkspaceTasks plan={plan} busy={busy} preview={preview} workbookView={workbookView} update={update}
+        inviteHref={canInviteFamily ? href('Invitations') : undefined} />}
       {showFunctions && <section className="focus-card">
         <div className="focus-heading"><h2>Functions &amp; Events</h2>{organizer && <a href={href('Schedule Board')}>Open Schedule Board →</a>}</div>
         {functions.length === 0 && <EmptyNotice>No functions added yet.</EmptyNotice>}

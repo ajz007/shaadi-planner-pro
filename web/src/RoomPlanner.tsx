@@ -119,7 +119,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     })
   }
 
-  const move = (guest: string, room: string, onlyFree = false) => request(path + '/rooms/move', { guest, room, beds, onlyFree })
+  const move = (guest: string, room: string, onlyFree = false) => request(path + '/rooms/move', { guest, room, beds, ...(onlyFree && { onlyFree }) })
 
   // Tapping a guest picks them up; tapping a room puts them there; tapping
   // another guest swaps the two.

@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -263,6 +264,30 @@ func TestProfessionalClientPortal(t *testing.T) {
 	}
 	post(path, payload(1, true, true, body), owner, 200)
 	post(path, payload(1, true, true, body), owner, 409)
+	// The team sees which tasks the client's page shows; someone with the family role doesn't.
+	sharedTasks := func() []string {
+		t.Helper()
+		var plan struct{ Tasks []workspaceTask }
+		decode(get(weddingRoot+project, staff, 200), &plan)
+		if len(plan.Tasks) == 0 {
+			t.Fatal("staff see no tasks")
+		}
+		ids := []string{}
+		for _, item := range plan.Tasks {
+			if item.Shared {
+				ids = append(ids, item.ID)
+			}
+		}
+		return ids
+	}
+	if got := sharedTasks(); !slices.Equal(got, []string{task, hiddenTask}) {
+		t.Fatalf("shared tasks: %v", got)
+	}
+	exec("UPDATE wedding_memberships SET role='family' WHERE wedding_id=$1 AND account_id=$2", project, staff.id)
+	if got := sharedTasks(); len(got) != 0 {
+		t.Fatalf("family member was told what the client sees: %v", got)
+	}
+	exec("UPDATE wedding_memberships SET role='co-organizer' WHERE wedding_id=$1 AND account_id=$2", project, staff.id)
 	invite := func(who user) clientPortalInvite {
 		t.Helper()
 		var i clientPortalInvite
@@ -356,6 +381,9 @@ func TestProfessionalClientPortal(t *testing.T) {
 		t.Fatal("deleted task still visible")
 	}
 	post(path+"/unpublish", "{}", owner, 200)
+	if got := sharedTasks(); len(got) != 0 {
+		t.Fatalf("tasks still shared after unpublishing: %v", got)
+	}
 	get(clientRoot+"/"+portal, client, 404)
 	if len(home(client)) != 0 {
 		t.Fatal("unpublished portal still listed")

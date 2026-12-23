@@ -48,3 +48,5 @@
 .professional-invite-sharing small,.professional-team-list li div small { display: block; font-size: .85rem; color: #52635b; }
 .professional-invite-share-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .professional-invite-sharing textarea { width: 100%; font: inherit; box-sizing: border-box; }
+
+.professional-workspace .professional-unassigned { width: fit-content; padding: .2rem .6rem; border-radius: .5rem; background: #ffedc9; color: #694900; }

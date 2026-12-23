@@ -26,7 +26,7 @@ type Props = {
 const projectRoot = (organization: string) => '/professional/organizations/' + encodeURIComponent(organization) + '/weddings'
 const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL?.trim() || 'support@shaadiplannerpro.com'
 
-function calendarToday(zone: string) {
+export function calendarToday(zone: string) {
   const options = { year: 'numeric', month: '2-digit', day: '2-digit' } as const
   let date: Intl.DateTimeFormatPart[]
   try { date = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: zone }).formatToParts(new Date()) }
@@ -215,7 +215,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
             </div>
             {owner && <div className="professional-project-team">
               <h4>Assigned staff ({assigned.length})</h4>
-              {assigned.length === 0 ? <p>No staff assigned.</p> : <ul className="professional-team-list">{assigned.map(id => {
+              {assigned.length === 0 ? <p className={!item.exportOnly && staff.length > 0 && item.date >= today ? 'professional-unassigned' : undefined}>No staff assigned.</p> : <ul className="professional-team-list">{assigned.map(id => {
                 const member = staff.find(person => person.accountId === id)
                 return <li key={id}><strong>{member?.name ?? 'Staff member'}</strong>
                   <button type="button" className="focus-secondary" disabled={busy} aria-label={'Unassign ' + (member?.name ?? 'staff member') + ' from ' + item.name}
