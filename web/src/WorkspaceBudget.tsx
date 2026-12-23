@@ -4,16 +4,21 @@ import type { CategoryBudget, Finance } from './WorkspaceFinance'
 import { useWorkspaceData } from './WorkspaceData'
 import { PrintSection } from './PlanActions'
 import { useEditorFocus } from './useEditorFocus'
+import { FinanceTotals } from './FinanceTotals'
+import { categoryKey, financeTotals, useLinkedFilters, withQuery } from './financeLinks'
+import type { FinanceLinks } from './financeLinks'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 const inr = (paise: number) => money.format(paise / 100)
 const columns = ['Category', 'Budget', 'Committed', 'Paid', 'Outstanding', 'Budget remaining']
+const views = { budgeted: 'With a budget', over: 'Over budget', imported: 'Imported payments only' }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Could not load the budget.'
 
-export function WorkspaceBudget({ wedding, workbookView, paymentsHref, canEdit }: {
-  wedding: { id: string; name: string }; workbookView: boolean; paymentsHref: string; canEdit: boolean
+export function WorkspaceBudget({ wedding, workbookView, links, canEdit }: {
+  wedding: { id: string; name: string }; workbookView: boolean; links: FinanceLinks; canEdit: boolean
 }) {
+  const paymentsHref = links.payments
   const { request, preview } = useWorkspaceData()
   const endpoint = '/weddings/' + wedding.id + '/finance'
   const [finance, setFinance] = useState<Finance>()
@@ -22,6 +27,7 @@ export function WorkspaceBudget({ wedding, workbookView, paymentsHref, canEdit }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
+  const { show, setFilters, list, toList } = useLinkedFilters(!!finance)
   const { heading, returnTarget, fallback } = useEditorFocus(editing, busy)
   const load = useCallback(async (signal?: AbortSignal) => {
     const data = await request<Finance>(endpoint, undefined, signal)
@@ -38,14 +44,13 @@ export function WorkspaceBudget({ wedding, workbookView, paymentsHref, canEdit }
   }, [load, attempt])
 
   const budgets = finance?.budgets ?? []
-  const visible = budgets.filter(row => row.category.toLowerCase().includes(query.trim().toLowerCase()))
-  const totals = budgets.reduce((sum, row) => ({
-    budget: sum.budget + row.budget, committed: sum.committed + row.committed, paid: sum.paid + row.paid,
-    outstanding: sum.outstanding + Math.max(0, row.committed - row.paid),
-  }), { budget: 0, committed: 0, paid: 0, outstanding: 0 })
+  const totals = finance && financeTotals(finance)
+  const activeView = Object.hasOwn(views, show) ? show as keyof typeof views : ''
+  const visible = budgets.filter(row => row.category.toLowerCase().includes(query.trim().toLowerCase()) &&
+    (!activeView || (activeView === 'budgeted' ? row.budget > 0 : activeView === 'over' ? row.committed > row.budget : totals?.imported.includes(row))))
   const current = editing === 'new' ? undefined : editing
   const cells = (row: CategoryBudget) => [row.category, inr(row.budget), inr(row.committed), inr(row.paid),
-    inr(Math.max(0, row.committed - row.paid)), inr(row.budget - row.committed)]
+    inr(totals?.owedIn.get(categoryKey(row.category)) ?? 0), inr(row.budget - row.committed)]
   function edit(row: CategoryBudget | 'new', trigger: HTMLButtonElement) {
     returnTarget.current = trigger
     setError(''); setFeedback(''); setEditing(row)
@@ -68,6 +73,12 @@ export function WorkspaceBudget({ wedding, workbookView, paymentsHref, canEdit }
   }
   const action = (row: CategoryBudget) => <button className="focus-secondary" disabled={busy || preview}
     onClick={event => edit(row, event.currentTarget)} aria-label={'Set budget for ' + row.category}>Set budget</button>
+
+  function contractsLink(row: CategoryBudget) {
+    const contracts = totals?.contractsIn.get(categoryKey(row.category)) ?? 0
+    return contracts > 0 && <a href={withQuery(paymentsHref, 'category', categoryKey(row.category))} aria-label={'Contracts for ' + row.category}>
+      {contracts === 1 ? 'See 1 contract' : 'See ' + contracts + ' contracts'}</a>
+  }
 
   return <section aria-label="Budget vs Actual">
     <div className="focus-heading"><div><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>Budget vs Actual</h2>
@@ -93,22 +104,25 @@ export function WorkspaceBudget({ wedding, workbookView, paymentsHref, canEdit }
       </fieldset>
     </form>}
     {finance && <>
-      <dl className="focus-summary">{[
-        ['Category budget', totals.budget], ['Committed', totals.committed], ['Paid', totals.paid],
-        ['Outstanding', totals.outstanding], ['Budget remaining', totals.budget - totals.committed],
-      ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{inr(Number(value))}</dd></div>)}</dl>
-      <div className="focus-filters"><label className="focus-field">Find a category<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
-        {!!visible.length && <PrintSection title="Budget vs Actual" columns={columns} records={visible.map(cells)} weddingName={wedding.name} />}
+      <FinanceTotals finance={finance} links={links} onOpen={() => { setQuery(''); toList() }} />
+      <div className="focus-filters finance-list" ref={list} tabIndex={-1} role="group" aria-label="Budget categories"><label className="focus-field">Find a category<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+        <label className="focus-field">Show<select value={activeView} onChange={event => setFilters({ show: event.target.value })}>
+          <option value="">All categories</option>
+          {Object.entries(views).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></label>
+        {!!visible.length && <PrintSection title="Budget vs Actual" columns={columns} records={visible.map(cells)}
+          filters={activeView ? 'Show: ' + views[activeView] : undefined} weddingName={wedding.name} />}
         <p role="status">{visible.length} of {budgets.length} categories</p></div>
       {!budgets.length && <EmptyNotice>No category budgets or contracts yet.{canEdit && <> Add a category budget or <a href={paymentsHref}>book a vendor</a> to get started.</>}</EmptyNotice>}
-      {!!budgets.length && !visible.length && <p>No categories match your search.</p>}
+      {!!budgets.length && !visible.length && <p>No categories match these filters.</p>}
       {workbookView && !!visible.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Budget table">
-        <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}{canEdit && <th>Actions</th>}</tr></thead>
-          <tbody>{visible.map(row => <tr key={row.category}>{cells(row).map((value, index) => <td key={index}>{value}</td>)}{canEdit && <td>{action(row)}</td>}</tr>)}</tbody></table>
+        <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}<th>Contracts</th>{canEdit && <th>Actions</th>}</tr></thead>
+          <tbody>{visible.map(row => <tr key={row.category}>{cells(row).map((value, index) => <td key={index}>{value}</td>)}<td>{contractsLink(row) || 'None'}</td>{canEdit && <td>{action(row)}</td>}</tr>)}</tbody></table>
       </div> : <div className="focus-record-grid">{visible.map(row => <article className="focus-card" key={row.category}>
         <h3>{row.category}</h3>{!row.id && row.budget === 0 && <p>Budget not set</p>}
         <dl className="focus-record-details">{cells(row).slice(1).map((value, i) => <div key={i}><dt>{columns[i + 1]}</dt><dd>{value}</dd></div>)}</dl>
-        {row.committed > row.budget && <p>Over budget by {inr(row.committed - row.budget)}</p>}{canEdit && action(row)}
+        {row.committed > row.budget && <p>Over budget by {inr(row.committed - row.budget)}</p>}
+        <div className="focus-actions">{canEdit && action(row)}{contractsLink(row)}</div>
       </article>)}</div>}
     </>}
   </section>

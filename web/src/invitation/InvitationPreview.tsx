@@ -31,8 +31,11 @@ let target: SectionKey | undefined
 // latest request wins, even if it arrives while the opening is still playing.
 async function showSection(section: SectionKey) {
   target = section
-  const opener = document.querySelector<HTMLElement>('[data-open]')
   if (opening) return
+  // A preview that has just loaded may still be drawing the invitation.
+  for (let tries = 0; tries < 30 && !document.querySelector('[data-open], [data-section]'); tries++) await wait(100)
+  if (opening) return
+  const opener = document.querySelector<HTMLElement>('[data-open]')
   if (opener) {
     opening = true
     opener.click()

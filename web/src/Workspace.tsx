@@ -11,6 +11,8 @@ import { WorkspaceTransport } from './WorkspaceTransport'
 import { RoomPlanner } from './RoomPlanner'
 import { WorkspaceLogistics } from './WorkspaceLogistics'
 import { WorkspaceFinance } from './WorkspaceFinance'
+import type { Finance } from './WorkspaceFinance'
+import { financeTotals } from './financeLinks'
 import { WorkspaceSettleUp } from './WorkspaceSettleUp'
 import { WorkspaceBudget } from './WorkspaceBudget'
 import { VoiceField, VoiceNotice } from './VoiceField'
@@ -163,7 +165,20 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       .catch(() => { if (!controller.signal.aborted) setGuests(undefined) })
     return () => controller.abort()
   }, [organizer, path, request, section])
+  const showSpending = canViewFinance && !invitationOnly && section === undefined
+  const [finance, setFinance] = useState<Finance>()
+  useEffect(() => {
+    setFinance(undefined)
+    if (!showSpending) return
+    const controller = new AbortController()
+    request<Finance>(path + '/finance', undefined, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setFinance(data) })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [path, request, showSpending])
+  const spent = financeTotals(finance ?? { vendors: [], contracts: [], budgets: [] })
   const href = (page?: string) => weddingPage(wedding.id, page, workbookView, preview)
+  const financeLinks = { budget: href('Budget vs Actual'), payments: href('Vendor Payments') }
   const awaitingCount = guests?.filter(needsReply).length ?? 0
   const canSee = (page: string) => invitationOnly ? organizer && !preview && ['Digital Invitation', 'Functions & Events', 'Places'].includes(page)
     : page === 'Guest RSVP' || page === 'Digital Invitation' ? organizer && !preview
@@ -308,11 +323,11 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
             wedding={wedding} people={people} workbookView={workbookView} request={request} guestHref={href('Guest List')} rsvpHref={href('Guest RSVP')}
             places={planning?.places ?? []} placesHref={href('Places')} />}</>
       : section === 'Emergency Contacts' && coOrganizer ? <EmergencyContacts wedding={wedding} workbookView={workbookView} />
-      : section === 'Budget vs Actual' ? <WorkspaceBudget key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} workbookView={workbookView} paymentsHref={href('Vendor Payments')} />
+      : section === 'Budget vs Actual' ? <WorkspaceBudget key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} workbookView={workbookView} links={financeLinks} />
       : section === 'Settle Up' ? <WorkspaceSettleUp key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} paymentsHref={href('Vendor Payments')} />
       : section === 'Vendor Comparison' || section === 'Vendor Payments' ? <WorkspaceFinance key={section + canEditFinance} canEdit={canEditFinance} section={section}
         wedding={wedding} workbookView={workbookView} request={request} vendorsHref={href('Vendor Comparison')}
-        settleHref={href('Settle Up')} people={people} />
+        settleHref={href('Settle Up')} links={financeLinks} people={people} />
       : organizer && (section === 'Functions & Events' || section === 'Places') ? (
         planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice> : !planning ? <LoadingNotice>Loading the wedding plan…</LoadingNotice>
           : section === 'Places' ? <WorkspacePlaces data={planning} save={savePlanning} />
@@ -348,8 +363,8 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <a className="focus-card" href={href('Guest List')}><strong>Guests</strong><span>{guests ? guests.length + ' guests · ' + guests.filter(guest => guest.rsvp === 'Confirmed').length + ' confirmed' : 'Open Guest List'}</span></a>
         <a className="focus-card" href={href('Functions & Events')}><strong>Functions</strong><span>{functions.length} scheduled</span></a>
         <a className="focus-card" href={href('Family Responsibilities')}><strong>{agency ? 'Team tasks' : 'Family tasks'}</strong><span>{tasks.filter(task => !task.done).length} open</span></a>
-        {canViewFinance && <a className="focus-card" href={href('Budget vs Actual')}><strong>Budget</strong><span>{imported.data?.sections.length
-          ? displayMoney(imported.data.totals.paidPaise) + ' imported actuals' : 'Open budget'}</span></a>}
+        {canViewFinance && <a className="focus-card" href={href('Budget vs Actual')}><strong>Budget</strong><span>{finance?.budgets.length
+          ? displayMoney(spent.paid) + ' paid · ' + displayMoney(spent.outstanding) + ' outstanding' : 'Open budget'}</span></a>}
       </div>
       <div className="focus-record-grid">
         <section className="focus-card"><div className="focus-heading"><h2>Needs attention</h2><a href={href('Family Responsibilities')}>See tasks →</a></div>

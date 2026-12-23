@@ -9,7 +9,7 @@ import type { PreviewDraft } from '../invitation/InvitationPreview'
 import type { InvitationPage } from '../invitation/types'
 import { BlessingFields, ClosingFields, ContactEditor, DesignOptions, FamilyEditor, Field, PersonFields, timeFormat } from './fields'
 import { Gallery } from './Gallery'
-import { phoneScreen, PreviewFrame } from './PreviewFrame'
+import { narrowScreen, phoneScreen, PreviewFrame, useScreen } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
 import { WeddingDate } from './WeddingDate'
 import { PhotoField } from './PhotoField'
@@ -89,6 +89,8 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
   const [view, setView] = useState<View>('designs')
   const [step, setStep] = useState('design')
   const [showPreview, setShowPreview] = useState(false)
+  // A closed preview is taken off the page, so its music stops with it.
+  const phone = useScreen(phoneScreen), narrow = useScreen(narrowScreen)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -448,7 +450,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
       </div>
       <button type="button" className="studio-preview-toggle focus-secondary" aria-expanded={showPreview}
         onClick={() => setShowPreview(value => !value)}>{showPreview ? 'Close preview' : <><span className="studio-full">Show live preview</span><span className="studio-brief" aria-hidden="true">Preview</span></>}</button>
-      <div className="studio-preview-column"><PreviewFrame draft={draft} focus={current.section} sample={sampleGuest} full /></div>
+      <div className="studio-preview-column">{(showPreview || !narrow) && <PreviewFrame draft={draft} focus={current.section} sample={sampleGuest} full />}</div>
     </div>}
 
     {view === 'publish' && <div className="studio-publish">
@@ -531,7 +533,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
       </section>}
       </div>
       {showPreview && <button type="button" className="studio-preview-toggle focus-secondary" onClick={() => setShowPreview(false)}>Close preview</button>}
-      <div className="studio-preview-column"><PreviewFrame draft={draft} sample={sampleGuest} full /></div>
+      <div className="studio-preview-column">{(showPreview || !phone) && <PreviewFrame draft={draft} sample={sampleGuest} full />}</div>
     </div>}
   </div>
 }
