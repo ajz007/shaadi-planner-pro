@@ -1,0 +1,40 @@
+{
+  "id": "terracotta-clay",
+  "version": 1,
+  "order": 36,
+  "name": "Terracotta Horses",
+  "description": "A lump of clay rises on a turning potter's wheel and becomes a pair of terracotta horses that face each other around your names, then the invitation is pressed into a sun-baked wall of fired-clay tiles, with every function on its own relief tile and a thumbprint guests can leave in the clay.",
+  "premium": false,
+  "tags": {
+    "mood": ["heritage", "playful", "festive"],
+    "region": ["east", "all-india"],
+    "time": "day"
+  },
+  "sections": ["hero", "blessing", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "burnt-clay",
+      "choices": [
+        { "value": "burnt-clay", "label": "Burnt Clay", "swatch": ["#e9d3b4", "#a43f1b", "#4a1f0e"] },
+        { "value": "sand-moss", "label": "Sand & Moss", "swatch": ["#e7dfc6", "#56632d", "#262e14"] }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the potter's wheel",
+      "type": "text",
+      "max": 90,
+      "default": "",
+      "help": "Leave empty for “Tap the wheel to shape your invitation”."
+    },
+    {
+      "key": "thumbprints",
+      "label": "“Leave your thumbprint” in the clay at the end",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
