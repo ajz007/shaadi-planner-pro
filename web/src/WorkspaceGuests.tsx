@@ -85,7 +85,12 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
   const [filters, setFilters] = useState<GuestRules>(last?.filters ?? (awaitingReply ? { rsvp: { include: ['Pending', 'Maybe'] } } : {}))
   const [search, setSearch] = useState(last?.search ?? initialSearch)
   const [sortBy, setSortBy] = useState(last?.sortBy ?? 'arrival')
-  useEffect(() => { lastViews.set(viewKey, { filters, search, sortBy }) }, [viewKey, filters, search, sortBy])
+  // What a link opened isn't kept for the next visit until someone changes it.
+  const [linked] = useState(() => initialSearch || awaitingReply ? { filters, search, sortBy } : undefined)
+  useEffect(() => {
+    if (linked && linked.filters === filters && linked.search === search && linked.sortBy === sortBy) return
+    lastViews.set(viewKey, { filters, search, sortBy })
+  }, [viewKey, linked, filters, search, sortBy])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
