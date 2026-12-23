@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
+import { ErrorNotice, LoadingNotice } from './Notices'
 
 export type ImportTotals = { guests: number; confirmed: number; rooms: number; plannedPaise: number; paidPaise: number; vendorDuePaise: number }
 type Preview = {
@@ -96,7 +97,7 @@ export function WorkspaceImport({ onCreated }: { onCreated: (id: string) => Prom
         <button>{busy ? 'Reading workbook…' : 'Review workbook'}</button>
       </fieldset>
     </form>}
-    {error && <p role="alert">{error}</p>}
+    <ErrorNotice>{error}</ErrorNotice>
     {issues.length > 0 && <><p>Showing {issues.length} of {issueCount} issues.</p>
       <ul>{issues.map((issue, index) => <li key={index}>
         <strong>{issue.sheet} · Row {issue.row}.</strong> {issue.message}
@@ -111,6 +112,7 @@ export function useImportedPlanningRecords(wedding: string, enabled: boolean, se
   const [data, setData] = useState<{ sections: ImportedSection[]; totals: ImportTotals }>()
   const [error, setError] = useState('')
   const loaded = useRef('')
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!enabled || loaded.current === wedding) return
     const controller = new AbortController()
@@ -119,14 +121,14 @@ export function useImportedPlanningRecords(wedding: string, enabled: boolean, se
       .then(data => { if (!controller.signal.aborted) { loaded.current = wedding; setData(data) } })
       .catch(error => { if (!controller.signal.aborted) setError(error.message) })
     return () => controller.abort()
-  }, [wedding, enabled, request, section])
-  return { data, error }
+  }, [wedding, enabled, request, section, attempt])
+  return { data, error, retry: () => setAttempt(count => count + 1) }
 }
 
-export function ImportedPlanningRecords({ data, error }: { data?: { sections: ImportedSection[]; totals: ImportTotals }; error: string }) {
+export function ImportedPlanningRecords({ data, error, retry }: { data?: { sections: ImportedSection[]; totals: ImportTotals }; error: string; retry: () => void }) {
   const [selected, setSelected] = useState('')
-  if (error) return <p role="alert">{error}</p>
-  if (!data) return <p role="status">Loading import history…</p>
+  if (error) return <ErrorNotice onRetry={retry}>{error}</ErrorNotice>
+  if (!data) return <LoadingNotice>Loading import history…</LoadingNotice>
   if (!data.sections.length) return <p>No Excel workbook was imported for this wedding.</p>
   const section = data.sections.find(section => section.name === selected)
   const shown = section?.columns.flatMap((column, index) =>

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { usePlan } from './PlanData'
 import { PrintSection } from './PlanActions'
 import './schedule.css'
+import { EmptyNotice } from './Notices'
 
 const dayMinutes = 1440
 
@@ -113,7 +114,7 @@ export function ScheduleChart({ actual, weddingName, saveEntry, editHref, person
     saveEntry?.(entry)
   }
 
-  if (!days.length) return <p>No functions or activities with a scheduled date and time yet.</p>
+  if (!days.length) return <EmptyNotice>No functions or activities with a scheduled date and time yet.</EmptyNotice>
 
   return <div className="schedule-board">
     <section className="focus-card">

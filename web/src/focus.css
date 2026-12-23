@@ -197,11 +197,23 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 
 /* Errors in the workspace and invitation studio: a tinted box with a mark,
    so a refused action stands out from the text around it. */
-:is(.focus-card, .studio, .focus-record-grid) p[role="alert"] { display: flex; gap: .55rem; align-items: flex-start; margin: .75rem 0 0;
+:is(.focus-card, .studio, .focus-record-grid, .notice-error) p[role="alert"] { display: flex; gap: .55rem; align-items: flex-start; margin: .75rem 0 0;
   padding: .7rem .9rem; border: 1px solid #e3a3a3; border-left: 4px solid #b3261e; border-radius: .6rem;
   background: #fdeeee; color: #8a1c17; font-weight: 600; line-height: 1.45; }
-:is(.focus-card, .studio, .focus-record-grid) p[role="alert"]::before { content: '!'; flex: none; display: grid; place-items: center;
+:is(.focus-card, .studio, .focus-record-grid, .notice-error) p[role="alert"]::before { content: '!'; flex: none; display: grid; place-items: center;
   width: 1.3rem; height: 1.3rem; margin-top: .05rem; border-radius: 50%; background: #b3261e; color: #fff; font-size: .8rem; font-weight: 800; }
+/* The other shared messages: saved, loading, and nothing here yet. See Notices.tsx. */
+.notice-error { margin: .75rem 0; }
+.notice-error p[role="alert"] { margin-top: 0; }
+.notice-error .focus-secondary { margin-top: .6rem; }
+.notice-saved, .notice-loading { display: flex; align-items: flex-start; gap: .55rem; margin: .75rem 0; line-height: 1.45; }
+.notice-saved { padding: .7rem .9rem; border: 1px solid #bed5b6; border-left: 4px solid #34704a; border-radius: .6rem; background: #ebf3e6; color: #244535; font-weight: 600; }
+.notice-saved::before { content: '✓'; flex: none; font-weight: 800; }
+.notice-loading { color: #485e53; }
+.notice-loading::before { content: ''; flex: none; width: 1.1rem; height: 1.1rem; margin-top: .15rem; border: 2px solid #d9c3cb; border-top-color: var(--planner-accent); border-radius: 50%; animation: notice-spin .9s linear infinite; }
+@keyframes notice-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .notice-loading::before { animation: none; } }
+.notice-empty { margin: .75rem 0; padding: .9rem 1rem; border: 1px dashed #c8c8b9; border-radius: .7rem; background: #fbfaf4; color: #485e53; }
 .wedding-details-more { margin: .65rem 0; }
 .wedding-details-more summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; color: #294c3c; font-size: .9rem; text-decoration: underline; text-underline-offset: .18em; }
 .focus-field small { font-weight: 400; color: #485e53; }

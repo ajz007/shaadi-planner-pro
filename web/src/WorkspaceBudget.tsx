@@ -4,6 +4,7 @@ import type { CategoryBudget, Finance } from './WorkspaceFinance'
 import { useWorkspaceData } from './WorkspaceData'
 import { PrintSection } from './PlanActions'
 import { useEditorFocus } from './useEditorFocus'
+import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 const inr = (paise: number) => money.format(paise / 100)
@@ -26,13 +27,15 @@ export function WorkspaceBudget({ wedding, workbookView, paymentsHref, canEdit }
     const data = await request<Finance>(endpoint, undefined, signal)
     if (!signal?.aborted) { setFinance(data); setError('') }
   }, [request, endpoint])
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => { setError(''); setAttempt(count => count + 1) }
   useEffect(() => {
     const controller = new AbortController()
     void load(controller.signal).catch(error => { if (!controller.signal.aborted) setError(message(error)) })
     const refresh = () => { void load(controller.signal).catch(error => { if (!controller.signal.aborted) setError(message(error)) }) }
     window.addEventListener('focus', refresh)
     return () => { controller.abort(); window.removeEventListener('focus', refresh) }
-  }, [load])
+  }, [load, attempt])
 
   const budgets = finance?.budgets ?? []
   const visible = budgets.filter(row => row.category.toLowerCase().includes(query.trim().toLowerCase()))
@@ -74,8 +77,8 @@ export function WorkspaceBudget({ wedding, workbookView, paymentsHref, canEdit }
       <div className="focus-actions">{canEdit && <button disabled={busy || preview || !finance} onClick={event => edit('new', event.currentTarget)}>Add category budget</button>}
         <button className="focus-secondary" disabled={busy} onClick={() => { void load().catch(error => setError(message(error))) }}>Refresh budget</button></div>
     </div>
-    {error && <p role="alert">{error}</p>}{feedback && <p role="status">{feedback}</p>}
-    {!finance && !error && <p role="status">Loading budget and payments.</p>}
+    <ErrorNotice onRetry={finance ? undefined : retry}>{error}</ErrorNotice><SavedNotice>{feedback}</SavedNotice>
+    {!finance && !error && <LoadingNotice>Loading budget and payments.</LoadingNotice>}
     {canEdit && editing && <form className="focus-card" key={current?.category ?? 'new'} onSubmit={event => void save(event)}>
       <h3 ref={heading} tabIndex={-1}>{current ? 'Set budget for ' + current.category : 'Add category budget'}</h3>
       <fieldset className="workspace-fields" disabled={busy}>
@@ -97,7 +100,7 @@ export function WorkspaceBudget({ wedding, workbookView, paymentsHref, canEdit }
       <div className="focus-filters"><label className="focus-field">Find a category<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
         {!!visible.length && <PrintSection title="Budget vs Actual" columns={columns} records={visible.map(cells)} weddingName={wedding.name} />}
         <p role="status">{visible.length} of {budgets.length} categories</p></div>
-      {!budgets.length && <p>No category budgets or contracts yet.{canEdit && <> Add a category budget or <a href={paymentsHref}>book a vendor</a> to get started.</>}</p>}
+      {!budgets.length && <EmptyNotice>No category budgets or contracts yet.{canEdit && <> Add a category budget or <a href={paymentsHref}>book a vendor</a> to get started.</>}</EmptyNotice>}
       {!!budgets.length && !visible.length && <p>No categories match your search.</p>}
       {workbookView && !!visible.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Budget table">
         <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}{canEdit && <th>Actions</th>}</tr></thead>

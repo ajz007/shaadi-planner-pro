@@ -5,6 +5,7 @@ import { useWorkspaceData } from './WorkspaceData'
 import { WeddingInvitationHeader, weddingDay } from './GuestWeddingPage'
 import type { GuestPage } from './GuestWeddingPage'
 import { coverPhotoSrc } from './invitation/photos'
+import { ErrorNotice, SavedNotice } from './Notices'
 
 type PageSettings = GuestPage & { revision: number }
 type ScheduleLink = { id: string; date: string; functionId: string; familyFunctionIds: string[]; expiresAt: string; url: string }
@@ -124,8 +125,8 @@ export function WorkspaceGuestPage({ path, wedding, functions, onSavedDesign, in
     <details className="focus-card guest-page-editor">
       <summary>Customize the wedding page</summary>
       <p>Your cover, welcome message, and style appear on RSVP and shared schedule links. Once your digital invitation is published, guests see the invitation and its own couple photo instead.</p>
-      {pageError && <p role="alert">{pageError}</p>}
-      {pageNotice && <p role="status">{pageNotice}</p>}
+      <ErrorNotice>{pageError}</ErrorNotice>
+      <SavedNotice>{pageNotice}</SavedNotice>
       {page && <form onSubmit={event => void savePage(event)}>
         <fieldset className="workspace-fields" disabled={pageBusy}>
           <label className="focus-field">Names or page heading<input maxLength={120} placeholder={page.name} value={page.design.heading}
@@ -192,8 +193,8 @@ function ScheduleLinks({ path, wedding, functions }: { path: string; wedding: Pl
   return <details className="focus-card guest-page-editor">
     <summary>Share a read-only schedule</summary>
     <p>Guest functions appear by default. Include family-only functions only for a group you want to share them with. Anyone with the link can view its schedule.</p>
-    {error && <p role="alert">{error}</p>}
-    {notice && <p role="status">{notice}</p>}
+    <ErrorNotice>{error}</ErrorNotice>
+    <SavedNotice>{notice}</SavedNotice>
     {functions.length > 0 ? <div>
       <label className="focus-field">Schedule scope<select value={scope} onChange={event => {
         setScope(event.target.value)

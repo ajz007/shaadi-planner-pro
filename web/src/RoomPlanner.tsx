@@ -4,6 +4,7 @@ import { useWorkspaceData } from './WorkspaceData'
 import { guessGender, needsCheck, needsRoom, planRooms, roomSizes as sizesOf, roomWarnings } from './roomPlan'
 import type { Gender, PlanGuest, PlanRules } from './roomPlan'
 import './room-planner.css'
+import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type Status = '' | 'tentative' | 'confirmed'
 type Room = { id: string; label: string; beds: number; guests: string[]; hotelId: string; number: string
@@ -70,11 +71,13 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     if (!saved.rooms.length) setPlanning(true)
   }
 
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => { setError(''); setAttempt(count => count + 1) }
   useEffect(() => {
     const controller = new AbortController()
     load(controller.signal).catch(failure => { if (!controller.signal.aborted) setError(failure.message) })
     return () => controller.abort()
-  }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [path, attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function run(task: () => Promise<unknown>) {
     setBusy(true)
@@ -90,7 +93,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const plans = useMemo(() => new Map(sharingChoices.map(size => [size, planRooms(guests ?? [], size, rules)])), [guests, rules])
   const checks = useMemo(() => needsCheck(guests ?? [], beds), [guests, beds])
   if (!guests || !rooms) return <section className="focus-card room-planner"><h2>Room planner</h2>
-    <p role="status">{error || 'Loading guests and rooms…'}</p></section>
+    {error ? <ErrorNotice onRetry={retry}>{error}</ErrorNotice> : <LoadingNotice>Loading guests and rooms…</LoadingNotice>}</section>
 
   const placed = new Set(rooms.flatMap(room => room.guests))
   const unplaced = staying.filter(guest => !placed.has(guest.id))
@@ -486,8 +489,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         })}>Bring them in</button></p>}
     </div>}
 
-    {notice && <p role="status" className="room-notice">{notice}</p>}
-    {error && <p role="alert">{error}</p>}
+    <SavedNotice>{notice}</SavedNotice>
+    <ErrorNotice>{error}</ErrorNotice>
 
     {rooms.length > 0 && <>
       {selected && <p className="room-moving" role="status">Moving <strong>{byId.get(selected)?.name}</strong>: tap a room’s

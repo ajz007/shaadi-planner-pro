@@ -232,6 +232,21 @@ try {
       assert.equal(await tabs.count(), 0)
     }
 
+    // A page whose records didn't load can try again without leaving it.
+    for (const [path, heading, records] of [['/functions-events', 'Functions & Events', 'planning'], ['/guests', 'Guest List', 'guests'],
+      ['/accommodation', 'Accommodation', 'rooms'], ['/transportation', 'Transportation', 'transportation'], ['/guest-rsvp', 'Guest RSVP', 'guest-rsvp'],
+      ['/vendor-payments', 'Vendor Payments', 'finance'], ['/settle-up', 'Settle Up', 'settle-up'], ['/gifts', 'Gifts', 'imported-sections']]) {
+      const glob = '**/api/workspace/weddings/*/' + '{' + records + ',*/' + records + '}'
+      await context.route(glob, route => route.fulfill({ status: 503, json: { error: 'Resting: ' + records } }))
+      await open(path); await title(heading).waitFor()
+      if (records === 'imported-sections') await page.reload()
+      const failed = page.locator('.notice-error', { hasText: 'Resting: ' + records })
+      await failed.first().waitFor()
+      await context.unroute(glob)
+      await failed.first().getByRole('button', { name: 'Try again' }).click()
+      await page.waitForFunction(() => !document.querySelector('.notice-error, .notice-loading'))
+    }
+
     // One failed load of the workbook records or wedding list is tried again on the next section.
     for (const [glob, failed] of [['**/api/workspace/weddings/*/imported-sections', 'Records are resting.'], ['**/api/workspace/weddings', 'List is resting.']]) {
       await context.route(glob, route => route.fulfill({ status: 503, json: { error: failed } }))

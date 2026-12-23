@@ -9,6 +9,7 @@ import type { Guest } from './WorkspaceGuests'
 import { PlaceDetails } from './WorkspacePlanning'
 import type { Place } from './WorkspacePlanning'
 import workbook from './workbook-demo.json'
+import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type Section = 'Accommodation' | 'RSVP Follow-up'
 type RecordRow = { id: string; revision: number; values: string[]; guestLinks?: Record<number, string>; placeId: string }
@@ -45,13 +46,15 @@ export function WorkspaceLogistics({ section, wedding, people, workbookView, req
     if (!signal?.aborted) setData({ records, guests })
   }
 
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => { setError(''); setAttempt(count => count + 1) }
   useEffect(() => {
     const controller = new AbortController()
     void load(controller.signal).catch(error => {
       if (!controller.signal.aborted) setError(error.message)
     })
     return () => controller.abort()
-  }, [endpoint])
+  }, [endpoint, attempt])
 
   const editing = editor === 'new' ? undefined : editor
   const guestField = (index: number) => room ? index >= 3 && index <= 6 : index === 0
@@ -122,9 +125,9 @@ export function WorkspaceLogistics({ section, wedding, people, workbookView, req
     </div>
     {!room && <p className="focus-note">This list shows the contact’s wedding-wide RSVP from the Guest List.
       {!preview && <> Open <a href={rsvpHref}>Guest RSVP</a> for invitation links and replies for each function.</>}</p>}
-    {feedback && <p role="status">{feedback}</p>}
-    {error && <p role="alert">{error}</p>}
-    {!data && !error && <p role="status">Loading records…</p>}
+    <SavedNotice>{feedback}</SavedNotice>
+    <ErrorNotice onRetry={data ? undefined : retry}>{error}</ErrorNotice>
+    {!data && !error && <LoadingNotice>Loading records…</LoadingNotice>}
     {data && <>
       {editor && <form key={editing?.id ?? 'new'} className="focus-card" onSubmit={submit}>
         <h3 ref={heading} tabIndex={-1}>{editing ? 'Edit' : 'Add'} {room ? 'room' : 'follow-up'}</h3>
@@ -186,7 +189,7 @@ export function WorkspaceLogistics({ section, wedding, people, workbookView, req
           <button className="focus-secondary" disabled={!query && !dueOnly} onClick={() => { setQuery(''); setDueOnly(false) }}>Clear filters</button>
         </div>
       </div>
-      {visible.length === 0 && <p>{data.records.length ? 'No records match these filters.' : room ? 'No rooms yet.' : 'No follow-ups yet.'}</p>}
+      {visible.length === 0 && <EmptyNotice>{data.records.length ? 'No records match these filters.' : room ? 'No rooms yet.' : 'No follow-ups yet.'}</EmptyNotice>}
       {workbookView && visible.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={section + ' table'}><table className="imported-records workspace-sheet">
         <thead><tr>{columns.map(column => <th key={column}>{column}</th>)}<th>Actions</th></tr></thead>
         <tbody>{visible.map(record => <tr key={record.id}>{record.values.map((value, i) => <td key={i}>{value}

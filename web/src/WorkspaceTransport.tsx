@@ -8,6 +8,7 @@ import { useEditorFocus } from './useEditorFocus'
 import { useWorkspaceData } from './WorkspaceData'
 import { PlaceDetails } from './WorkspacePlanning'
 import type { Place } from './WorkspacePlanning'
+import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type Arrival = { date: string; time: string; mode: string; transport: string }
 type Passenger = { id: string; name: string; arrival: Arrival; reviewed: Arrival }
@@ -66,11 +67,13 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
     setData({ guests, pickups })
   }
 
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => { setError(''); setAttempt(count => count + 1) }
   useEffect(() => {
     const controller = new AbortController()
     void load(controller.signal).catch(error => { if (!controller.signal.aborted) setError(error.message) })
     return () => controller.abort()
-  }, [base, request])
+  }, [base, request, attempt])
 
   const guests = data?.guests ?? []
   const pickups = data?.pickups ?? []
@@ -186,8 +189,8 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
         <button className="focus-secondary" disabled={!date && !reviewOnly} onClick={() => { setDate(''); setReviewOnly(false) }}>Clear filters</button>
       </div>}
       </div>
-      {feedback && <p role="status">{feedback}</p>}
-      {error && <p role="alert">{error}</p>}
+      <SavedNotice>{feedback}</SavedNotice>
+      <ErrorNotice onRetry={data ? undefined : retry}>{error}</ErrorNotice>
     </section>
     {editor && <form key={editorKey} className="focus-card transport-panel" onSubmit={event => void save(event)}>
       <h2 ref={heading} tabIndex={-1}>{current ? (current.needsReview ? 'Review pickup' : 'Edit pickup') : 'Add pickup'}</h2>
@@ -243,7 +246,7 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
         <div className="focus-actions"><button disabled={busy}>{busy ? 'Saving…' : current?.needsReview ? 'Save and mark reviewed' : 'Save pickup'}</button>
           <button type="button" className="focus-secondary" onClick={() => { setEditor(undefined); setError('') }}>Cancel</button></div>
       </fieldset>
-      {error && <p role="alert">{error}</p>}
+      <ErrorNotice>{error}</ErrorNotice>
     </form>}
     <section className="focus-card transport-panel">
       <h2>Saved pickups</h2>
@@ -273,7 +276,7 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
     </section>
     <section className="focus-card transport-panel">
       <h2>Guests still needing transport</h2>
-      {!data ? <p role="status">Loading transportation…</p> : !waiting.length ? <p>All guests in this selection who need transport have a pickup.</p> : <div className="focus-record-grid">
+      {!data ? <LoadingNotice>Loading transportation…</LoadingNotice> : !waiting.length ? <p>All guests in this selection who need transport have a pickup.</p> : <div className="focus-record-grid">
         {waiting.map(group => <article className="focus-card" key={group[0].id}>
           <h3>{group[0].household || group[0].name}</h3><p>{shownDate(group[0].arrivalDate) || 'Arrival date not recorded'}</p>
           <ul>{group.map(guest => <li key={guest.id}>{guest.name} · {groupArrival(guest)}</li>)}</ul>

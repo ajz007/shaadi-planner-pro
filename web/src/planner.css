@@ -64,7 +64,7 @@
 .setup-panel details { padding: .7rem; border-radius: .45rem; background: #faf1eb; }
 .setup-panel summary { cursor: pointer; font-weight: 650; }
 .setup-panel details p:first-of-type { margin-top: .6rem; }
-.wedding-workspace { display: grid; min-height: 100vh; grid-template-columns: clamp(12rem, 18vw, 15.5rem) minmax(0, 1fr); }
+.wedding-workspace { display: grid; min-height: 100vh; background: #fbf7f2; grid-template-columns: clamp(12rem, 18vw, 15.5rem) minmax(0, 1fr); }
 .wedding-sidebar { position: sticky; top: 0; height: 100dvh; overflow: auto; scrollbar-width: thin; }
 .wedding-sidebar .planner-brand { position: sticky; top: 0; background: #3e1929; z-index: 1; }
 .wedding-sidebar .nav-group a { padding-block: .42rem; }

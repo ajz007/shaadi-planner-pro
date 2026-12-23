@@ -24,6 +24,7 @@ import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
 import { EmergencyContacts, WeddingTeamAccess } from './WeddingTeamAccess'
 import type { FinanceAccess } from './WeddingTeamAccess'
+import { EmptyNotice, ErrorNotice, LoadingNotice } from './Notices'
 
 const InvitationStudio = lazy(() => import('./studio/InvitationStudio').then(module => ({ default: module.InvitationStudio })))
 const FamilyPass = lazy(() => import('./FamilyPass').then(module => ({ default: module.FamilyPass })))
@@ -70,7 +71,7 @@ function WorkspaceForm({ title, label, onSave, children, voice }: {
   return <form className="focus-card" onSubmit={event => void submit(event)}>
     <h2>{title}</h2>
     <fieldset className="workspace-fields" disabled={busy}>{children}{voice && <VoiceNotice />}<button>{busy ? 'Saving…' : label}</button></fieldset>
-    {error && <p role="alert">{error}</p>}
+    <ErrorNotice>{error}</ErrorNotice>
   </form>
 }
 
@@ -133,6 +134,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   // Rooms in the room planner: once there are some, the older room list folds away.
   const [plannerRooms, setPlannerRooms] = useState(0)
   const [planningError, setPlanningError] = useState('')
+  const [planningAttempt, setPlanningAttempt] = useState(0)
   // This component stays mounted between sections; an invite link and messages belong to the section that made them.
   useEffect(() => { setInvite(''); setFeedback('') }, [section])
   const showPlanning = organizer && (section === 'Functions & Events' || section === 'Places' || section === 'Schedule Board'
@@ -147,7 +149,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       .then(data => { if (!controller.signal.aborted) setPlanning(data) })
       .catch(error => { if (!controller.signal.aborted) setPlanningError(errorText(error)) })
     return () => controller.abort()
-  }, [path, request, showPlanning, section])
+  }, [path, request, showPlanning, section, planningAttempt])
   useEffect(() => {
     if (!organizer || section !== undefined) return
     const controller = new AbortController()
@@ -249,7 +251,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     </details>
     return <section className="focus-card">
       <div className="focus-heading"><h2>{title}</h2><span className="focus-chip">{items.filter(task => !task.done).length} open</span></div>
-      {items.length === 0 && <p>No tasks here yet.</p>}
+      {items.length === 0 && <EmptyNotice>No tasks here yet.</EmptyNotice>}
       {workbookView && items.length > 0 ? <div className="table-scroll" tabIndex={0} role="region" aria-label={title + ' table'}>
         <table className="imported-records"><thead><tr><th>Task</th><th>Due</th><th>Assignee</th><th>Action</th></tr></thead>
           <tbody>{items.map(task => <tr key={task.id}><td>{task.title}</td><td>{task.due}</td><td>{personName(task.assignee)}</td><td>{action(task)}{reassign(task)}</td></tr>)}</tbody>
@@ -299,11 +301,11 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       {wedding.paid ? 'Your invitation, its link and WhatsApp videos are ready to share.'
         : 'Try every design and make preview videos. Publishing and clean videos come with the Invitation Pack.'}
       {!wedding.paid && <>{' '}Guest lists, household RSVPs and your family’s plan come with the <a href="/shop/wedding-pass">Family Pass</a>.</>}</p>}
-    {feedback && <p role="alert">{feedback}</p>}
+    <ErrorNotice>{feedback}</ErrorNotice>
     {section && !canSee(section) ? <p role="status">This page is unavailable for your role. <a href={href()}>Return to overview</a>.</p>
       : section === 'Guest List' ? <WorkspaceGuests key={JSON.stringify([wedding.id, wedding.personId, guestSearch, awaitingReply])} wedding={wedding}
         initialSearch={guestSearch} awaitingReply={awaitingReply} workbookView={workbookView} />
-      : section === 'Digital Invitation' ? <Suspense fallback={<p role="status">Opening the invitation studio…</p>}>
+      : section === 'Digital Invitation' ? <Suspense fallback={<LoadingNotice>Opening the invitation studio…</LoadingNotice>}>
         {/* A paid Invitation Pack wedding's organizers are offered the Family Pass upgrade in the publish step. */}
         <InvitationStudio key={wedding.id} wedding={wedding} rsvpHref={invitationOnly ? undefined : href('Guest RSVP')}
           upgradable={invitationOnly && wedding.paid && organizer && !preview} onDateChanged={refresh} /></Suspense>
@@ -330,13 +332,13 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         wedding={wedding} workbookView={workbookView} request={request} vendorsHref={href('Vendor Comparison')}
         settleHref={href('Settle Up')} people={people} />
       : organizer && (section === 'Functions & Events' || section === 'Places') ? (
-        planningError ? <p role="alert">{planningError}</p> : !planning ? <p role="status">Loading the wedding plan…</p>
+        planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice> : !planning ? <LoadingNotice>Loading the wedding plan…</LoadingNotice>
           : section === 'Places' ? <WorkspacePlaces data={planning} save={savePlanning} />
             : <WorkspaceFunctionReadiness data={planning} people={people} wedding={wedding} save={savePlanning}
               workbookView={workbookView} placesHref={href('Places')} />
       )
       : section === 'Wedding Timeline' && !preview ? (
-        planningError ? <p role="alert">{planningError}</p> : !planning ? <p role="status">Loading the run sheet…</p>
+        planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice> : !planning ? <LoadingNotice>Loading the run sheet…</LoadingNotice>
           : <WorkspaceRunSheet key={wedding.id + ':' + activityEdit} data={planning} wedding={wedding} people={people}
             editId={activityEdit} save={savePlanning} workbookView={workbookView} functionsHref={href('Functions & Events')} />
       )
@@ -344,20 +346,20 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <p><a href={href('Functions & Events')}>{preview ? 'View functions and required people' : 'Edit functions and required people'}</a>
           {' · '}<a href={href('Places')}>{preview ? 'View places' : 'Manage places'}</a>
           {' · '}<a href={href('Wedding Timeline')}>{preview ? 'View wedding timeline' : 'Open wedding-day run sheet'}</a></p>
-        {planningError ? <p role="alert">{planningError}</p> : !planning ? <p role="status">Loading the wedding plan…</p>
+        {planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice> : !planning ? <LoadingNotice>Loading the wedding plan…</LoadingNotice>
           : <ScheduleChart actual={scheduleEntries(functionRows, timeline)} weddingName={wedding.name}
             editHref={preview ? undefined : scheduleEditLink}
             personLabel={id => people.find(person => person.id === id)?.name ?? id} />}
       </>
       : section === 'Import history' ? <><p><a href={href('Settings')}>← Wedding settings</a></p><ImportedPlanningRecords {...imported} /></>
       : section && !showTasks && !showFunctions && section !== 'Settings' && section !== 'Invitations' ? <>
-        {imported.error ? <p role="alert">{imported.error}</p>
-          : !imported.data ? <p role="status">Loading planning records…</p>
+        {imported.error ? <ErrorNotice onRetry={imported.retry}>{imported.error}</ErrorNotice>
+          : !imported.data ? <LoadingNotice>Loading planning records…</LoadingNotice>
           : activeSection ? <>
             <p className="focus-note">Read-only. These records came from your workbook.</p>
             <PlanningSection key={section} section={section} table={{ columns: activeSection.columns, rows: sectionRows(activeSection) }}
               weddingName={wedding.name} hrefFor={href} workbookView={workbookView} />
-          </> : <p>No {section.toLowerCase()} records have been imported for this wedding.</p>}
+          </> : <EmptyNotice>No {section.toLowerCase()} records have been imported for this wedding.</EmptyNotice>}
       </> : <>
     {organizer && overview && <>
       <div className="focus-summary wedding-overview-metrics">
@@ -374,10 +376,10 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
               {awaitingCount} {awaitingCount === 1 ? 'guest' : 'guests'} awaiting a reply →</a></p>}
           {tasks.filter(task => !task.done).slice(0, 4).map(task => <div className="focus-item" key={task.id}><span><strong>{task.title}</strong>
             <small>{personName(task.assignee)}{task.due && ' · Due ' + task.due}</small></span></div>)}
-          {!tasks.some(task => !task.done) && <p>No open tasks.</p>}
+          {!tasks.some(task => !task.done) && <EmptyNotice>No open tasks.</EmptyNotice>}
         </section>
         <section className="focus-card"><div className="focus-heading"><h2>Wedding schedule</h2><a href={href('Schedule Board')}>Open Schedule Board →</a></div>
-          {functions.length === 0 && <p>No functions scheduled yet.</p>}
+          {functions.length === 0 && <EmptyNotice>No functions scheduled yet.</EmptyNotice>}
           {functions.slice(0, 4).map(event => <div className="focus-item" key={event.id}><span><strong>{event.name}</strong>
             <small>{eventTime.format(new Date(event.startsAt))}{event.venue && ' · ' + event.venue}</small></span></div>)}
         </section>
@@ -389,7 +391,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       {showTasks && organizer && taskList('Other tasks', otherTasks)}
       {showFunctions && <section className="focus-card">
         <div className="focus-heading"><h2>Functions &amp; Events</h2>{organizer && <a href={href('Schedule Board')}>Open Schedule Board →</a>}</div>
-        {functions.length === 0 && <p>No functions added yet.</p>}
+        {functions.length === 0 && <EmptyNotice>No functions added yet.</EmptyNotice>}
         {workbookView ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Functions table">
           <table className="imported-records"><thead><tr><th>Function</th><th>Starts</th><th>Venue</th></tr></thead>
             <tbody>{functions.map(event => <tr key={event.id}><td>{event.name}</td><td>{eventTime.format(new Date(event.startsAt))}</td><td>{event.venue}</td></tr>)}</tbody>
@@ -641,7 +643,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
   if (session?.name && weddingID && plan?.wedding.id === weddingID) {
     return <WeddingWorkspace key={weddingID} plan={plan} section={section} layout={layout}
       guestSearch={guestSearch} awaitingReply={awaitingReply} rsvpHousehold={rsvpHousehold} refresh={() => refreshPlan(weddingID)}
-      accountBar={<>{accountBar}{error && <p role="alert">{error}</p>}</>} />
+      accountBar={<>{accountBar}<ErrorNotice>{error}</ErrorNotice></>} />
   }
 
   if (joining && !pendingInvite) return <main className="focus wedding-entry">
@@ -654,10 +656,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
 
   // Until the session is known, show neither the sign-in page nor someone's weddings.
   if (!session || (session.name && weddingID && !planError)) return <main className="focus wedding-entry route-loading">
-    {!session && error ? <>
-      <p role="alert">{error}</p>
-      <button type="button" onClick={() => void loadSession()}>Try again</button>
-    </> : <p role="status">Opening your wedding planner…</p>}
+    {!session && error ? <ErrorNotice onRetry={() => void loadSession()}>{error}</ErrorNotice> : <LoadingNotice>Opening your wedding planner…</LoadingNotice>}
   </main>
 
   // Someone who chose a design on the invitations page signs in to keep that invitation, not to open a planner.
@@ -669,8 +668,8 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
       <h1 id="wedding-sign-in-title">{pendingInvite ? 'Join a wedding' : invitation ? 'Save your invitation and keep going' : 'Sign in to your wedding planner'}</h1>
       {invitation && (invitation.design || invitation.couple) && <p className="wedding-sign-in-choice">
         {invitation.design && <strong>{invitation.design}</strong>}{invitation.design && invitation.couple && ' for '}{invitation.couple && <strong>{invitation.couple}</strong>}</p>}
-      {error && <p role="alert">{error}</p>}
-      {loginFailed && !error && <p role="alert">Sign-in could not finish. Try again.</p>}
+      <ErrorNotice>{error}</ErrorNotice>
+      {loginFailed && !error && <ErrorNotice>Sign-in could not finish. Try again.</ErrorNotice>}
       {!session.configured && <p>Wedding sign-in is currently unavailable.</p>}
       {session.workspaceURL && <a className="package-button" href={session.workspaceURL}>Open your wedding planner</a>}
       {session.configured && !session.workspaceURL && (session.localTest ? <>
@@ -706,22 +705,21 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
         <h1>{pendingInvite ? 'Join a wedding' : setup ? 'Set up a wedding' : 'My weddings'}</h1></div>
       {accountBar}
     </header>
-    {error && <p role="alert">{error}</p>}
+    <ErrorNotice onRetry={weddings ? undefined : () => void loadSession()}>{error}</ErrorNotice>
       {!weddingID && pendingInvite ? <section className="focus-card">
         {joinError ? <>
           <h2>Could not join this wedding</h2>
-          <p role="alert">{joinError}</p>
+          <ErrorNotice>{joinError}</ErrorNotice>
           <div className="focus-actions">
             <button type="button" onClick={() => setJoinRetry(attempt => attempt + 1)}>Try again</button>
             {!session.localTest && <a href="/auth/google/start" onClick={rememberInvite}>Use a different Google account</a>}
             <a href="#workspace/join" onClick={clearInvite}>Use another invite</a>
           </div>
-        </> : <p role="status">Joining the wedding…</p>}
+        </> : <LoadingNotice>Joining the wedding…</LoadingNotice>}
       </section> : weddingID ? (
-        <><p role="alert">{planError}</p>
-          <button type="button" onClick={() => void loadPlan(weddingID)}>Try again</button></>
+        <ErrorNotice onRetry={() => void loadPlan(weddingID)}>{planError}</ErrorNotice>
       ) : weddingList ? <>
-        {!weddings && !error && <p role="status">Loading your weddings…</p>}
+        {!weddings && !error && <LoadingNotice>Loading your weddings…</LoadingNotice>}
         {weddings?.length === 0 && <section className="focus-card">
           <h2>Plan your first wedding</h2>
           <p>Start from scratch, import your Excel workbook, or join with an invitation.</p>
@@ -779,12 +777,12 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
         {session.accountId && <section id="wedding-list-preview" hidden={!previewOpen}
           className="focus-card wedding-list-preview" aria-labelledby="wedding-list-preview-title">
           <h2 id="wedding-list-preview-title">Preview your wedding invitation</h2>
-          {previewOpen && <Suspense fallback={<p role="status">Opening invitation preview.</p>}>
+          {previewOpen && <Suspense fallback={<LoadingNotice>Opening invitation preview.</LoadingNotice>}>
             <WorkspaceWeddingPreview key={session.accountId} accountId={session.accountId} />
           </Suspense>}
         </section>}
       </> : <div className="focus-record-grid">
-        {session.familyPassRequired && session.accountId ? <Suspense fallback={<p role="status">Opening wedding setup.</p>}>
+        {session.familyPassRequired && session.accountId ? <Suspense fallback={<LoadingNotice>Opening wedding setup.</LoadingNotice>}>
           <FamilyPass key={session.accountId} accountId={session.accountId} onCreated={refreshList} invitationPack={session.invitationPack}
             weddings={weddings} />
         </Suspense> : <>
