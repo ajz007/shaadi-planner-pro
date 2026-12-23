@@ -71,6 +71,7 @@
 .wedding-sidebar :is(a, button):focus-visible { outline: 2px solid #ffd7ad; outline-offset: -2px; }
 .wedding-workspace .wedding-content { width: 100%; min-width: 0; margin: 0; padding: clamp(.9rem, 2.5vw, 2rem); background: #fbf7f2; }
 
+.wedding-tabs, .wedding-tab-pages { display: none; }
 @media (max-width: 1060px) {
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -87,4 +88,28 @@
   .wedding-sidebar { position: static; height: auto; overflow: visible; }
   .wedding-sidebar .planner-brand { position: static; }
   .wedding-sidebar .nav-group a { padding-block: .65rem; }
+
+  /* The bar at the bottom of the screen, with the full list of sections opening above it. */
+  .wedding-sidebar.has-tabs { --wedding-tabs-height: calc(3.9rem + env(safe-area-inset-bottom)); }
+  .has-tabs .planner-menu { display: none; }
+  .has-tabs .planner-nav.is-open { position: fixed; inset: 0 0 var(--wedding-tabs-height); z-index: 19; overflow-y: auto; overscroll-behavior: contain;
+    padding: .4rem .65rem 1.25rem; background: #3e1929; }
+  .has-tabs .planner-nav:focus { outline: 0; }
+  .wedding-tabs { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: var(--wedding-tabs-height);
+    padding: .3rem .3rem calc(.3rem + env(safe-area-inset-bottom)); background: #fffdf8; border-top: 1px solid #eddbd1; box-shadow: 0 -6px 18px rgb(60 30 20 / .08); }
+  .wedding-tabs :is(a, button) { display: grid; align-content: center; justify-items: center; gap: .15rem; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: .7rem;
+    background: transparent; color: #683a4a; font: 600 .75rem/1.2 system-ui, sans-serif; text-decoration: none; }
+  .wedding-tabs :is([aria-current], .is-active) { background: var(--planner-accent-tint); color: var(--planner-accent); }
+  .wedding-tabs :is(a, button):focus-visible { outline-color: var(--planner-accent); }
+  .wedding-tab-pages { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding: .55rem 1rem; background: #fbf7f2; border-bottom: 1px solid #eddbd1; }
+  .wedding-tab-pages::-webkit-scrollbar { display: none; }
+  .wedding-tab-pages a { flex: none; display: flex; align-items: center; min-height: 2.75rem; padding: 0 .8rem; border-radius: 999px; color: var(--planner-accent); font-size: .85rem; font-weight: 600; text-decoration: none; }
+  .wedding-tab-pages a[aria-current] { background: var(--planner-accent-tint); }
+  .wedding-tab-pages a:focus-visible { outline-color: var(--planner-accent); }
+  /* The page's footer clears the bar. */
+  body:has(.wedding-tabs) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+  html:has(.wedding-tabs) { scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}
+@media print {
+  .wedding-tabs, .wedding-tab-pages { display: none; }
 }
