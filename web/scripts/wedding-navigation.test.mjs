@@ -505,8 +505,8 @@ try {
     await api(page, '/api/workspace/weddings/' + project.id + '/tasks', { title: 'Book the band', due: day(-1), assignee: ravi, function: null, claimable: false })
     const freeze = (await portal()).tasks.find(task => task.title === 'Freeze hotel rooms')
     await page.evaluate(([root, body]) => fetch(root, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      .then(response => { if (!response.ok) throw new Error('portal ' + response.status) }), [root, { title: 'Our wedding', update: '', published: true, reviewed: true,
-      revision: 0, contents: { milestones: [{ taskId: freeze.id, label: 'Rooms booked', showDue: false }], events: [] } }])
+      .then(response => { if (!response.ok) throw new Error('portal ' + response.status) }), [root, { title: 'Our wedding', update: 'Rooms are still in progress.', published: true, reviewed: true,
+      revision: 0, done: [], contents: { milestones: [{ taskId: freeze.id, label: 'Rooms booked', showDue: false }], events: [] } }])
     await page.evaluate(id => { window.location.hash = '#workspace/' + id + '/family-responsibilities' }, project.id)
     await title('Tasks & assignments').waitFor()
     const tasksPage = page.locator('.task-sections'), taskRow = title => tasksPage.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) })
@@ -527,6 +527,76 @@ try {
     await tasksPage.getByRole('button', { name: '3 Open' }).waitFor()
     await taskRow('Freeze hotel rooms').getByRole('button', { name: 'Mark done' }).click()
     await tasksPage.getByRole('button', { name: '2 Open' }).waitFor()
+    // The finished milestone may contradict what the client was told, so the message gets a look.
+    await taskRow('Freeze hotel rooms').getByRole('link', { name: 'Check your message to them' }).click()
+    await agencyName(agency.name).waitFor()
+    assert.equal(await section('Clients').getAttribute('aria-pressed'), 'true')
+    const clients = page.locator('.client-admin'), check = clients.locator('.client-message-check'), shown = clients.locator('.client-preview')
+    await check.getByText('“Rooms booked” is now complete').waitFor()
+    assert.equal(await check.locator('blockquote').innerText(), 'Rooms are still in progress.')
+    await check.getByRole('button', { name: 'Keep it as it is' }).click()
+    await check.waitFor({ state: 'detached' })
+    assert.equal((await portal()).update, 'Rooms are still in progress.')
+    assert.deepEqual((await portal()).messageDone, [freeze.id])
+    // The preview is the client's page with the changes so far, before anything is published.
+    await clients.getByLabel('Client-facing wedding title').fill('Meera and Aarav')
+    await clients.getByLabel('Phone or WhatsApp').fill('+91 98100 00123')
+    await shown.getByRole('heading', { name: 'Meera and Aarav' }).waitFor()
+    assert.match(await shown.innerText(), /Rooms booked\s+Complete/)
+    assert.doesNotMatch(await shown.innerText(), /Freeze hotel rooms/)
+    assert.equal(await shown.getByRole('link', { name: 'WhatsApp' }).getAttribute('href'), 'https://wa.me/919810000123')
+    assert.equal((await portal()).title, 'Our wedding')
+    await clients.getByText(/checked the preview/).click()
+    await clients.getByRole('button', { name: 'Save published update' }).click()
+    await page.getByText('Client portal published.').waitFor()
+    assert.deepEqual((await portal()).contents.contact, { phone: '+91 98100 00123' })
+    // Invitations say they aren't sent, and offer ways to share them.
+    await clients.getByLabel('Client Google email').fill('client@example.com')
+    await clients.getByRole('button', { name: 'Invite client' }).click()
+    await clients.getByText('Waiting for client@example.com').waitFor()
+    assert.match(decodeURIComponent(await clients.locator('.professional-invite-sharing').getByRole('link', { name: 'Share on WhatsApp' }).getAttribute('href')), /#client-portal and sign in with this Google email: client@example.com/)
+    // The team: what an invitation gives comes before the form, and expired ones can be renewed.
+    await section('Team').click()
+    const team = page.locator('.professional-team')
+    assert.match(await team.locator('.professional-invite-scope').innerText(), /Staff[^]*None until you assign them[^]*without finance/)
+    const organization = '**/api/workspace/professional/organizations/' + agency.id
+    await context.route(organization, async route => {
+      const response = await route.fetch(), body = await response.json()
+      await route.fulfill({ response, json: { ...body, staff: [{ accountId: crypto.randomUUID(), name: 'Asha Staff' }],
+        invitations: [{ id: crypto.randomUUID(), name: body.organization.name, email: 'late@example.com', expiresAt: new Date(Date.now() - 86400000).toISOString() }] } })
+    })
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await team.getByText('Asha Staff has no upcoming wedding.').waitFor()
+    await team.getByRole('heading', { name: 'Expired invitations (1)' }).waitFor()
+    await team.getByRole('heading', { name: 'Accepted, on your team (1)' }).waitFor()
+    await context.unroute(organization)
+    await team.getByRole('button', { name: 'Renew invitation for late@example.com' }).click()
+    await team.getByRole('heading', { name: 'Pending invitations (1)' }).waitFor()
+    await team.getByRole('link', { name: 'Share on WhatsApp' }).waitFor()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the team page is wider than the screen')
+    await section('Clients').click()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the client setup is wider than the screen')
+
+    // The client's own page: next event and milestone first, who to contact, and when the message was written.
+    const portalId = crypto.randomUUID()
+    const local = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10) + ' 18:00'
+    await context.route('**/api/workspace/client-portals', route => route.fulfill({ json: [{ id: portalId, inviteId: portalId, title: 'Meera and Aarav', organization: agency.name, accepted: true, expiresAt: local(7) }] }))
+    await context.route('**/api/workspace/client-portals/' + portalId, route => route.fulfill({ json: { title: 'Meera and Aarav', organization: agency.name, date: '2027-02-10', timeZone: 'Asia/Kolkata',
+      update: 'Rooms are still in progress.', updatedAt: '2026-12-20T06:30:00Z', messageAt: '2026-12-12T06:30:00Z', contact: { phone: '+91 98100 00123', email: 'hello@example.com' },
+      milestones: [{ label: 'Rooms booked', done: true }, { label: 'Menu agreed', done: false }, { label: 'Outfits ready', done: false, due: day(9) }],
+      events: [{ label: 'Engagement', localStart: local(-9) }, { label: 'Mehndi', localStart: local(12), duration: 90 }, { label: 'Wedding', localStart: local(14) }] } }))
+    await page.evaluate(() => { window.location.hash = '#client-portal' })
+    const clientPage = page.locator('.client-portal-detail')
+    await clientPage.waitFor()
+    assert.match(await clientPage.locator('.client-next').innerText(), /Next event\s+Mehndi[^]*Next milestone\s+Outfits ready/)
+    assert.equal(await clientPage.getByRole('link', { name: 'Call +91 98100 00123' }).getAttribute('href'), 'tel:+919810000123')
+    await clientPage.getByText('Written 12 Dec 2026, 12:00 pm').waitFor()
+    assert.deepEqual(await clientPage.getByRole('heading', { level: 2 }).allInnerTexts(), ['Meera and Aarav', 'Planning milestones', 'Message from your planner', 'Shared wedding schedule'])
+    assert.equal(await page.getByRole('heading', { name: 'Your shared weddings' }).count(), 0)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the client page is wider than the screen')
+    await context.unroute('**/api/workspace/client-portals'); await context.unroute('**/api/workspace/client-portals/' + portalId)
+    await page.evaluate(id => { window.location.hash = '#workspace/' + id + '/family-responsibilities' }, project.id)
+    await title('Tasks & assignments').waitFor()
     // On the next visit it is folded away, and can still be reopened.
     await page.reload()
     await tasksPage.getByText('1 done').click()

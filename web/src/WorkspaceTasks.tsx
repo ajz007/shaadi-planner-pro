@@ -72,7 +72,8 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
   // What finishing a task changed: the open count, and the client's page when the task is one of its milestones.
   const outcome = (task: Task) => task.done && finished.includes(task.id) && <p className="task-outcome" role="status">
     {open === 0 ? 'Nothing left open.' : open + (open === 1 ? ' task' : ' tasks') + ' still open.'}
-    {task.shared && ' Your client’s shared progress shows this as complete.'}</p>
+    {task.shared && ' Your client’s shared progress shows this as complete.'}
+    {task.shared && wedding.role === 'owner' && wedding.organization && <> <a href={'#professional?organization=' + encodeURIComponent(wedding.organization.id) + '&client=' + encodeURIComponent(wedding.id)}>Check your message to them</a></>}</p>
 
   const rows = (items: Task[], label: string, claim = false) => workbookView
     ? <div className="table-scroll" tabIndex={0} role="region" aria-label={label + ' table'}>

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -289,6 +290,14 @@ func TestProfessionalWorkspacePilot(t *testing.T) {
 	decode(get(root, staff, 200), &home)
 	if len(home.Invitations) != 0 {
 		t.Fatal("expired invitation remained visible")
+	}
+	// The owner still sees it, to renew or withdraw.
+	var ownerDetail professionalDetail
+	decode(get(path, owner, 200), &ownerDetail)
+	if !slices.ContainsFunc(ownerDetail.Invitations, func(item professionalInvite) bool {
+		return item.ID == invite && item.ExpiresAt.Before(time.Now())
+	}) {
+		t.Fatalf("owner lost sight of an expired invitation: %+v", ownerDetail.Invitations)
 	}
 	invite = makeInvite(staff)
 	post(root+"/invitations/"+invite+"/accept", "{}", staff, 200)

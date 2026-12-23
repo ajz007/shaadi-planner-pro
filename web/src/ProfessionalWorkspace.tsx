@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 import { readProfessionalCampaign, forgetProfessionalCampaign } from './ProfessionalCampaign'
-import { ProfessionalInvitationShare, invitationExpiry } from './ProfessionalInvitationShare'
+import { invitationExpiry } from './ProfessionalInvitationShare'
 import type { TeamInvitation } from './ProfessionalInvitationShare'
-import { calendarToday, ProfessionalProjects } from './ProfessionalProjects'
+import { ProfessionalProjects } from './ProfessionalProjects'
 import { ProfessionalTemplates } from './ProfessionalTemplates'
 import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
 import { ProfessionalOperations } from './ProfessionalOperations'
 import { ProfessionalClientAdmin } from './ProfessionalClientAdmin'
+import { ProfessionalTeam } from './ProfessionalTeam'
 import './professional-phase2.css'
 import type { ProfessionalWedding, ProfessionalCredits, ProfessionalActivation } from './ProfessionalProjects'
 import { ProfessionalPilotRequestForm } from './ProfessionalPilotRequest'
@@ -34,12 +35,13 @@ export function ProfessionalWorkspace() {
   const [home, setHome] = useState<Home>()
   const [detail, setDetail] = useState<Detail>()
   // A wedding's agency link names the organization to come back to.
-  const [selected, setSelected] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('organization') ?? '')
+  // It can also lead to one wedding's client portal.
+  const [link] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]))
+  const [selected, setSelected] = useState(link.get('organization') ?? '')
   const [view, setView] = useState<View>()
   // Which organization "New wedding" was chosen in, so its form never opens in another one.
   const [createRequest, setCreateRequest] = useState({ organization: '', count: 0 })
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -121,14 +123,6 @@ export function ProfessionalWorkspace() {
     }, 'Organization ready.')
   }
 
-  function invite(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    void mutate(async () => {
-      await workspaceRequest(orgPath(selected) + '/invitations', { email })
-      setEmail('')
-    }, 'Invitation saved. Copy the invitation message or open an addressed email draft below. No email was sent automatically.')
-  }
-
   useEffect(() => {
     if (session?.professionalOnboarding && home?.canCreate && home.pilotRequest && home.organizations.length === 0)
       setName(current => current || home.pilotRequest!.businessName)
@@ -147,7 +141,7 @@ export function ProfessionalWorkspace() {
   const openedId = opened?.organization.id
   // Settled once per organization, so creating the first wedding doesn't move someone off its next steps.
   useEffect(() => {
-    setView(openedId ? start : undefined)
+    setView(!openedId ? undefined : isOwner && link.get('client') && link.get('organization') === openedId ? 'clients' : start)
     setCreateRequest({ organization: '', count: 0 })
   }, [openedId]) // eslint-disable-line react-hooks/exhaustive-deps
   const activeView = !view || (!isOwner && view !== 'dashboard' && view !== 'projects') ? start : view
@@ -157,21 +151,13 @@ export function ProfessionalWorkspace() {
     <div>
       <ul className="professional-organization-list">{home.organizations.map(org => <li key={org.id}>
         <button type="button" className="focus-secondary professional-org-button" disabled={busy}
-          aria-pressed={selected === org.id} onClick={() => { setSelected(org.id); setEmail(''); setError(''); setNotice('') }}>
+          aria-pressed={selected === org.id} onClick={() => { setSelected(org.id); setError(''); setNotice('') }}>
           <strong>{org.name}</strong><small>{org.role === 'owner' ? 'Owner' : 'Staff'}</small>
         </button>
       </li>)}</ul>
       {home.canCreate && <details className="professional-new-organization"><summary>Create an organization</summary>{createForm}</details>}
     </div>
   </details>
-  // Which weddings a staff member works on, so someone without one stands out. Finished and refunded weddings don't count.
-  function staffWeddings(member: { accountId: string; name: string }) {
-    const names = (opened?.weddings ?? []).filter(wedding => !wedding.exportOnly && wedding.date >= calendarToday(wedding.timeZone)
-      && wedding.assignedStaff?.includes(member.accountId)).map(wedding => wedding.name)
-    return <div><strong>{member.name}</strong>
-      {names.length ? <small>{names.join(', ')}</small> : <small className="professional-unassigned">No upcoming wedding assigned</small>}</div>
-  }
-
   return <main className="focus professional-workspace">
     <header className="wedding-entry-header">
       <div>
@@ -259,39 +245,10 @@ export function ProfessionalWorkspace() {
             {activeView === 'dashboard' && <ProfessionalOperations key={opened.organization.id} organizationId={opened.organization.id} revision={revision} />}
             {isOwner && <div hidden={activeView !== 'templates'}><ProfessionalTemplates key={opened.organization.id} organizationId={opened.organization.id}
               weddings={opened.weddings ?? []} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>}
-            {isOwner && <div hidden={activeView !== 'clients'}><ProfessionalClientAdmin key={opened.organization.id} organizationId={opened.organization.id} weddings={opened.weddings ?? []} /></div>}
-            {isOwner && <div hidden={activeView !== 'team'}><section className="focus-card">
-              <h2>Team</h2>
-              <p>Staff invitations are tied to their verified Google email. They expire after seven days and can be withdrawn before acceptance.</p>
-              <form onSubmit={invite} className="professional-invite-form">
-                <label className="focus-field">Staff Google email<input placeholder="name@example.com" type="email" value={email}
-                  onChange={event => setEmail(event.target.value)} required maxLength={254} /></label>
-                <button type="submit" disabled={busy || !email.trim()}>Invite staff</button>
-              </form>
-              <p className="professional-help">No email is sent automatically. After saving an invitation, copy its message or open an email draft below. Only the invited verified Google email can accept it. Reinviting the same email renews the seven-day window.</p>
-              <h3>Active staff ({opened.staff.length})</h3>
-              {opened.staff.length === 0 && <p>No staff members yet.</p>}
-              <ul className="professional-team-list">{opened.staff.map(member => <li key={member.accountId}>
-                {staffWeddings(member)}
-                <button className="focus-secondary" type="button" disabled={busy} aria-label={'Remove ' + member.name}
-                  onClick={() => {
-                    if (window.confirm('Remove this staff member? Access granted by organization project assignments will be revoked. Independently granted wedding access will not change.')) {
-                      void mutate(async () => {
-                        await workspaceRequest(orgPath(selected) + '/staff/' + encodeURIComponent(member.accountId) + '/remove', {})
-                      }, 'Staff member removed.')
-                    }
-                  }}>Remove</button>
-              </li>)}</ul>
-              <h3>Pending invitations ({opened.invitations.length})</h3>
-              {opened.invitations.length === 0 && <p>No pending invitations.</p>}
-              <ul className="professional-team-list">{opened.invitations.map(item => <li key={item.id}>
-                <div className="professional-invite-address"><strong>{item.email}</strong><ProfessionalInvitationShare invite={item} organization={opened.organization.name} busy={busy} /></div>
-                <button className="focus-secondary" type="button" disabled={busy} aria-label={'Withdraw invitation for ' + item.email}
-                  onClick={() => void mutate(async () => {
-                    await workspaceRequest(orgPath(selected) + '/invitations/' + encodeURIComponent(item.id) + '/revoke', {})
-                  }, 'Invitation withdrawn.')}>Withdraw</button>
-              </li>)}</ul>
-            </section></div>}
+            {isOwner && <div hidden={activeView !== 'clients'}><ProfessionalClientAdmin key={opened.organization.id} organizationId={opened.organization.id}
+              organization={opened.organization.name} initial={link.get('client') ?? ''} weddings={opened.weddings ?? []} /></div>}
+            {isOwner && <div hidden={activeView !== 'team'}><ProfessionalTeam key={opened.organization.id} path={orgPath(opened.organization.id)} organization={opened.organization.name}
+              staff={opened.staff} invitations={opened.invitations} weddings={opened.weddings ?? []} busy={busy} mutate={mutate} onAssign={() => setView('projects')} /></div>}
           </>}
         </div>
       </div>}
