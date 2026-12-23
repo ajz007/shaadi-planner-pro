@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { entryStart as start, showDate, startOf } from './ScheduleBoard'
 import type { ScheduleEntry } from './ScheduleBoard'
 
@@ -8,8 +9,8 @@ const hours = (entry: ScheduleEntry) => entry.time + (entry.duration === null ? 
 function away(entry: ScheduleEntry, now: number, today: string) {
   const days = (startOf(entry.date) - startOf(today)) / 1440
   if (days > 1) return 'in ' + days + ' days'
-  if (days === 1) return 'tomorrow'
   const minutes = start(entry) - now
+  if (days === 1 && minutes >= 720) return 'tomorrow'
   if (minutes < 60) return 'in ' + minutes + ' min'
   return 'in ' + Math.floor(minutes / 60) + ' h' + (minutes % 60 ? ' ' + minutes % 60 + ' min' : '')
 }
@@ -26,18 +27,21 @@ function overlap(a: ScheduleEntry, b: ScheduleEntry) {
 
 // What is on now and next, then one day's events in order, each with its own overlap alerts.
 // now is the wedding's local time, like 2027-02-14T18:30.
-export function ScheduleDay({ entries, visible, days, date, now, chooseDay, editHref, personLabel }: {
+export function ScheduleDay({ entries, visible, days, date, now, chooseDay, editHref, personLabel, print }: {
   entries: ScheduleEntry[]; visible: ScheduleEntry[]; days: string[]; date: string; now: string
   chooseDay: (date: string) => void; editHref?: (id: string) => string; personLabel: (id: string) => string
+  // The day's printout. It stays outside the folded board, which a browser leaves out when printing.
+  print: ReactNode
 }) {
   const today = now.slice(0, 10)
   const minute = startOf(today) + Number(now.slice(11, 13)) * 60 + Number(now.slice(14, 16))
-  const open = entries.filter(entry => entry.status.toLowerCase() !== 'done').sort((a, b) => start(a) - start(b))
+  const isDone = (entry: ScheduleEntry) => entry.status.toLowerCase() === 'done'
+  const open = entries.filter(entry => !isDone(entry)).sort((a, b) => start(a) - start(b))
   const current = open.filter(entry => start(entry) <= minute && end(entry) > minute)
   const upcoming = open.filter(entry => start(entry) > minute || (start(entry) === minute && entry.duration === null))
   const next = upcoming.filter(entry => start(entry) === start(upcoming[0]))
   const position = days.indexOf(date)
-  const clashes = new Map(visible.map(entry => [entry.id, visible.filter(other => other !== entry && overlap(entry, other))]))
+  const clashes = new Map(visible.map(entry => [entry.id, visible.filter(other => other !== entry && !isDone(entry) && !isDone(other) && overlap(entry, other))]))
   const overlapping = visible.filter(entry => clashes.get(entry.id)!.length).length
   const unmeasured = visible.length > 1 ? visible.filter(entry => entry.duration === null).length : 0
 
@@ -67,12 +71,11 @@ export function ScheduleDay({ entries, visible, days, date, now, chooseDay, edit
       <ol className="schedule-day">{visible.map(entry => {
         const people = peopleIn(entry, personLabel)
         const required = (entry.required ?? []).map(personLabel)
-        const done = entry.status.toLowerCase() === 'done'
         return <li key={entry.id} className={current.includes(entry) ? 'is-now' : undefined}>
           <div className="schedule-time"><strong>{entry.date === date ? entry.time : '00:00'}</strong>
             <small>{entry.duration === null ? 'length not set' : 'to ' + clockAt(end(entry))}</small></div>
           <div>
-            <h3>{entry.name}{done && <small> · Done</small>}</h3>
+            <h3>{entry.name}{isDone(entry) && <small> · Done</small>}</h3>
             <p>{entry.place || 'Venue not set'}</p>
             {entry.date !== date && <p>Started {showDate(entry.date)} at {entry.time}</p>}
             {(entry.owner || required.length > 0) && <p>{[entry.owner && 'Owner: ' + entry.owner, required.length > 0 && 'Needed: ' + required.join(', ')].filter(Boolean).join(' · ')}</p>}
@@ -85,6 +88,7 @@ export function ScheduleDay({ entries, visible, days, date, now, chooseDay, edit
           {editHref && <a href={editHref(entry.id)} aria-label={'Edit ' + entry.name}>Edit</a>}
         </li>
       })}</ol>
+      {print}
     </section>
   </>
 }

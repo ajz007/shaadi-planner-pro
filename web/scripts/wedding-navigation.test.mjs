@@ -333,6 +333,22 @@ try {
     const row = title => dayView.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) })
     assert.match(await row('Haldi').innerText(), new RegExp(organizer.name + ' also down for Receive flowers, 11:00–11:45'))
     assert.ok(!/also down|Same time/.test(await row('Baraat').innerText()))
+    // Printing from the browser's menu gives the day's table, also while the board is folded.
+    await page.emulateMedia({ media: 'print' })
+    assert.ok(await page.locator('.section-print td', { hasText: 'Receive flowers' }).isVisible(), name + ': the schedule prints blank')
+    await page.emulateMedia({ media: null })
+    // Something done no longer clashes with anything.
+    await addPlan('timeline', { fields: ['2027-02-10', '17:15', 'Gate 1', 'Band arrives', '', '', 'Done', '', '30', ''], ownerId: '', functionId: '', revision: 0 })
+    await page.reload()
+    await row('Band arrives').getByText('Done').waitFor()
+    await dayView.getByText('4 events · 2 overlapping').waitFor()
+    // Just before midnight, something soon after it is hours away, not only tomorrow.
+    await page.clock.setFixedTime(new Date('2027-02-10T23:30:00+05:30'))
+    await page.reload()
+    await nowNext.getByText('Next · in 11 h 30 min').waitFor()
+    await page.clock.setFixedTime(new Date('2027-02-10T10:30:00+05:30'))
+    await page.reload()
+    await nowNext.getByRole('heading', { name: 'Haldi' }).waitFor()
     // The wide board stays open on a computer and folds away on a phone.
     assert.equal(await page.getByRole('heading', { name: 'See the day side by side' }).isVisible(), name === 'desktop')
     await dayView.getByRole('button', { name: 'Next day' }).click()
