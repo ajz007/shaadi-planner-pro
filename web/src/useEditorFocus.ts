@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 
 export function useEditorFocus(editor: unknown, busy: boolean) {
   const heading = useRef<HTMLHeadingElement>(null)
-  const returnTarget = useRef<HTMLButtonElement | null>(null)
+  const returnTarget = useRef<HTMLElement | null>(null)
   const fallback = useRef<HTMLHeadingElement>(null)
 
   useLayoutEffect(() => {
@@ -13,7 +13,7 @@ export function useEditorFocus(editor: unknown, busy: boolean) {
     if (!editor && !busy && returnTarget.current) {
       const target = returnTarget.current
       returnTarget.current = null
-      if (target.isConnected && !target.disabled) target.focus()
+      if (target.isConnected && !(target as HTMLButtonElement).disabled) target.focus()
       else fallback.current?.focus()
     }
   }, [editor, busy])
