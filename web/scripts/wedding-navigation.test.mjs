@@ -82,7 +82,19 @@ try {
     await open('/guests?rsvp=awaiting')
     await page.getByText('3 of 3 guests').waitFor()
     assert.equal(await search.inputValue(), '')
+    // That link's filter doesn't stay on the guest list or replace the earlier search.
+    await open('/guests')
+    await page.getByText('1 of 3 guests').waitFor()
+    assert.equal(await search.inputValue(), '098100 001')
+    assert.equal(await page.getByRole('button', { name: /^Remove filter/ }).count(), 0)
+    // Once changed, the view a link opened is kept like any other.
+    await open('/guests?rsvp=awaiting')
+    await page.getByText('3 of 3 guests').waitFor()
     await page.getByRole('button', { name: 'Clear filters' }).click()
+    await open('/accommodation'); await title('Accommodation').waitFor()
+    await open('/guests')
+    await page.getByText('3 of 3 guests').waitFor()
+    assert.equal(await search.inputValue(), '')
 
     // A pickup card shows whether the driver has confirmed.
     await page.evaluate(async id => {
