@@ -21,6 +21,23 @@
 .schedule-people > label { display: inline-flex; align-items: center; min-height: 2.5rem; gap: .3rem; margin-right: .75rem; }
 .schedule-people legend { font-weight: 650; }
 
+.schedule-board .schedule-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: .8rem; background: #e9efdf; }
+.schedule-next-event p, .schedule-day p { margin: .15rem 0 0; }
+.schedule-next-event h2 { margin: .1rem 0; }
+.schedule-days { display: flex; gap: .5rem; }
+.schedule-days label { flex: 1; max-width: 18rem; }
+.schedule-days select { width: 100%; min-height: 2.75rem; padding: .3rem .6rem; border: 1px solid #bccabb; border-radius: .5rem; background: #fff; font: inherit; }
+.schedule-day { list-style: none; margin: 0; padding: 0; }
+.schedule-day li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: .7rem; padding: .75rem 0; border-top: 1px solid #dce4d8; }
+.schedule-day li.is-now { position: relative; }
+.schedule-day li.is-now::before { content: ''; position: absolute; inset-block: .6rem; left: -.65rem; width: .25rem; border-radius: .25rem; background: #43826a; }
+.schedule-day h3 { margin: 0; }
+.schedule-day p { color: #4a5c53; }
+.schedule-day li > a { min-height: 2.75rem; padding: 0 .3rem; }
+.schedule-time small { display: block; color: #4a5c53; font-size: .78rem; }
+.schedule-board .schedule-alert { width: fit-content; margin-top: .35rem; padding: .35rem .6rem; border-radius: .5rem; background: #ffedc9; color: #694900; }
+.schedule-compare > summary { min-height: 2.75rem; align-content: center; cursor: pointer; font-weight: 700; }
+
 @media (max-width: 740px) {
   .schedule-panels { grid-template-columns: minmax(0, 1fr); }
 }

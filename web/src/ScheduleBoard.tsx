@@ -2,17 +2,19 @@ import { useRef, useState } from 'react'
 import { usePlan } from './PlanData'
 import { PrintSection } from './PlanActions'
 import './schedule.css'
+import { ScheduleDay } from './ScheduleDay'
 import { EmptyNotice } from './Notices'
 
 const dayMinutes = 1440
 
-type ScheduleEntry = {
+export type ScheduleEntry = {
   id: string
   name: string
   date: string
   time: string
   place: string
   owner: string
+  status: string
   source: 'Function' | 'Run sheet'
   duration: number | null
   required: string[] | null
@@ -27,17 +29,18 @@ function clock(time: string) {
 
 const requiredPeople = (value?: string): string[] | null => value ? JSON.parse(value) as string[] : null
 const dayLabel = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
-const startOf = (date: string) => Date.parse(date + 'T00:00:00Z') / 60_000
-const showDate = (date: string) => dayLabel.format(new Date(date + 'T00:00:00Z'))
-const start = (entry: ScheduleEntry) => startOf(entry.date) + Number(entry.time.slice(0, 2)) * 60 + Number(entry.time.slice(3))
+export const startOf = (date: string) => Date.parse(date + 'T00:00:00Z') / 60_000
+export const showDate = (date: string) => dayLabel.format(new Date(date + 'T00:00:00Z'))
+export const entryStart = (entry: ScheduleEntry) => startOf(entry.date) + Number(entry.time.slice(0, 2)) * 60 + Number(entry.time.slice(3))
+const start = entryStart
 const hourLabel = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 
 export function scheduleEntries(functions: string[][], timeline: string[][]): ScheduleEntry[] {
   return [
     ...functions.map(([id, name, date, time, place, , , owner, , , duration, required]): ScheduleEntry =>
-      ({ id, name, date, time: clock(time), place, owner, source: 'Function', duration: Number(duration) || null, required: requiredPeople(required) })),
-    ...timeline.map(([date, time, place, name, owner, , , , duration, , required], index): ScheduleEntry =>
-      ({ id: 'run-' + index, name, date, time: clock(time), place, owner, source: 'Run sheet', duration: Number.parseInt(duration, 10) || null, required: requiredPeople(required) })),
+      ({ id, name, date, time: clock(time), place, owner, status: '', source: 'Function', duration: Number(duration) || null, required: requiredPeople(required) })),
+    ...timeline.map(([date, time, place, name, owner, , status, , duration, , required], index): ScheduleEntry =>
+      ({ id: 'run-' + index, name, date, time: clock(time), place, owner, status: status ?? '', source: 'Run sheet', duration: Number.parseInt(duration, 10) || null, required: requiredPeople(required) })),
   ].filter(entry => entry.time && /^\d{4}-\d{2}-\d{2}$/.test(entry.date))
 }
 
@@ -62,8 +65,10 @@ export function ScheduleBoard() {
   }} />
 }
 
-export function ScheduleChart({ actual, weddingName, saveEntry, editHref, personLabel = value => value }: {
+export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, personLabel = value => value }: {
   actual: ScheduleEntry[]; weddingName?: string; saveEntry?: (entry: ScheduleEntry) => void
+  // The wedding's local time, like 2027-02-14T18:30. With it, the day view comes first and the board folds away on phones.
+  now?: string
   editHref?: (id: string) => string; personLabel?: (id: string) => string
 }) {
   const [scenario, setScenario] = useState<ScheduleEntry[]>()
@@ -77,7 +82,9 @@ export function ScheduleChart({ actual, weddingName, saveEntry, editHref, person
     if (entry.duration === null || start(entry) + entry.duration <= startOf(entry.date) + dayMinutes) return []
     return [new Date((startOf(entry.date) + dayMinutes) * 60_000).toISOString().slice(0, 10)]
   })])].sort()
-  const date = days.includes(selectedDate) ? selectedDate : days[0] || '2027-02-14'
+  const today = now?.slice(0, 10) ?? ''
+  // Open on today, or the next day with anything on it.
+  const date = days.includes(selectedDate) ? selectedDate : (now && (days.find(day => day >= today) ?? days.at(-1))) || days[0] || '2027-02-14'
   const day = startOf(date)
   const visible = entries.filter(entry => entry.date === date ||
     (entry.duration !== null && start(entry) < day && start(entry) + entry.duration > day))
@@ -114,17 +121,18 @@ export function ScheduleChart({ actual, weddingName, saveEntry, editHref, person
     saveEntry?.(entry)
   }
 
+  const [boardOpen] = useState(() => window.matchMedia('(min-width: 741px)').matches)
   if (!days.length) return <EmptyNotice>No functions or activities with a scheduled date and time yet.</EmptyNotice>
 
-  return <div className="schedule-board">
+  const board = <>
     <section className="focus-card">
       <div className="focus-heading">
         <h2>See the day side by side</h2>
-        <label className="focus-field">Schedule date<select value={date} onChange={event => {
+        {!now && <label className="focus-field">Schedule date<select value={date} onChange={event => {
           setDate(event.target.value)
           setDraft(undefined)
           setSelected(undefined)
-        }}>{days.map(value => <option key={value} value={value}>{showDate(value)}</option>)}</select></label>
+        }}>{days.map(value => <option key={value} value={value}>{showDate(value)}</option>)}</select></label>}
       </div>
       <p>Functions and run-sheet activities share one time axis.{saveEntry ? ' Select a row to try a new time or review who must be there.' : ' This view shows saved times and imported durations.'}</p>
       {scenario && <p className="focus-note"><strong>Example scenario.</strong> Changes here stay separate from the current plan.</p>}
@@ -218,5 +226,13 @@ export function ScheduleChart({ actual, weddingName, saveEntry, editHref, person
       </section>}
     </div>
     <p className="focus-note">{saveEntry && 'Sample data only. '}The board compares time and required people. Venue capacity, travel buffers and dependencies need separate checks.</p>
+  </>
+  if (!now) return <div className="schedule-board">{board}</div>
+  return <div className="schedule-board">
+    <ScheduleDay entries={entries} visible={visible} days={days} date={date} now={now} chooseDay={setDate} editHref={editHref} personLabel={personLabel} />
+    <details className="schedule-compare" open={boardOpen}>
+      <summary>Compare the day side by side</summary>
+      <div className="schedule-board">{board}</div>
+    </details>
   </div>
 }

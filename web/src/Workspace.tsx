@@ -191,6 +191,15 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   }
   const timeline = preview ? imported.data?.sections.find(item => item.name === 'Wedding Timeline')?.rows.map(row => row.values) ?? []
     : planning?.timeline?.map(row => row.fields) ?? []
+  // The schedule's “now and next” keeps up with the clock while the page is open.
+  const [now, setNow] = useState(() => functionLocalTime(new Date().toISOString(), wedding.timeZone))
+  useEffect(() => {
+    if (section !== 'Schedule Board') return
+    const tick = () => setNow(functionLocalTime(new Date().toISOString(), wedding.timeZone))
+    tick()
+    const timer = setInterval(tick, 30_000)
+    return () => clearInterval(timer)
+  }, [section, wedding.timeZone])
   const activityEdit = new URLSearchParams(query).get('activity') ?? ''
   function scheduleEditLink(id: string) {
     if (!id.startsWith('run-')) return href('Functions & Events')
@@ -352,7 +361,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
           {' · '}<a href={href('Places')}>{preview ? 'View places' : 'Manage places'}</a>
           {' · '}<a href={href('Wedding Timeline')}>{preview ? 'View wedding timeline' : 'Open wedding-day run sheet'}</a></p>
         {planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice> : !planning ? <LoadingNotice>Loading the wedding plan…</LoadingNotice>
-          : <ScheduleChart actual={scheduleEntries(functionRows, timeline)} weddingName={wedding.name}
+          : <ScheduleChart actual={scheduleEntries(functionRows, timeline)} weddingName={wedding.name} now={now}
             editHref={preview ? undefined : scheduleEditLink}
             personLabel={id => people.find(person => person.id === id)?.name ?? id} />}
       </>

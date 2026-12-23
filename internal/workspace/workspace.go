@@ -186,6 +186,7 @@ var (
 	errWorkspaceNotFound    = errors.New("record not found or access denied")
 	errWorkspaceConflict    = errors.New("record changed or no longer available")
 	errWorkspaceInput       = errors.New("invalid workspace data")
+	errRoomFull             = errors.New("room has no free bed")
 	errFamilyPassRequired   = errors.New("family pass required")
 	errFamilyWeddingExpired = errors.New("wedding date is outside access period")
 )
