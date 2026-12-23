@@ -169,7 +169,7 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .workspace-sheet td small { display: block; }
 .imported-records { border-collapse: collapse; text-align: left; font-size: .85rem; }
 .imported-records th, .imported-records td { border-bottom: 1px solid #dce4d8; padding: .5rem .7rem; vertical-align: top; min-width: 6rem; }
-.focus-sr-only, .wedding-content .workspace-section-title:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.focus-sr-only, .wedding-content .workspace-section-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 740px) {
   .focus-columns { grid-template-columns: minmax(0, 1fr); }

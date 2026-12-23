@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { PrintSection } from './PlanActions'
 import { VoiceField, VoiceNotice } from './VoiceField'
@@ -129,6 +129,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
   const url = '/api/workspace/weddings/' + wedding.id + '/guests'
   const today = localDay(wedding.timeZone)
   const current = editing === 'new' ? undefined : editing
+  const selectButton = useRef<HTMLButtonElement>(null)
   const { heading, returnTarget, fallback } = useEditorFocus(editing ?? (bulkOpen || importOpen), busy)
 
   async function load(signal?: AbortSignal) {
@@ -278,6 +279,8 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       if (response.status === 409) throw new Error('A selected guest changed. Refresh guests and review the selection before applying again.')
       if (!response.ok) throw new Error(body.error)
       closeBulk()
+      // The button that opened the form goes away with the selection.
+      returnTarget.current = selectButton.current
       setMessage(body.updated === 1 ? 'Updated 1 guest.' : 'Updated ' + body.updated + ' guests.')
       await load().catch(() => { setGuests(undefined); setError('Changes were saved. Refresh guests to see the latest records.') })
     } catch (error) {
@@ -324,7 +327,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
   return <section className="focus-card">
     <div className="focus-heading"><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>Guest List</h2><div className="focus-actions">
       <button disabled={busy || preview || importOpen} onClick={event => editGuest('new', event.currentTarget)}>Add guest</button>
-      {!!guests?.length && <button className="focus-secondary" disabled={busy || importOpen} aria-pressed={selecting} onClick={() => {
+      {!!guests?.length && <button className="focus-secondary" disabled={busy || importOpen} ref={selectButton} aria-pressed={selecting} onClick={() => {
         if (selecting) { closeBulk(); return }
         setEditing(undefined); setError(''); setMessage(''); setSaved(undefined); setSelecting(true)
       }}>{selecting ? 'Stop selecting' : 'Select guests'}</button>}
@@ -360,7 +363,11 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       setMessage(added === 1 ? 'Added 1 guest.' : 'Added ' + added + ' guests.')
       void load().catch(() => setError('Guests were added. Refresh the list to see them.'))
     }} />}
-    {editing && <form className="focus-card" key={current?.id ?? 'new'} onSubmit={event => void save(event)}>
+    {editing && <form className="focus-card" key={current?.id ?? 'new'} onInvalidCapture={event => {
+      // The browser cannot show what is wrong with a field inside a closed section.
+      const section = (event.target as HTMLElement).closest('details')
+      if (section) section.open = true
+    }} onSubmit={event => void save(event)}>
       <h3 ref={heading} tabIndex={-1}>{current ? 'Edit ' + current.name : 'Add guest'}</h3>
       <fieldset className="workspace-fields focus-form-grid" disabled={busy}>
         <VoiceField label="Guest name" name="name" required maxLength={120} defaultValue={current?.name} />

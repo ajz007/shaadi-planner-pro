@@ -105,6 +105,14 @@ try {
     await page.getByRole('textbox', { name: 'Guest name' }).fill('Zoya Newcomer')
     await page.getByText('Stay and travel').click()
     await page.getByLabel('Guest stay required').selectOption('Yes')
+    // A half-typed date in a closed section is shown, not silently refused.
+    await page.getByLabel('Guest arrival date').focus()
+    await page.keyboard.type('1')
+    await page.getByText('Stay and travel').click()
+    assert.ok(!await page.getByLabel('Guest arrival date').isVisible())
+    await page.getByRole('button', { name: 'Save guest' }).click()
+    await page.waitForFunction(() => document.activeElement?.name === 'arrivalDate' && document.activeElement.checkVisibility())
+    await page.getByLabel('Guest arrival date').fill('')
     await page.getByRole('button', { name: 'Save guest' }).click()
     await page.getByText('Your search or filters hide Zoya Newcomer.').waitFor()
     await page.getByRole('button', { name: 'Clear filters and show Zoya Newcomer' }).click()
@@ -122,7 +130,13 @@ try {
     await page.getByRole('button', { name: 'Update 1 guest' }).click()
     await page.getByText('Updated 1 guest.').waitFor()
     assert.equal(await page.getByRole('checkbox', { name: 'Select Zoya Newcomer' }).count(), 0)
-    await replies.getByRole('button', { name: '1 Confirmed' }).waitFor()
+    // Focus returns to a button, and the first press afterwards is not lost to a page shift.
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Select guests')
+    await replies.getByRole('button', { name: '1 Confirmed' }).click()
+    await page.getByText('1 of 4 guests').waitFor()
+    await page.getByRole('heading', { name: 'Guest List', level: 2 }).focus()
+    await replies.getByRole('button', { name: '4 All' }).click()
+    await page.getByText('4 of 4 guests').waitFor()
 
     // A pickup card shows whether the driver has confirmed.
     await page.evaluate(async id => {
