@@ -55,6 +55,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const [over, setOver] = useState<string>()
   const [renaming, setRenaming] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const [view, setView] = useState<'' | 'free' | 'check'>('')
+  const [hotelsOpen, setHotelsOpen] = useState(false)
   // Set when the Accommodation budget already holds a different amount, so changing it takes a second tap.
   const [budgetCheck, setBudgetCheck] = useState<{ from: number; to: number }>()
   const [error, setError] = useState('')
@@ -103,8 +105,13 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
 
   function choosePlan(size: number) {
     const booked = rooms!.filter(room => room.hotelId).length
-    if (rooms!.length && !window.confirm('Use this plan in place of your current rooms? Names and moves you made are lost.'
-      + (booked ? ' Your ' + booked + ' booked hotel rooms stay, empty: fit the new plan into them afterwards.' : ''))) return
+    const unsettled = needsCheck(guests ?? [], size).length
+    const questions = [
+      unsettled ? unsettled + (unsettled === 1 ? ' guest is' : ' guests are') + ' not marked as a man, woman or child yet, so this plan keeps them with their own family.' : '',
+      rooms!.length ? 'Use this plan in place of your current rooms? Names and moves you made are lost.'
+        + (booked ? ' Your ' + booked + ' booked hotel rooms stay, empty: fit the new plan into them afterwards.' : '') : 'Use this plan anyway?',
+    ]
+    if ((unsettled || rooms!.length) && !window.confirm(questions.filter(Boolean).join('\n\n'))) return
     void run(async () => {
       await request(path + '/rooms/plan', { rooms: plans.get(size) })
       setBeds(size)
@@ -167,7 +174,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     if (profiles.length) void run(() => request(path + '/rooms/profiles', { guests: profiles }))
   }
 
-  const chip = (id: string) => {
+  const chip = (id: string, withDate = false) => {
     const guest = byId.get(id)
     const label = guest ? guest.name : 'Removed guest'
     return <button key={id} type="button" className="room-guest" aria-pressed={selected === id} disabled={busy || preview}
@@ -178,6 +185,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       onDragOver={event => { if (dragging && dragging !== id) { event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = 'move'; setOver(undefined) } }}
       onDrop={event => { if (!dragging) return; event.preventDefault(); event.stopPropagation(); const guest = dragging; endDrag(); swap(guest, id) }}>
       <span>{label}</span>{guest?.gender && <small>{guest.gender === 'male' ? (guest.child ? 'boy' : 'man') : guest.child ? 'girl' : 'woman'}</small>}
+      {withDate && <small>{guest?.arrivalDate ? 'from ' + dayLabel(guest.arrivalDate) : 'no arrival date'}</small>}
     </button>
   }
 
@@ -313,8 +321,19 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     })
   }
 
+  const warningsOf = new Map(rooms.map(room => [room.id, roomWarnings(room, byId, rules)]))
+  const spare = (room: Room) => Math.max(0, room.beds - room.guests.length)
+  const toCheck = rooms.filter(room => warningsOf.get(room.id)!.length)
+  const inView = (room: Room) => view === 'free' ? spare(room) > 0 : view !== 'check' || warningsOf.get(room.id)!.length > 0
+  const views = ([['', 'All rooms', rooms.length], ['free', 'With free beds', rooms.filter(spare).length], ['check', 'To check', toCheck.length]] as const)
+    .filter(([value, , count]) => !value || count > 0 || value === view)
+  const firstCheckIn = [...staying.map(guest => guest.arrivalDate ?? ''), ...hotels.map(hotel => hotel.checkIn)].filter(Boolean).sort()[0] ?? ''
+  const undated = staying.filter(guest => !guest.arrivalDate).length
+
   const roomCard = (room: Room) => {
-    const warnings = roomWarnings(room, byId, rules)
+    const warnings = warningsOf.get(room.id)!
+    const hotel = hotels.find(hotel => hotel.id === room.hotelId)
+    const dates = roomDates(room, hotel ?? { id: '', name: '', placeId: '', checkIn: '', checkOut: '' })
     return <article key={room.id} className={'room-card' + (warnings.length ? ' has-warning' : '') + (over === room.id ? ' is-drop' : '')}
       {...dropZone(room.id)}>
       <div className="room-card-head">
@@ -334,6 +353,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
             onClick={() => saveRoom(room, { beds: room.beds + 1 })}>+</button>
         </span>
       </div>
+      {(dates.checkIn || dates.checkOut) && <p className="room-dates">{dayLabel(dates.checkIn) || '?'} – {dayLabel(dates.checkOut) || '?'}
+        {spare(room) > 0 && ' · ' + spare(room) + (spare(room) === 1 ? ' free bed' : ' free beds')}</p>}
       {(room.hotelId || hotels.length > 0) && <div className="room-booking">
         {room.hotelId && <label>Room no.<input key={room.number} defaultValue={room.number} maxLength={20} disabled={busy || preview}
           inputMode="text" onBlur={event => { const value = event.currentTarget.value.trim(); if (value !== room.number) saveRoom(room, { number: value }) }} /></label>}
@@ -347,7 +368,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
           aria-label={statusLabels[room.status ?? ''] + '. Tap to change.'} onClick={() => saveRoom(room, { status: nextStatus[room.status ?? ''] })}>
           {statusLabels[room.status ?? '']}</button>}
       </div>}
-      <div className="room-guests">{room.guests.map(chip)}</div>
+      <div className="room-guests">{room.guests.map(id => chip(id))}</div>
       {warnings.length > 0 && <ul className="room-warnings">{warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>}
       <div className="room-card-actions">
         {selected && !room.guests.includes(selected) && <button type="button" onClick={() => moveTo(room.id)}>Move {firstName(selected)} here</button>}
@@ -363,14 +384,35 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       {rooms.length > 0 && <button type="button" className="focus-secondary" onClick={() => setPlanning(value => !value)}>
         {planning ? 'Close plans' : 'Compare sharing plans'}</button>}
     </div>
-    <p className="room-planner-summary"><strong>{staying.length}</strong> guests need a stay · <strong>{staying.length - unplaced.length}</strong> in
-      rooms · <strong>{rooms.length}</strong> rooms · <strong>{freeBeds}</strong> free beds</p>
+    <dl className="room-planner-summary">
+      <div><dt>Need a room</dt><dd>{unplaced.length} <small>of {staying.length} staying</small></dd></div>
+      <div><dt>Free beds</dt><dd>{freeBeds} <small>in {rooms.length} {rooms.length === 1 ? 'room' : 'rooms'}</small></dd></div>
+      <div><dt>First check-in</dt><dd>{dayLabel(firstCheckIn) || 'Not set'} {undated > 0 && <small>{undated} without an arrival date</small>}</dd></div>
+    </dl>
     {!staying.length && <p className="focus-note">Mark guests with “Stay required: Yes” in the Guest List, and they appear here.</p>}
     {preview && <p className="focus-note">This is a sample: the planner is read-only.</p>}
 
-    {checks.length > 0 && <div className="room-check">
-      <p><strong>{checks.length} {checks.length === 1 ? 'guest needs' : 'guests need'} a quick check.</strong> Who can share a room with
-        another family depends on it: men with men, and women and girls with women.</p>
+    <SavedNotice>{notice}</SavedNotice>
+    <ErrorNotice>{error}</ErrorNotice>
+    {selected && <div className="room-moving" role="status"><span>Moving <strong>{byId.get(selected)?.name}</strong>. Choose a room, or tap another guest to swap.</span>
+      <select aria-label={'Room for ' + (byId.get(selected)?.name ?? 'this guest')} value="" disabled={busy} onChange={event => moveTo(event.target.value)}>
+        <option value="" disabled>Choose a room</option>
+        {[...hotels.map(hotel => ({ name: hotel.name, list: rooms.filter(room => room.hotelId === hotel.id) })), { name: 'Not booked yet', list: planned }]
+          .map(({ name, list }) => ({ name, list: list.filter(room => spare(room) > 0 && !room.guests.includes(selected)) })).filter(({ list }) => list.length)
+          .map(({ name, list }) => <optgroup key={name} label={name}>{list.map(room =>
+            <option key={room.id} value={room.id}>{room.label} · {spare(room)} free</option>)}</optgroup>)}
+        <option value="new">A new room</option>
+      </select>
+      <button type="button" className="studio-link" onClick={() => setSelected(undefined)}>Cancel</button></div>}
+    {rooms.length > 0 && (unplaced.length > 0 || selected || dragging) && <div className={'room-card room-unplaced' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>
+      <h3>Not in a room yet · {unplaced.length}</h3>
+      <div className="room-guests">{unplaced.map(guest => chip(guest.id, true))}</div>
+      {selected && roomOf(selected) && <button type="button" className="focus-secondary" onClick={() => moveTo('')}>Take out of the room</button>}
+    </div>}
+
+    {checks.length > 0 && <details className="room-check" key={String(planning)} open={planning}>
+      <summary>{planning ? 'Settle before you use a plan: ' : ''}{checks.length} {checks.length === 1 ? 'guest' : 'guests'} to mark as man, woman or child</summary>
+      <p>Who can share a room with another family depends on it: men with men, and women and girls with women. Until then they stay with their own family.</p>
       {suggested.length > 0 && <button type="button" className="focus-secondary" disabled={busy || preview} onClick={applySuggestions}>
         Use {suggested.length} suggestion{suggested.length === 1 ? '' : 's'} from names</button>}
       <ul>{checks.map(guest => {
@@ -382,10 +424,12 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
             <button type="button" disabled={busy || preview} onClick={() => saveProfile(guest, 'male', true)}>Boy under 16</button>
           </span></li>
       })}</ul>
-    </div>}
+    </details>}
 
     {planning && staying.length > 0 && <div className="room-plans">
       <h3>How many rooms?</h3>
+      {toCheck.length > 0 && <p className="room-plan-flag">Your current rooms have {toCheck.length} to check, such as too many guests or a mix of families.
+        {' '}<button type="button" className="studio-link" onClick={() => { setPlanning(false); setView('check') }}>See them first</button></p>}
       <p className="focus-note">Families stay together. Men from different families can share, and so can women and girls. Every rule only
         suggests: you can move anyone afterwards.</p>
       <label className="inv-editor-toggle"><input type="checkbox" checked={rules.keepSides}
@@ -414,8 +458,10 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       <p className="focus-note">Using a plan saves its rooms here. You can add the hotels and room numbers later.</p>
     </div>}
 
-    {(rooms.length > 0 || importable > 0 || hotels.length > 0) && <div className="room-hotels">
-      <div className="room-planner-head"><h3>Hotels</h3>
+    {(rooms.length > 0 || importable > 0 || hotels.length > 0) && <details className="room-hotels" open={hotelsOpen || !!hotelForm || !hotels.length || importable > 0 || canFit}
+      onToggle={event => { if (event.target === event.currentTarget) setHotelsOpen(event.currentTarget.open) }}>
+      <summary>Hotels and bookings{hotels.length > 0 && <small> · {hotels.length} {hotels.length === 1 ? 'hotel' : 'hotels'}, {rooms.filter(room => room.hotelId && room.status === 'confirmed').length} of {rooms.filter(room => room.hotelId).length} rooms confirmed</small>}</summary>
+      <div className="room-planner-head">
         {!hotelForm && <button type="button" className="focus-secondary" disabled={busy || preview} onClick={() => openHotel()}>Add hotel</button>}</div>
       {!hotels.length && !hotelForm && <p className="focus-note">Booked rooms somewhere? Add the hotel with how many rooms of each size,
         then fit your plan into them.</p>}
@@ -487,33 +533,28 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
           const result = await request<{ rooms: number }>(path + '/rooms/import-list', {})
           setNotice(result.rooms + (result.rooms === 1 ? ' room' : ' rooms') + ' brought in, with their hotels, numbers and guests.')
         })}>Bring them in</button></p>}
-    </div>}
-
-    <SavedNotice>{notice}</SavedNotice>
-    <ErrorNotice>{error}</ErrorNotice>
+    </details>}
 
     {rooms.length > 0 && <>
-      {selected && <p className="room-moving" role="status">Moving <strong>{byId.get(selected)?.name}</strong>: tap a room’s
-        “Move here”, or another guest to swap. <button type="button" className="studio-link" onClick={() => setSelected(undefined)}>Cancel</button></p>}
-      {(unplaced.length > 0 || selected || dragging) && <div className={'room-card room-unplaced' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>
-        <h3>Not in a room yet · {unplaced.length}</h3>
-        <div className="room-guests">{unplaced.map(guest => chip(guest.id))}</div>
-        {selected && roomOf(selected) && <button type="button" className="focus-secondary" onClick={() => moveTo('')}>Take out of the room</button>}
-      </div>}
+      <div className="guest-summary" role="group" aria-label="Rooms to show">{views.map(([value, label, count]) =>
+        <button type="button" className="focus-secondary" key={value} aria-pressed={view === value} onClick={() => setView(value)}><strong>{count}</strong> {label}</button>)}</div>
+      {!rooms.some(inView) && <p className="focus-note">{view === 'check' ? 'Nothing left to check.' : 'No free beds left.'}</p>}
       {hotels.map(hotel => {
         const booked = rooms.filter(room => room.hotelId === hotel.id)
-        return booked.length > 0 && <div key={hotel.id} className="room-group">
-          <h3>{hotel.name} <small>{booked.length} rooms · {booked.filter(room => !room.guests.length).length} empty</small></h3>
-          <div className="room-grid">{booked.map(roomCard)}</div>
+        const free = booked.reduce((total, room) => total + spare(room), 0)
+        return booked.some(inView) && <div key={hotel.id} className="room-group">
+          <h3>{hotel.name} <small>{(hotel.checkIn || hotel.checkOut) && (dayLabel(hotel.checkIn) || '?') + ' – ' + (dayLabel(hotel.checkOut) || '?') + ' · '}
+            {booked.length} {booked.length === 1 ? 'room' : 'rooms'} · {free} free {free === 1 ? 'bed' : 'beds'}</small></h3>
+          <div className="room-grid">{booked.filter(inView).map(roomCard)}</div>
         </div>
       })}
-      {planned.length > 0 && <div className="room-group">
+      {planned.some(inView) && <div className="room-group">
         {hotels.length > 0 && <h3>Not booked yet <small>{planned.length} rooms</small></h3>}
-        <div className="room-grid">{planned.map(roomCard)}</div>
+        <div className="room-grid">{planned.filter(inView).map(roomCard)}</div>
       </div>}
       {selected && <button type="button" className="focus-secondary" onClick={() => moveTo('new')}>Move {firstName(selected)} to a new room</button>}
       {dragging && <div className={'room-new-drop' + (over === 'new' ? ' is-drop' : '')} {...dropZone('new')}>Drop here for a new room</div>}
-      <p className="focus-note">Tap a guest, then “Move here” on another room. Tap two guests to swap them. With a mouse you can also drag guests. Tap a room’s name to rename it.
+      <p className="focus-note">Tap a guest, then choose a room at the top or “Move here” on a room. Tap two guests to swap them. With a mouse you can also drag guests. Tap a room’s name to rename it.
         Families come from the Household column in the Guest List.</p>
     </>}
   </section>

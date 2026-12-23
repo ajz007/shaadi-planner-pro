@@ -256,6 +256,48 @@ try {
     assert.equal(await page.getByLabel('Pickup time').inputValue(), '14:30')
     await card('Bina').getByRole('button', { name: 'Cancel' }).click()
 
+    // Rooms: guests without a room, free beds and check-in dates come first; choosing a room from the list places a guest.
+    await page.evaluate(async id => {
+      const post = (path, body) => fetch('/api/workspace/weddings/' + id + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(async response => { if (!response.ok) throw new Error(path + ': ' + await response.text()); return response })
+      const stay = (name, more) => post('/guests', { name, stayRequired: 'Yes', ...more }).then(response => response.json()).then(guest => guest.id)
+      const first = await stay('Room Rekha', { arrivalDate: '2027-02-08', departureDate: '2027-02-11' })
+      const second = await stay('Room Ravi', { arrivalDate: '2027-02-09', departureDate: '2027-02-12' })
+      await stay('Room Uma', { arrivalDate: '2027-02-09' })
+      await post('/rooms/plan', { rooms: [{ label: 'Lotus', beds: 3, guests: [first] }, { label: 'Tulsi', beds: 1, guests: [second] }] })
+    }, id)
+    await open('/accommodation'); await title('Accommodation').waitFor()
+    const planner = page.locator('.room-planner')
+    const stat = label => planner.locator('.room-planner-summary div').filter({ hasText: label }).locator('dd')
+    await planner.getByText('Not in a room yet · 5').waitFor()
+    assert.match(await stat('Need a room').innerText(), /^5\s+of 7 staying/)
+    assert.match(await stat('Free beds').innerText(), /^2\s+in 2 rooms/)
+    assert.match(await stat('First check-in').innerText(), /^8 Feb/)
+    const order = await planner.evaluate(node => ['.room-planner-summary', '.room-unplaced', '.room-check', '.room-hotels', '.room-group']
+      .map(part => node.querySelector(part).getBoundingClientRect().top))
+    assert.deepEqual(order, [...order].sort((a, b) => a - b))
+    const room = label => planner.locator('article').filter({ has: page.getByRole('button', { name: label, exact: true }) })
+    assert.match(await room('Lotus').innerText(), /8 Feb – 11 Feb · 2 free beds/)
+    await planner.getByRole('button', { name: '1 With free beds' }).click()
+    assert.equal(await planner.locator('article').count(), 1)
+    await planner.getByRole('button', { name: '2 All rooms' }).click()
+    // A full room isn't offered.
+    await planner.getByRole('button', { name: /^Room Uma/ }).click()
+    const choice = planner.getByLabel('Room for Room Uma')
+    assert.deepEqual(await choice.locator('option:not([disabled])').allInnerTexts(), ['Lotus · 2 free', 'A new room'])
+    await choice.selectOption({ label: 'Lotus · 2 free' })
+    await room('Lotus').getByRole('button', { name: /^Room Uma/ }).waitFor()
+    assert.match(await stat('Need a room').innerText(), /^4/)
+    // Unsettled sharing choices are flagged before a plan replaces the rooms, and saying no keeps them.
+    await planner.getByRole('button', { name: 'Compare sharing plans' }).click()
+    await planner.getByText(/Settle before you use a plan: \d+ guests/).waitFor()
+    let asked = ''
+    page.once('dialog', dialog => { asked = dialog.message(); return dialog.dismiss() })
+    await planner.getByRole('button', { name: 'Use this plan' }).first().click()
+    assert.match(asked, /not marked as a man, woman or child yet[^]*in place of your current rooms/)
+    await planner.getByRole('button', { name: 'Close plans' }).click()
+    assert.equal(await planner.locator('article').count(), 2)
+
     // A family wedding keeps its own wording and has no agency link.
     await open('/family-responsibilities'); await title('Family Responsibilities').waitFor()
     assert.equal(await page.locator('a[href^="#professional"]').count(), 0)
