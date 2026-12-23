@@ -9,7 +9,7 @@ import type { PreviewDraft } from '../invitation/InvitationPreview'
 import type { InvitationPage } from '../invitation/types'
 import { BlessingFields, ClosingFields, ContactEditor, DesignOptions, FamilyEditor, Field, PersonFields, timeFormat } from './fields'
 import { Gallery } from './Gallery'
-import { PreviewFrame } from './PreviewFrame'
+import { phoneScreen, PreviewFrame } from './PreviewFrame'
 import { WhatsAppVideo } from './WhatsAppVideo'
 import { WeddingDate } from './WeddingDate'
 import { PhotoField } from './PhotoField'
@@ -27,12 +27,14 @@ type Status = { live: boolean; everPublished: boolean; publishedAt?: string; sav
 type Settings = Status & { template: InvitationDesign; content: InvitationContent; hasMusic: boolean; musicName: string; revision: number; events: InvitationEvent[]; share?: InvitationShare; preview?: InvitationPreviewLink; reminder?: InvitationReminder
   // namesKept: the couple's names are fixed now that this paid wedding has published or made a video.
   namesKept?: boolean }
-type View = 'designs' | 'edit' | 'publish' | 'videos'
+type View = 'designs' | 'edit' | 'preview' | 'publish'
 // The studio's four steps. On phones they sit in a bar at the bottom of the screen, with the short names.
-// Videos come before Publish & send: previews are free, and the Invitation Pack, paid at the last step, unlocks both
+// The WhatsApp videos are part of Preview, before Share: previews are free, and the Invitation Pack, paid at the last step, unlocks both
 // the invitation link and clean videos. With payment in the middle, the videos after it read like an extra.
-const views: [View, string, string][] = [['designs', '1. Choose a design', 'Design'], ['edit', '2. Personalise', 'Edit'],
-  ['videos', '3. WhatsApp videos', 'Videos'], ['publish', '4. Publish & send', 'Send']]
+const views: [View, string, string][] = [['designs', '1. Choose', 'Choose'], ['edit', '2. Personalise', 'Edit'],
+  ['preview', '3. Preview', 'Preview'], ['publish', '4. Share', 'Share']]
+// The made-up guest the preview greets.
+const sampleGuest = 'Sharma family'
 type Step = { key: string; title: string; section?: SectionKey; hint: string }
 
 const steps: Step[] = [
@@ -94,7 +96,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
   // Just created from the invitations page: open on a free save-the-date preview.
   const [firstVideo, setFirstVideo] = useState(false)
   // The welcome note is for the first visit to the videos only.
-  useEffect(() => { if (view !== 'videos') setFirstVideo(false) }, [view])
+  useEffect(() => { if (view !== 'preview') setFirstVideo(false) }, [view])
   const rootRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<HTMLDivElement>(null)
   const messageRef = useRef<HTMLParagraphElement>(null)
@@ -115,7 +117,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
         setPaidNow(returned)
         const first = !returned && takeFirstVideo(wedding.id)
         setFirstVideo(first)
-        setView(first ? 'videos' : returned || (result.revision > 0 && wedding.plan === 'invitation' && wedding.paid !== false) ? 'publish'
+        setView(first ? 'preview' : returned || (result.revision > 0 && wedding.plan === 'invitation' && wedding.paid !== false) ? 'publish'
           : result.revision > 0 ? 'edit' : 'designs')
         trackFunnel('studio_open')
       })
@@ -159,6 +161,13 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
     const message = messageRef.current
     if (message && message.getBoundingClientRect().top < 0) message.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [error, notice])
+  // The full-screen preview closes with Escape, like a dialog.
+  useEffect(() => {
+    if (!showPreview) return
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setShowPreview(false) }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [showPreview])
   // A new step starts at the top of the studio, when the page had scrolled past it.
   useEffect(() => {
     const root = rootRef.current
@@ -171,7 +180,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
       settings!.content.couplePhoto),
     invitation: { template, content: settings!.content, hasMusic: settings!.hasMusic, events: guestEvents },
     musicPath: '/api/workspace' + path + '/invitation/music',
-    greeting: 'Sharma family',
+    greeting: sampleGuest,
   })
   const draft = useMemo(() => settings && draftFor(settings.template), [settings, page, guestEvents]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -254,6 +263,16 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
       setNotice(file ? 'Music saved.' : 'Music removed.')
     } catch (error) { setError(errorText(error)) }
     finally { setBusy(false) }
+  }
+  // On phones the preview opens over this page; elsewhere it gets a tab of its own.
+  function seeDraft() {
+    if (view !== 'designs' && window.matchMedia(phoneScreen).matches) setShowPreview(true)
+    else openFullPreview()
+  }
+  function openStep(next: View) {
+    setView(next)
+    // On phones, Preview is the invitation itself, full screen.
+    setShowPreview(next === 'preview' && window.matchMedia(phoneScreen).matches)
   }
   function openFullPreview() {
     try {
@@ -377,7 +396,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
     <div className="studio-bar">
       <nav className="studio-tabs" aria-label="Invitation studio">
         {views.map(([key, label, short], number) =>
-          <button key={key} type="button" aria-current={view === key ? 'step' : undefined} onClick={() => setView(key)}>
+          <button key={key} type="button" aria-current={view === key ? 'step' : undefined} onClick={() => openStep(key)}>
             <span className="studio-tab-label">{label}</span>
             <span className="studio-tab-short" aria-hidden="true"><b>{number + 1}</b>{short}</span></button>)}
       </nav>
@@ -392,12 +411,12 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
             : 'Publish'}</button>}
       </div>
     </div>
-    {settings.revision > 0 && view !== 'publish' && <p className="studio-draft-note">
-      <strong>Your draft</strong>{settings.savedAt && <> · last saved {publishedTime.format(new Date(settings.savedAt))}</>}
+    {(settings.revision > 0 || dirty) && view !== 'publish' && <p className="studio-draft-note">
+      <strong>{dirty ? 'Unsaved changes' : settings.live && !settings.unpublishedChanges ? 'Published' : 'Saved draft'}</strong>{settings.savedAt && <> · last saved {publishedTime.format(new Date(settings.savedAt))}</>}
       {' · '}{!settings.everPublished ? 'Not published yet, so guests can’t see it.'
         : !settings.live ? 'Hidden from guests.'
           : settings.unpublishedChanges || dirty ? 'Guests see an earlier published version.' : 'Guests see this version.'}
-      {' '}<button type="button" className="studio-link" onClick={openFullPreview}>Open full-screen preview</button>
+      {view !== 'preview' && <>{' '}<button type="button" className="studio-link" onClick={seeDraft}>Open full-screen preview</button></>}
     </p>}
     {error && <p role="alert" className="studio-message" ref={messageRef}>{error}</p>}
     {notice && !error && <p role="status" className="studio-message" ref={messageRef}>{notice}</p>}
@@ -423,13 +442,13 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
           <div className="studio-step-nav">
             <button type="button" className="focus-secondary" disabled={index === 0} onClick={() => setStep(steps[index - 1].key)}>Back</button>
             {index < steps.length - 1 ? <button type="button" onClick={() => setStep(steps[index + 1].key)}>Next: {steps[index + 1].title}</button>
-              : <button type="button" onClick={() => setView('videos')}>Next: WhatsApp videos</button>}
+              : <button type="button" onClick={() => openStep('preview')}>Next: Preview</button>}
           </div>
         </fieldset>
       </div>
       <button type="button" className="studio-preview-toggle focus-secondary" aria-expanded={showPreview}
         onClick={() => setShowPreview(value => !value)}>{showPreview ? 'Close preview' : <><span className="studio-full">Show live preview</span><span className="studio-brief" aria-hidden="true">Preview</span></>}</button>
-      <div className="studio-preview-column"><PreviewFrame draft={draft} focus={current.section} /></div>
+      <div className="studio-preview-column"><PreviewFrame draft={draft} focus={current.section} sample={sampleGuest} full /></div>
     </div>}
 
     {view === 'publish' && <div className="studio-publish">
@@ -441,7 +460,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
           from <a href={rsvpHref}>Guest RSVP</a>.</p>
           : <p>Guests see the <strong>published</strong> version. Saving keeps your changes in a draft that only you see, until you publish.</p>}
         {!mayPublish && <p className="studio-video-note">Publishing comes with the Invitation Pack. Until then, keep designing and make
-          preview videos in <button type="button" className="studio-link" onClick={() => setView('videos')}>3. WhatsApp videos</button>.
+          preview videos in <button type="button" className="studio-link" onClick={() => setView('preview')}>3. Preview</button>.
           They carry a PREVIEW mark.</p>}
         <dl className="studio-state">
           <div><dt>Guests see</dt><dd>{settings.live ? 'This invitation' : 'The simple RSVP page'}</dd></div>
@@ -477,14 +496,23 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
         <h2>Your WhatsApp videos</h2>
         <p>A 15-second save-the-date and a 30-second invite, made from your invitation, to send on WhatsApp.{mayPublish &&
           ' After you publish, make them again so they show what guests see.'}</p>
-        <button type="button" onClick={() => setView('videos')}>Go to 3. WhatsApp videos</button>
+        <button type="button" onClick={() => setView('preview')}>Go to 3. Preview</button>
       </section>
       {upgradable && <InvitationPackCheckout weddingId={wedding.id} upgrade beforeCheckout={beforeCheckout} />}
       </div>
-      <div className="studio-preview-column"><PreviewFrame draft={draft} /></div>
+      <div className="studio-preview-column"><PreviewFrame draft={draft} sample={sampleGuest} /></div>
     </div>}
 
-    {view === 'videos' && <div className="studio-videos">
+    {view === 'preview' && <div className={'studio-publish studio-check' + (showPreview ? ' is-previewing' : '')}>
+      <div className="studio-publish-main">
+      {!firstVideo && <section className="focus-card">
+        <h2>Check your invitation</h2>
+        <p>This is your draft, as a guest will see it. Look through every part, then ask your family or go on to Share.</p>
+        <div className="focus-actions">
+          <button type="button" onClick={seeDraft}>See it full screen</button>
+          <button type="button" className="focus-secondary" onClick={() => setView('publish')}>Next: Share</button>
+        </div>
+      </section>}
       {firstVideo && <section className="focus-card studio-first-video">
         <h2>Your save-the-date is on its way</h2>
         <p>We’re making a free preview with your names and date. It takes about a minute. While you wait, or after watching it,
@@ -497,10 +525,13 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
       {!mayPublish && wedding.plan === 'invitation' && <InvitationPackCheckout weddingId={wedding.id} beforeCheckout={beforeCheckout} />}
       {reminder}
       {mayPublish && !settings.live && <section className="focus-card studio-next">
-        <h2>Next: Publish & send</h2>
+        <h2>Next: Share</h2>
         <p>Publish your invitation to get its share link. The invite video then shows what guests see.</p>
-        <button type="button" onClick={() => setView('publish')}>Go to 4. Publish & send</button>
+        <button type="button" onClick={() => setView('publish')}>Go to 4. Share</button>
       </section>}
+      </div>
+      {showPreview && <button type="button" className="studio-preview-toggle focus-secondary" onClick={() => setShowPreview(false)}>Close preview</button>}
+      <div className="studio-preview-column"><PreviewFrame draft={draft} sample={sampleGuest} full /></div>
     </div>}
   </div>
 }
