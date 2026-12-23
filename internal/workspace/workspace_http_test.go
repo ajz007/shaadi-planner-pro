@@ -313,13 +313,36 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 		!strings.Contains(rows, `"status":"declined"`) || strings.Contains(rows, secret) {
 		t.Fatalf("organizer should see the recorded reply, with no plaintext link: %s", rows)
 	}
-	replaced := request("POST", linkPath, `{"action":"replace","revision":1}`, origin, owner, 200)
+	linkSent := func(want bool) {
+		t.Helper()
+		var listed struct{ Links []rsvpLink }
+		if err := json.Unmarshal(request("GET", rsvpPath, "", "", owner, 200).Body.Bytes(), &listed); err != nil {
+			t.Fatal(err)
+		}
+		for _, link := range listed.Links {
+			if strings.HasSuffix(linkPath, link.ID) && (link.SentAt != nil) != want {
+				t.Fatalf("link sent=%v, want %v", link.SentAt, want)
+			}
+		}
+	}
+	linkSent(true) // the guest replied through it
+	request("POST", linkPath, `{"action":"sent","revision":1}`, origin, brother, 404)
+	request("POST", linkPath, `{"action":"sent","revision":1}`, origin, owner, 204)
+	request("POST", linkPath, `{"action":"sent","revision":1}`, origin, owner, 409)
+	linkSent(true)
+	request("POST", linkPath, `{"action":"unsent","revision":2}`, origin, owner, 204)
+	linkSent(false)
+	request("POST", linkPath, `{"action":"sent","revision":3}`, origin, owner, 204)
+	readRSVP(secret, 200)
+	replaced := request("POST", linkPath, `{"action":"replace","revision":4}`, origin, owner, 200)
+	linkSent(false) // a new address has not been sent to anyone
 	_, newSecret, _ := strings.Cut(stringValue(replaced, "url"), "/rsvp#")
 	readRSVP(secret, 404)
 	if body := readRSVP(newSecret, 200).Body.String(); !strings.Contains(body, `"status":"declined"`) {
 		t.Fatalf("replacement did not preserve the reply: %s", body)
 	}
-	request("POST", linkPath, `{"action":"revoke","revision":2}`, origin, owner, 204)
+	request("POST", linkPath, `{"action":"revoke","revision":5}`, origin, owner, 204)
+	request("POST", linkPath, `{"action":"sent","revision":6}`, origin, owner, 409)
 	readRSVP(newSecret, 404)
 	request("POST", publicPath, guestReply(newSecret, replyID), origin, nil, 404)
 	if _, err := store.db.ExecContext(ctx, "UPDATE wedding_rsvp_links SET expires_at=now() WHERE token_hash=$1", inviteHash(otherSecret)); err != nil {

@@ -109,6 +109,7 @@
   .wedding-tab-pages a:focus-visible { outline-color: var(--planner-accent); }
   /* The page's footer clears the bar. */
   body:has(.wedding-tabs) { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+  body:has(.wedding-tabs) .rsvp-notice { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
   html:has(.wedding-tabs) { scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 }
 @media print {
