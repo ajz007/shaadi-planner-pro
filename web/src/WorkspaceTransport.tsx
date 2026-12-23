@@ -32,6 +32,9 @@ const groupArrival = (guest: Guest) => [shownDate(guest.arrivalDate), guest.arri
 const displayChange = (field: keyof Arrival, value: string) => value ? (field === 'date' ? shownDate(value) : value) : 'Not recorded'
 const pickupRoute = (pickup: Pickup) => pickup.pickupPoint + ' → ' + pickup.dropPoint
 const vehicleDetails = (pickup: Pickup) => [pickup.vehicle, pickup.vehicleNumber, pickup.driver].filter(Boolean).join(' · ')
+// Finished and cancelled pickups no longer need an answer.
+const driverConfirmation = (pickup: Pickup) => pickup.driverConfirmed ? 'Driver confirmed: ' + pickup.driverConfirmed
+  : ['Completed', 'Cancelled'].includes(pickup.status) ? '' : 'Driver confirmed: Not recorded'
 const byPickupTime = (a: Pickup, b: Pickup) => (a.date || '9999').localeCompare(b.date || '9999') ||
   (a.time || '99').localeCompare(b.time || '99') || pickupRoute(a).localeCompare(pickupRoute(b))
 
@@ -250,7 +253,7 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
           <tbody>{visible.map(pickup => <tr key={pickup.id}>
             <th scope="row">{pickupRoute(pickup)}{routeDetails(pickup)}</th><td>{shownDate(pickup.date)} {pickup.time}</td>
             <td>{pickup.passengers.length} · {pickup.passengers.map(guest => guest.name).join(', ')}</td>
-            <td>{vehicleDetails(pickup)}{pickup.driverConfirmed && <small>Driver confirmed: {pickup.driverConfirmed}</small>}</td><td>{pickup.owner}</td>
+            <td>{vehicleDetails(pickup)}{driverConfirmation(pickup) && <small>{driverConfirmation(pickup)}</small>}</td><td>{pickup.owner}</td>
             <td>{pickup.needsReview ? <><span className="focus-chip pickup-review">Needs review</span>
               <details className="focus-completed"><summary>Arrival changes</summary>{pickupChanges(pickup)}</details></> : pickup.status}</td>
             <td><button className="focus-secondary" disabled={busy || preview}
@@ -260,6 +263,7 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
         <div className="focus-heading"><h3>{pickupRoute(pickup)}</h3>
           <span className={pickup.needsReview ? 'focus-chip pickup-review' : 'focus-chip'}>{pickup.needsReview ? 'Needs review' : pickup.status || 'Status not set'}</span></div>
         <p>{[shownDate(pickup.date), pickup.time, vehicleDetails(pickup), pickup.owner].filter(Boolean).join(' · ')}</p>
+        {driverConfirmation(pickup) && <p>{driverConfirmation(pickup)}</p>}
         <p>{pickup.passengers.length} passengers · {pickup.passengers.map(guest => guest.name).join(', ')}</p>
         {routeDetails(pickup)}
         {pickup.needsReview && pickupChanges(pickup)}

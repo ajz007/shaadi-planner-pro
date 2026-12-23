@@ -8,8 +8,8 @@ const groups = [
   { label: 'Workspace', pages: ['Settings', 'Invitations', 'Import history'] },
 ]
 
-export function WeddingNavigation({ section, href, canSee, overviewLabel }: {
-  section?: string; href: (page?: string) => string; canSee: (page: string) => boolean; overviewLabel: string
+export function WeddingNavigation({ section, href, canSee, overviewLabel, labelFor }: {
+  section?: string; href: (page?: string) => string; canSee: (page: string) => boolean; overviewLabel: string; labelFor: (page: string) => string
 }) {
   const [open, setOpen] = useState(false)
   // Back and forward change the section without a tap on a link here.
@@ -29,7 +29,7 @@ export function WeddingNavigation({ section, href, canSee, overviewLabel }: {
         return pages.length > 0 && <div className="nav-group" key={group.label}>
           <p>{group.label}</p>
           {pages.map(page => <a href={href(page)} key={page} aria-current={section === page ? 'page' : undefined}
-            onClick={() => setOpen(false)}>{page}</a>)}
+            onClick={() => setOpen(false)}>{labelFor(page)}</a>)}
         </div>
       })}
     </nav>
