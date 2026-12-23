@@ -46,6 +46,9 @@ type professionalOperationsTask struct {
 	Title       string `json:"title"`
 	Due         string `json:"due"`
 	Overdue     bool   `json:"overdue"`
+	DueToday    bool   `json:"dueToday"`
+	// Assignee is empty unless that person currently belongs to the wedding.
+	Assignee string `json:"assignee"`
 }
 type professionalOperationsEvent struct {
 	ID          string    `json:"id"`
@@ -114,10 +117,12 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 		return
 	}
 	data.Tasks, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, t *professionalOperationsTask) error {
-		return rows.Scan(&t.ID, &t.WeddingID, &t.WeddingName, &t.Title, &t.Due, &t.Overdue)
+		return rows.Scan(&t.ID, &t.WeddingID, &t.WeddingName, &t.Title, &t.Due, &t.Overdue, &t.DueToday, &t.Assignee)
 	}, professionalActiveProjects+`
-	SELECT t.id,p.id,p.name,t.title,t.due_date::text,t.due_date<p.today
+	SELECT t.id,p.id,p.name,t.title,t.due_date::text,t.due_date<p.today,t.due_date=p.today,COALESCE(person.name,'')
 	FROM active_projects p JOIN wedding_tasks t ON t.wedding_id=p.id
+	LEFT JOIN wedding_people person ON person.wedding_id=p.id AND person.id=t.assignee_id
+		AND EXISTS (SELECT 1 FROM wedding_memberships m WHERE m.wedding_id=p.id AND m.person_id=person.id)
 	WHERE NOT t.done AND t.due_date<=p.today+7 AND ($3='' OR p.id::text=$3)
 	ORDER BY t.due_date,p.id,t.id LIMIT 50`, org, actor, project)
 	if err != nil {

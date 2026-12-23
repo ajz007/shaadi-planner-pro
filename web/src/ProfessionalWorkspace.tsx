@@ -13,9 +13,11 @@ import './professional-phase2.css'
 import type { ProfessionalWedding, ProfessionalCredits, ProfessionalActivation } from './ProfessionalProjects'
 import { ProfessionalPilotRequestForm } from './ProfessionalPilotRequest'
 import type { ProfessionalPilotRequest } from './ProfessionalPilotRequest'
+import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import './focus.css'
 import './professional-workspace.css'
 
+type View = 'dashboard' | 'projects' | 'templates' | 'clients' | 'team'
 type Session = { configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
 type Organization = { id: string; name: string; role: 'owner' | 'staff' }
 type Invitation = TeamInvitation
@@ -33,7 +35,8 @@ export function ProfessionalWorkspace() {
   const [detail, setDetail] = useState<Detail>()
   // A wedding's agency link names the organization to come back to.
   const [selected, setSelected] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).get('organization') ?? '')
-  const [view, setView] = useState<'projects' | 'operations' | 'templates' | 'clients' | 'team'>('projects')
+  const [view, setView] = useState<View>()
+  const [createRequest, setCreateRequest] = useState(0)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -125,16 +128,38 @@ export function ProfessionalWorkspace() {
     }, 'Invitation saved. Copy the invitation message or open an addressed email draft below. No email was sent automatically.')
   }
 
-  useEffect(() => { setView('projects') }, [selected])
   useEffect(() => {
     if (session?.professionalOnboarding && home?.canCreate && home.pilotRequest && home.organizations.length === 0)
       setName(current => current || home.pilotRequest!.businessName)
   }, [session?.professionalOnboarding, home])
 
+  const createForm = <form onSubmit={create}>
+    <label className="focus-field">Business name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} /></label>
+    <button type="submit" disabled={busy || !name.trim()}>Create organization</button>
+  </form>
+
   const current = home?.organizations.find(org => org.id === selected)
   const opened = detail?.organization.id === selected ? detail : undefined
   const isOwner = opened?.organization.role === 'owner'
-  const activeView = (!isOwner && (view === 'templates' || view === 'clients' || view === 'team')) ? 'projects' : view
+  // Work that needs attention comes first; an agency without a live wedding starts at its projects.
+  const start: View = opened?.weddings?.some(wedding => !wedding.exportOnly) ? 'dashboard' : 'projects'
+  const openedId = opened?.organization.id
+  // Settled once per organization, so creating the first wedding doesn't move someone off its next steps.
+  useEffect(() => { setView(openedId ? start : undefined) }, [openedId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const activeView = !view || (!isOwner && view !== 'dashboard' && view !== 'projects') ? start : view
+  // The list is a menu that closes on choosing, so it is keyed to the choice.
+  const switcher = home && <details className="wedding-tools professional-switcher" key={selected}>
+    <summary className="focus-secondary">{home.organizations.length > 1 ? 'Switch organization' : 'Organizations'}</summary>
+    <div>
+      <ul className="professional-organization-list">{home.organizations.map(org => <li key={org.id}>
+        <button type="button" className="focus-secondary professional-org-button" disabled={busy}
+          aria-pressed={selected === org.id} onClick={() => { setSelected(org.id); setEmail(''); setError(''); setNotice('') }}>
+          <strong>{org.name}</strong><small>{org.role === 'owner' ? 'Owner' : 'Staff'}</small>
+        </button>
+      </li>)}</ul>
+      {home.canCreate && <details className="professional-new-organization"><summary>Create an organization</summary>{createForm}</details>}
+    </div>
+  </details>
   return <main className="focus professional-workspace">
     <header className="wedding-entry-header">
       <div>
@@ -144,9 +169,9 @@ export function ProfessionalWorkspace() {
       </div>
       <a className="focus-secondary" href="#workspace">← My weddings</a>
     </header>
-    {error && <p role="alert" className="professional-feedback">{error}</p>}
-    {notice && <p role="status" className="professional-feedback">{notice}</p>}
-    {!session && !error && <p role="status">Opening workspace…</p>}
+    <ErrorNotice>{error}</ErrorNotice>
+    <SavedNotice>{notice}</SavedNotice>
+    {!session && !error && <LoadingNotice>Opening workspace…</LoadingNotice>}
     {session && !session.name && <section className="focus-card">
       <h2>Sign in to continue</h2>
       {session.professionalOnboarding && !session.localTest ? <>
@@ -163,41 +188,27 @@ export function ProfessionalWorkspace() {
       <p>Your existing weddings and invitation projects are still available from My weddings.</p>
     </section>}
     {session?.name && session.professionalPilot && <>
-      <p className="professional-pilot-note">Manage organization weddings, reuse planning templates, and track deadlines across projects. Existing weddings remain in My weddings with their current access and payments. Joining a team does not automatically share weddings.</p>
-      {!home && !error && <p role="status">Loading organizations…</p>}
+      {home?.organizations.length === 0 && <p className="professional-pilot-note">Manage organization weddings, reuse planning templates, and track deadlines across projects. Existing weddings remain in My weddings with their current access and payments. Joining a team does not automatically share weddings.</p>}
+      {!home && !error && <LoadingNotice>Loading organizations…</LoadingNotice>}
       {home && <div className="professional-layout">
-        <aside className="professional-sidebar">
-          <section className="focus-card">
-            <h2>Your organizations</h2>
-            {home.organizations.length === 0 && <p>No organizations yet.</p>}
-            <ul className="professional-organization-list">{home.organizations.map(org => <li key={org.id}>
-              <button type="button" className="focus-secondary professional-org-button" disabled={busy}
-                aria-pressed={selected === org.id} onClick={() => { setSelected(org.id); setEmail('') }}>
-                <strong>{org.name}</strong><small>{org.role === 'owner' ? 'Owner' : 'Staff'}</small>
-              </button>
-            </li>)}</ul>
-          </section>
-          {home.canCreate && (!session.professionalOnboarding || home.organizations.length > 0) ? <section className="focus-card">
-            <h2>Create an organization</h2>
-            <form onSubmit={create}>
-              <label className="focus-field">Business name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} /></label>
-              <button type="submit" disabled={busy || !name.trim()}>Create organization</button>
-            </form>
-          </section> : !session.professionalOnboarding && home.organizations.length === 0 && <section className="focus-card"><h2>Join your team</h2>
-            <p>Ask your organization owner to invite the Google email you signed in with. Creating an organization requires pilot approval.</p>
-          </section>}
-          {!!home.invitations.length && <section className="focus-card">
-            <h2>Team invitations</h2>
-            <p>Accept an invitation to join the organization you were invited to. You do not need to request pilot creator access.</p>
-            <ul className="professional-team-list">{home.invitations.map(item => <li key={item.id}>
-              <div><strong>{item.name}</strong>{item.expiresAt && <small>Expires {invitationExpiry(item.expiresAt)}</small>}</div>
-              <button type="button" disabled={busy} onClick={() => void mutate(async () => {
-                const result = await workspaceRequest<{ id: string }>(root + '/invitations/' + encodeURIComponent(item.id) + '/accept', {})
-                setSelected(result.id)
-              }, 'You joined the organization.')}>Accept</button>
-            </li>)}</ul>
-          </section>}
-        </aside>
+        {/* An invitation comes first: someone invited to a team has nothing to set up. */}
+        {!!home.invitations.length && <section className="focus-card">
+          <h2>{home.organizations.length ? 'Team invitations' : 'Join a team'}</h2>
+          <p>Accept an invitation to join the organization you were invited to. You do not need to request pilot creator access.</p>
+          <ul className="professional-team-list">{home.invitations.map(item => <li key={item.id}>
+            <div><strong>{item.name}</strong>{item.expiresAt && <small>Expires {invitationExpiry(item.expiresAt)}</small>}</div>
+            <button type="button" disabled={busy} onClick={() => void mutate(async () => {
+              const result = await workspaceRequest<{ id: string }>(root + '/invitations/' + encodeURIComponent(item.id) + '/accept', {})
+              setSelected(result.id)
+            }, 'You joined the organization.')}>Accept</button>
+          </li>)}</ul>
+        </section>}
+        {!session.professionalOnboarding && home.organizations.length === 0 && (home.canCreate ? <section className="focus-card">
+          <h2>Start an agency</h2>
+          {createForm}
+        </section> : !home.invitations.length && <section className="focus-card"><h2>Join a team</h2>
+          <p>Ask your organization owner to invite the Google email you signed in with. Creating an organization requires pilot approval.</p>
+        </section>)}
         <div className="professional-detail">
           {session.professionalOnboarding && !current && home.organizations.length === 0 && (home.canCreate ?
             <section className="focus-card professional-onboarding-card">
@@ -211,15 +222,20 @@ export function ProfessionalWorkspace() {
               <p className="professional-help">Next you can create a client wedding, use an available wedding credit or Family Pass, and invite your team.</p>
             </section> :
             <ProfessionalPilotRequestForm key={home.pilotRequest?.updatedAt || 'new'} request={home.pilotRequest} busy={busy} mutate={mutate} />)}
-          {current && !opened && <section className="focus-card"><h2>{current.name}</h2><p role="status">Opening organization…</p></section>}
+          {current && !opened && <section className="focus-card professional-org-heading"><div><h2>{current.name}</h2><LoadingNotice>Opening organization…</LoadingNotice></div>
+            {home.organizations.length > 1 && switcher}</section>}
           {opened && home.organizations.some(org => org.id === opened.organization.id) && <>
             <section className="focus-card professional-org-heading">
-              <div><h2>{opened.organization.name}</h2><p>{opened.organization.role === 'owner' ? 'Organization owner' : 'Staff member'}</p></div>
-              <span className="professional-role">Pilot workspace</span>
+              <div><h2>{opened.organization.name}</h2><p>{isOwner ? 'Organization owner' : 'Staff member'} · Pilot workspace</p></div>
+              <div className="focus-actions">
+                {(home.organizations.length > 1 || home.canCreate) && switcher}
+                {isOwner && <button type="button" disabled={busy} onClick={() => { setView('projects'); setCreateRequest(count => count + 1) }}>New wedding</button>}
+              </div>
+              {isOwner && opened.credits && <p className="professional-credit-balance">{opened.credits.available} wedding {opened.credits.available === 1 ? 'credit' : 'credits'} available</p>}
             </section>
             <nav className="professional-tabs" aria-label="Organization sections">
+              <button type="button" className="focus-secondary" aria-pressed={activeView === 'dashboard'} onClick={() => setView('dashboard')}>Dashboard</button>
               <button type="button" className="focus-secondary" aria-pressed={activeView === 'projects'} onClick={() => setView('projects')}>Projects</button>
-              <button type="button" className="focus-secondary" aria-pressed={activeView === 'operations'} onClick={() => setView('operations')}>Operations</button>
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'templates'} onClick={() => setView('templates')}>Templates</button>}
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'clients'} onClick={() => setView('clients')}>Clients</button>}
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'team'} onClick={() => setView('team')}>Team</button>}
@@ -227,8 +243,8 @@ export function ProfessionalWorkspace() {
             <div hidden={activeView !== 'projects'}><ProfessionalProjects key={opened.organization.id} organizationId={opened.organization.id}
               owner={opened.organization.role === 'owner'} staff={opened.staff} weddings={opened.weddings ?? []}
               passRequired={opened.passRequired} passAvailable={opened.passAvailable} credits={opened.credits} templates={opened.templates ?? []}
-              onboarding={session.professionalOnboarding} activation={opened.activation} onNavigate={setView} busy={busy} mutate={mutate} /></div>
-            {activeView === 'operations' && <ProfessionalOperations key={opened.organization.id} organizationId={opened.organization.id} revision={revision} />}
+              onboarding={session.professionalOnboarding} activation={opened.activation} onNavigate={setView} createRequest={createRequest} busy={busy} mutate={mutate} /></div>
+            {activeView === 'dashboard' && <ProfessionalOperations key={opened.organization.id} organizationId={opened.organization.id} revision={revision} />}
             {isOwner && <div hidden={activeView !== 'templates'}><ProfessionalTemplates key={opened.organization.id} organizationId={opened.organization.id}
               weddings={opened.weddings ?? []} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>}
             {isOwner && <div hidden={activeView !== 'clients'}><ProfessionalClientAdmin key={opened.organization.id} organizationId={opened.organization.id} weddings={opened.weddings ?? []} /></div>}

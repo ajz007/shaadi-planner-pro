@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 import './professional-projects.css'
@@ -19,7 +19,7 @@ type DateFilter = 'all' | 'upcoming' | 'past'
 type Props = {
   organizationId: string; owner: boolean; staff: Staff[]; weddings: ProfessionalWedding[]
   passRequired: boolean; passAvailable: boolean; credits?: ProfessionalCredits; busy: boolean; templates: ProfessionalTemplateSummary[]
-  onboarding?: boolean; activation?: ProfessionalActivation; onNavigate?: (view: 'team' | 'templates' | 'clients') => void
+  createRequest?: number; onboarding?: boolean; activation?: ProfessionalActivation; onNavigate?: (view: 'team' | 'templates' | 'clients') => void
   mutate: (action: () => Promise<void>, message: string) => Promise<void>
 }
 
@@ -41,7 +41,7 @@ function weddingDate(date: string) {
     .format(new Date(date + 'T00:00:00Z'))
 }
 
-export function ProfessionalProjects({ organizationId, owner, staff, weddings, passRequired, passAvailable, credits, busy, templates, onboarding, activation, onNavigate, mutate }: Props) {
+export function ProfessionalProjects({ organizationId, owner, staff, weddings, passRequired, passAvailable, credits, busy, templates, createRequest = 0, onboarding, activation, onNavigate, mutate }: Props) {
   const [search, setSearch] = useState('')
   const [dateFilter, setDateFilter] = useState<DateFilter>('all')
   const [creating, setCreating] = useState(false)
@@ -67,6 +67,18 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
     setCreating(true)
     requestAnimationFrame(() => document.getElementById('professional-project-create-form')?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
   }
+
+  // "New wedding" above the tabs opens this form.
+  useEffect(() => { if (createRequest) openCreate() }, [createRequest])
+
+  const setup = [
+    { done: true, label: 'Organization created' },
+    { done: Boolean(activeWedding), label: 'First wedding created' },
+    { done: Boolean(activation?.hasGuests), label: 'Guest list added' },
+    { done: staff.length > 0, label: 'Team invited' },
+    { done: Boolean(activation?.hasPublishedPortal), label: 'Client progress shared' },
+  ]
+  const finished = setup.filter(step => step.done)
 
   const upcoming = weddings.filter(item => item.date >= calendarToday(item.timeZone)).length
   const filtered = weddings.filter(item => {
@@ -109,44 +121,21 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
     </div>
     {owner && onboarding && (!activeWedding || !activation?.hasGuests || staff.length === 0 || !activation?.hasPublishedPortal) &&
       <details className="professional-getting-started" open={!activeWedding || !activation?.hasGuests}>
-        <summary>Get your first client wedding running</summary>
+        <summary>Get your first client wedding running · {finished.length} of {setup.length} done</summary>
+        <p className="professional-help">Done: {finished.map(step => step.label.toLocaleLowerCase()).join(', ')}.</p>
         <ul className="professional-setup-list">
-          <li><div><strong>Organization created</strong><span>Your personal weddings are separate.</span></div><span className="professional-setup-state">Ready</span></li>
           {!activeWedding && <li><div><strong>Wedding access</strong><span>{fundingReady ? 'An available entitlement can be used.' : 'Request a pilot credit or use an available personal Family Pass.'}</span></div>
             {fundingReady ? <span className="professional-setup-state">Ready</span> : <a href={trialLink}>Ask about pilot credit</a>}</li>}
-          <li><div><strong>Create your first wedding</strong><span>Start from a blank plan or a reusable template.</span></div>
-            {activeWedding ? <span className="professional-setup-state">Ready</span> : <button type="button" className="focus-secondary" disabled={busy} onClick={openCreate}>Set up wedding</button>}</li>
-          <li><div><strong>Add or import your guest list</strong><span>Use the existing planner’s guest management.</span></div>
-            {activation?.hasGuests ? <span className="professional-setup-state">Ready</span> : activeWedding ? <a href={'/#workspace/' + encodeURIComponent(activeWedding.id)}>Open wedding</a> : <span>After setup</span>}</li>
-          <li><div><strong>Invite your team (optional)</strong><span>Assign staff only to the weddings they manage.</span></div>
-            {staff.length > 0 ? <span className="professional-setup-state">Ready</span> : <button type="button" className="focus-secondary" disabled={busy} onClick={() => onNavigate?.('team')}>Invite staff</button>}</li>
-          <li><div><strong>Share client progress (optional)</strong><span>Publish a private portal with the milestones you choose.</span></div>
-            {activation?.hasPublishedPortal ? <span className="professional-setup-state">Ready</span> : activeWedding ? <button type="button" className="focus-secondary" disabled={busy} onClick={() => onNavigate?.('clients')}>Set up portal</button> : <span>After setup</span>}</li>
+          {!activeWedding && <li><div><strong>Create your first wedding</strong><span>Start from a blank plan or a reusable template.</span></div>
+            <button type="button" className="focus-secondary" disabled={busy} onClick={openCreate}>Set up wedding</button></li>}
+          {!activation?.hasGuests && <li><div><strong>Add or import your guest list</strong><span>Use the existing planner’s guest management.</span></div>
+            {activeWedding ? <a href={'/#workspace/' + encodeURIComponent(activeWedding.id) + '/guests'}>Open guest list</a> : <span>After setup</span>}</li>}
+          {staff.length === 0 && <li><div><strong>Invite your team (optional)</strong><span>Assign staff only to the weddings they manage.</span></div>
+            <button type="button" className="focus-secondary" disabled={busy} onClick={() => onNavigate?.('team')}>Invite staff</button></li>}
+          {!activation?.hasPublishedPortal && <li><div><strong>Share client progress (optional)</strong><span>Publish a private portal with the milestones you choose.</span></div>
+            {activeWedding ? <button type="button" className="focus-secondary" disabled={busy} onClick={() => onNavigate?.('clients')}>Set up portal</button> : <span>After setup</span>}</li>}
         </ul>
       </details>}
-    <div className="professional-project-stats" aria-label="Project counts">
-      <div><strong>{weddings.length}</strong><span>Visible projects</span></div>
-      <div><strong>{upcoming}</strong><span>Today &amp; upcoming</span></div>
-      <div><strong>{weddings.length - upcoming}</strong><span>Past wedding dates</span></div>
-    </div>
-    {owner && credits && <div className="professional-project-create">
-      <h3>Organization wedding credits</h3>
-      <div className="professional-project-stats" aria-label="Wedding credit balance">
-        <div><strong>{credits.available}</strong><span>Available</span></div>
-        <div><strong>{credits.used}</strong><span>Redeemed (all time)</span></div>
-        <div><strong>{credits.revoked}</strong><span>Revoked (all time)</span></div>
-      </div>
-      <p>One credit creates one full wedding project. Unused credits do not expire. Existing personal passes remain separate.</p>
-      <ProfessionalCreditCheckout organizationId={organizationId} busy={busy} />
-      <p><a href={'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Professional wedding credits — ' + organizationId)}>Contact support about wedding credits</a></p>
-      {(credits.grants ?? []).length > 0 && <details>
-        <summary>Credit grant and redemption history</summary>
-        <ul className="professional-team-list">{credits.grants.map(grant => <li key={grant.id}>
-          <div><strong>{grant.quantity} {grant.kind === 'purchase' ? 'purchased' : 'complimentary'} {grant.quantity === 1 ? 'credit' : 'credits'}</strong>
-            <p>{new Date(grant.grantedAt).toLocaleDateString('en-IN')} · {grant.available} available · {grant.used} redeemed{grant.revoked > 0 ? ' · ' + grant.revoked + ' revoked' : ''}</p></div>
-        </li>)}</ul>
-      </details>}
-    </div>}
     {owner && creating && <div className="professional-project-create" id="professional-project-create-form">
       <h3>Create a new organization wedding</h3>
       <p>This opens the existing full wedding planner for a new client project. Personal weddings are not moved or duplicated.</p>
@@ -175,12 +164,35 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
         </label>}
         {needsConfirm && <label className="professional-pass-confirm">
           <input type="checkbox" disabled={busy} checked={confirmPass} onChange={event => setConfirmPass(event.target.checked)} required />
-          {useCredit ? 'Spend one organization wedding credit for this project.' : 'Use one available Family Pass for this organization wedding.'}
+          {useCredit ? 'Spend one organization wedding credit for this project.' + (credits?.available ? ' ' + (credits.available - 1) + ' will remain.' : '') : 'Use one available Family Pass for this organization wedding.'}
         </label>}
         {credits && !fundsAvailable && !creationKey.current && <p>No unused {useCredit ? 'organization credit' : 'Family Pass'} is available.</p>}
         <button type="submit" disabled={busy || !name.trim() || !date || !zone.trim() || (templateId !== '' && !selectedTemplate) || (needsConfirm && ((!fundsAvailable && !creationKey.current) || !confirmPass))}>Create wedding</button>
       </form>
     </div>}
+    <div className="professional-project-stats" aria-label="Project counts">
+      <div><strong>{weddings.length}</strong><span>Visible projects</span></div>
+      <div><strong>{upcoming}</strong><span>Today &amp; upcoming</span></div>
+      <div><strong>{weddings.length - upcoming}</strong><span>Past wedding dates</span></div>
+    </div>
+    {owner && credits && <details className="professional-project-create" open={credits.available === 0}>
+      <summary>Wedding credits · {credits.available} available</summary>
+      <div className="professional-project-stats" aria-label="Wedding credit balance">
+        <div><strong>{credits.available}</strong><span>Available</span></div>
+        <div><strong>{credits.used}</strong><span>Redeemed (all time)</span></div>
+        <div><strong>{credits.revoked}</strong><span>Revoked (all time)</span></div>
+      </div>
+      <p>One credit creates one full wedding project. Unused credits do not expire. Existing personal passes remain separate.</p>
+      <ProfessionalCreditCheckout organizationId={organizationId} busy={busy} />
+      <p><a href={'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Professional wedding credits — ' + organizationId)}>Contact support about wedding credits</a></p>
+      {(credits.grants ?? []).length > 0 && <details>
+        <summary>Credit grant and redemption history</summary>
+        <ul className="professional-team-list">{credits.grants.map(grant => <li key={grant.id}>
+          <div><strong>{grant.quantity} {grant.kind === 'purchase' ? 'purchased' : 'complimentary'} {grant.quantity === 1 ? 'credit' : 'credits'}</strong>
+            <p>{new Date(grant.grantedAt).toLocaleDateString('en-IN')} · {grant.available} available · {grant.used} redeemed{grant.revoked > 0 ? ' · ' + grant.revoked + ' revoked' : ''}</p></div>
+        </li>)}</ul>
+      </details>}
+    </details>}
     <div className="professional-project-fields professional-project-filter">
       <label className="focus-field">Search projects<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Wedding name" /></label>
       <label className="focus-field">Wedding date<select value={dateFilter} onChange={event => setDateFilter(event.target.value as DateFilter)}>

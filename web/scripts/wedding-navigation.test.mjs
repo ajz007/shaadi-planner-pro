@@ -128,7 +128,30 @@ try {
     await title('Tasks & assignments').waitFor()
     await page.getByRole('link', { name: 'My weddings', exact: true }).first().waitFor()
     await page.getByRole('link', { name: '← ' + agency.name }).click()
-    await page.locator('.professional-org-heading').getByRole('heading', { name: agency.name }).waitFor()
+    const agencyName = title => page.locator('.professional-org-heading').getByRole('heading', { name: title })
+    await agencyName(agency.name).waitFor()
+    // An agency with weddings opens on what's overdue and who has it.
+    const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10)
+    const me = await page.evaluate(async id => (await (await fetch('/api/workspace/weddings/' + id)).json()).wedding.personId, project.id)
+    for (const [title, offset, assignee] of [['Send reminders', 4, null], ['Freeze hotel rooms', -3, me]]) {
+      await api(page, '/api/workspace/weddings/' + project.id + '/tasks', { title, due: day(offset), assignee, function: null, claimable: false })
+    }
+    const section = title => page.getByRole('navigation', { name: 'Organization sections' }).getByRole('button', { name: title })
+    assert.equal(await section('Dashboard').getAttribute('aria-pressed'), 'true')
+    await page.getByRole('button', { name: 'Refresh' }).click()
+    const deadlines = page.locator('.professional-deadline')
+    await deadlines.nth(1).waitFor()
+    assert.match(await deadlines.nth(0).innerText(), /Freeze hotel rooms[^]*Client [^]*Test owner[^]*Overdue/)
+    assert.match(await deadlines.nth(1).innerText(), /Send reminders[^]*No active assignee/)
+    // New wedding opens the form; a new agency starts at its projects.
+    await page.getByRole('button', { name: 'New wedding' }).click()
+    await page.getByRole('heading', { name: 'Create a new organization wedding' }).waitFor()
+    await page.getByText('Switch organization').click()
+    await page.getByRole('button', { name: agencies[0].name }).click()
+    await agencyName(agencies[0].name).waitFor()
+    await page.getByText('No organization weddings yet.').waitFor()
+    assert.equal(await section('Projects').getAttribute('aria-pressed'), 'true')
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': the agency page scrolls sideways')
     await open('/guests'); await title('Guest List').waitFor()
 
     // A date changed in the invitation studio reaches the rest of the planner.
