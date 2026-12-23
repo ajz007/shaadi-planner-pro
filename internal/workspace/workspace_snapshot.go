@@ -241,7 +241,7 @@ func (a *workspaceHTTP) weddingSnapshot(w http.ResponseWriter, r *http.Request, 
 		for _, pickup := range pickups {
 			values := make([]string, len(section.Columns)+2)
 			values[0], values[1], values[2], values[3] = pickup.Date, pickup.Time, pickup.PickupPoint, pickup.DropPoint
-			values[10], values[11], values[12], values[13] = strconv.Itoa(len(pickup.Passengers)), pickup.Vehicle, pickup.VehicleNumber, pickup.Driver
+			values[10], values[11], values[12], values[13] = strconv.Itoa(len(pickup.Passengers)), pickup.Vehicle, pickup.VehicleNumber, strings.TrimSpace(pickup.Driver+" "+pickup.DriverPhone)
 			values[14], values[15], values[16], values[17] = pickup.Owner, pickup.Status, pickup.DriverConfirmed, pickup.Notes
 			extra := []string{}
 			for index, passenger := range pickup.Passengers {

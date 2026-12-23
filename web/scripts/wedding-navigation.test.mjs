@@ -211,6 +211,30 @@ try {
     await card('Asha').getByText('Driver confirmed: Yes').waitFor()
     await card('Bina').getByText('Driver confirmed: Not recorded').waitFor()
     assert.equal(await card('Chetan').getByText('Driver confirmed').count(), 0)
+    // Guests without a pickup come first, and a card's own buttons record the driver's answer and a late arrival.
+    const checks = page.getByRole('group', { name: 'Pickups to check' })
+    await checks.getByRole('button', { name: 'Guests need a pickup' }).waitFor()
+    await checks.getByRole('button', { name: '1 Driver not confirmed' }).click()
+    await page.getByText('1 of 3 pickups').waitFor()
+    await card('Bina').getByRole('button', { name: 'Driver confirmed' }).click()
+    await page.getByText('Driver confirmed.', { exact: true }).waitFor()
+    await checks.getByRole('button', { name: '3 Pickups' }).click()
+    await card('Bina').getByText('Driver confirmed: Yes').waitFor()
+    await card('Bina').getByRole('button', { name: 'Late or changed' }).click()
+    await page.getByLabel('New arrival date').fill('2027-02-09')
+    await page.getByLabel('New arrival time').fill('12:30')
+    await page.getByLabel('Pickup time').fill('13:00')
+    await page.getByRole('button', { name: 'Save new time' }).click()
+    await card('Bina').getByText('New arrival and pickup time saved.').waitFor()
+    await card('Bina').getByText('9 Feb 2027 · 13:00').waitFor()
+    await card('Bina').getByText('Driver confirmed: Not recorded').waitFor()
+    // The same guest is on another open pickup, which now needs a look.
+    await card('Asha').getByText('Needs review').waitFor()
+    // Moving the arrival again moves the pickup by as much.
+    await card('Bina').getByRole('button', { name: 'Late or changed' }).click()
+    await page.getByLabel('New arrival time').fill('14:00')
+    assert.equal(await page.getByLabel('Pickup time').inputValue(), '14:30')
+    await card('Bina').getByRole('button', { name: 'Cancel' }).click()
 
     // A family wedding keeps its own wording and has no agency link.
     await open('/family-responsibilities'); await title('Family Responsibilities').waitFor()

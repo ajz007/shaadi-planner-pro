@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -43,6 +44,7 @@ type savedPickup struct {
 	Vehicle         string            `json:"vehicle"`
 	VehicleNumber   string            `json:"vehicleNumber"`
 	Driver          string            `json:"driver"`
+	DriverPhone     string            `json:"driverPhone"`
 	OwnerID         string            `json:"ownerId"`
 	Owner           string            `json:"owner"`
 	Status          string            `json:"status"`
@@ -58,7 +60,7 @@ func listPickups(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 		var payload []byte
 		err := rows.Scan(&pickup.ID, &pickup.Date, &pickup.Time, &pickup.PickupPoint, &pickup.DropPoint, &pickup.Vehicle,
 			&pickup.VehicleNumber, &pickup.Driver, &pickup.OwnerID, &pickup.Owner, &pickup.Status, &pickup.DriverConfirmed, &pickup.Notes, &pickup.Revision, &payload,
-			&pickup.PickupPlaceID, &pickup.DropPlaceID, &pickup.PickupDetail, &pickup.DropDetail)
+			&pickup.PickupPlaceID, &pickup.DropPlaceID, &pickup.PickupDetail, &pickup.DropDetail, &pickup.DriverPhone)
 		if err != nil {
 			return err
 		}
@@ -75,7 +77,7 @@ func listPickups(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 		concat_ws(' · ', src.name, NULLIF(p.pickup_point,'')), concat_ws(' · ', dst.name, NULLIF(p.drop_point,'')), p.vehicle,
 		p.vehicle_number, p.driver, COALESCE(p.owner_id::text, ''), COALESCE(o.name, p.imported_owner),
 		p.status, p.driver_confirmed, p.notes, p.revision, COALESCE(passengers.payload, '[]'::jsonb),
-		COALESCE(p.pickup_place_id::text,''), COALESCE(p.drop_place_id::text,''), p.pickup_point, p.drop_point
+		COALESCE(p.pickup_place_id::text,''), COALESCE(p.drop_place_id::text,''), p.pickup_point, p.drop_point, p.driver_phone
 	FROM wedding_pickups p
 	JOIN wedding_memberships m ON m.wedding_id = p.wedding_id AND m.account_id = $2 AND m.role IN ('owner', 'co-organizer')
 	LEFT JOIN wedding_people o ON o.wedding_id = p.wedding_id AND o.id = p.owner_id
@@ -95,11 +97,15 @@ func listPickups(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 	WHERE p.wedding_id = $1 ORDER BY p.pickup_date NULLS LAST, p.pickup_time, p.id`, wedding, actor)
 }
 
+var pickupStatuses = []string{"Planned", "Pending", "Confirmed", "Completed", "Cancelled"}
+
 type pickupInput struct {
 	Date, Time, PickupPoint, DropPoint, Vehicle, VehicleNumber, Driver, OwnerID, Status, DriverConfirmed, Notes string
 	PickupPlaceID, DropPlaceID                                                                                  string
-	Revision                                                                                                    int
-	Passengers                                                                                                  []struct {
+	// Changes only when sent, so a tab opened before this field never clears it.
+	DriverPhone *string
+	Revision    int
+	Passengers  []struct {
 		ID       string
 		Revision int
 	}
@@ -112,6 +118,12 @@ func (p *pickupInput) valid(id string) bool {
 			return false
 		}
 	}
+	if p.DriverPhone != nil {
+		*p.DriverPhone = strings.TrimSpace(*p.DriverPhone)
+		if !validGuestPhone(*p.DriverPhone) {
+			return false
+		}
+	}
 	_, dateErr := time.Parse(time.DateOnly, p.Date)
 	clock, timeErr := time.Parse("15:04", p.Time)
 	if dateErr != nil || timeErr != nil || clock.Format("15:04") != p.Time ||
@@ -119,7 +131,7 @@ func (p *pickupInput) valid(id string) bool {
 		(p.PickupPlaceID != "" && !workspaceUUID.MatchString(p.PickupPlaceID)) ||
 		(p.DropPlaceID != "" && !workspaceUUID.MatchString(p.DropPlaceID)) ||
 		(p.OwnerID != "" && !workspaceUUID.MatchString(p.OwnerID)) || (id != "" && p.Revision < 1) ||
-		(p.Status != "Planned" && p.Status != "Pending" && p.Status != "Confirmed" && p.Status != "Cancelled" && p.Status != "Completed") ||
+		!slices.Contains(pickupStatuses, p.Status) ||
 		(p.DriverConfirmed != "" && p.DriverConfirmed != "Yes" && p.DriverConfirmed != "No") ||
 		len(p.Passengers) == 0 || len(p.Passengers) > 100 {
 		return false
@@ -170,12 +182,8 @@ func (a *workspaceHTTP) savePickup(w http.ResponseWriter, r *http.Request, actor
 		return
 	}
 	saved, err := a.store.savePickup(r.Context(), wedding, actor, id, input)
-	if errors.Is(err, errWorkspaceConflict) {
-		httpx.Fail(w, http.StatusConflict, "The pickup or a passenger’s guest record changed. Refresh the plan and review the latest details.")
-		return
-	}
 	if err != nil {
-		workspaceFailure(w, err)
+		pickupFailure(w, err)
 		return
 	}
 	status := http.StatusOK
@@ -197,19 +205,20 @@ func (s *workspaceStore) savePickup(ctx context.Context, wedding, actor, id stri
 		return "", err
 	}
 	args := []any{wedding, p.Date, p.Time, p.PickupPoint, p.DropPoint, p.Vehicle, p.VehicleNumber, p.Driver,
-		p.OwnerID, p.Status, p.DriverConfirmed, p.Notes, p.PickupPlaceID, p.DropPlaceID}
+		p.OwnerID, p.Status, p.DriverConfirmed, p.Notes, p.PickupPlaceID, p.DropPlaceID, p.DriverPhone}
 	if id == "" {
 		err = scanWorkspace(tx.QueryRowContext(ctx, `INSERT INTO wedding_pickups (wedding_id, pickup_date, pickup_time,
-			pickup_point, drop_point, vehicle, vehicle_number, driver, owner_id, status, driver_confirmed, notes, pickup_place_id, drop_place_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9,'')::uuid, $10, $11, $12, NULLIF($13,'')::uuid, NULLIF($14,'')::uuid) RETURNING id`, args...), &id)
+			pickup_point, drop_point, vehicle, vehicle_number, driver, owner_id, status, driver_confirmed, notes, pickup_place_id, drop_place_id, driver_phone)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9,'')::uuid, $10, $11, $12, NULLIF($13,'')::uuid, NULLIF($14,'')::uuid, COALESCE($15::text,'')) RETURNING id`, args...), &id)
 	} else {
 		args = append(args, id, p.Revision)
 		var updated string
 		err = scanWorkspace(tx.QueryRowContext(ctx, `UPDATE wedding_pickups SET pickup_date = $2, pickup_time = $3,
 			pickup_point = $4, drop_point = $5, vehicle = $6, vehicle_number = $7, driver = $8, owner_id = NULLIF($9,'')::uuid,
 			imported_owner = CASE WHEN $9 = '' THEN imported_owner ELSE '' END,
-			status = $10, driver_confirmed = $11, notes = $12, pickup_place_id=NULLIF($13,'')::uuid, drop_place_id=NULLIF($14,'')::uuid, revision = revision + 1
-			WHERE wedding_id = $1 AND id = $15 AND revision = $16 RETURNING id`, args...), &updated)
+			status = $10, driver_confirmed = $11, notes = $12, pickup_place_id=NULLIF($13,'')::uuid, drop_place_id=NULLIF($14,'')::uuid,
+			driver_phone = COALESCE($15::text, driver_phone), revision = revision + 1
+			WHERE wedding_id = $1 AND id = $16 AND revision = $17 RETURNING id`, args...), &updated)
 		if errors.Is(err, errWorkspaceNotFound) {
 			return "", errWorkspaceConflict
 		}
@@ -236,4 +245,148 @@ func (s *workspaceStore) savePickup(ctx context.Context, wedding, actor, id stri
 		}
 	}
 	return id, tx.Commit()
+}
+
+func pickupFailure(w http.ResponseWriter, err error) {
+	if errors.Is(err, errWorkspaceConflict) {
+		httpx.Fail(w, http.StatusConflict, "The pickup or a passenger’s guest record changed. Refresh the plan and review the latest details.")
+		return
+	}
+	workspaceFailure(w, err)
+}
+
+// pickupProgress records the driver's answer or a new status from the pickup's
+// card. Unlike a full save it doesn't count as reviewing changed arrivals.
+func (a *workspaceHTTP) pickupProgress(w http.ResponseWriter, r *http.Request, actor string) {
+	wedding, id := r.PathValue("wedding"), r.PathValue("pickup")
+	if !workspaceUUID.MatchString(wedding) || !workspaceUUID.MatchString(id) {
+		workspaceFailure(w, errWorkspaceNotFound)
+		return
+	}
+	var input struct {
+		DriverConfirmed, Status *string
+		Revision                int
+	}
+	if !httpx.ReadJSON(w, r, &input) {
+		return
+	}
+	if input.Revision < 1 || (input.DriverConfirmed == nil && input.Status == nil) ||
+		(input.DriverConfirmed != nil && !slices.Contains([]string{"", "Yes", "No"}, *input.DriverConfirmed)) ||
+		(input.Status != nil && !slices.Contains(pickupStatuses, *input.Status)) {
+		workspaceFailure(w, errWorkspaceInput)
+		return
+	}
+	if err := a.store.requireOrganizer(r.Context(), wedding, actor); err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `UPDATE wedding_pickups
+		SET driver_confirmed = COALESCE($4::text, driver_confirmed), status = COALESCE($5::text, status), revision = revision + 1
+		WHERE wedding_id = $1 AND id = $3 AND revision = $6 AND `+planningOrganizer+` RETURNING id`,
+		wedding, actor, id, input.DriverConfirmed, input.Status, input.Revision), &id)
+	if errors.Is(err, errWorkspaceNotFound) {
+		err = errWorkspaceConflict
+	}
+	if err != nil {
+		pickupFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type pickupArrivalInput struct {
+	// When the passengers now arrive, and when to collect them.
+	ArrivalDate, ArrivalTime, Date, Time string
+	Revision                             int
+	Passengers                           []struct {
+		ID       string
+		Revision int
+	}
+}
+
+func (p pickupArrivalInput) valid() bool {
+	for _, day := range []string{p.ArrivalDate, p.Date} {
+		if parsed, err := time.Parse(time.DateOnly, day); err != nil || parsed.Format(time.DateOnly) != day {
+			return false
+		}
+	}
+	for _, clock := range []string{p.ArrivalTime, p.Time} {
+		if parsed, err := time.Parse("15:04", clock); err != nil || parsed.Format("15:04") != clock {
+			return false
+		}
+	}
+	seen := make(map[string]bool)
+	for _, passenger := range p.Passengers {
+		key := strings.ToLower(passenger.ID)
+		if !workspaceUUID.MatchString(key) || passenger.Revision < 1 || seen[key] {
+			return false
+		}
+		seen[key] = true
+	}
+	return p.Revision > 0 && len(seen) > 0 && len(seen) <= 100
+}
+
+// pickupArrival handles a late or changed arrival in one step: the passengers'
+// guest records and the pickup's own time change together, or not at all.
+func (a *workspaceHTTP) pickupArrival(w http.ResponseWriter, r *http.Request, actor string) {
+	wedding, id := r.PathValue("wedding"), r.PathValue("pickup")
+	if !workspaceUUID.MatchString(wedding) || !workspaceUUID.MatchString(id) {
+		workspaceFailure(w, errWorkspaceNotFound)
+		return
+	}
+	var input pickupArrivalInput
+	if !httpx.ReadJSON(w, r, &input) {
+		return
+	}
+	if !input.valid() {
+		httpx.Fail(w, http.StatusUnprocessableEntity, "Enter the new arrival and pickup date and time, and choose at least one passenger.")
+		return
+	}
+	if err := a.store.movePickupArrival(r.Context(), wedding, actor, id, input); err != nil {
+		pickupFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *workspaceStore) movePickupArrival(ctx context.Context, wedding, actor, id string, p pickupArrivalInput) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := lockGuestIdentity(ctx, tx, wedding, actor); err != nil {
+		return err
+	}
+	// A driver who agreed to the old time has not agreed to the new one.
+	// Other passengers' changed arrivals still need a review, so only the ones
+	// chosen here are brought up to date on the pickup.
+	var updated string
+	err = scanWorkspace(tx.QueryRowContext(ctx, `UPDATE wedding_pickups SET pickup_date = $3, pickup_time = $4, revision = revision + 1,
+		driver_confirmed = CASE WHEN pickup_date = $3::date AND pickup_time = $4 THEN driver_confirmed ELSE '' END
+		WHERE wedding_id = $1 AND id = $2 AND revision = $5 RETURNING id`, wedding, id, p.Date, p.Time, p.Revision), &updated)
+	if errors.Is(err, errWorkspaceNotFound) {
+		return errWorkspaceConflict
+	}
+	if err != nil {
+		return err
+	}
+	for _, passenger := range p.Passengers {
+		result, err := tx.ExecContext(ctx, `UPDATE wedding_guests g SET arrival_date = $4, arrival_time = $5::time, revision = g.revision + 1
+			WHERE g.wedding_id = $1 AND g.id = $3 AND g.revision = $6
+			AND (g.departure_date IS NULL OR g.departure_date >= $4::date)
+			AND EXISTS (SELECT 1 FROM wedding_pickup_passengers l WHERE l.wedding_id = $1 AND l.pickup_id = $2 AND l.guest_id = g.id)`,
+			wedding, id, passenger.ID, p.ArrivalDate, p.ArrivalTime, passenger.Revision)
+		if err != nil {
+			return err
+		}
+		if err := checkRSVPRows(result, 1); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE wedding_pickup_passengers SET arrival_date = $4, arrival_time = $5
+			WHERE wedding_id = $1 AND pickup_id = $2 AND guest_id = $3`, wedding, id, passenger.ID, p.ArrivalDate, p.ArrivalTime); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
