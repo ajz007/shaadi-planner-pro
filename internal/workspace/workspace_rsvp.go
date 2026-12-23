@@ -24,6 +24,7 @@ type rsvpLink struct {
 	Label     string     `json:"label"`
 	ExpiresAt time.Time  `json:"expiresAt"`
 	RevokedAt *time.Time `json:"revokedAt"`
+	SentAt    *time.Time `json:"sentAt"`
 	Revision  int        `json:"revision"`
 }
 
@@ -82,8 +83,8 @@ func (a *workspaceHTTP) organizerRSVP(w http.ResponseWriter, r *http.Request, ac
 	}
 	ctx, wedding := r.Context(), r.PathValue("wedding")
 	links, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, link *rsvpLink) error {
-		return row.Scan(&link.ID, &link.Label, &link.ExpiresAt, &link.RevokedAt, &link.Revision)
-	}, `SELECT id,label,expires_at,revoked_at,revision FROM wedding_rsvp_links
+		return row.Scan(&link.ID, &link.Label, &link.ExpiresAt, &link.RevokedAt, &link.SentAt, &link.Revision)
+	}, `SELECT id,label,expires_at,revoked_at,sent_at,revision FROM wedding_rsvp_links
 		WHERE wedding_id=$1 AND `+planningOrganizer+` ORDER BY label,id`, wedding, actor)
 	if err != nil {
 		workspaceFailure(w, err)
@@ -210,16 +211,32 @@ func (a *workspaceHTTP) changeRSVPLink(w http.ResponseWriter, r *http.Request, a
 	if !httpx.ReadJSON(w, r, &input) {
 		return
 	}
-	if input.Revision < 1 || (input.Action != "revoke" && input.Action != "replace") {
+	if input.Revision < 1 || !slices.Contains([]string{"revoke", "replace", "sent", "unsent"}, input.Action) {
 		workspaceFailure(w, errWorkspaceInput)
 		return
 	}
 	wedding := r.PathValue("wedding")
-	token := newRSVPToken()
 	var updated string
+	if input.Action == "sent" || input.Action == "unsent" {
+		err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `
+			UPDATE wedding_rsvp_links SET revision=revision+1,sent_at=CASE WHEN $5 THEN now() END
+			WHERE wedding_id=$1 AND id=$3 AND revision=$4 AND revoked_at IS NULL AND `+planningOrganizer+` RETURNING id`,
+			wedding, actor, id, input.Revision, input.Action == "sent"), &updated)
+		if errors.Is(err, errWorkspaceNotFound) {
+			err = errWorkspaceConflict
+		}
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	token := newRSVPToken()
 	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `
 		UPDATE wedding_rsvp_links SET revision=revision+1,
 			revoked_at=CASE WHEN $5 THEN now() ELSE NULL END,
+			sent_at=CASE WHEN $5 THEN sent_at END,
 			token_hash=CASE WHEN $5 THEN token_hash ELSE $6 END,
 			expires_at=CASE WHEN $5 THEN expires_at ELSE `+rsvpAccessEnd+` END
 		WHERE wedding_id=$1 AND id=$3 AND revision=$4 AND `+planningOrganizer+` RETURNING id`,

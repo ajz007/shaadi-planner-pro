@@ -61,6 +61,8 @@ try {
       requests = []
       await move()
       await title(heading).waitFor()
+      // The idle state can be left over from the last page, so the check has to start first.
+      for (let tries = 0; tries < 50 && !requests.some(path => path.endsWith('/weddings/' + id)); tries++) await wait(100)
       await page.waitForLoadState('networkidle')
       assert.ok(!requests.some(path => path.endsWith('/session') || path.endsWith('/weddings')), name + ': signed-in state was loaded again for ' + heading)
       assert.equal(requests.filter(path => path.endsWith('/weddings/' + id)).length, 1, name + ': access should be checked once for ' + heading)
@@ -137,6 +139,48 @@ try {
     await page.getByRole('heading', { name: 'Guest List', level: 2 }).focus()
     await replies.getByRole('button', { name: '4 All' }).click()
     await page.getByText('4 of 4 guests').waitFor()
+
+    // Each household keeps its functions, link, replies and follow-up on one card, and a new link is not a sent one.
+    await api(page, '/api/workspace/weddings/' + id + '/functions', { name: 'Sangeet night', venue: 'Hall', startsAt: '2027-02-09T19:00' })
+    await open('/guest-rsvp'); await title('Guest RSVP').waitFor()
+    await page.reload()
+    const stages = page.getByRole('group', { name: 'Households by RSVP stage' })
+    await stages.getByRole('button', { name: 'No link yet' }).waitFor()
+    const family = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Sample family' }) })
+    await page.getByLabel('Find household or guest').fill('priya')
+    await page.getByText(/^1 of \d households/).waitFor()
+    await family.getByText('Create link or follow-up').click()
+    await family.getByRole('button', { name: 'Create RSVP link' }).click()
+    await family.getByText('RSVP link created. It has not been sent yet.').waitFor()
+    await stages.getByRole('button', { name: '1 Not marked as sent' }).click()
+    const guestLink = await family.getByLabel('Private link').inputValue()
+    await stages.getByRole('button', { name: /All$/ }).click()
+    await family.getByRole('button', { name: 'Mark as sent' }).click()
+    await family.getByText('Marked as sent.', { exact: true }).waitFor()
+    await stages.getByRole('button', { name: '1 Waiting for reply' }).waitFor()
+    for (const guest of ['Rahul', 'Priya', 'Dev']) {
+      await family.getByLabel('Reply for ' + guest + ' Sample, Sangeet night').selectOption('attending')
+      await family.getByText('Reply saved for ' + guest + ' Sample.').waitFor()
+    }
+    await stages.getByRole('button', { name: '1 All replied' }).waitFor()
+    await family.getByText('3 attending', { exact: true }).waitFor()
+    // Replacing the link keeps the replies, and the new address starts unsent.
+    page.once('dialog', dialog => void dialog.accept())
+    await family.getByRole('button', { name: 'Replace link' }).click()
+    await family.getByText('New RSVP link created. It has not been sent yet.').waitFor()
+    assert.notEqual(await family.getByLabel('Private link').inputValue(), guestLink)
+    await family.getByText('Not marked as sent').waitFor()
+    await family.getByRole('button', { name: 'Add follow-up for Sample family' }).click()
+    await family.getByLabel('Follow up on').fill('2026-01-05')
+    await family.getByLabel('Next step').fill('Ask about parking')
+    await family.getByRole('button', { name: 'Save follow-up' }).click()
+    await family.getByText('Follow-up saved.').waitFor()
+    await stages.getByRole('button', { name: '1 Follow-up due' }).waitFor()
+    await open('/rsvp-follow-up'); await title('RSVP Follow-up').waitFor()
+    await page.getByRole('article').getByText('Ask about parking').waitFor()
+    await page.getByRole('link', { name: 'View function replies for Sample family' }).click()
+    await page.getByText('Opened from RSVP Follow-up').waitFor()
+    await family.getByLabel('Reply for Dev Sample, Sangeet night').waitFor()
 
     // A pickup card shows whether the driver has confirmed.
     await page.evaluate(async id => {
