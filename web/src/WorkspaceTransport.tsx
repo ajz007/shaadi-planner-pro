@@ -8,34 +8,30 @@ import { useEditorFocus } from './useEditorFocus'
 import { useWorkspaceData } from './WorkspaceData'
 import { PlaceDetails } from './WorkspacePlanning'
 import type { Place } from './WorkspacePlanning'
-import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
+import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
+import { CallLink, PickupCard, driverConfirmation, pickupOpen, pickupRoute } from './PickupCard'
+import type { Arrival, Pickup } from './PickupCard'
 
-type Arrival = { date: string; time: string; mode: string; transport: string }
-type Passenger = { id: string; name: string; arrival: Arrival; reviewed: Arrival }
-type Pickup = {
-  id: string; date: string; time: string; pickupPoint: string; dropPoint: string; vehicle: string
-  vehicleNumber: string; driver: string; ownerId: string; owner: string; status: string
-  driverConfirmed: string; notes: string; revision: number; passengers: Passenger[]; needsReview: boolean
-  pickupPlaceId: string; dropPlaceId: string; pickupDetail: string; dropDetail: string
-}
 type Editor = { pickup?: Pickup; guestIds: string[]; date: string; time: string }
 const statusOptions = ['Planned', 'Pending', 'Confirmed', 'Completed', 'Cancelled']
 const fields = [
   ['date', 'Pickup date', 'date'], ['time', 'Pickup time', 'time'], ['pickupPoint', 'Pickup point', 'text'],
   ['dropPoint', 'Drop-off point', 'text'], ['vehicle', 'Vehicle', 'text'], ['vehicleNumber', 'Vehicle number', 'text'],
-  ['driver', 'Driver', 'text'], ['notes', 'Notes', 'text'],
+  ['driver', 'Driver', 'text'], ['driverPhone', 'Driver’s phone', 'tel'], ['notes', 'Notes', 'text'],
 ] as const
 const arrivalLabels: Record<keyof Arrival, string> = {
   date: 'Arrival date', time: 'Arrival time', mode: 'Arrival mode', transport: 'Transport required',
 }
 
+function closeMenu(item: HTMLElement) {
+  const menu = item.closest('details')
+  if (menu) menu.open = false
+  menu?.querySelector('summary')?.focus()
+}
+
 const groupArrival = (guest: Guest) => [shownDate(guest.arrivalDate), guest.arrivalTime, guest.arrivalMode].filter(Boolean).join(' · ') || 'Arrival not recorded'
 const displayChange = (field: keyof Arrival, value: string) => value ? (field === 'date' ? shownDate(value) : value) : 'Not recorded'
-const pickupRoute = (pickup: Pickup) => pickup.pickupPoint + ' → ' + pickup.dropPoint
 const vehicleDetails = (pickup: Pickup) => [pickup.vehicle, pickup.vehicleNumber, pickup.driver].filter(Boolean).join(' · ')
-// Finished and cancelled pickups no longer need an answer.
-const driverConfirmation = (pickup: Pickup) => pickup.driverConfirmed ? 'Driver confirmed: ' + pickup.driverConfirmed
-  : ['Completed', 'Cancelled'].includes(pickup.status) ? '' : 'Driver confirmed: Not recorded'
 const byPickupTime = (a: Pickup, b: Pickup) => (a.date || '9999').localeCompare(b.date || '9999') ||
   (a.time || '99').localeCompare(b.time || '99') || pickupRoute(a).localeCompare(pickupRoute(b))
 
@@ -45,14 +41,17 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
 }) {
   const { preview, request } = useWorkspaceData()
   const [data, setData] = useState<{ guests: Guest[]; pickups: Pickup[] }>()
-  const [date, setDate] = useState('')
+  // Until a date is chosen, today is shown when it has pickups or arrivals to collect.
+  const [chosenDate, setDate] = useState<string>()
   const [sortBy, setSortBy] = useState('date')
-  const [reviewOnly, setReviewOnly] = useState(false)
+  const [view, setView] = useState<'' | 'unassigned' | 'unconfirmed' | 'review'>('')
   const [editor, setEditor] = useState<Editor>()
   const [editorKey, setEditorKey] = useState(0)
   const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // The pickup the last quick change was for, so its result shows on that card.
+  const [noticeAt, setNoticeAt] = useState('')
   const [guestQuery, setGuestQuery] = useState('')
   const [passengerLabel, setPassengerLabel] = useState('')
   const base = '/weddings/' + wedding.id
@@ -79,13 +78,20 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
   const pickups = data?.pickups ?? []
   const scheduled = new Set(pickups.filter(pickup => pickup.status !== 'Cancelled').flatMap(pickup => pickup.passengers.map(guest => guest.id)))
   const dates = [...new Set([...guests.map(guest => guest.arrivalDate), ...pickups.map(pickup => pickup.date)].filter(Boolean))].sort()
-  const visible = pickups.filter(pickup => (!date || (pickup.date || 'missing') === date) && (!reviewOnly || pickup.needsReview))
+  const needsPickup = guests.filter(guest => guest.transportRequired === 'Yes' && !scheduled.has(guest.id))
+  const date = chosenDate ?? (needsPickup.some(guest => guest.arrivalDate === today) || pickups.some(pickup => pickup.date === today) ? today : '')
+  const onDate = pickups.filter(pickup => !date || (pickup.date || 'missing') === date)
+  const unconfirmed = (pickup: Pickup) => pickupOpen(pickup) && pickup.driverConfirmed !== 'Yes'
+  const visible = onDate.filter(pickup => view === 'review' ? pickup.needsReview : view !== 'unconfirmed' || unconfirmed(pickup))
     .sort((a, b) => {
       if (sortBy === 'review') return Number(b.needsReview) - Number(a.needsReview) || byPickupTime(a, b)
       if (sortBy === 'route') return pickupRoute(a).localeCompare(pickupRoute(b)) || byPickupTime(a, b)
       return byPickupTime(a, b)
     })
-  const pending = guests.filter(guest => guest.transportRequired === 'Yes' && !scheduled.has(guest.id) && (!date || (guest.arrivalDate || 'missing') === date))
+  const pending = needsPickup.filter(guest => !date || (guest.arrivalDate || 'missing') === date)
+  const summary = ([['', 'Pickups', onDate.length], ['unassigned', pending.length === 1 ? 'Guest needs a pickup' : 'Guests need a pickup', pending.length],
+    ['unconfirmed', 'Driver not confirmed', onDate.filter(unconfirmed).length], ['review', 'Arrival changed', onDate.filter(pickup => pickup.needsReview).length]] as const)
+    .filter(([value, , count]) => !value || count > 0 || value === view)
   const groups = new Map<string, Guest[]>()
   for (const guest of pending) {
     const key = JSON.stringify([guest.arrivalDate, guest.household || guest.id])
@@ -103,7 +109,23 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
   function open(next: Editor, trigger: HTMLButtonElement) {
     returnTarget.current = trigger
     setEditorKey(current => current + 1)
-    setEditor(next); setGuestQuery(''); setPassengerLabel(''); setError(''); setFeedback('')
+    setEditor(next); setGuestQuery(''); setPassengerLabel(''); setError(''); setFeedback(''); setNoticeAt('')
+  }
+
+  // A change made on a pickup's card, without opening its form.
+  async function quickSave(pickup: Pickup, action: 'progress' | 'arrival', body: object, done: string) {
+    setBusy(true); setNoticeAt(pickup.id); setError(''); setFeedback('')
+    try {
+      await request(base + '/transportation/' + pickup.id + '/' + action, body)
+      setFeedback(done)
+      await load().catch(() => setError('The change was saved. Refresh to see the latest plan.'))
+      return true
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not save the change.')
+      return false
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -137,6 +159,9 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
     open({ pickup, guestIds: pickup.passengers.map(guest => guest.id), date: pickup.date, time: pickup.time }, trigger)
   }
 
+  const byGuest = new Map(guests.map(guest => [guest.id, guest]))
+  const noticeOnCard = !workbookView && visible.some(pickup => pickup.id === noticeAt)
+  const notices = <><SavedNotice>{feedback}</SavedNotice><ErrorNotice onRetry={data ? undefined : retry}>{error}</ErrorNotice></>
   const printable = visible.filter(pickup => pickup.status !== 'Cancelled')
   const placeFor = (id: string) => places.find(place => place.id === id)
   const routePlaces = (pickup: Pickup) => [
@@ -161,19 +186,30 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
         <div className="focus-actions">
           <button disabled={!data || busy || preview}
             onClick={event => open({ guestIds: [], date: date === 'missing' ? '' : date, time: '' }, event.currentTarget)}>Add pickup</button>
-          <button className="focus-secondary" disabled={busy} onClick={() => {
-            setEditor(undefined); setError(''); setFeedback('')
-            void load().catch(error => setError(error.message))
-          }}>Refresh transportation</button>
-          {data && <PrintSection title="Pickup plan" weddingName={wedding.name} buttonLabel="Print pickup plan"
-            filters={(date === 'missing' ? 'Date not recorded' : date ? shownDate(date) : 'All pickup dates') + (reviewOnly ? ' · Needs review only' : '')}
+          <details className="wedding-tools guest-list-menu">
+            <summary className="focus-secondary">List options</summary>
+            <div>
+              <button type="button" className="focus-secondary" disabled={busy} onClick={event => {
+                closeMenu(event.currentTarget)
+                setEditor(undefined); setError(''); setFeedback(''); setNoticeAt('')
+                void load().catch(error => setError(error.message))
+              }}>Refresh transportation</button>
+              {data && <button type="button" className="focus-secondary" onClick={event => { closeMenu(event.currentTarget); window.print() }}>Print pickup plan</button>}
+            </div>
+          </details>
+          {data && <PrintSection title="Pickup plan" weddingName={wedding.name} button={false}
+            filters={(date === 'missing' ? 'Date not recorded' : date ? shownDate(date) : 'All pickup dates') + (view === 'review' ? ' · Arrival changed only' : view === 'unconfirmed' ? ' · Driver not confirmed only' : '')}
             columns={['Date', 'Time', 'Route', 'Addresses', 'Passengers', 'Vehicle / driver', 'Owner', 'Status']}
             records={printable.map(pickup => [shownDate(pickup.date), pickup.time, pickupRoute(pickup),
               routePlaces(pickup).filter(({ place }) => place).map(({ label, place }) => label + ' ' + place?.address).join(' · '),
-              pickup.passengers.map(passenger => passenger.name).join(', '), vehicleDetails(pickup),
+              pickup.passengers.map(passenger => passenger.name).join(', '), [vehicleDetails(pickup), pickup.driverPhone].filter(Boolean).join(' · '),
               pickup.owner, pickup.needsReview ? 'Needs review' : pickup.status])} />}
         </div>
       </div>
+      {data && <div className="guest-summary" role="group" aria-label="Pickups to check">
+        {summary.map(([value, label, count]) => <button type="button" className="focus-secondary" key={value} aria-pressed={view === value}
+          onClick={() => setView(value)}><strong>{count}</strong> {label}</button>)}
+      </div>}
       <div className="focus-filters transport-filters">
       <label className="focus-field">Pickup and arrival date<select aria-label="Pickup and arrival date" value={date} onChange={event => setDate(event.target.value)}>
         <option value="">All dates</option><option value={today}>Today · {shownDate(today)}</option>
@@ -183,14 +219,13 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
       <label className="focus-field">Sort by<select aria-label="Sort by" value={sortBy} onChange={event => setSortBy(event.target.value)}>
         <option value="date">Pickup date and time</option><option value="review">Needs review first</option><option value="route">Route</option>
       </select></label>
-      <label className="transport-review-filter"><input type="checkbox" checked={reviewOnly} onChange={event => setReviewOnly(event.target.checked)} /> Only pickups needing review</label>
       {data && <div className="filter-summary">
-        <p role="status">{visible.length} pickups · {visible.filter(pickup => pickup.needsReview).length} need review · {pending.length} guests still need transport</p>
-        <button className="focus-secondary" disabled={!date && !reviewOnly} onClick={() => { setDate(''); setReviewOnly(false) }}>Clear filters</button>
+        <p role="status">{visible.length} of {pickups.length} pickups{date && date !== 'missing' && ' · ' + (date === today ? 'Today' : shownDate(date))}</p>
+        <button className="focus-secondary" disabled={!date && !view} onClick={() => { setDate(''); setView('') }}>Clear filters</button>
       </div>}
       </div>
-      <SavedNotice>{feedback}</SavedNotice>
-      <ErrorNotice onRetry={data ? undefined : retry}>{error}</ErrorNotice>
+      {!noticeOnCard && notices}
+      {!data && !error && <LoadingNotice>Loading transportation…</LoadingNotice>}
     </section>
     {editor && <form key={editorKey} className="focus-card transport-panel" onSubmit={event => void save(event)}>
       <h2 ref={heading} tabIndex={-1}>{current ? (current.needsReview ? 'Review pickup' : 'Edit pickup') : 'Add pickup'}</h2>
@@ -207,7 +242,8 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
             ? <VoiceField key={field} name={field} label={label} multiline={field === 'notes'}
               defaultValue={field === 'pickupPoint' ? current?.pickupDetail : field === 'dropPoint' ? current?.dropDetail : current?.[field]} />
             : <label className="focus-field" key={field}>{label}
-              <input name={field} type={type} required defaultValue={field === 'date' ? editor.date : editor.time} /></label>)}
+              <input name={field} type={type} required={type !== 'tel'} maxLength={type === 'tel' ? 40 : undefined}
+                defaultValue={field === 'date' ? editor.date : field === 'time' ? editor.time : current?.driverPhone ?? ''} /></label>)}
           <label className="focus-field">Pickup owner<select name="ownerId" defaultValue={current?.ownerId ?? ''}>
             <option value="">{current?.owner && !current.ownerId ? 'Keep ' + current.owner : 'Unassigned'}</option>
             {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
@@ -248,35 +284,9 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
       </fieldset>
       <ErrorNotice>{error}</ErrorNotice>
     </form>}
-    <section className="focus-card transport-panel">
-      <h2>Saved pickups</h2>
-      {data && !visible.length && <p>No pickups for this selection.</p>}
-      {workbookView && visible.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Transportation table">
-        <table className="imported-records workspace-sheet"><thead><tr>{['Route', 'Date and time', 'Passengers', 'Vehicle / driver', 'Owner', 'Status', 'Action'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-          <tbody>{visible.map(pickup => <tr key={pickup.id}>
-            <th scope="row">{pickupRoute(pickup)}{routeDetails(pickup)}</th><td>{shownDate(pickup.date)} {pickup.time}</td>
-            <td>{pickup.passengers.length} · {pickup.passengers.map(guest => guest.name).join(', ')}</td>
-            <td>{vehicleDetails(pickup)}{driverConfirmation(pickup) && <small>{driverConfirmation(pickup)}</small>}</td><td>{pickup.owner}</td>
-            <td>{pickup.needsReview ? <><span className="focus-chip pickup-review">Needs review</span>
-              <details className="focus-completed"><summary>Arrival changes</summary>{pickupChanges(pickup)}</details></> : pickup.status}</td>
-            <td><button className="focus-secondary" disabled={busy || preview}
-              onClick={event => editPickup(pickup, event.currentTarget)}>{pickup.needsReview ? 'Review pickup' : 'Edit pickup'}</button></td>
-          </tr>)}</tbody></table>
-      </div> : <div className="focus-record-grid">{visible.map(pickup => <article className="focus-card" key={pickup.id}>
-        <div className="focus-heading"><h3>{pickupRoute(pickup)}</h3>
-          <span className={pickup.needsReview ? 'focus-chip pickup-review' : 'focus-chip'}>{pickup.needsReview ? 'Needs review' : pickup.status || 'Status not set'}</span></div>
-        <p>{[shownDate(pickup.date), pickup.time, vehicleDetails(pickup), pickup.owner].filter(Boolean).join(' · ')}</p>
-        {driverConfirmation(pickup) && <p>{driverConfirmation(pickup)}</p>}
-        <p>{pickup.passengers.length} passengers · {pickup.passengers.map(guest => guest.name).join(', ')}</p>
-        {routeDetails(pickup)}
-        {pickup.needsReview && pickupChanges(pickup)}
-        <button className="focus-secondary" disabled={busy || preview}
-          onClick={event => editPickup(pickup, event.currentTarget)}>{pickup.needsReview ? 'Review pickup' : 'Edit pickup'}</button>
-      </article>)}</div>}
-    </section>
-    <section className="focus-card transport-panel">
-      <h2>Guests still needing transport</h2>
-      {!data ? <LoadingNotice>Loading transportation…</LoadingNotice> : !waiting.length ? <p>All guests in this selection who need transport have a pickup.</p> : <div className="focus-record-grid">
+    {data && (view === 'unassigned' || (!view && waiting.length > 0)) && <section className="focus-card transport-panel">
+      <h2>Guests who need a pickup</h2>
+      {!waiting.length ? <EmptyNotice>Everyone in this selection who needs transport has a pickup.</EmptyNotice> : <div className="focus-record-grid">
         {waiting.map(group => <article className="focus-card" key={group[0].id}>
           <h3>{group[0].household || group[0].name}</h3><p>{shownDate(group[0].arrivalDate) || 'Arrival date not recorded'}</p>
           <ul>{group.map(guest => <li key={guest.id}>{guest.name} · {groupArrival(guest)}</li>)}</ul>
@@ -285,6 +295,27 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
             time: group.every(guest => guest.arrivalTime === group[0].arrivalTime) ? group[0].arrivalTime : '',
           }, event.currentTarget)}>Assign pickup</button>
         </article>)}</div>}
-    </section>
+    </section>}
+    {data && view !== 'unassigned' && <section className="focus-card transport-panel">
+      <h2>Pickups</h2>
+      {!visible.length && <EmptyNotice>{pickups.length ? 'No pickups for this selection.' : 'No pickups yet.'}</EmptyNotice>}
+      {workbookView && visible.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Transportation table">
+        <table className="imported-records workspace-sheet"><thead><tr>{['Route', 'Date and time', 'Passengers', 'Vehicle / driver', 'Owner', 'Status', 'Action'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+          <tbody>{visible.map(pickup => <tr key={pickup.id}>
+            <th scope="row">{pickupRoute(pickup)}{routeDetails(pickup)}</th><td>{shownDate(pickup.date)} {pickup.time}</td>
+            <td>{pickup.passengers.length} · {pickup.passengers.map(guest => guest.name).join(', ')}</td>
+            <td>{vehicleDetails(pickup)} <CallLink name={pickup.driver || 'the driver'} phone={pickup.driverPhone} />{driverConfirmation(pickup) && <small>{driverConfirmation(pickup)}</small>}</td><td>{pickup.owner}</td>
+            <td>{pickup.needsReview ? <><span className="focus-chip pickup-review">Needs review</span>
+              <details className="focus-completed"><summary>Arrival changes</summary>{pickupChanges(pickup)}</details></> : pickup.status}</td>
+            <td><button className="focus-secondary" disabled={busy || preview}
+              onClick={event => editPickup(pickup, event.currentTarget)}>{pickup.needsReview ? 'Review pickup' : 'Edit pickup'}</button></td>
+          </tr>)}</tbody></table>
+      </div> : <div className="focus-record-grid">{visible.map(pickup => <PickupCard key={pickup.id} pickup={pickup} guests={byGuest} today={today}
+        disabled={busy || preview} busy={busy} notice={noticeAt === pickup.id && notices} directions={routeDetails(pickup)} changes={pickupChanges(pickup)}
+        onProgress={change => void quickSave(pickup, 'progress', { ...change, revision: pickup.revision },
+          change.status ? 'Pickup completed.' : 'Driver confirmed.')}
+        onArrival={change => quickSave(pickup, 'arrival', change, 'New arrival and pickup time saved.')}
+        onEdit={trigger => editPickup(pickup, trigger)} />)}</div>}
+    </section>}
   </>
 }

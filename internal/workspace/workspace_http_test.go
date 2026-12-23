@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	"image/jpeg"
 	"io"
@@ -539,6 +540,62 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	request("POST", path+"/claim", `{"task":"`+openTask+`"}`, origin, brother, 200)
 	request("POST", path+"/complete", `{"task":"`+openTask+`","revision":2,"done":true}`, origin, brother, 200)
 	request("POST", path+"/complete", `{"task":"`+openTask+`","revision":2,"done":false}`, origin, owner, 409)
+	// A pickup's own card: the driver's answer, a status, and a late arrival.
+	func() {
+		pickups := func() (list []savedPickup) {
+			t.Helper()
+			if err := json.Unmarshal(request("GET", path+"/transportation", "", "", owner, 200).Body.Bytes(), &list); err != nil {
+				t.Fatal(err)
+			}
+			return list
+		}
+		if len(pickups()) != 0 {
+			t.Fatal("expected no pickups yet")
+		}
+		var riders []string
+		for _, name := range []string{"Rider One", "Rider Two"} {
+			id := stringValue(request("POST", path+"/guests", `{"name":"`+name+`","arrivalDate":"2027-02-14","arrivalTime":"10:00","departureDate":"2027-02-16"}`, origin, owner, 201), "id")
+			riders = append(riders, `{"id":"`+id+`","revision":1}`)
+		}
+		body := func(phone, confirmed string, revision int) string {
+			return fmt.Sprintf(`{"date":"2027-02-14","time":"10:30","pickupPoint":"Airport","dropPoint":"Hotel","driver":"Ravi",%s"status":"Planned","driverConfirmed":"%s","revision":%d,"passengers":[%s]}`,
+				phone, confirmed, revision, strings.Join(riders, ","))
+		}
+		request("POST", path+"/transportation", body(`"driverPhone":"`+strings.Repeat("9", 41)+`",`, "", 0), origin, owner, 422)
+		pickup := path + "/transportation/" + stringValue(request("POST", path+"/transportation", body(`"driverPhone":" +91 98765 43210 ",`, "", 0), origin, owner, 201), "id")
+		// An older tab doesn't send the phone, and must not clear it.
+		request("POST", pickup, body("", "", 1), origin, owner, 200)
+		if saved := pickups()[0]; saved.DriverPhone != "+91 98765 43210" {
+			t.Fatalf("driver phone not kept: %q", saved.DriverPhone)
+		}
+		request("POST", pickup+"/progress", `{"driverConfirmed":"Yes","revision":2}`, origin, brother, 404)
+		request("POST", pickup+"/progress", `{"driverConfirmed":"Perhaps","revision":2}`, origin, owner, 422)
+		request("POST", pickup+"/progress", `{"driverConfirmed":"Yes","revision":2}`, origin, owner, 204)
+		request("POST", pickup+"/progress", `{"driverConfirmed":"No","revision":2}`, origin, owner, 409)
+		before := pickups()[0]
+		if before.DriverConfirmed != "Yes" || before.Status != "Planned" || before.Driver != "Ravi" || len(before.Passengers) != 2 {
+			t.Fatalf("driver confirmation changed something else: %+v", before)
+		}
+		late := before.Passengers[0]
+		arrival := func(day, clock string, guestRevision int) string {
+			return fmt.Sprintf(`{"arrivalDate":"%s","arrivalTime":"%s","date":"2027-02-14","time":"16:15","revision":3,"passengers":[{"id":"%s","revision":%d}]}`,
+				day, clock, late.ID, guestRevision)
+		}
+		request("POST", pickup+"/arrival", arrival("2027-02-14", "15:30", 1), origin, brother, 404)
+		request("POST", pickup+"/arrival", arrival("2027-02-14", "25:00", 1), origin, owner, 422)
+		request("POST", pickup+"/arrival", arrival("2027-02-14", "15:30", 8), origin, owner, 409)
+		request("POST", pickup+"/arrival", arrival("2027-02-17", "15:30", 1), origin, owner, 409) // after they leave
+		if after := pickups()[0]; after.Time != "10:30" || after.Revision != 3 {
+			t.Fatalf("a refused arrival moved the pickup: %+v", after)
+		}
+		request("POST", pickup+"/arrival", arrival("2027-02-14", "15:30", 1), origin, owner, 204)
+		after := pickups()[0]
+		if after.Time != "16:15" || after.DriverConfirmed != "" || after.NeedsReview || after.Passengers[0].Arrival.Time != "15:30" || after.Passengers[0].Revision != 2 ||
+			after.Passengers[1].Arrival != before.Passengers[1].Arrival || after.Passengers[1].Revision != 1 {
+			t.Fatalf("late arrival should move the pickup and only the chosen guest: %+v", after)
+		}
+		request("POST", pickup+"/progress", `{"status":"Completed","revision":4}`, origin, owner, 204)
+	}()
 	request("POST", "/api/workspace/logout", "{}", origin, brother, 204)
 	request("GET", path, "", "", brother, 401)
 

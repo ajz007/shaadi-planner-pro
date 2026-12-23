@@ -176,6 +176,15 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .transport-passengers input { width: 1.25rem; height: 1.25rem; }
 .pickup-review { background: #ffedc9; color: #694900; }
 .transport-filters { padding-inline: 0; }
+.pickup-card .focus-heading { align-items: start; }
+.pickup-card dd a { white-space: nowrap; }
+.pickup-card .focus-actions { margin-top: .75rem; }
+.pickup-card dd > a { display: inline-block; padding: .35rem 0; }
+.pickup-card .guest-arrangements .pickup-unconfirmed { color: #8a4b12; font-weight: 650; }
+.pickup-others { padding: .55rem .75rem; border-radius: .5rem; background: #ffedc9; color: #694900; }
+.pickup-arrivals { margin: .5rem 0; padding: .5rem .75rem; border: 1px solid #dce4d8; border-radius: .5rem; }
+.pickup-arrivals label { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; min-height: 2.75rem; }
+.pickup-arrivals input { width: 1.25rem; height: 1.25rem; }
 .transport-review-filter { display: flex; align-items: center; min-height: 2.75rem; gap: .35rem; }
 .workspace-sheet { border-collapse: separate; border-spacing: 0; }
 .workspace-sheet th:first-child { position: sticky; left: 0; z-index: 1; min-width: 8rem; background: #fffefa; box-shadow: 1px 0 #dce4d8; }
