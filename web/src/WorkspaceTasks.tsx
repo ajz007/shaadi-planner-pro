@@ -64,7 +64,7 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
     }}>
       <label className="focus-field">Assign to<select name="assignee" defaultValue={task.assignee ?? ''} disabled={busy}>
         <option value="">No owner</option>{people.map(person => <option key={person.id} value={person.id}>
-          {person.name}{person.id === wedding.personId ? ' (me)' : !preview && !person.joined ? ' (not joined yet)' : ''}</option>)}
+          {person.name}{person.id === wedding.personId ? ' (me)' : !preview && !person.joined ? ' (no access yet)' : ''}</option>)}
       </select></label>
       <button disabled={busy} className="focus-secondary">Save owner</button>
     </form>
@@ -77,7 +77,7 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
   const rows = (items: Task[], label: string, claim = false) => workbookView
     ? <div className="table-scroll" tabIndex={0} role="region" aria-label={label + ' table'}>
       <table className="imported-records"><thead><tr><th>Task</th><th>Status</th><th>Due</th><th>Owner</th><th>Action</th></tr></thead>
-        <tbody>{items.map(task => <tr key={task.id}><td>{task.title}{outcome(task)}</td><td>{status(task)}</td><td>{task.due}</td><td>{ownerName(task)}</td>
+        <tbody>{items.map(task => <tr key={task.id}><td>{task.title}{task.shared && <small> · Shared with your client</small>}{outcome(task)}</td><td>{status(task)}</td><td>{task.due}</td><td>{ownerName(task)}</td>
           <td>{action(task, claim)}{reassign(task)}</td></tr>)}</tbody></table>
     </div>
     : <ul className="task-list">{items.map(task => <li key={task.id} className={task.done ? 'is-done' : undefined}>
@@ -111,7 +111,7 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
     {unassigned.length > 0 && card('No owner yet', unassigned, list(unassigned, 'No owner yet'))}
     {view === 'unassigned' && !help.length && !unassigned.length && <EmptyNotice>Every open task has an owner.</EmptyNotice>}
     {team.map(({ person, items }) => <div key={person.id}>{card(person.name, items, <>
-      {!person.joined && !preview && items.some(task => !task.done) && <p className="task-not-joined">{person.name} hasn’t joined yet, so can’t see these tasks.
+      {!person.joined && !preview && items.some(task => !task.done) && <p className="task-not-joined">{person.name} doesn’t have access to this wedding, so can’t see these tasks.
         {inviteHref && <>{' '}<a href={inviteHref}>Invite</a></>}</p>}
       {list(items, person.name)}</>)}</div>)}
   </div>

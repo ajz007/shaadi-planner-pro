@@ -11,14 +11,19 @@ const devices: Record<Device, { width: number; height: number; label: string }> 
   video: { width: 390, height: 820, label: 'Video' },
 }
 
+// Matches the phone layout in studio.css.
+export const phoneScreen = '(max-width: 760px)'
+
 // The live preview runs the real guest page inside an iframe. Designs use
 // full-screen openings, lock scrolling and bring their own fonts and styles,
 // so they need their own document; the iframe gets the draft by postMessage.
 // With video, a third "Video" view shows it in place of the page (the public
 // /invitations page passes the design's sample video). onDevice reports the
 // chosen view, so a page can give the desktop preview more room.
-export function PreviewFrame({ draft, focus, label = 'Live preview', video, onDevice }: {
-  draft: PreviewDraft; focus?: SectionKey; label?: string; video?: ReactNode; onDevice?: (device: Device) => void
+// sample names the guest the greeting is made for, so nobody takes it for a real one.
+// full gives the page the whole space on phones, without a drawn phone around it.
+export function PreviewFrame({ draft, focus, label = 'Live preview', video, onDevice, sample, full = false }: {
+  draft: PreviewDraft; focus?: SectionKey; label?: string; video?: ReactNode; onDevice?: (device: Device) => void; sample?: string; full?: boolean
 }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const stage = useRef<HTMLDivElement>(null)
@@ -26,6 +31,14 @@ export function PreviewFrame({ draft, focus, label = 'Live preview', video, onDe
   const [device, setDevice] = useState<Device>('phone')
   const [scale, setScale] = useState(1)
   const size = devices[device]
+  const [phone, setPhone] = useState(() => window.matchMedia(phoneScreen).matches)
+  useEffect(() => {
+    const screen = window.matchMedia(phoneScreen)
+    const change = () => { ready.current = false; setPhone(screen.matches) }
+    screen.addEventListener('change', change)
+    return () => screen.removeEventListener('change', change)
+  }, [])
+  const fills = full && phone
 
   const send = (message: Outgoing) => {
     if (ready.current) frame.current?.contentWindow?.postMessage({ source: 'shaadi-studio', ...message }, window.location.origin)
@@ -59,14 +72,22 @@ export function PreviewFrame({ draft, focus, label = 'Live preview', video, onDe
     return () => { observer.disconnect(); window.removeEventListener('resize', fit) }
   }, [size.width, size.height])
 
+  const sampleNote = sample && <p className="studio-sample">“{sample}” is a sample name. Each guest sees their own.</p>
+  const replay = <button type="button" className="focus-secondary" onClick={() => send({ type: 'replay' })}>Replay opening</button>
+
+  if (fills) return <section className="studio-preview is-full" aria-label={label}>
+    <div className="studio-preview-bar">{sampleNote}{replay}</div>
+    <iframe key="full" ref={frame} src="/invitation-preview?embed" title={label} />
+  </section>
   return <section className="studio-preview" aria-label={label}>
     <div className="studio-preview-bar">
       <div className="studio-segmented" role="group" aria-label="Preview size">
         {(Object.keys(devices) as Device[]).filter(key => key !== 'video' || video).map(key => <button key={key} type="button" aria-pressed={device === key}
           onClick={() => { ready.current = false; setDevice(key); onDevice?.(key) }}>{devices[key].label}</button>)}
       </div>
-      {device !== 'video' && <button type="button" className="focus-secondary" onClick={() => send({ type: 'replay' })}>Replay opening</button>}
+      {device !== 'video' && replay}
     </div>
+    {sampleNote}
     <div className="studio-stage" ref={stage}>
       {device === 'video' ? <div className="studio-video-view">{video}</div>
         : <div className="studio-device-box" style={{ width: size.width * scale, height: size.height * scale }}>

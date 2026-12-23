@@ -206,7 +206,7 @@ export function WhatsAppVideo({ path, publishedAt, weddingName, invitationOnly =
                 Making your video{video && video.progress > 0 ? ' · ' + Math.round(video.progress * 100) + '%' : ''}. This usually takes under a minute.</p>}
               {video?.status === 'failed' && <p className="studio-video-status" role="alert">We couldn’t make this video. Try again.</p>}
               {waiting && <p className="studio-video-status">Publish the invitation to make this video. It shows what guests see.
-                {onPublish && <> <button type="button" className="studio-link" onClick={onPublish}>Go to 4. Publish & send</button></>}</p>}
+                {onPublish && <> <button type="button" className="studio-link" onClick={onPublish}>Go to 4. Share</button></>}</p>}
               {otherDesign && !busy(video) && <p className="studio-video-status">Made with {designName(video?.templateId)}. Make it again to use {designName(design)}.</p>}
               {outdated && !remake && !busy(video) && <p className="studio-video-status">Made before your latest publish. Make it again to include the changes.</p>}
               {shareReady === kind && <p className="studio-video-status" role="status">Your video is ready. Tap “Ready: tap to share” to open WhatsApp.</p>}
