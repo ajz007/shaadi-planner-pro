@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AppErrorBoundary } from './AppErrorBoundary'
+import { ConnectionNotice, offerInstall } from './InstallApp'
 import './styles.css'
 import { PublicFooter, PublicHome, PublicInfoPage, publicPages } from './PublicPages'
 import { Shop, shopProduct, weddingPass } from './Shop'
@@ -346,8 +347,10 @@ function App() {
   const purchasePage = path === '/shop/purchase' || path === '/excel-kit/purchase'
   const analyticsPath = purchasePage || path === '/shop' || path === '/invitations' || path === '/invitations/design' || professionalPublic || item || (path === '/' && !hash) ? path : undefined
   return <ShopMeasurement pageKey={publicPage ? path + section : undefined} analyticsPath={analyticsPath} item={item} demo={demo || sample}>
+    {path === '/' && hash && <ConnectionNotice />}
     <AppErrorBoundary key={path + screen} resetKey={path + section}>{content}</AppErrorBoundary>
   </ShopMeasurement>
 }
 
+if (window.location.pathname === '/') offerInstall()
 createRoot(document.getElementById('root')!).render(<App />)

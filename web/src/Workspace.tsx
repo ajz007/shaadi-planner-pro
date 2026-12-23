@@ -14,6 +14,7 @@ import { WorkspaceFinance } from './WorkspaceFinance'
 import type { Finance } from './WorkspaceFinance'
 import { financeTotals } from './financeLinks'
 import { WorkspaceSettleUp } from './WorkspaceSettleUp'
+import { InstallApp } from './InstallApp'
 import { WorkspaceBudget } from './WorkspaceBudget'
 import { VoiceField, VoiceNotice } from './VoiceField'
 import { functionLocalTime, WorkspaceFunctionReadiness, WorkspacePlaces } from './WorkspacePlanning'
@@ -762,6 +763,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
             </>}
           </li>)}
         </ul>}
+        {!!weddings?.length && <InstallApp />}
         <div className="focus-actions wedding-list-actions">
           <a className={weddings?.length ? 'focus-secondary' : 'package-button'} href="#workspace/setup">Create a wedding</a>
           <a className="focus-secondary" href="#workspace/join">Join a wedding</a>

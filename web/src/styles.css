@@ -73,3 +73,7 @@ button:disabled { opacity: .55; cursor: default; }
   .response label { grid-template-columns: 1fr auto; }
   .response select { grid-column: 1 / -1; }
 }
+
+.connection-notice { position: sticky; top: 0; z-index: 45; }
+.connection-notice p { margin: 0; padding: .6rem 1rem; background: #ffedc9; color: #5c3a06; border-bottom: 1px solid #f0c987; text-align: center; line-height: 1.4; }
+@media print { .connection-notice { display: none; } }

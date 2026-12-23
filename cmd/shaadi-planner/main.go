@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/url"
@@ -145,6 +148,28 @@ func serverSettings(port, origin string) (address, publicOrigin string, err erro
 	return ":" + port, origin, nil
 }
 
+// setContentTag names a file's version by its content. Modified times can't: after
+// a rollback the file is older than the browser's copy, so the browser would keep
+// the newer page, whose scripts this deploy doesn't have.
+func setContentTag(w http.ResponseWriter, assets http.FileSystem, name string) {
+	if name == "/" {
+		name = "/index.html"
+	}
+	file, err := assets.Open(name)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+	if info, err := file.Stat(); err != nil || info.IsDir() {
+		return
+	}
+	sum := sha256.New()
+	if _, err := io.Copy(sum, file); err != nil {
+		return
+	}
+	w.Header().Set("ETag", fmt.Sprintf(`"%x"`, sum.Sum(nil)[:16]))
+}
+
 func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 	mux := http.NewServeMux()
 	files := http.FileServer(assets)
@@ -164,6 +189,11 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
 			w.Header().Set("Cache-Control", "no-cache")
 		}
+		// These keep their names between deploys, so browsers check for a new copy.
+		if path.Ext(r.URL.Path) == ".webmanifest" {
+			w.Header().Set("Content-Type", "application/manifest+json")
+			w.Header().Set("Cache-Control", "no-cache")
+		}
 		// Built files under /assets/ are named by their content, so a changed
 		// file gets a new name and browsers can keep each one for a year. Only
 		// files that exist: a missing one (asked for by a stale page after a
@@ -175,6 +205,8 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 				}
 				file.Close()
 			}
+		} else {
+			setContentTag(w, assets, r.URL.Path)
 		}
 		files.ServeHTTP(w, r)
 	})
@@ -197,6 +229,7 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 				w.Header().Set("Cache-Control", "no-store")
 			}
 			r.URL.Path = "/"
+			setContentTag(w, assets, "/")
 			files.ServeHTTP(w, r)
 		})
 	}
