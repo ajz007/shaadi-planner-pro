@@ -181,6 +181,7 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .pickup-card .focus-actions { margin-top: .75rem; }
 .pickup-card dd > a { display: inline-block; padding: .35rem 0; }
 .pickup-card .guest-arrangements .pickup-unconfirmed { color: #8a4b12; font-weight: 650; }
+.pickup-others { padding: .55rem .75rem; border-radius: .5rem; background: #ffedc9; color: #694900; }
 .pickup-arrivals { margin: .5rem 0; padding: .5rem .75rem; border: 1px solid #dce4d8; border-radius: .5rem; }
 .pickup-arrivals label { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; min-height: 2.75rem; }
 .pickup-arrivals input { width: 1.25rem; height: 1.25rem; }

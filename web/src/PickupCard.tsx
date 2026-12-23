@@ -58,6 +58,7 @@ function ArrivalForm({ pickup, guests, busy, onSave, onCancel }: {
   const [chosen, setChosen] = useState(() => pickup.passengers.filter(guest =>
     guest.arrival.date === first.arrival.date && guest.arrival.time === first.arrival.time).map(guest => guest.id))
   const [problem, setProblem] = useState('')
+  const others = pickup.passengers.filter(guest => !chosen.includes(guest.id))
   const pickupAt = collect ?? movedPickup(pickup, first.reviewed, arrival.date, arrival.time)
   return <form className="focus-draft" onSubmit={(event: FormEvent) => {
     event.preventDefault()
@@ -81,6 +82,8 @@ function ArrivalForm({ pickup, guests, busy, onSave, onCancel }: {
           onChange={event => setChosen(event.target.checked ? [...chosen, guest.id] : chosen.filter(id => id !== guest.id))} /> {guest.name}
           <small>{[shownDate(guest.arrival.date), guest.arrival.time].filter(Boolean).join(' · ') || 'Arrival not recorded'}</small></label>)}
       </fieldset>}
+      {others.length > 0 && (pickupAt.date !== pickup.date || pickupAt.time !== pickup.time) && <p className="pickup-others" role="status">{others.map(guest => guest.name).join(', ')} will
+        also be collected at the new time. If that’s too long a wait, give them a separate pickup.</p>}
       <p className="focus-note">This updates the Guest List and this pickup together. If the pickup time changes, the driver needs to confirm again.</p>
       {problem && <p role="alert">{problem}</p>}
       <div className="focus-actions"><button>{busy ? 'Saving…' : 'Save new time'}</button>
@@ -98,6 +101,8 @@ export function PickupCard({ pickup, guests, today, disabled, busy, notice, dire
   const [moving, setMoving] = useState(false)
   const open = pickupOpen(pickup)
   const count = pickup.passengers.length
+  // A ride on the day someone leaves isn't about their arrival, so only its own time can change, in Edit pickup.
+  const leaving = pickup.passengers.some(guest => pickup.date && guests.get(guest.id)?.departureDate === pickup.date && guest.arrival.date !== pickup.date)
   const confirmation = driverConfirmation(pickup)
   const about = <span className="focus-sr-only"> for {pickupRoute(pickup)}</span>
   return <article className="focus-card pickup-card">
@@ -122,7 +127,7 @@ export function PickupCard({ pickup, guests, today, disabled, busy, notice, dire
       : <div className="focus-actions">
         {open && pickup.driverConfirmed !== 'Yes' && <button type="button" disabled={disabled} onClick={() => onProgress({ driverConfirmed: 'Yes' })}>Driver confirmed{about}</button>}
         {open && <a className="focus-secondary" href={driverMessage(pickup)} target="_blank" rel="noreferrer">WhatsApp details{about}</a>}
-        {open && count > 0 && <button type="button" className="focus-secondary" disabled={disabled} onClick={() => setMoving(true)}>Late or changed{about}</button>}
+        {open && count > 0 && !leaving && <button type="button" className="focus-secondary" disabled={disabled} onClick={() => setMoving(true)}>Late or changed{about}</button>}
         {open && pickup.date && pickup.date <= today && <button type="button" className="focus-secondary" disabled={disabled} onClick={() => onProgress({ status: 'Completed' })}>Mark completed{about}</button>}
         <button type="button" className="focus-secondary" disabled={disabled} onClick={event => onEdit(event.currentTarget)}>{pickup.needsReview ? 'Review pickup' : 'Edit pickup'}{about}</button>
       </div>}
