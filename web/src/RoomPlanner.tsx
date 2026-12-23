@@ -396,7 +396,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       <label className="inv-editor-toggle"><input type="checkbox" checked={rules.fitBeds ?? false}
         onChange={event => setRules(current => ({ ...current, fitBeds: event.target.checked }))} /> Size each room for the people in it (doubles for
         couples, rather than every room the same)</label>
-      <table className="room-plan-table">
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Rooms needed for each way of sharing"><table className="room-plan-table">
         <thead><tr><th scope="col">Sharing</th><th scope="col">Rooms</th><th scope="col">To book</th><th scope="col">Room-nights</th><th scope="col">Choose</th></tr></thead>
         <tbody>{sharingChoices.map(size => <tr key={size}>
           <th scope="row">Up to {size} per room</th>
@@ -406,7 +406,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
           <td>{plans.get(size)!.length * planNights}</td>
           <td><button type="button" disabled={busy || preview} onClick={() => choosePlan(size)}>Use this plan</button></td>
         </tr>)}</tbody>
-      </table>
+      </table></div>
       <p className="room-nights">Room-nights for <span className="room-beds">
         <button type="button" aria-label="One night fewer" disabled={planNights <= 1} onClick={() => setNights(planNights - 1)}>−</button>
         {planNights} {planNights === 1 ? 'night' : 'nights'}

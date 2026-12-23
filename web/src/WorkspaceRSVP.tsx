@@ -8,7 +8,7 @@ import { WorkspaceGuestPage, whatsappShare } from './WorkspaceGuestPage'
 import { formatDay, weddingDay } from './GuestWeddingPage'
 import type { GuestPage, GuestTravel } from './GuestWeddingPage'
 import { RSVPShare } from './RSVPShare'
-import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
+import { EmptyNotice, ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type Status = 'pending' | 'attending' | 'declined'
 type Invitation = {
@@ -115,6 +115,7 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
+  const [hint, setHint] = useState('')
   const groups = new Map<string, { label: string; guests: Guest[] }>()
   for (const guest of guests) {
     const key = rsvpGroupKey(guest)
@@ -137,6 +138,7 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
     setBusy(true)
     setError('')
     setFeedback('')
+    setHint('')
     try {
       if (operation) await operation()
       setData(await request<OrganizerData>(path))
@@ -181,6 +183,7 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
     <p>Create invitation links, track replies for each function and see attendance counts. Use <a href={followUpHref}>RSVP Follow-up</a> to assign a caller, set a reminder date or record the next step.</p>
     <ErrorNotice onRetry={data ? undefined : retry}>{error}</ErrorNotice>
     <SavedNotice>{feedback}</SavedNotice>
+    <HintNotice>{hint}</HintNotice>
     {!data && !error && <LoadingNotice>Loading guest RSVPs…</LoadingNotice>}
     <WorkspaceGuestPage path={path} wedding={wedding} functions={functions} onSavedDesign={setSavedDesign} invitationHref={invitationHref} />
     <details className="focus-card guest-page-editor">
@@ -251,8 +254,8 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
                 target="_blank" rel="noreferrer">Open message in WhatsApp</a>}
             </>}
             {active && shareURL && !!invitations.length && <button className="focus-secondary" onClick={() => {
-              const manual = () => setFeedback('Select and copy the shareable link above.')
-              if (navigator.clipboard) void navigator.clipboard.writeText(shareURL).then(() => setFeedback('RSVP link copied.')).catch(manual)
+              const manual = () => { setFeedback(''); setHint('Select and copy the shareable link above.') }
+              if (navigator.clipboard) void navigator.clipboard.writeText(shareURL).then(() => { setHint(''); setFeedback('RSVP link copied.') }).catch(manual)
               else manual()
             }}>Copy link</button>}
             {!!invitations.length && <button className="focus-secondary" disabled={busy} onClick={() => void change(link, 'replace')}>Replace link</button>}
@@ -274,6 +277,7 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
           {row.applied ? <small>Applied to the Guest List</small>
             : <button type="button" className="focus-secondary" disabled={busy || preview} onClick={() => void perform(async () => {
               await request(path + '/travel/' + row.guestId, { revision: row.revision })
+              setHint('')
               setFeedback(row.guest + '’s travel plans are in the Guest List.')
             })}>Apply to guest</button>}
           <a href={guestsHref + (guestsHref.includes('?') ? '&' : '?') + 'guest=' + encodeURIComponent(row.guest)}>Review guest</a>

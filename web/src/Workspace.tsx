@@ -24,7 +24,7 @@ import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
 import { EmergencyContacts, WeddingTeamAccess } from './WeddingTeamAccess'
 import type { FinanceAccess } from './WeddingTeamAccess'
-import { EmptyNotice, ErrorNotice, LoadingNotice } from './Notices'
+import { EmptyNotice, ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
 
 const InvitationStudio = lazy(() => import('./studio/InvitationStudio').then(module => ({ default: module.InvitationStudio })))
 const FamilyPass = lazy(() => import('./FamilyPass').then(module => ({ default: module.FamilyPass })))
@@ -102,6 +102,9 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   if (invitationOnly && section === undefined) section = 'Digital Invitation'
   const [invite, setInvite] = useState('')
   const [feedback, setFeedback] = useState('')
+  const [saved, setSaved] = useState('')
+  const [hint, setHint] = useState('')
+  const clearNotices = () => { setFeedback(''); setSaved(''); setHint('') }
   const [busy, setBusy] = useState(false)
   const path = '/weddings/' + wedding.id
   const organizer = wedding.role !== 'family'
@@ -136,7 +139,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const [planningError, setPlanningError] = useState('')
   const [planningAttempt, setPlanningAttempt] = useState(0)
   // This component stays mounted between sections; an invite link and messages belong to the section that made them.
-  useEffect(() => { setInvite(''); setFeedback('') }, [section])
+  useEffect(() => { setInvite(''); setFeedback(''); setSaved(''); setHint('') }, [section])
   const showPlanning = organizer && (section === 'Functions & Events' || section === 'Places' || section === 'Schedule Board'
     || section === 'Accommodation' || section === 'Transportation' || section === 'Wedding Timeline')
   useEffect(() => {
@@ -184,7 +187,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     try {
       setPlanning(await request<Planning>(path + '/planning'))
       await refresh()
-    } catch { setFeedback('Saved. Reload the page to see the latest records.') }
+    } catch { setSaved('Saved. Reload the page to see the latest records.') }
   }
   const timeline = preview ? imported.data?.sections.find(item => item.name === 'Wedding Timeline')?.rows.map(row => row.values) ?? []
     : planning?.timeline?.map(row => row.fields) ?? []
@@ -214,12 +217,12 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
 
   async function mutate(action: string, body: object) {
     await request(path + '/' + action, body)
-    await refresh().catch(() => setFeedback('Saved. Select Refresh plan to see the latest records.'))
+    await refresh().catch(() => setSaved('Saved. Select Refresh plan to see the latest records.'))
   }
 
   async function update(action: string, body: object) {
     setBusy(true)
-    setFeedback('')
+    clearNotices()
     try {
       await mutate(action, body)
     } catch (error) {
@@ -302,6 +305,8 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         : 'Try every design and make preview videos. Publishing and clean videos come with the Invitation Pack.'}
       {!wedding.paid && <>{' '}Guest lists, household RSVPs and your family’s plan come with the <a href="/shop/wedding-pass">Family Pass</a>.</>}</p>}
     <ErrorNotice>{feedback}</ErrorNotice>
+    <SavedNotice>{saved}</SavedNotice>
+    <HintNotice>{hint}</HintNotice>
     {section && !canSee(section) ? <p role="status">This page is unavailable for your role. <a href={href()}>Return to overview</a>.</p>
       : section === 'Guest List' ? <WorkspaceGuests key={JSON.stringify([wedding.id, wedding.personId, guestSearch, awaitingReply])} wedding={wedding}
         initialSearch={guestSearch} awaitingReply={awaitingReply} workbookView={workbookView} />
@@ -433,7 +438,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <WorkspaceForm title="Invite someone" label="Create invite link" onSave={async data => {
           const result = await request<{ token: string }>(path + '/invite', { person: field(data, 'person'), role: owner ? field(data, 'role') : 'family' })
           setInvite(result.token)
-          setFeedback('')
+          clearNotices()
         }}>
           <p>Choose an existing planning person to keep their assigned tasks. If they’re new, add them first.</p>
           <label className="focus-field">Link to planning person<select name="person" required>
@@ -448,13 +453,15 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
           <button className="focus-secondary" onClick={async () => {
             try {
               await navigator.clipboard.writeText(inviteURL)
-              setFeedback('Invite link copied.')
+              clearNotices()
+              setSaved('Invite link copied.')
             } catch {
-              setFeedback('Select the invite link field to copy it manually.')
+              clearNotices()
+              setHint('Select the invite link field to copy it manually.')
             }
           }}>Copy invite link</button>
           <button className="focus-secondary" disabled={busy} onClick={() => void request(path + '/revoke', { token: invite })
-            .then(() => setInvite('')).catch(error => setFeedback(errorText(error)))}>Revoke invite</button>
+            .then(() => { setInvite(''); clearNotices() }).catch(error => { clearNotices(); setFeedback(errorText(error)) })}>Revoke invite</button>
         </section>}
       </>}
     </div>}

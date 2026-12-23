@@ -1,4 +1,4 @@
-.room-planner { display: grid; gap: .8rem; }
+.room-planner { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
 .room-planner-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
 .room-planner-head h2 { margin: 0; }
 .room-planner-summary { margin: 0; color: #3f5248; }

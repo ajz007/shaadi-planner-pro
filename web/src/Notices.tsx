@@ -13,6 +13,11 @@ export function SavedNotice({ children }: { children: ReactNode }) {
   return children ? <p role="status" className="notice-saved">{children}</p> : null
 }
 
+// Something to do next, when nothing was saved and nothing went wrong.
+export function HintNotice({ children }: { children: ReactNode }) {
+  return children ? <p role="status" className="notice-hint">{children}</p> : null
+}
+
 export function LoadingNotice({ children }: { children: ReactNode }) {
   return <p role="status" className="notice-loading">{children}</p>
 }
