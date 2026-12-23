@@ -24,6 +24,9 @@ export function ProfessionalClientAdmin({ organizationId, organization, initial,
   const [selected, setSelected] = useState(initial)
   const active = weddings.filter(wedding => !wedding.exportOnly)
   const project = active.find(wedding => wedding.id === selected) ?? (active.length === 1 ? active[0] : undefined)
+  // The only wedding stays chosen when another one is added, so its unsaved edits stay too.
+  const projectId = project?.id
+  useEffect(() => { if (projectId) setSelected(projectId) }, [projectId])
   return <section className="focus-card client-admin">
     <h2>Client portals</h2>
     <p>Publish a private, read-only view for each client. Only invited Google accounts can access it.</p>
@@ -60,13 +63,19 @@ function ClientPortalEditor({ path, organization, wedding }: { path: string; org
     return () => controller.abort()
   }, [path, refresh])
 
-  // Tasks finished elsewhere show up on coming back, unless something here would be lost.
+  // Tasks finished elsewhere show up on coming back. An edit, a tick or a save abandons the check,
+  // so its answer never replaces them, and a failed check leaves the page as it is.
   useEffect(() => {
     if (dirty || reviewed || busy) return
-    const reload = () => setRefresh(value => value + 1)
-    window.addEventListener('focus', reload)
-    return () => window.removeEventListener('focus', reload)
-  }, [dirty, reviewed, busy])
+    const controller = new AbortController()
+    const check = () => {
+      void workspaceRequest<Settings>(path, undefined, controller.signal).then(next => {
+        if (!controller.signal.aborted) { setSettings(next); setSaved(next) }
+      }).catch(() => {})
+    }
+    window.addEventListener('focus', check)
+    return () => { controller.abort(); window.removeEventListener('focus', check) }
+  }, [path, dirty, reviewed, busy])
 
   function edit(patch: Partial<Settings>) {
     setSettings(current => current ? { ...current, ...patch } : current)

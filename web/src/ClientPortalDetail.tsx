@@ -1,5 +1,3 @@
-import { whatsappNumber } from './invitation/effects'
-
 export type ClientContact = { phone?: string; email?: string }
 export type ClientView = {
   title: string; organization: string; date: string; timeZone: string; update: string; updatedAt: string; messageAt?: string
@@ -17,9 +15,11 @@ const minutes = (local: string) => Date.parse(local.replace(' ', 'T') + ':00Z') 
 function ContactActions({ organization, contact }: { organization: string; contact?: ClientContact }) {
   const { phone, email } = contact ?? {}
   if (!phone && !email) return null
+  // Saved with its country code. The 0 in +44 (0)20 is only dialled inside the country.
+  const number = phone?.replace('(0)', '').replace(/\D/g, '')
   return <div className="client-contact"><p>Questions? Contact {organization}.</p><div className="client-actions">
-    {phone && <><a className="focus-secondary" href={'tel:' + phone.replace(/[^+\d]/g, '')}>Call {phone}</a>
-      <a className="focus-secondary" href={'https://wa.me/' + whatsappNumber(phone)} target="_blank" rel="noreferrer">WhatsApp</a></>}
+    {phone && <><a className="focus-secondary" href={'tel:+' + number}>Call {phone}</a>
+      <a className="focus-secondary" href={'https://wa.me/' + number} target="_blank" rel="noreferrer">WhatsApp</a></>}
     {email && <a className="focus-secondary" href={'mailto:' + encodeURIComponent(email)}>Email</a>}
   </div></div>
 }

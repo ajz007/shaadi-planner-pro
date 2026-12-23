@@ -545,11 +545,45 @@ try {
     assert.match(await shown.innerText(), /Rooms booked\s+Complete/)
     assert.doesNotMatch(await shown.innerText(), /Freeze hotel rooms/)
     assert.equal(await shown.getByRole('link', { name: 'WhatsApp' }).getAttribute('href'), 'https://wa.me/919810000123')
+    for (const [phone, digits] of [['+65 9123 4567', '6591234567'], ['+44 (0)20 7946 0000', '442079460000'], ['+91 98100 00123', '919810000123']]) {
+      await clients.getByLabel('Phone or WhatsApp').fill(phone)
+      assert.equal(await shown.getByRole('link', { name: 'WhatsApp' }).getAttribute('href'), 'https://wa.me/' + digits)
+      assert.equal(await shown.getByRole('link', { name: 'Call ' }).getAttribute('href'), 'tel:+' + digits)
+    }
     assert.equal((await portal()).title, 'Our wedding')
     await clients.getByText(/checked the preview/).click()
     await clients.getByRole('button', { name: 'Save published update' }).click()
     await page.getByText('Client portal published.').waitFor()
     assert.deepEqual((await portal()).contents.contact, { phone: '+91 98100 00123' })
+    // Coming back to the window checks for finished tasks, but never over what is being typed or ticked, and failing changes nothing.
+    const reviewBox = clients.getByRole('checkbox', { name: /checked the preview/ }), messageBox = clients.getByLabel('Message from the planner')
+    const settingsRoute = '**' + root
+    for (const status of [200, 503]) {
+      let answered = 0
+      await context.route(settingsRoute, async route => {
+        const response = await route.fetch(); await wait(500)
+        await (status === 200 ? route.fulfill({ response }) : route.fulfill({ status, json: { error: 'Resting' } })).catch(() => {})
+        answered++
+      })
+      const comeBack = async act => {
+        const before = answered
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+        await act()
+        while (answered === before) await wait(50)
+        await wait(150)
+      }
+      await comeBack(() => reviewBox.check())
+      assert.ok(await reviewBox.isChecked(), name + ': coming back cleared the review tick')
+      await reviewBox.uncheck()
+      await comeBack(async () => {})
+      assert.equal(await messageBox.inputValue(), 'Rooms are still in progress.')
+      await comeBack(() => messageBox.fill('Typed on return'))
+      assert.equal(await messageBox.inputValue(), 'Typed on return')
+      await context.unroute(settingsRoute)
+      page.once('dialog', dialog => dialog.accept())
+      await clients.getByRole('button', { name: 'Reload' }).click()
+      await page.waitForFunction(() => document.querySelector('.client-portal-editor textarea')?.value === 'Rooms are still in progress.')
+    }
     // Invitations say they aren't sent, and offer ways to share them.
     await clients.getByLabel('Client Google email').fill('client@example.com')
     await clients.getByRole('button', { name: 'Invite client' }).click()
