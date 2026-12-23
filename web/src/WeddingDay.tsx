@@ -9,7 +9,7 @@ import type { PlanGuest } from './roomPlan'
 import './schedule.css'
 import { entryStart, showDate, startOf } from './ScheduleBoard'
 import type { ScheduleEntry } from './ScheduleBoard'
-import { NowAndNext } from './ScheduleDay'
+import { NowAndNext, nowAndNext } from './ScheduleDay'
 import type { Plan, Task } from './Workspace'
 import { useWorkspaceData } from './WorkspaceData'
 import type { Guest } from './WorkspaceGuests'
@@ -39,9 +39,9 @@ function ShortList<T>({ items, label, children }: { items: T[]; label: string; c
 
 // One screen for the day itself: what is on, what still needs someone, and who to call.
 // Family members have no guest, pickup, room or contact access, so they see the schedule and their tasks.
-export function WeddingDay({ plan, entries, now, busy, preview, canViewVendors, update, href, reload }: {
-  plan: Plan; entries: ScheduleEntry[]; now: string; busy: boolean; preview: boolean; canViewVendors: boolean
-  update: (action: string, body: object) => Promise<boolean>; href: (page?: string) => string
+export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, reload }: {
+  plan: Plan; entries: ScheduleEntry[]; now: string; preview: boolean; canViewVendors: boolean
+  href: (page?: string) => string
   // Loads the schedule and tasks again; this page loads the rest.
   reload: (signal: AbortSignal) => Promise<void>
 }) {
@@ -58,7 +58,8 @@ export function WeddingDay({ plan, entries, now, busy, preview, canViewVendors, 
   const [chosenDay, setDay] = useState('')
   const [search, setSearch] = useState('')
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState('')
+  // What the last tap did, shown where it was tapped: at a row, or at its section once the row has gone.
+  const [notice, setNotice] = useState<{ section: string; row: string; text: string; refused: boolean }>()
   const [error, setError] = useState('')
   // Tasks finished on this visit stay in place, so a slip is easy to undo.
   const [finished, setFinished] = useState<string[]>([])
@@ -112,20 +113,23 @@ export function WeddingDay({ plan, entries, now, busy, preview, canViewVendors, 
   const started = eventDays.length > 0 && eventDays[0] <= today
   const day = days.includes(chosenDay) ? chosenDay : started ? today : upcoming
   const dayStart = startOf(day)
+  // The night isn't over at midnight: yesterday's pickups and rooms stay until morning, or until its last function ends.
+  const yesterday = new Date((startOf(today) - 1440) * 60_000).toISOString().slice(0, 10)
+  const night = day === today && (now.slice(11) < '06:00' || nowAndNext(entries, now).current.some(entry => entry.date < today)) ? yesterday : ''
   const events = entries.filter(entry => entry.date === day || (entryStart(entry) < dayStart && entryStart(entry) + (entry.duration ?? 0) > dayStart))
     .sort((a, b) => entryStart(a) - entryStart(b))
 
-  // Pickups: today's still open, and any with no date, which would otherwise never come up.
-  const dayPickups = (pickups ?? []).filter(pickup => (!pickup.date || pickup.date === day) && pickup.status !== 'Cancelled')
-    .sort((a, b) => (a.time || '99').localeCompare(b.time || '99'))
+  // Pickups: the day's, any still open from a night that isn't over, and any with no date, which would otherwise never come up.
+  const dayPickups = (pickups ?? []).filter(pickup => (!pickup.date || pickup.date === day || (pickup.date === night && pickupOpen(pickup))) && pickup.status !== 'Cancelled')
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99'))
   const pickupProblems = dayPickups.filter(pickup => pickupOpen(pickup) && (pickup.driverConfirmed !== 'Yes' || pickup.needsReview || !pickup.date))
   const collected = new Set((pickups ?? []).filter(pickup => pickup.status !== 'Cancelled').flatMap(pickup => pickup.passengers.map(guest => guest.id)))
-  const stranded = pickups ? (guests ?? []).filter(guest => guest.arrivalDate === day && guest.transportRequired === 'Yes' && guest.rsvp !== 'Declined' && !collected.has(guest.id))
-    .sort((a, b) => (a.arrivalTime || '99').localeCompare(b.arrivalTime || '99')) : []
+  const stranded = pickups ? (guests ?? []).filter(guest => (guest.arrivalDate === day || (night && guest.arrivalDate === night)) && guest.transportRequired === 'Yes' && guest.rsvp !== 'Declined' && !collected.has(guest.id))
+    .sort((a, b) => a.arrivalDate.localeCompare(b.arrivalDate) || (a.arrivalTime || '99').localeCompare(b.arrivalTime || '99')) : []
 
   // Rooms: guests sleeping there that night, and the rooms they are in.
   const staying = new Map((guests ?? []).filter(guest => needsRoom(guest as PlanGuest) && (!guest.arrivalDate || guest.arrivalDate <= day)
-    && (!guest.departureDate || guest.departureDate > day)).map(guest => [guest.id, guest]))
+    && (!guest.departureDate || guest.departureDate > (night || day))).map(guest => [guest.id, guest]))
   const inRoom = new Set((rooms?.rooms ?? []).flatMap(room => room.guests))
   const roomless = rooms ? [...staying.values()].filter(guest => !inRoom.has(guest.id) && !guest.links?.some(link => link.section === 'Accommodation')) : []
   const roomProblems = guests ? (rooms?.rooms ?? []).flatMap(room => {
@@ -151,24 +155,30 @@ export function WeddingDay({ plan, entries, now, busy, preview, canViewVendors, 
   const shownContacts = keyContacts.filter(contact => matches(contact.name, contact.phone, contact.type, contact.service))
   const foundGuests = query ? (guests ?? []).filter(guest => matchesGuestSearch(guest, search)) : []
 
-  const locked = busy || saving || preview
-  async function confirmDriver(pickup: Pickup) {
-    setSaving(true); setSaved(''); setError('')
-    try {
-      await request(base + '/transportation/' + pickup.id + '/progress', { driverConfirmed: 'Yes', revision: pickup.revision })
-      setSaved('Driver confirmed for ' + pickupRoute(pickup) + '.')
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not save the change.')
-    }
-    // Also after a refusal: someone else may have changed this pickup.
-    await load()
+  const locked = saving || preview
+  // Each change is saved, then read back, also after a refusal: someone else may have changed the same record.
+  async function save(section: string, row: string, done: string, change: () => Promise<unknown>, readBack: () => Promise<unknown>) {
+    setSaving(true); setNotice(undefined)
+    let refused = ''
+    try { await change() } catch (failure) { refused = failure instanceof Error ? failure.message : 'Could not save the change.' }
+    const fresh = await readBack().then(() => true, () => false)
+    setNotice(refused ? { section, row, text: refused.replace('Refresh and try again.', fresh ? 'The latest is shown now. Try again if it still needs doing.' : 'Refresh and try again.'), refused: true }
+      : done || !fresh ? { section, row: '', text: (done || 'Saved.') + (fresh ? '' : ' Refresh to see the latest.'), refused: false } : undefined)
     setSaving(false)
+    return !refused
   }
+  const confirmDriver = (pickup: Pickup) => save('pickups', pickup.id, 'Driver confirmed for ' + pickupRoute(pickup) + '.',
+    () => request(base + '/transportation/' + pickup.id + '/progress', { driverConfirmed: 'Yes', revision: pickup.revision }), () => load())
   async function setDone(task: Task, done: boolean) {
-    setSaved(''); setError('')
-    if (await update('complete', { task: task.id, revision: task.revision, done })) setFinished(ids => done ? [...ids, task.id] : ids.filter(id => id !== task.id))
+    // Marked first, so the row doesn't drop out while the plan is read back.
+    if (done) setFinished(ids => [...ids, task.id])
+    const kept = await save('tasks', task.id, '', () => request(base + '/complete', { task: task.id, revision: task.revision, done }), () => reload(new AbortController().signal))
+    if (kept !== done) setFinished(ids => ids.filter(id => id !== task.id))
   }
-
+  const show = (shown: boolean) => notice && shown && (notice.refused ? <ErrorNotice>{notice.text}</ErrorNotice> : <SavedNotice>{notice.text}</SavedNotice>)
+  const rowNotice = (row: string) => show(notice?.row === row)
+  // rows are the ones listed, so a message for one that has gone still has a place.
+  const sectionNotice = (section: string, rows: string[]) => show(notice?.section === section && !rows.includes(notice.row))
   const unavailable = (...needed: Part[]) => {
     const missing = parts.filter(([part]) => needed.includes(part) && failed.includes(part))
     if (!missing.length) return null
@@ -207,7 +217,6 @@ export function WeddingDay({ plan, entries, now, busy, preview, canViewVendors, 
       <button type="button" className="focus-secondary" onClick={() => jump('Who to call')}>Who to call</button>
     </div>}
     <ErrorNotice>{error}</ErrorNotice>
-    <SavedNotice>{saved}</SavedNotice>
     <div className="focus-record-grid">
       {organizer && <section className="focus-card" tabIndex={-1} aria-label="Pickups">
         <div className="focus-heading"><h2>Pickups</h2><a href={href('Transportation')}>Transportation →</a></div>
@@ -217,15 +226,16 @@ export function WeddingDay({ plan, entries, now, busy, preview, canViewVendors, 
           <p className={pickupProblems.length + stranded.length ? 'wedding-day-count is-open' : 'wedding-day-count'}>{pickupProblems.length + stranded.length
             ? [pickupProblems.length && plural(pickupProblems.length, 'pickup', 'pickups') + ' to sort out', stranded.length && plural(stranded.length, 'guest', 'guests') + ' without a pickup'].filter(Boolean).join(' · ')
             : dayPickups.length ? 'All ' + plural(dayPickups.length, 'pickup', 'pickups') + ' ' + dayName + ' ready or done.' : 'No pickups ' + dayName + '.'}</p>
+          {sectionNotice('pickups', pickupProblems.map(pickup => pickup.id))}
           <ShortList items={pickupProblems} label="Pickups to sort out">{pickup => <li key={pickup.id}>
-            <div><h3>{pickup.time || 'Time not set'} · {pickupRoute(pickup)}</h3>
+            <div><h3>{pickup.date && pickup.date !== day && 'Yesterday '}{pickup.time || 'Time not set'} · {pickupRoute(pickup)}</h3>
               <p>{plural(pickup.passengers.length, 'passenger', 'passengers')} · {pickup.driver || 'No driver'} <CallLink name={pickup.driver || 'the driver'} phone={pickup.driverPhone} /></p>
-              <p>{[!pickup.date && 'Date not set', pickup.needsReview && 'Arrival changed: check the pickup time', pickup.driverConfirmed !== 'Yes' && driverConfirmation(pickup)].filter(Boolean).join(' · ')}</p></div>
+              <p>{[!pickup.date && 'Date not set', pickup.needsReview && 'Arrival changed: check the pickup time', pickup.driverConfirmed !== 'Yes' && driverConfirmation(pickup)].filter(Boolean).join(' · ')}</p>{rowNotice(pickup.id)}</div>
             {pickup.driver && pickup.driverConfirmed !== 'Yes' && <div className="task-actions"><button type="button" className="focus-secondary" disabled={locked} onClick={() => void confirmDriver(pickup)}>
               Driver confirmed<span className="focus-sr-only"> for {pickupRoute(pickup)}</span></button></div>}
           </li>}</ShortList>
           <ShortList items={stranded} label="Guests without a pickup">{guest => <li key={guest.id}>
-            <div><h3>{guest.name}</h3><p>{['Arrives ' + (guest.arrivalTime || 'at a time not recorded'), guest.arrivalMode].filter(Boolean).join(' · ')} <CallLink name={guest.name} phone={guest.phone} /></p></div></li>}</ShortList>
+            <div><h3>{guest.name}</h3><p>{[(guest.arrivalDate === day ? 'Arrives ' : 'Yesterday, ') + (guest.arrivalTime || 'at a time not recorded'), guest.arrivalMode].filter(Boolean).join(' · ')} <CallLink name={guest.name} phone={guest.phone} /></p></div></li>}</ShortList>
         </>}
       </section>}
       {organizer && <section className="focus-card" tabIndex={-1} aria-label="Rooms">
@@ -247,10 +257,11 @@ export function WeddingDay({ plan, entries, now, busy, preview, canViewVendors, 
         <div className="focus-heading"><h2>Tasks</h2><a href={href('Family Responsibilities')}>All tasks →</a></div>
         <p className={dueOpen ? 'wedding-day-count is-open' : 'wedding-day-count'}>{dueOpen ? plural(dueOpen, 'task', 'tasks') + ' due by ' + (day === today ? 'today' : showDate(day))
           + (due.some(isOverdue) ? ' · ' + due.filter(isOverdue).length + ' overdue' : '') : 'Nothing due by ' + (day === today ? 'today' : showDate(day)) + '.'}</p>
+        {sectionNotice('tasks', due.map(task => task.id))}
         <ShortList items={due} label="Tasks due">{task => <li key={task.id} className={task.done ? 'is-done' : undefined}>
           <div><h3>{task.title}</h3><p><span className="focus-chip" data-task={task.done ? 'done' : isOverdue(task) ? 'overdue' : task.due === today ? 'today' : 'open'}>
             {task.done ? 'Done' : isOverdue(task) ? 'Overdue' : task.due === today ? 'Due today' : 'Due ' + showDate(task.due!)}</span>{' '}
-            {!task.assignee ? 'No owner' : task.assignee === wedding.personId ? 'You' : people.find(person => person.id === task.assignee)?.name ?? 'Someone else'}</p></div>
+            {!task.assignee ? 'No owner' : task.assignee === wedding.personId ? 'You' : people.find(person => person.id === task.assignee)?.name ?? 'Someone else'}</p>{rowNotice(task.id)}</div>
           {(organizer || task.assignee === wedding.personId) && <div className="task-actions"><button type="button" className="focus-secondary" disabled={locked} onClick={() => void setDone(task, !task.done)}>
             {task.done ? 'Undo' : 'Mark done'}<span className="focus-sr-only"> {task.title}</span></button></div>}
         </li>}</ShortList>
@@ -268,7 +279,7 @@ export function WeddingDay({ plan, entries, now, busy, preview, canViewVendors, 
         {waiting('contacts', 'pickups', 'guests') && <LoadingNotice>Loading contacts…</LoadingNotice>}
         {drivers.length > 0 && <><h3>Drivers {dayName}</h3>
           <ShortList items={drivers} label="Drivers">{pickup => <li key={pickup.id}>
-            <div><h4>{pickup.driver}</h4><p>{[pickup.time, pickupRoute(pickup), pickup.vehicle, pickup.vehicleNumber].filter(Boolean).join(' · ')}</p></div>
+            <div><h4>{pickup.driver}</h4><p>{[pickup.date && pickup.date !== day ? 'Yesterday ' + pickup.time : pickup.time, pickupRoute(pickup), pickup.vehicle, pickup.vehicleNumber].filter(Boolean).join(' · ')}</p></div>
             <div className="task-actions">{pickup.driverPhone ? <CallLink name={pickup.driver} phone={pickup.driverPhone} /> : <small>No number saved</small>}</div></li>}</ShortList></>}
         {shownContacts.length > 0 && <><h3>Vendors and emergency contacts</h3>
           <ShortList items={shownContacts} label="Vendors and emergency contacts">{contact => <li key={contact.id}>

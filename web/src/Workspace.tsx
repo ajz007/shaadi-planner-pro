@@ -40,7 +40,7 @@ type Session = { professionalPilot?: boolean; accountId?: string; familyPassRequ
 // plan is 'invitation' for an invitation-only wedding; paid is false until it has an invitation pass.
 type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string; organization?: { id: string; name: string } }
 type Person = { id: string; name: string; joined?: boolean }
-type WeddingFunction = { id: string; name: string; venue: string; startsAt: string; familyOnly?: boolean }
+type WeddingFunction = { id: string; name: string; venue: string; startsAt: string; duration?: number | null; familyOnly?: boolean }
 // shared: one of the milestones on the client's published page. Only the agency's team is told.
 export type Task = { id: string; title: string; assignee: string | null; function: string | null; due: string | null; claimable: boolean; done: boolean; revision: number; shared?: boolean }
 export type Plan = { wedding: Wedding; people: Person[]; functions: WeddingFunction[]; tasks: Task[] }
@@ -197,7 +197,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     const details = planning?.functions.find(record => record.id === event.id)
     const place = planning?.places.find(place => place.id === details?.placeId)
     return [event.id, event.name, date, time, [place?.name, event.venue].filter(Boolean).join(' · '), '', '', '', '', '',
-      String(details?.duration ?? ''), details?.people ? JSON.stringify(details.people.map(person => person.personId)) : '']
+      String((details ?? event).duration ?? ''), details?.people ? JSON.stringify(details.people.map(person => person.personId)) : '']
   })
   async function savePlanning(kind: string, id: string, data: object) {
     await request(path + '/planning/' + kind + '/' + id, data)
@@ -355,13 +355,15 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       : section === 'Wedding Day' ? (
         organizer && planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice>
           : organizer && !planning ? <LoadingNotice>Loading the wedding day…</LoadingNotice>
-          : <WeddingDay plan={plan} entries={scheduleEntries(functionRows, timeline)} now={now} busy={busy} preview={preview} canViewVendors={canViewFinance}
-            update={update} href={href} reload={async signal => {
+          : <WeddingDay plan={plan} entries={scheduleEntries(functionRows, timeline)} now={now} preview={preview} canViewVendors={canViewFinance}
+            href={href} reload={async signal => {
+              // Access first: someone removed from the wedding stops seeing it here too.
+              await refresh()
+              if (signal.aborted) return
               if (organizer) {
                 const data = await request<Planning>(path + '/planning', undefined, signal)
                 if (!signal.aborted) setPlanning(data)
               }
-              if (!signal.aborted) await refresh()
             }} />
       )
       : section === 'Import history' ? <><p><a href={href('Settings')}>← Wedding settings</a></p><ImportedPlanningRecords {...imported} /></>
@@ -561,6 +563,13 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     planPerson.current = data.wedding.personId
     setPlan(data)
   }, [restartSession])
+  // Signed out, removed or ended: stop showing the wedding.
+  const closeIfRefused = useCallback((failure: unknown) => {
+    if (!(failure instanceof WorkspaceRefused)) return
+    setPlan(undefined)
+    if (failure.status === 401) restartSession()
+    else void loadSession()
+  }, [loadSession, restartSession])
   const loadPlan = useCallback(async (id: string) => {
     const turn = ++planTurn.current
     try {
@@ -571,13 +580,9 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     } catch (failure) {
       if (turn !== planTurn.current) return
       setPlanError(errorText(failure))
-      if (!(failure instanceof WorkspaceRefused)) return
-      // Signed out, removed or ended: stop showing the wedding.
-      setPlan(undefined)
-      if (failure.status === 401) restartSession()
-      else void loadSession()
+      closeIfRefused(failure)
     }
-  }, [loadSession, restartSession, showPlan])
+  }, [closeIfRefused, showPlan])
 
   const signedIn = Boolean(session?.name)
   useEffect(() => {
@@ -603,8 +608,16 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
 
   async function refreshPlan(id: string) {
     const turn = ++planTurn.current
-    const refreshed = await workspaceRequest<Plan>('/weddings/' + id)
-    if (turn === planTurn.current) showPlan(refreshed)
+    try {
+      const refreshed = await workspaceRequest<Plan>('/weddings/' + id)
+      if (turn === planTurn.current) showPlan(refreshed)
+    } catch (failure) {
+      if (turn === planTurn.current && failure instanceof WorkspaceRefused) {
+        setPlanError(errorText(failure))
+        closeIfRefused(failure)
+      }
+      throw failure
+    }
   }
 
   const refreshList = useCallback(async (id: string, section?: string) => {

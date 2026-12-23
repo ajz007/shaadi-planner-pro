@@ -407,6 +407,42 @@ try {
     await context.unroute(pickupList)
     await part('Pickups').getByRole('button', { name: 'Try again' }).click()
     await part('Pickups').getByText('Nita Daytime').waitFor()
+    // A change someone else made first is refused beside the task, not off the top of the screen.
+    const band = await page.evaluate(id => fetch('/api/workspace/weddings/' + id).then(response => response.json()), id)
+    const pay = band.tasks.find(task => task.title === 'Pay the band')
+    await api(page, '/api/workspace/weddings/' + id + '/reassign', { task: pay.id, revision: pay.revision, assignee: band.people[0].id })
+    await part('Tasks').getByRole('button', { name: 'Mark done Pay the band' }).click()
+    const payRow = part('Tasks').getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Pay the band' }) })
+    await payRow.getByText('The plan changed. The latest is shown now. Try again if it still needs doing.').waitFor()
+    await payRow.getByRole('button', { name: 'Mark done Pay the band' }).click()
+    await payRow.getByRole('button', { name: 'Undo Pay the band' }).waitFor()
+    assert.equal(await payRow.getByRole('alert').count(), 0)
+    // After midnight, last night's function, pickup and arrivals are still in hand.
+    await event('Sangeet', '2027-02-10T21:00', 300, null)
+    await guestAt({ name: 'Late Lata', arrivalTime: '23:40', transportRequired: 'Yes', stayRequired: 'Yes' })
+    await guestAt({ name: 'Night Rider', arrivalTime: '23:10', transportRequired: 'Yes' })
+    const nightRider = (await page.evaluate(id => fetch('/api/workspace/weddings/' + id + '/guests').then(response => response.json()), id)).find(guest => guest.name === 'Night Rider')
+    await api(page, '/api/workspace/weddings/' + id + '/transportation', { ...ride, passengers: [{ id: nightRider.id, revision: nightRider.revision }],
+      date: '2027-02-10', time: '23:30', pickupPoint: 'Night station', dropPoint: 'Day hotel', driver: 'Night Driver', driverPhone: '' })
+    await page.clock.setFixedTime(new Date('2027-02-11T00:30:00+05:30'))
+    await page.reload()
+    await nowNext.getByText('On now').waitFor()
+    assert.match(await nowNext.innerText(), /On now\s+Sangeet/)
+    await part('Pickups').getByRole('heading', { name: 'Yesterday 23:30 · Night station → Day hotel' }).waitFor()
+    assert.match(await part('Pickups').innerText(), /Late Lata\s+Yesterday, 23:40/)
+    await page.clock.setFixedTime(new Date('2027-02-11T09:00:00+05:30'))
+    await page.reload()
+    await part('Pickups').getByRole('heading', { name: /Next station/ }).waitFor()
+    assert.ok(!/Night station|Late Lata/.test(await part('Pickups').innerText()), name + ': last night’s pickups stay all day')
+    await page.clock.setFixedTime(new Date('2027-02-10T10:30:00+05:30'))
+    // Refresh also finds out that access has ended, and takes the names and numbers away.
+    await page.reload(); await part('Pickups').getByRole('heading', { name: /Day station|Nita/ }).first().waitFor()
+    await context.route('**/api/workspace/weddings/' + id, route => route.fulfill({ status: 404, json: { error: 'This record is unavailable.' } }))
+    await page.getByRole('button', { name: 'Refresh' }).click()
+    await page.getByText('This record is unavailable.').waitFor()
+    assert.equal(await page.getByText('+91 98200 55501').count(), 0, name + ': numbers stay after access ended')
+    await context.unroute('**/api/workspace/weddings/' + id)
+    await page.reload(); await title('Wedding Day').waitFor()
     // A family member sees the day and their own tasks, and nothing about guests or numbers.
     const { token: familyToken } = await api(page, '/api/workspace/weddings/' + id + '/people', { name: 'Day helper' }).then(async () => {
       const helper = (await page.evaluate(id => fetch('/api/workspace/weddings/' + id).then(response => response.json()), id)).people.find(person => person.name === 'Day helper')
@@ -424,8 +460,18 @@ try {
     await familyPage.goto(base + '/' + wedding + '/wedding-day'); await familyPage.reload()
     await familyPage.getByRole('region', { name: 'Tasks', exact: true }).getByRole('heading', { name: 'Hold the rings' }).waitFor()
     await familyPage.getByRole('region', { name: 'Now and next' }).getByRole('heading', { name: 'Haldi' }).waitFor()
+    await familyPage.getByText('Today · 10:00–11:30').waitFor()
     assert.equal(await familyPage.getByRole('region', { name: /^(Pickups|Rooms|Who to call)$/ }).count(), 0)
     assert.ok(!loaded.some(path => /guests|transportation|rooms|emergency/.test(path)), name + ': a family member’s page asked for guest records')
+    // They see the same function running after midnight as the organizers do.
+    await familyPage.clock.setFixedTime(new Date('2027-02-11T00:30:00+05:30'))
+    await familyPage.reload()
+    await familyPage.getByText('On now').waitFor()
+    await familyPage.getByRole('region', { name: 'Now and next' }).getByRole('heading', { name: 'Sangeet' }).waitFor()
+    // Someone who has been removed stops seeing the page when it next checks.
+    await familyContext.route('**/api/workspace/weddings/' + id, route => route.fulfill({ status: 404, json: { error: 'This record is unavailable.' } }))
+    await familyPage.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await familyPage.getByText('Hold the rings').first().waitFor({ state: 'detached' })
     // Signing out leaves no invitation draft or saved filter behind, and keeps choices that say nothing about the wedding.
     await familyPage.evaluate(() => {
       for (const key of ['shaadi-invitation-preview', 'shaadi-guest-filters:["a","b"]', 'spp-install-dismissed']) localStorage.setItem(key, '{}')
