@@ -151,6 +151,15 @@ try {
     await page.getByLabel('Link to planning person').selectOption({ label: 'Sample cousin' })
     await page.getByRole('button', { name: 'Create invite link' }).click()
     await page.getByRole('heading', { name: 'Share the invite link' }).waitFor()
+    // Copying it is a success, and a refused copy says what to do instead.
+    const copy = page.getByRole('button', { name: 'Copy invite link' })
+    await page.evaluate(() => { navigator.clipboard.writeText = async () => {} })
+    await copy.click()
+    await page.locator('.notice-saved', { hasText: 'Invite link copied.' }).waitFor()
+    await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('refused') } })
+    await copy.click()
+    await page.locator('.notice-hint', { hasText: 'copy it manually' }).waitFor()
+    assert.equal(await page.locator('.notice-error, .notice-saved').count(), 0)
     await open('/settings'); await title('Settings').waitFor()
     await open('/invitations'); await title('Invitations').waitFor()
     assert.equal(await page.getByRole('heading', { name: 'Share the invite link' }).count(), 0)
@@ -216,6 +225,18 @@ try {
       await page.goBack()
       await title('Family Responsibilities').waitFor()
       await list.waitFor({ state: 'hidden' })
+      // Wide tables scroll inside their card. If they widened the page, the phone would push the bar below the screen.
+      await api(page, '/api/workspace/weddings/' + id + '/tasks', { title: 'A task with a long description of everything to arrange',
+        due: '2027-01-10', assignee: null, function: null, claimable: false })
+      for (const [path, heading] of [['/family-responsibilities', 'Family Responsibilities'], ['/wedding-timeline', 'Wedding Timeline'],
+        ['/guest-rsvp', 'Guest RSVP'], ['/accommodation', 'Accommodation']]) {
+        await open(path + '?layout=workbook'); await title(heading).waitFor()
+        await page.reload()
+        await page.waitForFunction(() => document.querySelector('.wedding-tabs') && !document.querySelector('.notice-loading'))
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), heading + ' is wider than the phone')
+      }
+      await open('/family-responsibilities?layout=cards')
+      await title('Family Responsibilities').waitFor()
       // The end of the page clears the bar.
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
       assert.ok(await page.evaluate(() => document.querySelector('.wedding-content').getBoundingClientRect().bottom
@@ -230,6 +251,21 @@ try {
     } else {
       assert.ok(await list.isVisible())
       assert.equal(await tabs.count(), 0)
+    }
+
+    // A page whose records didn't load can try again without leaving it.
+    for (const [path, heading, records] of [['/functions-events', 'Functions & Events', 'planning'], ['/guests', 'Guest List', 'guests'],
+      ['/accommodation', 'Accommodation', 'rooms'], ['/transportation', 'Transportation', 'transportation'], ['/guest-rsvp', 'Guest RSVP', 'guest-rsvp'],
+      ['/vendor-payments', 'Vendor Payments', 'finance'], ['/settle-up', 'Settle Up', 'settle-up'], ['/gifts', 'Gifts', 'imported-sections']]) {
+      const glob = '**/api/workspace/weddings/*/' + '{' + records + ',*/' + records + '}'
+      await context.route(glob, route => route.fulfill({ status: 503, json: { error: 'Resting: ' + records } }))
+      await open(path); await title(heading).waitFor()
+      if (records === 'imported-sections') await page.reload()
+      const failed = page.locator('.notice-error', { hasText: 'Resting: ' + records })
+      await failed.first().waitFor()
+      await context.unroute(glob)
+      await failed.first().getByRole('button', { name: 'Try again' }).click()
+      await page.waitForFunction(() => !document.querySelector('.notice-error, .notice-loading'))
     }
 
     // One failed load of the workbook records or wedding list is tried again on the next section.

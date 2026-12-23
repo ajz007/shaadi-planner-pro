@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { PrintSection } from './PlanActions'
 import { VoiceField, VoiceNotice } from './VoiceField'
 import { useWorkspaceData } from './WorkspaceData'
+import { EmptyNotice, ErrorNotice } from './Notices'
 
 export type Place = { id: string; name: string; address: string; mapUrl: string; instructions: string; revision: number }
 type Person = { id: string; name: string }
@@ -68,7 +69,7 @@ export function WorkspacePlaces({ data, save }: Pick<Props, 'data' | 'save'>) {
   return <section>
     <div className="focus-heading"><div><h2 className="workspace-section-title">Places</h2><p>Save venues, hotels and pickup points with their directions.</p></div>
       <button disabled={busy || preview} onClick={() => { setError(''); setEditor('new') }}>Add place</button></div>
-    {error && <p role="alert">{error}</p>}
+    <ErrorNotice>{error}</ErrorNotice>
     {editor && <form className="focus-card" key={current?.id ?? 'new'} onSubmit={event => void submit(event)}>
       <h3>{current ? 'Edit place' : 'Add place'}</h3>
       <fieldset className="workspace-fields" disabled={busy}>
@@ -81,7 +82,7 @@ export function WorkspacePlaces({ data, save }: Pick<Props, 'data' | 'save'>) {
           <button type="button" className="focus-secondary" onClick={() => setEditor(undefined)}>Cancel</button></div>
       </fieldset>
     </form>}
-    {!data.places.length && <p>No places saved yet.</p>}
+    {!data.places.length && <EmptyNotice>No places saved yet.</EmptyNotice>}
     <div className="focus-record-grid">{data.places.map(place => <article key={place.id} className="focus-card">
       <h3>{place.name}</h3><PlaceDetails place={place} />
       <button className="focus-secondary" disabled={busy || preview} onClick={() => { setError(''); setEditor(place) }}>Edit place</button>
@@ -125,7 +126,7 @@ function FunctionEditor({ current, data, people, wedding, save, close }: Props &
   }
   return <form className="focus-card" onSubmit={event => void submit(event)}>
     <h3 ref={heading} tabIndex={-1}>{current ? 'Edit ' + current.name : 'Add function'}</h3>
-    {error && <p role="alert">{error}</p>}
+    <ErrorNotice>{error}</ErrorNotice>
     <fieldset className="workspace-fields" disabled={busy}>
       <div className="focus-form-grid">
         <VoiceField label="Function name" name="name" defaultValue={current?.name} maxLength={120} required />
@@ -225,7 +226,7 @@ export function WorkspaceFunctionReadiness(props: Props & { workbookView: boolea
       {!!printRows.length && <PrintSection title="Function checklist" columns={['Function', ...itemColumns]} records={printRows}
         buttonLabel="Print checklist" weddingName={wedding.name} filters={assigned ? 'Responsible person: ' + personName(assigned) : undefined} />}
     </div>}
-    {!data.functions.length && <p>No functions scheduled yet.</p>}
+    {!data.functions.length && <EmptyNotice>No functions scheduled yet.</EmptyNotice>}
     {workbookView && !!data.functions.length && <div className="table-scroll" tabIndex={0} role="region" aria-label="Functions table">
       <table className="imported-records">
         <thead><tr>{['Function', 'Starts', 'Venue', 'Duration', 'Attendance', 'Items at venue', 'Action'].map(column =>
@@ -253,7 +254,7 @@ export function WorkspaceFunctionReadiness(props: Props & { workbookView: boolea
         {entry.people === null ? <p>Attendance not reviewed.</p> : !entry.people.length ? <p>No required people.</p>
           : <ul>{entry.people.map(person => <li key={person.personId}>{[personName(person.personId), person.role, person.neededBy.replace('T', ' ')].filter(Boolean).join(' · ')}</li>)}</ul>}
         <h4>Required items · {items.filter(item => item.status === 'At venue').length}/{items.length} at venue</h4>
-        {!items.length ? <p>{assigned ? 'No items assigned to this person.' : 'No items added yet.'}</p> : <>
+        {!items.length ? <EmptyNotice>{assigned ? 'No items assigned to this person.' : 'No items added yet.'}</EmptyNotice> : <>
           {workbookView ? <div className="table-scroll"><table className="imported-records">
             <thead><tr>{itemColumns.map(column => <th key={column}>{column}</th>)}</tr></thead>
             <tbody>{items.map((item, index) => <tr key={index}>{itemCells(item).map((cell, i) => <td key={i}>{cell}</td>)}</tr>)}</tbody>

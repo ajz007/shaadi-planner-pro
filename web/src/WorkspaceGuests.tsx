@@ -9,6 +9,7 @@ import { GuestFilters, matchesGuestRules, setGuestRule } from './GuestFilters'
 import type { FilterMode, GuestFilterOptions, GuestRules } from './GuestFilters'
 import { SavedGuestFilters } from './SavedGuestFilters'
 import { matchesGuestSearch } from './GuestSearch'
+import { EmptyNotice, ErrorNotice, SavedNotice } from './Notices'
 
 export type Guest = {
   id: string; workbookId: string; name: string; household: string; side: string; rsvp: string;
@@ -113,11 +114,13 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
     setGuests(body)
   }
 
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => { setError(''); setAttempt(count => count + 1) }
   useEffect(() => {
     const controller = new AbortController()
     void load(controller.signal).catch(error => { if (!controller.signal.aborted) setError(error.message) })
     return () => controller.abort()
-  }, [url, fetchWorkspace])
+  }, [url, fetchWorkspace, attempt])
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -270,8 +273,8 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
         records={filtered.map(g => [g.name, g.household, g.side, shownDate(g.arrivalDate), g.arrivalTime, g.arrivalMode, g.stayRequired, g.transportRequired, g.rsvp])}
         filters={filterLabel} />}
     </div></div>
-    {message && <p role="status">{message}</p>}
-    {error && <p role="alert">{error}</p>}
+    <SavedNotice>{message}</SavedNotice>
+    <ErrorNotice onRetry={guests ? undefined : retry}>{error}</ErrorNotice>
     {importOpen && <GuestImport url={url} heading={heading} onClose={() => setImportOpen(false)} onAdded={added => {
       setImportOpen(false)
       setMessage(added === 1 ? 'Added 1 guest.' : 'Added ' + added + ' guests.')
@@ -385,8 +388,8 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
         {reviewSelected ? 'Back to filtered list' : 'Review selected'}
       </button>
     </div>}
-    {guests && displayed.length === 0 && <p>{reviewSelected ? 'No guests selected.'
-      : guests.length ? 'No guests match these filters.' : 'No guests yet.'}</p>}
+    {guests && displayed.length === 0 && <EmptyNotice>{reviewSelected ? 'No guests selected.'
+      : guests.length ? 'No guests match these filters.' : 'No guests yet.'}</EmptyNotice>}
     {workbookView ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Guest List table">
       <table className="imported-records workspace-sheet"><thead><tr>{['Guest', 'Household', 'Side', 'RSVP', 'Arrival date', 'Time', 'Mode', 'Stay required', 'Transport', 'Linked records', 'Edit']
         .map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>

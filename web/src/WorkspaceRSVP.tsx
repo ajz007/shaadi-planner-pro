@@ -8,6 +8,7 @@ import { WorkspaceGuestPage, whatsappShare } from './WorkspaceGuestPage'
 import { formatDay, weddingDay } from './GuestWeddingPage'
 import type { GuestPage, GuestTravel } from './GuestWeddingPage'
 import { RSVPShare } from './RSVPShare'
+import { EmptyNotice, ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type Status = 'pending' | 'attending' | 'declined'
 type Invitation = {
@@ -114,6 +115,7 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
+  const [hint, setHint] = useState('')
   const groups = new Map<string, { label: string; guests: Guest[] }>()
   for (const guest of guests) {
     const key = rsvpGroupKey(guest)
@@ -123,17 +125,20 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
   }
   const currentGroup = groups.get(group)
   const days = [...new Set(functions.map(fn => weddingDay(fn.startsAt, wedding.timeZone)))].sort()
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => { setError(''); setAttempt(count => count + 1) }
   useEffect(() => {
     const controller = new AbortController()
     Promise.all([request<OrganizerData>(path, undefined, controller.signal), request<Guest[]>(weddingPath + '/guests', undefined, controller.signal)])
       .then(([data, guests]) => { setData(data); setGuests(guests) })
       .catch(error => { if (!controller.signal.aborted) setError(message(error)) })
     return () => controller.abort()
-  }, [path, request, weddingPath])
+  }, [path, request, weddingPath, attempt])
   async function perform(operation?: () => Promise<void>) {
     setBusy(true)
     setError('')
     setFeedback('')
+    setHint('')
     try {
       if (operation) await operation()
       setData(await request<OrganizerData>(path))
@@ -176,9 +181,10 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
     (!statusFilter || row.status === statusFilter) && (!householdFilter || guestHouseholds.get(row.guestId) === householdFilter))
   return <div className="workspace-rsvp">
     <p>Create invitation links, track replies for each function and see attendance counts. Use <a href={followUpHref}>RSVP Follow-up</a> to assign a caller, set a reminder date or record the next step.</p>
-    {error && <p role="alert">{error}</p>}
-    {feedback && <p role="status">{feedback}</p>}
-    {!data && !error && <p role="status">Loading guest RSVPs…</p>}
+    <ErrorNotice onRetry={data ? undefined : retry}>{error}</ErrorNotice>
+    <SavedNotice>{feedback}</SavedNotice>
+    <HintNotice>{hint}</HintNotice>
+    {!data && !error && <LoadingNotice>Loading guest RSVPs…</LoadingNotice>}
     <WorkspaceGuestPage path={path} wedding={wedding} functions={functions} onSavedDesign={setSavedDesign} invitationHref={invitationHref} />
     <details className="focus-card guest-page-editor">
       <summary>Headcounts by function</summary>
@@ -248,8 +254,8 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
                 target="_blank" rel="noreferrer">Open message in WhatsApp</a>}
             </>}
             {active && shareURL && !!invitations.length && <button className="focus-secondary" onClick={() => {
-              const manual = () => setFeedback('Select and copy the shareable link above.')
-              if (navigator.clipboard) void navigator.clipboard.writeText(shareURL).then(() => setFeedback('RSVP link copied.')).catch(manual)
+              const manual = () => { setFeedback(''); setHint('Select and copy the shareable link above.') }
+              if (navigator.clipboard) void navigator.clipboard.writeText(shareURL).then(() => { setHint(''); setFeedback('RSVP link copied.') }).catch(manual)
               else manual()
             }}>Copy link</button>}
             {!!invitations.length && <button className="focus-secondary" disabled={busy} onClick={() => void change(link, 'replace')}>Replace link</button>}
@@ -271,6 +277,7 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
           {row.applied ? <small>Applied to the Guest List</small>
             : <button type="button" className="focus-secondary" disabled={busy || preview} onClick={() => void perform(async () => {
               await request(path + '/travel/' + row.guestId, { revision: row.revision })
+              setHint('')
               setFeedback(row.guest + '’s travel plans are in the Guest List.')
             })}>Apply to guest</button>}
           <a href={guestsHref + (guestsHref.includes('?') ? '&' : '?') + 'guest=' + encodeURIComponent(row.guest)}>Review guest</a>
@@ -278,7 +285,7 @@ export function WorkspaceRSVP({ wedding, functions, invitationHref, guestsHref, 
       </div>)}
     </section>}
     <section className="focus-card"><h2 ref={replyHeading} tabIndex={-1}>Guest replies</h2>
-      {data && !replies.length && <p>No function replies yet. Create an RSVP link to start collecting them.</p>}
+      {data && !replies.length && <EmptyNotice>No function replies yet. Create an RSVP link to start collecting them.</EmptyNotice>}
       {!!replies.length && <>
       <div className="focus-filters">
         <label className="focus-field">Household or individual<select value={householdFilter} onChange={event => setHouseholdFilter(event.target.value)}>

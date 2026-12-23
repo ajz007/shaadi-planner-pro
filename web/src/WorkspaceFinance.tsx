@@ -7,6 +7,7 @@ import { VoiceField, VoiceNotice } from './VoiceField'
 import { VendorDocuments } from './VendorDocuments'
 import { useEditorFocus } from './useEditorFocus'
 import { useWorkspaceData } from './WorkspaceData'
+import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type RecordRow = { id: string; values: string[]; revision: number }
 type Payment = { id: string; amount: number; date: string; method: string; notes: string; voided: boolean; paidBy: string | null }
@@ -48,13 +49,15 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     if (!signal?.aborted) setFinance(data)
   }
 
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => { setError(''); setAttempt(count => count + 1) }
   useEffect(() => {
     const controller = new AbortController()
     void load(controller.signal).catch(error => {
       if (!controller.signal.aborted) setError(errorMessage(error))
     })
     return () => controller.abort()
-  }, [endpoint])
+  }, [endpoint, attempt])
 
   const current = editing === 'new' ? undefined : editing
   const chosenVendor = finance?.vendors.find(vendor => vendor.id === selectedVendor)
@@ -172,9 +175,9 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
         {comparison ? 'Add vendor' : 'Add contract'}
       </button>}
     </div>
-    {feedback && <p role="status">{feedback}</p>}
-    {error && <p role="alert">{error}</p>}
-    {!finance && !error && <p role="status">Loading vendor records…</p>}
+    <SavedNotice>{feedback}</SavedNotice>
+    <ErrorNotice onRetry={finance ? undefined : retry}>{error}</ErrorNotice>
+    {!finance && !error && <LoadingNotice>Loading vendor records…</LoadingNotice>}
     {documentVendor && <VendorDocuments key={documentVendor.id} weddingId={wedding.id} vendorId={documentVendor.id}
       canEdit={canEdit} vendorName={documentVendor.values[1]} headingRef={heading} close={() => setDocumentVendor(undefined)} />}
     {canEdit && finance && !comparison && !finance.vendors.length && <p><a href={vendorsHref}>Add a vendor in Vendor Comparison</a> before creating a contract.</p>}
@@ -250,7 +253,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
           </button>
         </div>
       </div>
-      {!visible.length && <p>{records.length ? 'No records match these filters.' : comparison ? 'No vendors yet.' : 'No contracts yet.'}</p>}
+      {!visible.length && <EmptyNotice>{records.length ? 'No records match these filters.' : comparison ? 'No vendors yet.' : 'No contracts yet.'}</EmptyNotice>}
       {workbookView && !!visible.length && <div className="table-scroll" tabIndex={0} role="region" aria-label={section + ' table'}>
         <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}{(comparison || canEdit) && <th>Actions</th>}</tr></thead>
           <tbody>{visible.map(record => <tr key={record.id}>{record.values.map((value, i) => <td key={i}>{value}</td>)}

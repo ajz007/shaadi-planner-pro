@@ -4,6 +4,7 @@ import type { Plan } from './Workspace'
 import { functionLocalTime } from './WorkspacePlanning'
 import type { Planning, RunSheetActivity } from './WorkspacePlanning'
 import { PrintSection } from './PlanActions'
+import { ErrorNotice, SavedNotice } from './Notices'
 
 const columns = ['Date', 'Time', 'Location', 'Activity', 'Owner', 'Vendor / team', 'Status', 'Dependencies', 'Duration', 'Notes']
 const text = (error: unknown) => error instanceof Error ? error.message : 'Could not save the activity.'
@@ -62,8 +63,8 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
     void change({ fields, ownerId, functionId: get('functionId'), revision: activity?.revision ?? 0 })
   }
   return <div className="workspace-run-sheet">
-    {feedback && <p role="status">{feedback}</p>}
-    {error && <p role="alert">{error}</p>}
+    <SavedNotice>{feedback}</SavedNotice>
+    <ErrorNotice>{error}</ErrorNotice>
     {editId && !activities.some(row => row.id === editId) && <p role="status">That activity is unavailable.</p>}
     <section className="focus-card">
       <div className="focus-heading"><h2>Wedding-day agenda</h2><button onClick={() => open('new')} disabled={busy}>Add activity</button></div>

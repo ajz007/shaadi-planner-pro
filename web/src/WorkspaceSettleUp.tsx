@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
 import { localDay } from './WorkspaceGuests'
 import { useEditorFocus } from './useEditorFocus'
+import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type Person = { id: string; name: string }
 type Weight = { personId: string; weight: number }
@@ -39,11 +40,13 @@ export function WorkspaceSettleUp({ wedding, canEdit, paymentsHref }: {
     const next = await request<SettleUp>(endpoint + '/settle-up', undefined, signal)
     if (!signal?.aborted) { setData(next); setError('') }
   }, [request, endpoint])
+  const [attempt, setAttempt] = useState(0)
+  const retry = () => { setError(''); setAttempt(count => count + 1) }
   useEffect(() => {
     const controller = new AbortController()
     void load(controller.signal).catch(error => { if (!controller.signal.aborted) setError(message(error)) })
     return () => controller.abort()
-  }, [load])
+  }, [load, attempt])
 
   const name = (id: string) => data?.people.find(person => person.id === id)?.name ?? 'Someone removed'
   const contractName = (id: string) => data?.contracts.find(contract => contract.id === id)?.vendor ?? 'A removed contract'
@@ -104,8 +107,8 @@ export function WorkspaceSettleUp({ wedding, canEdit, paymentsHref }: {
           onClick={event => startSettlement({ from: '', to: '' }, event.currentTarget)}>Record a settlement</button>}
       </div>
     </div>
-    {error && <p role="alert">{error}</p>}{feedback && <p role="status">{feedback}</p>}
-    {!data && !error && <p role="status">Working out balances…</p>}
+    <ErrorNotice onRetry={data ? undefined : retry}>{error}</ErrorNotice><SavedNotice>{feedback}</SavedNotice>
+    {!data && !error && <LoadingNotice>Working out balances…</LoadingNotice>}
 
     {canEdit && splitTarget && data && <form className="focus-card" key={splitTarget} onSubmit={submitSplit}>
       <h3 ref={heading} tabIndex={-1}>{splitTarget === 'default' ? 'How the wedding costs are shared' : 'Split for ' + contractName(splitTarget)}</h3>
@@ -157,7 +160,7 @@ export function WorkspaceSettleUp({ wedding, canEdit, paymentsHref }: {
       <div className="focus-card">
         <h3>Who owes whom</h3>
         {result.transfers.length === 0
-          ? <p>{result.balances.some(balance => balance.paid > 0) ? 'Everyone is settled up.' : 'No vendor payments with a payer yet.'}</p>
+          ? <EmptyNotice>{result.balances.some(balance => balance.paid > 0) ? 'Everyone is settled up.' : 'No vendor payments with a payer yet.'}</EmptyNotice>
           : result.transfers.map(transfer => <div className="focus-item" key={transfer.from + transfer.to}>
             <span><strong>{name(transfer.from)} pays {name(transfer.to)} {inr(transfer.amount)}</strong></span>
             {canEdit && <button className="focus-secondary" disabled={busy || preview}
@@ -178,7 +181,7 @@ export function WorkspaceSettleUp({ wedding, canEdit, paymentsHref }: {
 
       <div className="focus-card">
         <h3>How costs are shared</h3>
-        {data.shares.length === 0 ? <p>No split set yet.</p>
+        {data.shares.length === 0 ? <EmptyNotice>No split set yet.</EmptyNotice>
           : <p>{data.shares.map(share => name(share.personId) + ' ' + share.weight).join(' · ')} shares</p>}
         {overrideIds.map(id => <div className="focus-item" key={id}>
           <span><strong>{contractName(id)}</strong><small>{data.overrides[id].map(share => name(share.personId) + ' ' + share.weight).join(' · ')} shares</small></span>

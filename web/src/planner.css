@@ -42,7 +42,8 @@
 .table-tools { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .65rem; margin: .7rem 0; }
 .table-tools label { display: grid; gap: .25rem; font-size: .86rem; }
 .table-tools input { max-width: 100%; border: 1px solid #d6b9bf; border-radius: .4rem; padding: .42rem .6rem; background: white; }
-.table-scroll { overflow-x: auto; }
+/* Positioned, so hidden labels inside a wide table scroll with it instead of widening the page. */
+.table-scroll { position: relative; overflow-x: auto; }
 .planner table { border-collapse: collapse; min-width: 100%; text-align: left; font-size: .9rem; }
 .planner th, .planner td { padding: .55rem .7rem; border-bottom: 1px solid #f0e3da; white-space: nowrap; }
 .planner th { background: #f7e9e3; }
@@ -64,7 +65,7 @@
 .setup-panel details { padding: .7rem; border-radius: .45rem; background: #faf1eb; }
 .setup-panel summary { cursor: pointer; font-weight: 650; }
 .setup-panel details p:first-of-type { margin-top: .6rem; }
-.wedding-workspace { display: grid; min-height: 100vh; grid-template-columns: clamp(12rem, 18vw, 15.5rem) minmax(0, 1fr); }
+.wedding-workspace { display: grid; min-height: 100vh; background: #fbf7f2; grid-template-columns: clamp(12rem, 18vw, 15.5rem) minmax(0, 1fr); }
 .wedding-sidebar { position: sticky; top: 0; height: 100dvh; overflow: auto; scrollbar-width: thin; }
 .wedding-sidebar .planner-brand { position: sticky; top: 0; background: #3e1929; z-index: 1; }
 .wedding-sidebar .nav-group a { padding-block: .42rem; }
