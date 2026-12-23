@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -102,8 +103,14 @@ func (s *workspaceStore) replaceRooms(ctx context.Context, wedding, actor string
 }
 
 // moveGuest puts a guest in a room, in a new room (room "new", with beds),
-// or in no room (room "").
+// or in no room (room ""). It may overfill a room, which only shows a warning.
 func (s *workspaceStore) moveGuest(ctx context.Context, wedding, actor, guest, room string, beds int) (string, error) {
+	return s.placeGuest(ctx, wedding, actor, guest, room, beds, false)
+}
+
+// placeGuest is moveGuest, but with onlyFree a room without a free bed is refused:
+// another organizer may have taken the last one since the list was shown.
+func (s *workspaceStore) placeGuest(ctx context.Context, wedding, actor, guest, room string, beds int, onlyFree bool) (string, error) {
 	if !workspaceUUID.MatchString(guest) || (room != "" && room != "new" && !workspaceUUID.MatchString(room)) {
 		return "", errWorkspaceInput
 	}
@@ -138,6 +145,18 @@ func (s *workspaceStore) moveGuest(ctx context.Context, wedding, actor, guest, r
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1 AND guest_id = $2", wedding, guest); err != nil {
 		return "", err
+	}
+	if onlyFree && room != "" {
+		var free bool
+		if err := tx.QueryRowContext(ctx, `SELECT beds > (SELECT count(*) FROM wedding_room_guests WHERE wedding_id = $1 AND room_id = $2)
+			FROM wedding_rooms WHERE wedding_id = $1 AND id = $2`, wedding, room).Scan(&free); errors.Is(err, sql.ErrNoRows) {
+			return "", errWorkspaceNotFound
+		} else if err != nil {
+			return "", err
+		}
+		if !free {
+			return "", errRoomFull
+		}
 	}
 	if room != "" {
 		result, err := tx.ExecContext(ctx, `INSERT INTO wedding_room_guests (wedding_id, guest_id, room_id)
@@ -309,11 +328,12 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 		var input struct {
 			Guest, Room string
 			Beds        int
+			OnlyFree    bool
 		}
 		if !httpx.ReadJSON(w, r, &input) {
 			return
 		}
-		room, err := a.store.moveGuest(ctx, wedding, actor, input.Guest, input.Room, input.Beds)
+		room, err := a.store.placeGuest(ctx, wedding, actor, input.Guest, input.Room, input.Beds, input.OnlyFree)
 		if err != nil {
 			workspaceFailure(w, err)
 			return

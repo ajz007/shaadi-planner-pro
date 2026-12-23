@@ -285,7 +285,23 @@ try {
     await planner.getByRole('button', { name: /^Room Uma/ }).click()
     const choice = planner.getByLabel('Room for Room Uma')
     assert.deepEqual(await choice.locator('option:not([disabled])').allInnerTexts(), ['Lotus · 2 free', 'A new room'])
+    // Browsing the list moves no one until Move, and a room someone else has just filled is refused with the reason.
+    const lotus = (await page.evaluate(id => fetch('/api/workspace/weddings/' + id + '/rooms').then(response => response.json()), id)).rooms
+      .find(room => room.label === 'Lotus').id
+    const lotusBeds = beds => page.evaluate(([path, beds]) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label: 'Lotus', beds }) }).then(response => response.status), ['/api/workspace/weddings/' + id + '/rooms/' + lotus, beds])
     await choice.selectOption({ label: 'Lotus · 2 free' })
+    assert.match(await stat('Need a room').innerText(), /^5/)
+    assert.equal(await lotusBeds(1), 204)
+    await planner.getByRole('button', { name: 'Move', exact: true }).click()
+    await planner.getByText('That room has just filled up. Choose another room.').waitFor()
+    assert.match(await stat('Free beds').innerText(), /^0/)
+    problems.splice(0, problems.length, ...problems.filter(problem => !/409/.test(problem)))
+    assert.equal(await lotusBeds(3), 204)
+    await page.reload()
+    await planner.getByRole('button', { name: /^Room Uma/ }).click()
+    await choice.selectOption({ label: 'Lotus · 2 free' })
+    await planner.getByRole('button', { name: 'Move', exact: true }).click()
     await room('Lotus').getByRole('button', { name: /^Room Uma/ }).waitFor()
     assert.match(await stat('Need a room').innerText(), /^4/)
     // Unsettled sharing choices are flagged before a plan replaces the rooms, and saying no keeps them.
@@ -297,6 +313,33 @@ try {
     assert.match(asked, /not marked as a man, woman or child yet[^]*in place of your current rooms/)
     await planner.getByRole('button', { name: 'Close plans' }).click()
     assert.equal(await planner.locator('article').count(), 2)
+
+    // The schedule opens on today with what is on now and next; each event shows its own overlaps.
+    const organizer = (await page.evaluate(id => fetch('/api/workspace/weddings/' + id).then(response => response.json()), id)).people[0]
+    const addPlan = (kind, values) => api(page, '/api/workspace/weddings/' + id + '/planning/' + kind + '/new', values)
+    const event = (title, start, duration, people) => addPlan('functions', { name: title, venue: title + ' lawn', start, placeId: '', duration, people, items: [],
+      revision: 0, familyOnly: false })
+    await event('Haldi', '2027-02-10T10:00', 90, [{ personId: organizer.id, role: '', neededBy: '' }])
+    await event('Baraat', '2027-02-10T17:00', 60, null)
+    await event('Brunch', '2027-02-11T11:00', 60, null)
+    await addPlan('timeline', { fields: ['2027-02-10', '11:00', 'Gate 2', 'Receive flowers', '', '', 'Pending', '', '45', ''], ownerId: organizer.id, functionId: '', revision: 0 })
+    await page.clock.setFixedTime(new Date('2027-02-10T10:30:00+05:30'))
+    await open('/schedule-board'); await title('Schedule Board').waitFor()
+    const nowNext = page.getByRole('region', { name: 'Now and next' }), dayView = page.getByRole('region', { name: 'Day view' })
+    await nowNext.getByRole('heading', { name: 'Haldi' }).waitFor()
+    assert.match(await nowNext.innerText(), /On now\s+Haldi\s+Today · 10:00–11:30\s+Haldi lawn\s+Next · in 30 min\s+Receive flowers\s+Today · 11:00–11:45\s+Gate 2/)
+    assert.deepEqual(await dayView.getByRole('heading').allInnerTexts(), ['Haldi', 'Receive flowers', 'Baraat'])
+    await dayView.getByText('3 events · 2 overlapping').waitFor()
+    const row = title => dayView.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) })
+    assert.match(await row('Haldi').innerText(), new RegExp(organizer.name + ' also down for Receive flowers, 11:00–11:45'))
+    assert.ok(!/also down|Same time/.test(await row('Baraat').innerText()))
+    // The wide board stays open on a computer and folds away on a phone.
+    assert.equal(await page.getByRole('heading', { name: 'See the day side by side' }).isVisible(), name === 'desktop')
+    await dayView.getByRole('button', { name: 'Next day' }).click()
+    await dayView.getByRole('heading', { name: 'Brunch' }).waitFor()
+    await dayView.getByText('1 event · no overlaps found').waitFor()
+    await page.clock.setFixedTime(new Date())
+    await open('/family-responsibilities'); await title('Family Responsibilities').waitFor()
 
     // A family wedding keeps its own wording and has no agency link.
     await open('/family-responsibilities'); await title('Family Responsibilities').waitFor()
@@ -421,9 +464,9 @@ try {
     if (name === 'mobile') {
       const more = tabs.getByRole('button', { name: 'More' })
       await tabs.getByRole('link', { name: 'Schedule' }).click()
-      await title('Functions & Events').waitFor()
-      await page.getByRole('navigation', { name: 'Schedule pages' }).getByRole('link', { name: 'Schedule Board' }).click()
       await title('Schedule Board').waitFor()
+      await page.getByRole('navigation', { name: 'Schedule pages' }).getByRole('link', { name: 'Functions & Events' }).click()
+      await title('Functions & Events').waitFor()
       assert.equal(await tabs.locator('[aria-current]').innerText(), 'Schedule')
       await tabs.getByRole('link', { name: 'Tasks' }).click()
       await title('Family Responsibilities').waitFor()

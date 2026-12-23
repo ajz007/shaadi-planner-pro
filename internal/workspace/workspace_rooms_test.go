@@ -121,6 +121,23 @@ func TestRoomPlanner(t *testing.T) {
 		t.Errorf("moved a guest into another wedding's room: %v", err)
 	}
 
+	// A move that asks for a free bed is refused when the room is full, and the guest stays where they were.
+	if err := store.saveRoom(ctx, wedding, owner, rooms[1].ID, roomInput{Label: rooms[1].Label, Beds: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.placeGuest(ctx, wedding, owner, guests[0], rooms[1].ID, 0, true); !errors.Is(err, errRoomFull) {
+		t.Errorf("placed a guest in a full room: %v", err)
+	}
+	if current := list(); !slices.Equal(current[2].Guests, []string{guests[0]}) {
+		t.Errorf("a refused move changed the rooms: %+v", current)
+	}
+	// Choosing the room the guest is already in, and one with a free bed, both work.
+	for _, room := range []string{rooms[1].ID, rooms[2].ID, rooms[1].ID} {
+		if _, err := store.placeGuest(ctx, wedding, owner, guests[1], room, 0, true); err != nil {
+			t.Errorf("free bed refused: %v", err)
+		}
+	}
+
 	// Rename, beds, remove; removing a room leaves its guests without one.
 	if err := store.saveRoom(ctx, wedding, owner, rooms[1].ID, roomInput{Label: "Suite", Beds: 4}); err != nil {
 		t.Fatal(err)

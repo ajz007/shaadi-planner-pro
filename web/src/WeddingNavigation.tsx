@@ -11,7 +11,7 @@ const groups = [
 // The phone bar's sections. Pages that belong together share one tab and a row of links between them.
 const tabs = [
   { label: 'Guests', pages: ['Guest List', 'Guest RSVP', 'RSVP Follow-up'], icon: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.2.8 3.5 2.8 3.5 5.5' },
-  { label: 'Schedule', pages: ['Functions & Events', 'Wedding Timeline', 'Schedule Board'], icon: 'M4 6h16v14H4ZM4 10.5h16M8.5 3v5M15.5 3v5' },
+  { label: 'Schedule', pages: ['Schedule Board', 'Functions & Events', 'Wedding Timeline'], icon: 'M4 6h16v14H4ZM4 10.5h16M8.5 3v5M15.5 3v5' },
   { label: 'Tasks', pages: ['Family Responsibilities'], icon: 'M4 4h16v16H4ZM8 12l3 3 5-6' },
 ]
 const homeIcon = 'M4 11l8-7 8 7v9h-5.5v-6h-5v6H4Z'

@@ -119,7 +119,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     })
   }
 
-  const move = (guest: string, room: string) => request(path + '/rooms/move', { guest, room, beds })
+  const move = (guest: string, room: string, onlyFree = false) => request(path + '/rooms/move', { guest, room, beds, onlyFree })
 
   // Tapping a guest picks them up; tapping a room puts them there; tapping
   // another guest swaps the two.
@@ -158,11 +158,15 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     },
   })
 
-  function moveTo(room: string) {
+  function moveTo(room: string, onlyFree = false) {
     if (!selected) return
     const guest = selected
     setSelected(undefined)
-    void run(() => move(guest, room))
+    void run(async () => {
+      try { await move(guest, room, onlyFree) }
+      // Someone else may have taken the last bed: show the rooms as they are now, with the reason.
+      catch (failure) { if (onlyFree) await load(); throw failure }
+    })
   }
 
   function saveProfile(guest: PlanGuest, gender: Gender, child = false) {
@@ -394,8 +398,11 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
 
     <SavedNotice>{notice}</SavedNotice>
     <ErrorNotice>{error}</ErrorNotice>
-    {selected && <div className="room-moving" role="status"><span>Moving <strong>{byId.get(selected)?.name}</strong>. Choose a room, or tap another guest to swap.</span>
-      <select aria-label={'Room for ' + (byId.get(selected)?.name ?? 'this guest')} value="" disabled={busy} onChange={event => moveTo(event.target.value)}>
+    {selected && <form className="room-moving" onSubmit={event => {
+      event.preventDefault()
+      moveTo(String(new FormData(event.currentTarget).get('room')), true)
+    }}><span role="status">Moving <strong>{byId.get(selected)?.name}</strong>. Choose a room, or tap another guest to swap.</span>
+      <select key={selected} name="room" required aria-label={'Room for ' + (byId.get(selected)?.name ?? 'this guest')} defaultValue="" disabled={busy}>
         <option value="" disabled>Choose a room</option>
         {[...hotels.map(hotel => ({ name: hotel.name, list: rooms.filter(room => room.hotelId === hotel.id) })), { name: 'Not booked yet', list: planned }]
           .map(({ name, list }) => ({ name, list: list.filter(room => spare(room) > 0 && !room.guests.includes(selected)) })).filter(({ list }) => list.length)
@@ -403,7 +410,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
             <option key={room.id} value={room.id}>{room.label} · {spare(room)} free</option>)}</optgroup>)}
         <option value="new">A new room</option>
       </select>
-      <button type="button" className="studio-link" onClick={() => setSelected(undefined)}>Cancel</button></div>}
+      <button disabled={busy}>Move</button>
+      <button type="button" className="studio-link" onClick={() => setSelected(undefined)}>Cancel</button></form>}
     {rooms.length > 0 && (unplaced.length > 0 || selected || dragging) && <div className={'room-card room-unplaced' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>
       <h3>Not in a room yet · {unplaced.length}</h3>
       <div className="room-guests">{unplaced.map(guest => chip(guest.id, true))}</div>
