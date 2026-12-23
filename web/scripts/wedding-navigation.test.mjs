@@ -357,6 +357,51 @@ try {
     await page.clock.setFixedTime(new Date())
     await open('/family-responsibilities'); await title('Family Responsibilities').waitFor()
 
+    // The installable app: the browser accepts it, My weddings offers it once, and a lost connection says so.
+    await page.evaluate(() => { window.location.hash = '#workspace' })
+    await title('My weddings').waitFor()
+    const devtools = await context.newCDPSession(page)
+    const manifest = await devtools.send('Page.getAppManifest')
+    assert.deepEqual(manifest.errors, [])
+    assert.equal(JSON.parse(manifest.data).start_url, '/#workspace')
+    for (const icon of [...JSON.parse(manifest.data).icons.map(icon => icon.src), '/apple-touch-icon.png', '/icon.svg']) {
+      assert.match(await page.evaluate(async src => { const response = await fetch(src); return response.ok + response.headers.get('content-type') }, icon), /^trueimage\//, icon)
+    }
+    const installCard = page.locator('.install-app')
+    assert.equal(await installCard.count(), 0)
+    const offerApp = outcome => page.evaluate(outcome => {
+      const event = new Event('beforeinstallprompt', { cancelable: true })
+      window.dispatchEvent(Object.assign(event, { prompt: async () => { window.promptedInstall = true }, userChoice: Promise.resolve({ outcome }) }))
+      return event.defaultPrevented
+    }, outcome)
+    assert.ok(await offerApp('dismissed'))
+    await installCard.getByRole('button', { name: 'Install' }).click()
+    await installCard.waitFor({ state: 'detached' })
+    assert.ok(await page.evaluate(() => window.promptedInstall))
+    await page.reload(); await title('My weddings').waitFor(); await offerApp('accepted'); await wait(200)
+    assert.equal(await installCard.count(), 0, name + ': a declined install was offered again')
+    await context.setOffline(true)
+    await page.getByText('You’re offline.').waitFor()
+    await context.setOffline(false)
+    await page.getByText('You’re offline.').waitFor({ state: 'detached' })
+    // An invitation or RSVP link opens the same site, but never offers guests a planner to install.
+    const guestPage = await context.newPage()
+    await guestPage.goto(base + '/rsvp'); await guestPage.getByRole('heading').first().waitFor()
+    assert.equal(await guestPage.locator('link[rel=manifest]').count(), 0)
+    await guestPage.close()
+    // iPhones have no install button, so the steps are written out.
+    const apple = await browser.newContext({ viewport: { width, height }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', storageState: await context.storageState() })
+    const applePage = await apple.newPage()
+    await applePage.addInitScript(() => localStorage.clear())
+    await applePage.goto(base + '/#workspace')
+    await applePage.locator('.install-app').getByText('choose Add to Home Screen').waitFor()
+    assert.ok(await applePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    // Opened from the home screen, there is nothing left to offer.
+    await applePage.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+    await applePage.reload(); await applePage.getByRole('heading', { level: 1, name: 'My weddings' }).waitFor(); await wait(200)
+    assert.equal(await applePage.locator('.install-app').count(), 0)
+    await apple.close()
+
     // The invitation studio: four steps, a preview that fills a phone, and a draft that says it isn't published.
     await open('/digital-invitation')
     const studio = page.locator('.studio'), stepBar = page.getByRole('navigation', { name: 'Invitation studio' })

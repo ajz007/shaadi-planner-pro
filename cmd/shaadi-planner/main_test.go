@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/ajz007/shaadi-planner-pro/internal/httpx"
 )
@@ -75,6 +76,47 @@ func TestPaidKitCannotBeServedAsStaticFile(t *testing.T) {
 		if got := w.Header().Get("Cache-Control"); got != want {
 			t.Errorf("%s Cache-Control = %q, want %q", path, got, want)
 		}
+	}
+}
+
+func TestRolledBackPageReplacesTheNewerCopy(t *testing.T) {
+	now := time.Now()
+	page := func(body string, modified time.Time) *http.ServeMux {
+		return routes(http.FS(fstest.MapFS{
+			"index.html":            {Data: []byte(body), ModTime: modified},
+			"app.webmanifest":       {Data: []byte("{}"), ModTime: modified},
+			"assets/index-abc12.js": {Data: []byte("script"), ModTime: modified},
+		}), false)
+	}
+	get := func(mux *http.ServeMux, path string, held http.Header) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", path, nil)
+		if held != nil {
+			r.Header.Set("If-None-Match", held.Get("ETag"))
+			r.Header.Set("If-Modified-Since", held.Get("Last-Modified"))
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w
+	}
+	newer, older := page("newer", now), page("older", now.Add(-time.Hour))
+	for _, path := range []string{"/", "/shop", "/for-wedding-planners"} {
+		held := get(newer, path, nil).Header()
+		if held.Get("ETag") == "" {
+			t.Fatalf("%s has no ETag", path)
+		}
+		if w := get(newer, path, held); w.Code != http.StatusNotModified {
+			t.Errorf("%s unchanged returned %d", path, w.Code)
+		}
+		if w := get(older, path, held); w.Code != http.StatusOK || w.Body.String() != "older" {
+			t.Errorf("%s after a rollback returned %d %q", path, w.Code, w.Body.String())
+		}
+	}
+	manifest := get(newer, "/app.webmanifest", nil).Header()
+	if manifest.Get("Content-Type") != "application/manifest+json" || manifest.Get("Cache-Control") != "no-cache" || manifest.Get("ETag") == "" {
+		t.Errorf("manifest headers: %v", manifest)
+	}
+	if w := get(newer, "/missing.png", nil); w.Code != http.StatusNotFound || w.Header().Get("ETag") != "" {
+		t.Errorf("missing file returned %d %v", w.Code, w.Header())
 	}
 }
 
