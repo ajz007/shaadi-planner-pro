@@ -54,6 +54,8 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
   const [busy, setBusy] = useState(false)
   // Which household the last action was for, so its result shows on that card.
   const [noticeAt, setNoticeAt] = useState('')
+  // The link it was for, if any: its result shows under that link's buttons instead of floating over them.
+  const [noticeLink, setNoticeLink] = useState('')
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
   const [hint, setHint] = useState('')
@@ -74,18 +76,19 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
     return () => controller.abort()
   }, [path, request, attempt])
 
-  function notify(at: string, { feedback = '', hint = '', error = '' }: { feedback?: string; hint?: string; error?: string }) {
+  function notify(at: string, { feedback = '', hint = '', error = '', link = '' }: { feedback?: string; hint?: string; error?: string; link?: string }) {
     setNoticeAt(at)
+    setNoticeLink(link)
     setFeedback(feedback)
     setHint(hint)
     setError(error)
   }
   // On a card the saved message floats over the replies, so it clears itself. Errors stay.
   useEffect(() => {
-    if (!feedback || !noticeAt) return
+    if (!feedback || !noticeAt || noticeLink) return
     const timer = window.setTimeout(() => setFeedback(''), 6000)
     return () => window.clearTimeout(timer)
-  }, [feedback, noticeAt])
+  }, [feedback, noticeAt, noticeLink])
   // Runs one change, then reloads. The operation returns what to say when it worked.
   async function perform(at: string, operation?: () => Promise<string>) {
     setBusy(true)
@@ -105,6 +108,7 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
     if (action === 'revoke' && !window.confirm('Revoke this RSVP link? Guests will lose access.')) return
     if (action === 'replace' && !window.confirm('Replace this RSVP link? The previous address will stop working.')) return
     await perform(at, async () => {
+      setNoticeLink(link.id)
       const result = await request<{ id: string; url: string } | undefined>(path + '/links/' + link.id, { action, revision: link.revision })
       if (action === 'revoke' || action === 'replace') setLinks(current => ({ ...current, [link.id]: result?.url ?? '' }))
       return { revoke: 'RSVP link revoked.', replace: 'New RSVP link created. It has not been sent yet.', sent: 'Marked as sent.', unsent: 'Marked as not sent.' }[action]
@@ -221,10 +225,11 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
         {!visible.length && <EmptyNotice>No households match these filters.</EmptyNotice>}
         <div className="focus-record-grid">{visible.slice(0, limit).map(household => <RSVPHousehold key={household.key} household={household}
           wedding={wedding} functions={functions} people={people} design={savedDesign} addresses={links} matching={matching(household)} busy={busy}
-          notice={noticeAt === household.key && notices} startOpen={household.key === initialHousehold} functionsHref={functionsHref} followUpHref={followUpHref}
+          notice={noticeAt === household.key && (error || feedback || hint) && notices} noticeLink={noticeLink} startOpen={household.key === initialHousehold} functionsHref={functionsHref} followUpHref={followUpHref}
           onCreate={invitations => void perform(household.key, async () => {
             const result = await request<{ id: string; url: string }>(path, { invitations })
             setLinks(current => ({ ...current, [result.id]: result.url }))
+            setNoticeLink(result.id)
             return 'RSVP link created. It has not been sent yet.'
           })}
           onLink={(link, action) => void change(household.key, link, action)}
@@ -236,7 +241,7 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
             await request(followUpPath + '/' + (record?.id ?? 'new'), body)
             return 'Follow-up saved.'
           })}
-          onCopy={copied => notify(household.key, copied ? { feedback: 'RSVP link copied. Mark it as sent once you have shared it.' } : { hint: 'Select and copy the private link above.' })} />)}</div>
+          onCopy={(link, copied) => notify(household.key, copied ? { link: link.id, feedback: 'RSVP link copied. Mark it as sent once you have shared it.' } : { link: link.id, hint: 'Select and copy the private link above.' })} />)}</div>
         {visible.length > limit && <button type="button" className="focus-secondary" onClick={() => setLimit(count => count + pageSize)}>
           Show {Math.min(pageSize, visible.length - limit)} more households</button>}
       </>}

@@ -325,7 +325,7 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 			}
 		}
 	}
-	linkSent(false)
+	linkSent(true) // the guest replied through it
 	request("POST", linkPath, `{"action":"sent","revision":1}`, origin, brother, 404)
 	request("POST", linkPath, `{"action":"sent","revision":1}`, origin, owner, 204)
 	request("POST", linkPath, `{"action":"sent","revision":1}`, origin, owner, 409)

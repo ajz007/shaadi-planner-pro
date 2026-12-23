@@ -17,7 +17,7 @@ export type RSVPLink = { id: string; label: string; expiresAt: string; revokedAt
 export type FollowUp = { id: string; revision: number; values: string[]; guestLinks?: Record<number, string> }
 export type LinkAction = 'revoke' | 'replace' | 'sent' | 'unsent'
 // What a household is waiting on. The app cannot see a message leave WhatsApp,
-// so a link counts as sent once an organizer says so or a guest replies through it.
+// so the server records a link as sent once an organizer says so or a guest replies through it.
 export type Stage = 'none' | 'unsent' | 'stopped' | 'waiting' | 'replied'
 export type Household = {
   key: string; label: string; guests: Guest[]; invitations: OrganizerInvitation[]; links: RSVPLink[]; followUps: FollowUp[]; stage: Stage
@@ -36,8 +36,7 @@ export function householdStage(invitations: OrganizerInvitation[], links: RSVPLi
   const waitingOn = links.filter(link => shared.some(row => row.linkId === link.id && row.status === 'pending'))
   if (!waitingOn.length) return 'replied'
   if (waitingOn.some(link => linkEnded(link))) return 'stopped'
-  const used = (link: RSVPLink) => !!link.sentAt || invitations.some(row => row.linkId === link.id && row.replySource === 'guest')
-  return waitingOn.every(used) ? 'waiting' : 'unsent'
+  return waitingOn.every(link => link.sentAt) ? 'waiting' : 'unsent'
 }
 
 function InvitationPicker({ guests, functions, timeZone, existing }: {
@@ -98,8 +97,8 @@ function InvitationPicker({ guests, functions, timeZone, existing }: {
   </div>
 }
 
-function LinkPanel({ link, invitations, address, wedding, design, busy, onChange, onCopied, onCopyFailed }: {
-  link: RSVPLink; invitations: OrganizerInvitation[]; address: string; wedding: Plan['wedding']; design?: GuestPage; busy: boolean
+function LinkPanel({ link, invitations, address, wedding, design, busy, notice, onChange, onCopied, onCopyFailed }: {
+  link: RSVPLink; invitations: OrganizerInvitation[]; address: string; wedding: Plan['wedding']; design?: GuestPage; busy: boolean; notice: ReactNode
   onChange: (action: LinkAction) => void; onCopied: () => void; onCopyFailed: () => void
 }) {
   const [scope, setScope] = useState('')
@@ -113,8 +112,7 @@ function LinkPanel({ link, invitations, address, wedding, design, busy, onChange
   return <div className="rsvp-link">
     <ol className="rsvp-steps" aria-label="Link progress">
       <li data-done={!ended || undefined}><strong>Link created</strong><small>{ended || 'Works until ' + when.format(new Date(link.expiresAt))}</small></li>
-      <li data-done={!!link.sentAt || replied > 0 || undefined}><strong>Sent to the household</strong><small>{link.sentAt ? 'Marked as sent ' + when.format(new Date(link.sentAt))
-        : replied > 0 ? 'A guest has used it' : 'Not marked as sent'}</small></li>
+      <li data-done={!!link.sentAt || undefined}><strong>Sent to the household</strong><small>{link.sentAt ? 'Shared by ' + when.format(new Date(link.sentAt)) : 'Not marked as sent'}</small></li>
       <li data-done={(shared.length > 0 && shared.every(row => row.status !== 'pending')) || undefined}><strong>Replies received</strong>
         <small>{shared.filter(row => row.status !== 'pending').length} of {shared.length}{replied > 0 && ' · ' + replied + ' from guests'}</small></li>
     </ol>
@@ -144,6 +142,7 @@ function LinkPanel({ link, invitations, address, wedding, design, busy, onChange
       {shared.length > 0 && <button type="button" className="focus-secondary" disabled={busy} onClick={() => onChange('replace')}>Replace link</button>}
       {!ended && <button type="button" className="focus-secondary" disabled={busy} onClick={() => onChange('revoke')}>Revoke link</button>}
     </div>
+    {notice}
     {url && design && <RSVPShare page={design} household={link.label} address={url} />}
   </div>
 }
@@ -183,15 +182,15 @@ function FollowUpForm({ guests, people, record, busy, onSave, onCancel }: {
 export const followUpText = (record: FollowUp) =>
   [record.values[4] && shownDate(record.values[4]), record.values[5], record.values[7]].filter(Boolean).join(' · ') || 'No date or next step yet'
 
-export function RSVPHousehold({ household, wedding, functions, people, design, addresses, matching, busy, notice, startOpen, functionsHref, followUpHref, onCreate, onLink, onReply, onFollowUp, onCopy }: {
+export function RSVPHousehold({ household, wedding, functions, people, design, addresses, matching, busy, notice, noticeLink, startOpen, functionsHref, followUpHref, onCreate, onLink, onReply, onFollowUp, onCopy }: {
   household: Household; wedding: Plan['wedding']; functions: Plan['functions']; people: { id: string; name: string }[]; design?: GuestPage
-  addresses: Record<string, string>; matching: OrganizerInvitation[]; busy: boolean; notice: ReactNode; startOpen: boolean
+  addresses: Record<string, string>; matching: OrganizerInvitation[]; busy: boolean; notice: ReactNode; noticeLink: string; startOpen: boolean
   functionsHref: string; followUpHref: string
   onCreate: (invitations: { guestId: string; functionId: string; includeFamilyOnly: boolean }[]) => void
   onLink: (link: RSVPLink, action: LinkAction) => void
   onReply: (row: OrganizerInvitation, status: string) => void
   onFollowUp: (record: FollowUp | undefined, body: object) => Promise<boolean>
-  onCopy: (copied: boolean) => void
+  onCopy: (link: RSVPLink, copied: boolean) => void
 }) {
   const [open, setOpen] = useState(startOpen)
   const [editing, setEditing] = useState<string>()
@@ -228,7 +227,7 @@ export function RSVPHousehold({ household, wedding, functions, people, design, a
         </section>}
         {links.length > 0 && <section><h4>{links.length > 1 ? 'RSVP links' : 'RSVP link'}</h4>
           {links.map(link => <LinkPanel key={link.id} link={link} invitations={invitations.filter(row => row.linkId === link.id)} address={addresses[link.id] ?? ''}
-            wedding={wedding} design={design} busy={busy} onChange={action => onLink(link, action)} onCopied={() => onCopy(true)} onCopyFailed={() => onCopy(false)} />)}
+            wedding={wedding} design={design} busy={busy} notice={link.id === noticeLink && notice} onChange={action => onLink(link, action)} onCopied={() => onCopy(link, true)} onCopyFailed={() => onCopy(link, false)} />)}
         </section>}
         {!functions.length && <p><a href={functionsHref}>Add a wedding function</a> to collect replies.</p>}
         {canInvite && <form onSubmit={event => {
@@ -253,6 +252,6 @@ export function RSVPHousehold({ household, wedding, functions, people, design, a
         </section>
       </>}
     </details>
-    {notice && <div className="rsvp-notice">{notice}</div>}
+    {notice && !(open && links.some(link => link.id === noticeLink)) && <div className="rsvp-notice">{notice}</div>}
   </article>
 }

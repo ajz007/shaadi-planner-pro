@@ -450,7 +450,12 @@ func (s *workspaceStore) saveGuestRSVP(ctx context.Context, hash []byte, replies
 		if err != nil {
 			return err
 		}
-		return checkRSVPRows(result, int64(len(replies)))
+		if err := checkRSVPRows(result, int64(len(replies))); err != nil {
+			return err
+		}
+		// A reply shows the household has the link, even if nobody marked it as sent.
+		_, err = tx.ExecContext(ctx, "UPDATE wedding_rsvp_links SET sent_at=now() WHERE wedding_id=$1 AND id=$2 AND sent_at IS NULL", wedding, link)
+		return err
 	})
 }
 
