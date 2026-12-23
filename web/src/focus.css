@@ -19,6 +19,23 @@
 .focus-item small { display: block; color: #485e53; font-size: .8rem; }
 .focus-item span { min-width: 0; overflow-wrap: anywhere; }
 a.focus-item { text-decoration: none; }
+.focus-record-grid > .task-sections { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+.task-sections .guest-summary { margin: 0; }
+.task-list { list-style: none; margin: 0; padding: 0; }
+.task-sections .notice-empty { margin-bottom: .5rem; }
+.task-list > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 0; border-top: 1px solid #dadfd2; }
+.task-list > li > div:first-child { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.task-list h3 { margin: 0; font-size: 1rem; }
+.task-list p { margin: .3rem 0 0; color: #485e53; font-size: .9rem; }
+.task-list .is-done h3 { text-decoration: line-through; font-weight: 500; }
+.task-sections .task-outcome { color: #244535; font-weight: 650; }
+.task-actions { display: flex; flex-wrap: wrap; align-items: start; gap: .3rem 1rem; }
+.task-actions .focus-completed { margin: 0; }
+.task-actions summary { min-height: 2.75rem; align-content: center; }
+.task-not-joined { margin: .5rem 0 .6rem; padding: .5rem .75rem; border-radius: .5rem; background: #ffedc9; color: #694900; }
+.focus-chip[data-task="open"] { background: #eceee6; color: #42504a; }
+.focus-chip[data-task="today"] { background: #ffedc9; color: #694900; }
+.focus-chip[data-task="overdue"] { background: #fbdfdc; color: #7c231b; }
 a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: underline; }
 .focus button, .focus-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; max-width: 100%; padding: .45rem .8rem; border: 1px solid var(--planner-accent); border-radius: .6rem; background: var(--planner-accent); color: white; font-size: .9rem; font-weight: 700; text-align: center; text-decoration: none; }
 .focus button:where(:not(:disabled):hover) { background: var(--planner-accent-hover); }

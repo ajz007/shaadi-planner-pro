@@ -585,6 +585,9 @@ type workspaceTask struct {
 	Claimable bool    `json:"claimable"`
 	Done      bool    `json:"done"`
 	Revision  int     `json:"revision"`
+	// Shared: a milestone on the client's published page. Only the agency's team is told.
+	// The wedding's own page sets it; listTasks doesn't.
+	Shared bool `json:"shared,omitempty"`
 }
 
 func (s *workspaceStore) addTask(ctx context.Context, wedding, actor string, task workspaceTask) (string, error) {

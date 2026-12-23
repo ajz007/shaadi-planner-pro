@@ -4,7 +4,7 @@ import { workspaceRequest } from './WorkspaceData'
 import { readProfessionalCampaign, forgetProfessionalCampaign } from './ProfessionalCampaign'
 import { ProfessionalInvitationShare, invitationExpiry } from './ProfessionalInvitationShare'
 import type { TeamInvitation } from './ProfessionalInvitationShare'
-import { ProfessionalProjects } from './ProfessionalProjects'
+import { calendarToday, ProfessionalProjects } from './ProfessionalProjects'
 import { ProfessionalTemplates } from './ProfessionalTemplates'
 import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
 import { ProfessionalOperations } from './ProfessionalOperations'
@@ -164,6 +164,14 @@ export function ProfessionalWorkspace() {
       {home.canCreate && <details className="professional-new-organization"><summary>Create an organization</summary>{createForm}</details>}
     </div>
   </details>
+  // Which weddings a staff member works on, so someone without one stands out. Finished and refunded weddings don't count.
+  function staffWeddings(member: { accountId: string; name: string }) {
+    const names = (opened?.weddings ?? []).filter(wedding => !wedding.exportOnly && wedding.date >= calendarToday(wedding.timeZone)
+      && wedding.assignedStaff?.includes(member.accountId)).map(wedding => wedding.name)
+    return <div><strong>{member.name}</strong>
+      {names.length ? <small>{names.join(', ')}</small> : <small className="professional-unassigned">No upcoming wedding assigned</small>}</div>
+  }
+
   return <main className="focus professional-workspace">
     <header className="wedding-entry-header">
       <div>
@@ -264,7 +272,7 @@ export function ProfessionalWorkspace() {
               <h3>Active staff ({opened.staff.length})</h3>
               {opened.staff.length === 0 && <p>No staff members yet.</p>}
               <ul className="professional-team-list">{opened.staff.map(member => <li key={member.accountId}>
-                <strong>{member.name}</strong>
+                {staffWeddings(member)}
                 <button className="focus-secondary" type="button" disabled={busy} aria-label={'Remove ' + member.name}
                   onClick={() => {
                     if (window.confirm('Remove this staff member? Access granted by organization project assignments will be revoked. Independently granted wedding access will not change.')) {
