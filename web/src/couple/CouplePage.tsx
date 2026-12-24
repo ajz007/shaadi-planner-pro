@@ -6,6 +6,7 @@ import { useFonts } from '../invitation/effects'
 import { Portrait, Truck } from './art'
 import { Contest } from './Contest'
 import { blowHorn } from './horn'
+import { coupleRequest } from './request'
 import { Wall } from './Wall'
 import { defaultHeadline, defaultWelcome, inOrder, publicWelcome } from './model'
 import type { CoupleContest, CouplePageContent, CouplePerson, CoupleScore, CoupleSide, CoupleWish } from './model'
@@ -135,17 +136,11 @@ export function LiveCouplePage({ token }: { token: string }) {
   const [joinError, setJoinError] = useState('')
   // Sends one change, shows the page as it is after it, and says what went wrong, if anything did.
   async function send(path: string, body: object, read: (reply: unknown) => Partial<GuestCouplePage>) {
-    try {
-      const response = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
-        body: JSON.stringify({ token, ...body }) })
-      // A refusal such as too many wishes explains itself.
-      if (response.status === 409) return (await response.json() as { error: string }).error
-      if (response.status === 404) return 'The page has changed. Open it again from your invitation.'
-      if (!response.ok) return 'That didn’t go through. Try again in a minute.'
-      const update = read(await response.json())
-      setData(data => data && { ...data, ...update })
-      return ''
-    } catch { return 'That didn’t go through. Check your connection and try again.' }
+    const result = await coupleRequest(token, path, body)
+    if (result.problem !== undefined) return result.problem
+    const update = read(result.reply)
+    setData(data => data && { ...data, ...update })
+    return ''
   }
   async function join(side: CoupleSide) {
     setJoining(true)

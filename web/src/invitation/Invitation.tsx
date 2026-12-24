@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import type { ComponentType, LazyExoticComponent } from 'react'
+import type { ComponentType, LazyExoticComponent, ReactNode } from 'react'
 import { defaultTemplateId, optionsFor, templateFor } from './model'
 import type { TemplateProps } from './types'
 import { Watermark } from './Watermark'
@@ -19,7 +19,8 @@ function component(id: string) {
 
 // source tags visits from the "Made with" footer, so the invitations funnel
 // can tell a household's link from a forwarded share link.
-export function Invitation({ source = 'wedding_invitation', ...props }: Omit<TemplateProps, 'manifest' | 'options'> & { source?: string }) {
+// below goes between the design and that footer.
+export function Invitation({ source = 'wedding_invitation', below, ...props }: Omit<TemplateProps, 'manifest' | 'options'> & { source?: string; below?: ReactNode }) {
   const manifest = templateFor(props.invitation.template?.id)
   const Template = component(manifest.id)
   // A watermark replaces the photo in the design's own frame.
@@ -28,6 +29,7 @@ export function Invitation({ source = 'wedding_invitation', ...props }: Omit<Tem
   return <Suspense fallback={<p className="guest-wedding-page" role="status">Opening your invitation…</p>}>
     <Template {...props} page={page} manifest={manifest} options={optionsFor(manifest, props.invitation.template?.options)} />
     <Watermark content={props.invitation.content} />
+    {below}
     {!props.preview && <footer className="inv-brand-footer">
       <a href={'/invitations?utm_source=' + source} referrerPolicy="no-referrer">Made with Shaadi Planner Pro</a>
     </footer>}

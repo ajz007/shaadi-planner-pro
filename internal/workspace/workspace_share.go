@@ -177,6 +177,11 @@ func (a *workspaceHTTP) publicInvitationPage(w http.ResponseWriter, r *http.Requ
 		workspaceFailure(w, err)
 		return
 	}
+	couplePage, err := sharedCouplePath(ctx, tx, shared.Wedding)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
 	if !shared.Contacts {
 		invitation.Content.Contacts = []invitationContact{}
 	}
@@ -190,7 +195,8 @@ func (a *workspaceHTTP) publicInvitationPage(w http.ResponseWriter, r *http.Requ
 	httpx.Reply(w, http.StatusOK, struct {
 		guestPageDetails
 		Invitation *publicInvitation `json:"invitation"`
-	}{page, invitation})
+		CouplePage string            `json:"couplePage,omitempty"`
+	}{page, invitation, couplePage})
 }
 
 func (a *workspaceHTTP) publicInvitationMusic(w http.ResponseWriter, r *http.Request) {

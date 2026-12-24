@@ -435,7 +435,7 @@ func (a *workspaceHTTP) guestRSVP(w http.ResponseWriter, r *http.Request) {
 		workspaceFailure(w, err)
 		return
 	}
-	couplePage, err := hasCouplePage(ctx, tx, wedding)
+	couplePage, coupleWish, err := coupleOnRSVP(ctx, tx, wedding, link)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
@@ -447,7 +447,8 @@ func (a *workspaceHTTP) guestRSVP(w http.ResponseWriter, r *http.Request) {
 		Stays       []guestStay        `json:"stays"`
 		Invitation  *publicInvitation  `json:"invitation,omitempty"`
 		CouplePage  bool               `json:"couplePage,omitempty"`
-	}{page, invitations, travel, stays, invitation, couplePage})
+		CoupleWish  *coupleWishAsk     `json:"coupleWish,omitempty"`
+	}{page, invitations, travel, stays, invitation, couplePage, coupleWish})
 }
 
 type guestRSVPUpdate struct {

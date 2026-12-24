@@ -8,6 +8,8 @@ import type { PublicInvitation } from './invitation/model'
 import { whatsappNumber } from './invitation/effects'
 import { coverPhotoSrc, coverPhotoStyle } from './invitation/photos'
 import type { PhotoFocus } from './invitation/photos'
+import { WishStep } from './couple/WishStep'
+import type { CoupleWishAsk } from './couple/WishStep'
 import './guest-wedding.css'
 import './couple/couple.css'
 
@@ -30,7 +32,7 @@ type Invitation = {
 }
 // A confirmed room for someone in this household, from the organizers' room planner.
 type GuestStay = { hotel: string; address: string; mapUrl: string; checkIn: string; checkOut: string; number: string; guests: string[] }
-type GuestData = GuestPage & { invitations: Invitation[]; travel: GuestTravel[]; stays?: GuestStay[]; invitation?: PublicInvitation; couplePage?: boolean }
+type GuestData = GuestPage & { invitations: Invitation[]; travel: GuestTravel[]; stays?: GuestStay[]; invitation?: PublicInvitation; couplePage?: boolean; coupleWish?: CoupleWishAsk }
 type Event = { name: string; startsAt: string; venue: string; mapUrl: string }
 type Schedule = GuestPage & { events: Event[]; invitation?: PublicInvitation }
 
@@ -93,6 +95,9 @@ async function loadMusic(token: string) {
   return response.blob()
 }
 
+const MeetTheCouple = ({ href }: { href: string }) => <a className="couple-invite" href={href}><span aria-hidden="true">🚚</span>
+  <span><strong>Meet the couple</strong>Their own page, with a horn you can blow</span></a>
+
 export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: string; initialDay: string; initialFunction: string }) {
   const [data, setData] = useState<GuestData>()
   const [error, setError] = useState('')
@@ -100,6 +105,8 @@ export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: s
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState<ReplyDraft>({})
   const [showFullInvitation, setShowFullInvitation] = useState(false)
+  // Whether to ask for a wish: once they have replied, unless they said not now.
+  const [wishing, setWishing] = useState<'asked' | 'skipped'>()
   const [reload, setReload] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
@@ -145,7 +152,9 @@ export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: s
         return status ? { ...row, status, revision: row.revision + 1 } : row
       }) })
       setDraft({})
-      setNotice('RSVP saved. You can update your answers here.')
+      // Asking for a wish also says that the reply is saved, and the notice would cover its form.
+      if (data.coupleWish && !wishing) setWishing('asked')
+      else setNotice('RSVP saved. You can update your answers here.')
     } catch (error) { setError((error as Error).message) }
     finally { setBusy(false) }
   }
@@ -176,8 +185,7 @@ export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: s
   const changes = Object.keys(draft).length
   const music = useCallback(() => loadMusic(token), [token])
   const panels = data && <>
-    {data.couplePage && <a className="couple-invite" href={'/couple#' + token}><span aria-hidden="true">🚚</span>
-      <span><strong>Meet the couple</strong>Their own page, with a horn you can blow</span></a>}
+    {data.couplePage && <MeetTheCouple href={'/couple#' + token} />}
     {!data.invitation && <nav className="invite-page-nav" aria-label="Wedding invitation">
       <button type="button" onClick={() => document.getElementById('attendance')?.scrollIntoView()}>RSVP</button>
       <button type="button" onClick={() => document.getElementById('arrival')?.scrollIntoView()}>Arrival plans</button>
@@ -194,6 +202,8 @@ export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: s
         {changes > 0 && <button type="button" className="invite-secondary" disabled={busy} onClick={() => undoReplies(visible)}>Clear unsaved choices</button>}
       </div>
     </section>
+    {data.coupleWish && wishing === 'asked' && <WishStep token={token} ask={data.coupleWish} onSkip={() => setWishing('skipped')}
+      name={new Set(data.invitations.map(row => row.guestId)).size === 1 ? data.invitations[0].guest.slice(0, 40) : ''} />}
     <section className="invite-panel" id="arrival">
       <h2>Arrival plans</h2>
       <p>Share when you arrive and leave, as far as you know. You can update the details when your travel is confirmed.</p>
@@ -356,7 +366,8 @@ export function LiveWeddingSchedule({ token }: { token: string }) {
   </main>
 }
 
-type SharedPage = GuestPage & { invitation: PublicInvitation }
+// couplePage is the path of the couple page's public link, when that is on.
+type SharedPage = GuestPage & { invitation: PublicInvitation; couplePage?: string }
 
 // The public share link, /i/{slug}: the published invitation with the
 // functions every guest may see. It takes no RSVPs, so guests reply to the
@@ -395,7 +406,8 @@ export function SharedInvitation({ slug }: { slug: string }) {
     </li>)}</ul>
   </div>
   return <><Invitation page={data} invitation={data.invitation} loadMusic={music}
-    rsvp={reply || undefined} source="shared_invite" /><PlannedBy brand={data.agency} /></>
+    rsvp={reply || undefined} source="shared_invite"
+    below={data.couplePage && <div className="couple-below"><MeetTheCouple href={data.couplePage} /></div>} /><PlannedBy brand={data.agency} /></>
 }
 
 // A family preview link, /p/{slug}: the saved draft, marked as a preview, for

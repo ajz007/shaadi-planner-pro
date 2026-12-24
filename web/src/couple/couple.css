@@ -65,11 +65,11 @@
 .couple-wish-form p:empty { display: none; }
 .couple-wish-form [role=alert] { color: #a3130b; font-weight: 800; }
 .couple-wish-form [role=status] { color: #00625e; font-weight: 800; }
-.couple-page .couple-wish-form label { display: grid; gap: .25rem; margin: 0; color: inherit; font-size: 1rem; font-weight: 800; }
-.couple-page .couple-wish-form :is(input, textarea) { box-sizing: border-box; width: 100%; margin: 0; padding: .7rem .8rem; border: 2px solid #7d5a68; border-radius: .7rem; background: #fff; color: #2a0a2c; font: 500 1.06rem/1.4 "Baloo 2", system-ui, sans-serif; }
-.couple-page .couple-wish-form :is(input, textarea)::placeholder { color: #75616a; opacity: 1; }
-.couple-page .couple-wish-form button { justify-self: start; width: auto; min-height: 3rem; margin: 0; padding: .85rem 1.4rem; border: 0; border-radius: .9rem; background: #2a0a2c; color: #fff; font: 800 1.06rem/1.2 "Baloo 2", system-ui, sans-serif; cursor: pointer; }
-.couple-page .couple-wish-form :is(input, textarea, button):focus-visible { outline: 3px solid #b8005f; outline-offset: 3px; }
+:is(.couple-page, .couple-ask) .couple-wish-form label { display: grid; gap: .25rem; margin: 0; color: inherit; font-size: 1rem; font-weight: 800; }
+:is(.couple-page, .couple-ask) .couple-wish-form :is(input, textarea) { box-sizing: border-box; width: 100%; margin: 0; padding: .7rem .8rem; border: 2px solid #7d5a68; border-radius: .7rem; background: #fff; color: #2a0a2c; font: 500 1.06rem/1.4 "Baloo 2", system-ui, sans-serif; }
+:is(.couple-page, .couple-ask) .couple-wish-form :is(input, textarea)::placeholder { color: #75616a; opacity: 1; }
+:is(.couple-page, .couple-ask) .couple-wish-form button { justify-self: start; width: auto; min-height: 3rem; margin: 0; padding: .85rem 1.4rem; border: 0; border-radius: .9rem; background: #2a0a2c; color: #fff; font: 800 1.06rem/1.2 "Baloo 2", system-ui, sans-serif; cursor: pointer; }
+:is(.couple-page, .couple-ask) .couple-wish-form :is(input, textarea, button):focus-visible { outline: 3px solid #b8005f; outline-offset: 3px; }
 .couple-page .couple-wishes { display: grid; gap: 1rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
 .couple-wishes li { min-width: 0; padding: 1rem 1.1rem; border-radius: 1.1rem; background: #fff6e4; color: #2a0a2c; }
 .couple-wishes p { margin: 0; }
@@ -109,3 +109,14 @@
 .couple-invite > span:last-child { display: grid; line-height: 1.35; }
 .couple-invite strong { font-size: 1.1rem; }
 .couple-invite > span:first-child { font-size: 1.9rem; }
+/* After a household replies. */
+.couple-ask { margin: 1rem 0; padding: clamp(1.1rem, 4vw, 2rem); border-radius: 1.15rem; background: #b8005f; color: #fff; font: 500 1.06rem/1.5 "Baloo 2", system-ui, sans-serif; text-align: left; overflow-wrap: anywhere; }
+.couple-ask h2 { margin: 0; color: inherit; font: 800 clamp(1.5rem, 5vw, 2rem)/1.2 "Baloo 2", system-ui, sans-serif; text-wrap: balance; }
+.couple-ask h2:focus { outline: none; }
+.couple-ask p { margin: .5rem 0 0; color: inherit; }
+.couple-ask .couple-wish-form p { margin: 0; }
+.couple-ask .couple-ask-button { display: inline-block; margin-top: 1.1rem; padding: .85rem 1.4rem; border-radius: .9rem; background: #ffcf24; color: #2a0a2c; font-weight: 800; text-decoration: none; }
+.couple-ask .couple-ask-skip { width: auto; min-height: 2.75rem; margin: .8rem 0 0; padding: .3rem 0; border: 0; background: none; color: #fff; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.couple-ask :is(.couple-ask-button, .couple-ask-skip):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* The way in, below the public invitation. */
+.couple-below { width: min(100% - 2rem, 34rem); margin: 1.5rem auto; }
