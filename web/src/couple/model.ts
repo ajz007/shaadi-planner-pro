@@ -30,6 +30,8 @@ export const skins = ['Light', 'Medium', 'Tan', 'Deep']
 
 export const defaultHeadline = 'Two families, one truck, zero chill'
 export const defaultWelcome = 'You’re invited. Go on, blow the horn.'
+// On the public link, where not everyone is invited.
+export const publicWelcome = 'Go on, blow the horn.'
 // Follows "The losing side".
 export const defaultForfeit = 'serves the first round of chai at the reception'
 // The points in internal/workspace/workspace_couple_contest.go.

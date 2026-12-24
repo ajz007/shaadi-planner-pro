@@ -9,7 +9,7 @@
   .couple-editor-preview { position: sticky; top: 1rem; }
   .couple-editor-preview > div { max-height: calc(100vh - 6rem); }
 }
-.couple-editor-wishes { margin-bottom: 1rem; }
+:is(.couple-editor-link, .couple-editor-wishes) { margin-bottom: 1rem; }
 .couple-editor-wishes ul { margin: .6rem 0; padding: 0; list-style: none; }
 .couple-editor-wishes li { padding: .8rem 0; border-top: 1px solid #dadfd2; }
 .couple-editor-wishes li > div { display: flex; flex-wrap: wrap; gap: .5rem; }

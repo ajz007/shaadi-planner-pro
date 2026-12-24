@@ -85,10 +85,13 @@ func (a *workspaceHTTP) couplePageSettings(w http.ResponseWriter, r *http.Reques
 		Enabled  bool        `json:"enabled"`
 		Revision int         `json:"revision"`
 		Score    coupleScore `json:"score"`
+		Share    coupleShare `json:"share"`
 	}
 	var raw []byte
-	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT content,enabled,revision FROM wedding_couple_pages
-		WHERE wedding_id=$1 AND `+planningOrganizer, r.PathValue("wedding"), actor), &raw, &result.Enabled, &result.Revision)
+	var slug string
+	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT content,enabled,revision,COALESCE(share_slug,''),share_enabled FROM wedding_couple_pages
+		WHERE wedding_id=$1 AND `+planningOrganizer, r.PathValue("wedding"), actor), &raw, &result.Enabled, &result.Revision, &slug, &result.Share.Enabled)
+	result.Share.URL = a.coupleShareURL(slug)
 	if err == nil {
 		err = json.Unmarshal(raw, &result.Page)
 	} else if errors.Is(err, errWorkspaceNotFound) {

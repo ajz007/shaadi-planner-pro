@@ -21,3 +21,8 @@ var InvitationTemplates embed.FS
 //
 //go:embed src/invitation/templates/*/card.jpg
 var ShareCards embed.FS
+
+// CoupleCard is the link card of every couple page's public link. It names nobody.
+//
+//go:embed src/couple/card.jpg
+var CoupleCard []byte
