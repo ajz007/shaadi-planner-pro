@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { answerPoints, coupleSides, defaultForfeit, joinPoints, replyPoints, shoesPoints, wishPoints } from './model'
+import { answerPoints, coupleSides, defaultForfeit, joinPoints, replyPoints, shoesPoints, votePoints, wishPoints } from './model'
 import type { CoupleContest, CouplePageContent, CoupleScore, CoupleSide } from './model'
 
 const families = (count: number) => count === 0 ? 'Nobody here yet' : count === 1 ? '1 family' : count + ' families'
@@ -12,7 +12,7 @@ export function Contest({ page, contest: given, questions = 0, visitor, over, on
   page: CouplePageContent; contest: CoupleContest | CoupleScore; questions?: number; visitor?: boolean; over: boolean; onJoin?: (side: CoupleSide) => void
   busy?: boolean; error?: string; reply?: ReactNode; heading: 'h2' | 'h4'
 }) {
-  const contest: CoupleContest = { replied: false, wished: false, answered: 0, found: false, ...given }
+  const contest: CoupleContest = { replied: false, wished: false, answered: 0, found: false, voted: false, ...given }
   const teams = coupleSides(page).map(side => ({ side, ...contest[side], name: 'Team ' + (page[side].name.trim() || 'Name') }))
   const [first, second] = teams
   const joined = teams.find(team => team.side === contest.side)
@@ -44,6 +44,7 @@ export function Contest({ page, contest: given, questions = 0, visitor, over, on
       {questions > 0 && <li className={contest.answered >= questions ? 'is-done' : undefined}><b>{answerPoints}</b><span>{contest.answered >= questions ? 'You answered the quiz, ' + answerPoints + ' for each question'
         : 'Each quiz answer, right or wrong' + (contest.answered ? '. You’ve answered ' + contest.answered + ' of ' + questions : '')}</span></li>}
       {page.shoes && <li className={contest.found ? 'is-done' : undefined}><b>{shoesPoints}</b><span>{contest.found ? 'You found the shoes' : 'Find ' + (page.groom.name.trim() || 'the groom') + '’s shoes'}</span></li>}
+      {page.songs && <li className={contest.voted ? 'is-done' : undefined}><b>{votePoints}</b><span>{contest.voted ? 'You voted for a song' : 'Vote for a song further down'}</span></li>}
     </ul>}
     {!over && joined && !contest.replied && reply}
   </div></section>

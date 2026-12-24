@@ -49,9 +49,12 @@ type couplePage struct {
 	// Contest turns on the two sides; Forfeit is what the losing side does.
 	Contest bool   `json:"contest"`
 	Forfeit string `json:"forfeit"`
-	// Wishes turns on the wall; CheckWishes holds each wish until an organizer shows it.
+	// Wishes turns on the wall; CheckWishes holds each wish, and each song guests
+	// ask for, until an organizer shows it.
 	Wishes      bool `json:"wishes"`
 	CheckWishes bool `json:"checkWishes"`
+	// Songs turns on asking and voting for songs.
+	Songs bool `json:"songs"`
 	// Shoes turns on the game of finding the groom's shoes.
 	Shoes bool `json:"shoes"`
 	// Functions shows each household the functions it is invited to. Wear is what
@@ -249,6 +252,7 @@ func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) 
 		Page      couplePage       `json:"page"`
 		Contest   *coupleContest   `json:"contest,omitempty"`
 		Wishes    []coupleWish     `json:"wishes,omitempty"`
+		Songs     []coupleSong     `json:"songs,omitempty"`
 		Quiz      []guestQuestion  `json:"quiz,omitempty"`
 		Functions []coupleFunction `json:"functions,omitempty"`
 		Agency    *agencyBrand     `json:"agency,omitempty"`
@@ -268,6 +272,9 @@ func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) 
 	}
 	if err == nil && result.Page.Wishes {
 		result.Wishes, err = loadCoupleWishes(ctx, tx, wedding, link)
+	}
+	if err == nil && result.Page.Songs {
+		result.Songs, err = loadCoupleSongs(ctx, tx, wedding, link)
 	}
 	if err == nil {
 		result.Quiz, err = loadCoupleQuiz(ctx, tx, wedding, link, result.Page.Quiz)
