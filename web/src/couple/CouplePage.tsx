@@ -4,9 +4,10 @@ import { PlannedBy } from '../AgencyBrand'
 import type { AgencyBrand } from '../AgencyBrand'
 import { useFonts } from '../invitation/effects'
 import { Portrait, Truck } from './art'
+import { Contest } from './Contest'
 import { blowHorn } from './horn'
 import { defaultHeadline, defaultWelcome, inOrder } from './model'
-import type { CouplePageContent, CouplePerson } from './model'
+import type { CoupleContest, CouplePageContent, CouplePerson, CoupleSide } from './model'
 import './couple.css'
 
 const fonts = 'https://fonts.googleapis.com/css2?family=Modak&family=Baloo+2:wght@500;700;800&family=Kalam:wght@700&display=swap'
@@ -31,9 +32,9 @@ function Biodata({ person, heading: Heading }: { person: CouplePerson; heading: 
 }
 
 // preview is the couple's own view while they write: its headings sit below
-// the planner page's, and reply is what a guest would find there.
-export function CouplePageView({ page, date, timeZone, reply, preview }: {
-  page: CouplePageContent; date: string; timeZone: string; reply?: ReactNode; preview?: boolean
+// the planner page's. contest and reply are what a guest finds there.
+export function CouplePageView({ page, date, timeZone, contest, reply, preview }: {
+  page: CouplePageContent; date: string; timeZone: string; contest?: ReactNode; reply?: ReactNode; preview?: boolean
 }) {
   useFonts(fonts)
   const id = useId()
@@ -63,6 +64,7 @@ export function CouplePageView({ page, date, timeZone, reply, preview }: {
         <button type="button" className="couple-horn" onClick={honk}>Horn OK please!</button>
       </div>
     </div></section>
+    {contest}
     <section className="couple-bio"><div className="couple-in">
       <Section>{written.some(person => person.facts.some(fact => fact.said)) ? 'The biodata, corrected' : 'Meet the two of us'}</Section>
       <div className="couple-pair">{written.map((person, index) => <Biodata key={index} person={person} heading={preview ? 'h4' : 'h3'} />)}</div>
@@ -71,7 +73,7 @@ export function CouplePageView({ page, date, timeZone, reply, preview }: {
   </div>
 }
 
-type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; agency?: AgencyBrand }
+type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; contest?: CoupleContest; agency?: AgencyBrand }
 
 // What guests see at /couple, with their household's own RSVP link token.
 export function LiveCouplePage({ token }: { token: string }) {
@@ -91,6 +93,20 @@ export function LiveCouplePage({ token }: { token: string }) {
       .catch(error => { if (!controller.signal.aborted) setError(error instanceof TypeError ? 'Could not open the page. Check your connection and try again.' : error.message) })
     return () => controller.abort()
   }, [token, attempt])
+  const [joining, setJoining] = useState(false)
+  const [joinError, setJoinError] = useState('')
+  async function join(side: CoupleSide) {
+    setJoining(true)
+    setJoinError('')
+    try {
+      const response = await fetch('/api/guest-couple-side', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
+        body: JSON.stringify({ token, side }) })
+      if (!response.ok) throw new Error()
+      const contest = await response.json() as CoupleContest
+      setData(data => data && { ...data, contest })
+    } catch { setJoinError('That didn’t go through. Check your connection and try again.') }
+    finally { setJoining(false) }
+  }
   const names = data && inOrder(data.page).map(person => person.name).join(' weds ')
   useEffect(() => {
     if (!names) return
@@ -104,9 +120,12 @@ export function LiveCouplePage({ token }: { token: string }) {
     {error ? <><p role="alert">{error}</p><p><button type="button" onClick={() => { setError(''); setAttempt(count => count + 1) }}>Try again</button></p>
       <p><a href={'/rsvp#' + token}>Open your invitation</a></p></> : <p role="status">Bringing the truck around…</p>}
   </main>
+  const over = daysLeft(data.date, data.timeZone) < 0
   return <main>
     <CouplePageView page={data.page} date={data.date} timeZone={data.timeZone}
-      reply={<><h2>{daysLeft(data.date, data.timeZone) < 0 ? 'Thank you for coming' : 'So, are you coming?'}</h2>
+      contest={data.contest && <Contest page={data.page} contest={data.contest} over={over} busy={joining} error={joinError} heading="h2"
+        onJoin={side => void join(side)} reply={<a className="couple-button" href={'/rsvp#' + token}>Reply now</a>} />}
+      reply={<><h2>{over ? 'Thank you for coming' : 'So, are you coming?'}</h2>
         <p>Your invitation has the functions, times and places for your family.</p>{invitation}</>} />
     <PlannedBy brand={data.agency} />
   </main>

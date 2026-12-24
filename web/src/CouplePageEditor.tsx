@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Contest } from './couple/Contest'
 import { CouplePageView } from './couple/CouplePage'
-import { defaultHeadline, defaultWelcome, looks, maxFacts, skins, starterPage } from './couple/model'
-import type { CoupleFact, CouplePageContent, CouplePerson } from './couple/model'
+import { defaultForfeit, defaultHeadline, defaultWelcome, looks, maxFacts, skins, starterPage } from './couple/model'
+import type { CoupleFact, CouplePageContent, CouplePerson, CoupleScore } from './couple/model'
 import { firstName } from './invitation/names'
 import type { InvitationContent } from './invitation/model'
-import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
+import { ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
 import type { Plan } from './Workspace'
 import { useWorkspaceData } from './WorkspaceData'
 import './couple-editor.css'
 
-type Settings = { page?: CouplePageContent; enabled: boolean; revision: number }
+type Settings = { page?: CouplePageContent; enabled: boolean; revision: number; score: CoupleScore }
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Try again.'
 
 // What an answer could look like. These are only shown inside empty boxes and are never saved.
@@ -63,6 +64,7 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
   // What guests have now, which the tick box may be about to change.
   const [live, setLive] = useState(false)
   const [revision, setRevision] = useState(0)
+  const [score, setScore] = useState<CoupleScore>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState('')
@@ -84,12 +86,13 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
       setEnabled(settings.enabled)
       setLive(settings.enabled)
       setRevision(settings.revision)
+      setScore(settings.score)
     }
     load().catch(error => { if (!controller.signal.aborted) setError(errorText(error)) })
     return () => controller.abort()
   }, [path, request, wedding.name, attempt])
 
-  if (!page) return error ? <ErrorNotice onRetry={() => { setError(''); setAttempt(count => count + 1) }}>{error}</ErrorNotice>
+  if (!page || !score) return error ? <ErrorNotice onRetry={() => { setError(''); setAttempt(count => count + 1) }}>{error}</ErrorNotice>
     : <LoadingNotice>Opening the couple’s page…</LoadingNotice>
 
   const change = (update: Partial<CouplePageContent>) => { setPage({ ...page, ...update }); setSaved('') }
@@ -111,6 +114,7 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
     <form onSubmit={event => void save(event)}>
       <p>A playful page about the two of you, painted like the back of a truck. Guests open it from the RSVP link their family already has, so there is nothing new to send.</p>
       <fieldset className="workspace-fields" disabled={busy}>
+        {revision === 0 && <HintNotice>We filled in the names from your wedding. Check who is the bride and who is the groom.</HintNotice>}
         <PersonFields side="Bride" person={page.bride} onChange={bride => change({ bride })} />
         <PersonFields side="Groom" person={page.groom} onChange={groom => change({ groom })} />
         <section className="focus-card">
@@ -121,6 +125,13 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
           <label className="focus-field">City or place<input value={page.place} maxLength={80} placeholder="Nashik" onChange={event => change({ place: event.target.value })} />
             <small>Just the city. The venue stays in the invitation.</small></label>
           <label className="focus-field">Welcome line<textarea rows={2} value={page.welcome} maxLength={240} placeholder={defaultWelcome} onChange={event => change({ welcome: event.target.value })} /></label>
+        </section>
+        <section className="focus-card">
+          <h2>Bride’s side vs groom’s side</h2>
+          <label className="focus-field focus-check"><span><input type="checkbox" checked={page.contest} onChange={event => change({ contest: event.target.checked })} /> Let families pick a side</span></label>
+          <p className="focus-note">Each family joins one side and earns its points once: 10 for joining and 20 for replying to the invitation. The score is the average for each family.</p>
+          {page.contest && <label className="focus-field">The losing side…<input value={page.forfeit} maxLength={120} placeholder={defaultForfeit} onChange={event => change({ forfeit: event.target.value })} />
+            <small>Finish the sentence. Guests see it above the score.</small></label>}
         </section>
         <section className="focus-card focus-compose">
           <h2>{live ? 'Guests can see this page' : 'Guests can’t see this page yet'}</h2>
@@ -134,7 +145,8 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
     </form>
     <section className="couple-editor-preview" aria-label="Preview">
       <h2>What guests will see</h2>
-      <div tabIndex={0} role="region" aria-label="Page preview, scrollable"><CouplePageView page={page} date={wedding.date} timeZone={wedding.timeZone} preview /></div>
+      <div tabIndex={0} role="region" aria-label="Page preview, scrollable"><CouplePageView page={page} date={wedding.date} timeZone={wedding.timeZone} preview
+        contest={page.contest && <Contest page={page} contest={{ ...score, replied: false }} over={false} heading="h4" />} /></div>
     </section>
   </div>
 }
