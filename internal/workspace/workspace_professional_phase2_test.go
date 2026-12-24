@@ -377,6 +377,91 @@ func TestProfessionalPhase2(t *testing.T) {
 	if got := list(owner); len(got) != 1 {
 		t.Fatalf("vendor not removed: %+v", got)
 	}
+	// A call sheet: staff without finance access make one, and its link tells the vendor nothing else.
+	sheets := func(wedding string, who user) []callSheet {
+		t.Helper()
+		var list []callSheet
+		decode(get(weddingRoot+wedding+"/call-sheets", who, 200), &list)
+		return list
+	}
+	openSheet := func(url string, want int) string {
+		t.Helper()
+		_, token, _ := strings.Cut(url, "/call-sheet#")
+		return post("/api/call-sheet", fmt.Sprintf(`{"token":%q}`, token), outsider, want).Body.String()
+	}
+	sheetPath := weddingRoot + source + "/call-sheets/" + savedVendor
+	sheetBody := func(function, arrive string, revision int) string {
+		return fmt.Sprintf(`{"functions":[{"id":%q,"arrive":%q}],"contactName":"Asha","contactPhone":"98200 55509","notes":"Use the service gate","revision":%d}`, function, arrive, revision)
+	}
+	exec(`INSERT INTO wedding_run_sheet (wedding_id,fields) VALUES
+		($1,jsonb_build_array('2027-02-14','19:00','Lawn','Second course','','saffron table ','','','30 min','Internal remark')),
+		($1,jsonb_build_array('2027-02-14','9:00 AM','Kitchen','Unload','','Saffron Table','','','','')),
+		($1,jsonb_build_array('2027-02-14','20:00','Stage','Someone else','','Phool Studio','','','','')),
+		($1,jsonb_build_array('2027-02-14','21:00','Stage','Nobody named','','','','','',''))`, source)
+	post(sheetPath, sheetBody(event, "16:00", 0), outsider, 404)
+	post(weddingRoot+unassigned+"/call-sheets/"+savedVendor, sheetBody(event, "16:00", 0), owner, 404)
+	post(sheetPath, sheetBody(event, "4 pm", 0), staff, 422)
+	post(sheetPath, sheetBody(savedVendor, "16:00", 0), staff, 409)
+	if len(sheets(source, staff)) != 0 {
+		t.Fatal("a refused call sheet was kept")
+	}
+	post(sheetPath, sheetBody(event, "16:00", 0), staff, 200)
+	post(sheetPath, sheetBody(event, "17:00", 0), owner, 409)
+	sheet := sheets(source, staff)
+	if len(sheet) != 1 || sheet[0].VendorID != savedVendor || sheet[0].Revision != 1 || len(sheet[0].Functions) != 1 || sheet[0].Functions[0] != (callSheetFunction{event, "16:00"}) {
+		t.Fatalf("saved call sheet: %+v", sheet)
+	}
+	page := openSheet(sheet[0].URL, 200)
+	for _, want := range []string{`"wedding":"Source client"`, `"vendor":"Saffron Table"`, `"agency":"Agency One"`, `"name":"Sangeet"`, `"arrive":"16:00"`, `"contactPhone":"98200 55509"`, "Use the service gate",
+		`"activities":[{"date":"2027-02-14","time":"09:00","location":"Kitchen","activity":"Unload","duration":""},{"date":"2027-02-14","time":"19:00","location":"Lawn","activity":"Second course","duration":"30 min"}]`} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("call sheet lacks %s: %s", want, page)
+		}
+	}
+	for _, secret := range []string{"9500", "90000", "98200 55501", "Phool", "Someone else", "Internal remark", "Nobody named", "Review checklist", source, savedVendor} {
+		if strings.Contains(page, secret) {
+			t.Fatalf("call sheet shows %s: %s", secret, page)
+		}
+	}
+	// An activity of a family-only function shows only when that function is on the sheet.
+	puja := id(`INSERT INTO wedding_functions (wedding_id,name,starts_at,family_only) VALUES ($1,'Private puja',$2::timestamptz,true) RETURNING id`, source, start)
+	exec(`INSERT INTO wedding_run_sheet (wedding_id,function_id,fields) VALUES
+		($1,$2,jsonb_build_array('2027-02-14','01:00','Temple','Family prasad','','Saffron Table','','','','')),
+		($1,$3,jsonb_build_array('2027-02-14','18:00','Hall','Chosen canapes','','Saffron Table','','','',''))`, source, puja, event)
+	if page := openSheet(sheet[0].URL, 200); strings.Contains(page, "Temple") || strings.Contains(page, "Family prasad") || !strings.Contains(page, "Chosen canapes") {
+		t.Fatalf("family-only activities on the call sheet: %s", page)
+	}
+	exec("DELETE FROM wedding_run_sheet WHERE wedding_id=$1 AND function_id IS NOT NULL", source)
+	exec("DELETE FROM wedding_functions WHERE id=$1", puja)
+	// Editing keeps the link. Stopping ends it, and sharing again makes a new one.
+	post(sheetPath, sheetBody(event, "", 1), owner, 200)
+	if next := sheets(source, owner); next[0].URL != sheet[0].URL || next[0].Functions[0].Arrive != "" {
+		t.Fatalf("edited call sheet: %+v", next)
+	}
+	exec("UPDATE wedding_call_sheets SET updated_at=now()-interval '40 days' WHERE wedding_id=$1", source)
+	openSheet(sheet[0].URL, 200)
+	exec("UPDATE weddings SET wedding_date=wedding_date-30 WHERE id=$1", source)
+	exec("UPDATE wedding_functions SET starts_at=starts_at-interval '30 days' WHERE wedding_id=$1", source)
+	openSheet(sheet[0].URL, 404)
+	if ended := sheets(source, owner); ended[0].URL != "" {
+		t.Fatalf("expired call sheet still offers its link: %+v", ended)
+	}
+	exec("UPDATE weddings SET wedding_date=wedding_date+30 WHERE id=$1", source)
+	exec("UPDATE wedding_functions SET starts_at=starts_at+interval '30 days' WHERE wedding_id=$1", source)
+	openSheet(sheet[0].URL, 200)
+	post(sheetPath+"/stop", `{}`, outsider, 404)
+	post(sheetPath+"/stop", `{}`, staff, 204)
+	openSheet(sheet[0].URL, 404)
+	post(sheetPath, sheetBody(event, "15:00", 3), staff, 200)
+	if again := sheets(source, staff); again[0].URL == sheet[0].URL || again[0].URL == "" {
+		t.Fatalf("shared again: %+v", again)
+	}
+	openSheet(sheet[0].URL, 404)
+	exec("UPDATE wedding_memberships SET role='family' WHERE wedding_id=$1 AND account_id=$2", source, staff.id)
+	get(weddingRoot+source+"/call-sheets", staff, 404)
+	post(sheetPath, sheetBody(event, "15:00", 4), staff, 404)
+	exec("UPDATE wedding_memberships SET role='co-organizer' WHERE wedding_id=$1 AND account_id=$2", source, staff.id)
+	exec("DELETE FROM wedding_run_sheet WHERE wedding_id=$1", source)
 	exec("DELETE FROM wedding_contracts WHERE wedding_id=$1", source)
 	exec("DELETE FROM wedding_vendors WHERE wedding_id=ANY(ARRAY[$1,$2,$3]::uuid[])", source, unassigned, personal)
 	assignees := map[string]string{}

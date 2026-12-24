@@ -82,7 +82,7 @@ func TestProfessionalOnboarding(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if count("SELECT max(version) FROM workspace_migrations") != 60 {
+	if count("SELECT max(version) FROM workspace_migrations") != 61 {
 		t.Fatal("expected v55")
 	}
 	if err := store.migrate(ctx); err != nil {
