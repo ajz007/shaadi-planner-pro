@@ -24,7 +24,7 @@ try {
     await ready(page.getByRole('heading',{name:'Jasmine Events'}))
     await page.getByRole('button',{name:/Rohan & Nisha/}).click()
     await ready(page.getByRole('heading',{name:'Rohan & Nisha'}))
-    for(const [tab,heading] of [['Operations','Across upcoming weddings'],['Templates','Reusable planning templates'],['Clients','Private client progress'],['Team','Team assignments'],['Projects','Wedding portfolio']]){
+    for(const [tab,heading] of [['Dashboard','Across upcoming weddings'],['Templates','Reusable planning templates'],['Clients','Private client progress'],['Team','Team assignments'],['Projects','Wedding portfolio']]){
       await page.getByRole('button',{name:tab,exact:true}).click()
       await ready(page.getByRole('heading',{name:heading,exact:true}))
       await overflow(page,name+' '+tab)

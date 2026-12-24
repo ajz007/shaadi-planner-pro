@@ -3,7 +3,7 @@ import { workspaceRequest } from './WorkspaceData'
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './Notices'
 import './professional-phase2.css'
 
-type Project = { id: string; name: string; date: string; open: number; overdue: number; dueSoon: number; unassigned: number; nextEvents: number; past: boolean }
+type Project = { id: string; name: string; date: string; open: number; overdue: number; dueSoon: number; unassigned: number; nextEvents: number; past: boolean; guests: number; confirmed: number; awaiting: number; team: string }
 type Task = { id: string; weddingId: string; weddingName: string; title: string; due: string; overdue: boolean; dueToday: boolean; revision: number; assignee: string }
 type Event = { id: string; weddingId: string; weddingName: string; name: string; startsAt: string; localStart: string; timeZone: string }
 type Operations = { projects: Project[]; tasks: Task[]; events: Event[] }
@@ -17,7 +17,7 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
   const [projectFilter, setProjectFilter] = useState('')
   const [search, setSearch] = useState('')
   const [busy, setBusy] = useState('')
-  const [taskError, setTaskError] = useState('')
+  const [taskError, setTaskError] = useState({ id: '', text: '' })
   // Tasks finished on this visit stay where they were, so a slip is easy to undo.
   const [finished, setFinished] = useState<Task[]>([])
   useEffect(() => {
@@ -36,41 +36,45 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
   const tasks = [...open, ...finished].filter(task => !projectFilter || task.weddingId === projectFilter)
     .sort((a, b) => a.due.localeCompare(b.due) || a.weddingId.localeCompare(b.weddingId) || a.id.localeCompare(b.id))
   const events = (data?.events ?? []).filter(event => !projectFilter || event.weddingId === projectFilter)
-  const sum = (field: 'overdue' | 'dueSoon' | 'unassigned' | 'nextEvents') => projects.reduce((count, project) => count + project[field], 0)
+  const sum = (field: 'overdue' | 'dueSoon' | 'unassigned' | 'nextEvents' | 'guests' | 'awaiting') => projects.filter(project => !(project.past && (field === 'guests' || field === 'awaiting'))).reduce((count, project) => count + project[field], 0)
 
   const overdue = tasks.filter(task => task.overdue)
   const soon = tasks.filter(task => !task.overdue)
   const query = search.trim().toLocaleLowerCase()
   const weddings = projects.filter(project => project.name.toLocaleLowerCase().includes(query))
   const current = weddings.filter(project => !project.past), past = weddings.filter(project => project.past)
-  const reload = () => { setError(''); setTaskError(''); setFinished([]); setRefresh(value => value + 1) }
+  const reload = () => { setError(''); setTaskError({ id: '', text: '' }); setFinished([]); setRefresh(value => value + 1) }
 
   async function setDone(task: Task, done: boolean) {
-    setBusy(task.id); setTaskError('')
+    setBusy(task.id); setTaskError({ id: '', text: '' })
     try {
       const { revision } = await workspaceRequest<{ revision: number }>('/weddings/' + encodeURIComponent(task.weddingId) + '/complete', { task: task.id, revision: task.revision, done })
       setFinished(items => [...items.filter(item => item.id !== task.id), ...(done ? [{ ...task, revision }] : [])])
       // Until the list is read again, an undone task keeps the version it now has.
       if (!done) setData(current => current && { ...current, tasks: [...current.tasks.filter(item => item.id !== task.id), { ...task, revision }] })
     } catch (failure) {
-      setTaskError(task.title + ': ' + (failure instanceof Error ? failure.message : 'Could not save this change.'))
+      setTaskError({ id: task.id, text: failure instanceof Error ? failure.message : 'Could not save this change.' })
     }
     setBusy('')
     setRefresh(value => value + 1)
   }
 
   const taskRows = (items: Task[]) => <ul className="professional-project-list">{items.map(task => <li className="professional-project-item professional-deadline" key={task.id}>
-    <div><strong>{task.title}</strong><p><a href={openWedding(task.weddingId) + '/family-responsibilities'}>{task.weddingName}</a> · {task.assignee || 'No active assignee'}</p></div>
+    <div><strong>{task.title}</strong><p><a href={openWedding(task.weddingId) + '/family-responsibilities'}>{task.weddingName}</a> · {task.assignee || 'No owner'}</p></div>
     <div className="professional-deadline-actions">
       <span className={task.overdue && !isFinished(task) ? 'professional-deadline-late' : ''}>{isFinished(task) ? 'Done · ' : task.overdue ? 'Overdue · ' : task.dueToday ? 'Today · ' : ''}{displayDate(task.due)}</span>
       <button type="button" className="focus-secondary" disabled={busy !== ''} onClick={() => void setDone(task, !isFinished(task))}>
         {isFinished(task) ? 'Undo' : 'Mark done'}<span className="focus-sr-only"> {task.title}</span></button>
     </div>
+    {/* Beside the task: the top of the list can be far off a phone's screen. */}
+    {taskError.id === task.id && <div className="professional-deadline-error"><ErrorNotice>{taskError.text}</ErrorNotice></div>}
   </li>)}</ul>
   const weddingRows = (items: Project[]) => items.length > 0 && <ul className="professional-project-list">{items.map(project => <li className="professional-project-item" key={project.id}>
     <div className="professional-project-summary"><div><h4><a href={openWedding(project.id)}>{project.name}</a></h4><p>{displayDate(project.date)}</p></div>
       <a className="focus-secondary" href={openWedding(project.id)}>Open wedding</a></div>
     <p className="professional-workload">{project.open} open · {project.overdue > 0 ? <strong className="professional-deadline-late">{project.overdue} overdue</strong> : '0 overdue'} · {project.dueSoon} due soon · {project.nextEvents} upcoming events</p>
+    <p className="professional-workload">{project.guests === 0 ? <a href={openWedding(project.id) + '/guests'}>Add the guest list</a> : <>{project.guests} guests · {project.confirmed} confirmed · {project.awaiting > 0 ? <a href={openWedding(project.id) + '/guests?rsvp=awaiting'}>{project.awaiting} awaiting reply</a> : 'none awaiting reply'}</>}</p>
+    {project.team && <p className="professional-workload">Team: {project.team}</p>}
   </li>)}</ul>
 
   return <section className="focus-card professional-operations">
@@ -87,10 +91,11 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
       <div className="professional-operation-stats">
         <div className={sum('overdue') ? 'professional-overdue' : ''}><strong>{sum('overdue')}</strong><span>Overdue tasks</span></div>
         <div><strong>{sum('dueSoon')}</strong><span>Due today / next 7 days</span></div>
-        <div><strong>{sum('unassigned')}</strong><span>No active assignee</span></div>
+        <div><strong>{sum('unassigned')}</strong><span>Tasks with no owner</span></div>
         <div><strong>{sum('nextEvents')}</strong><span>Events in next 14 days</span></div>
+        <div><strong>{sum('guests')}</strong><span>Guests</span></div>
+        <div><strong>{sum('awaiting')}</strong><span>Guests awaiting reply</span></div>
       </div>
-      <ErrorNotice>{taskError}</ErrorNotice>
       <h3>Overdue</h3>
       {overdue.length ? taskRows(overdue) : <EmptyNotice>Nothing is overdue.</EmptyNotice>}
       <h3>Due today and in the next 7 days</h3>
@@ -109,7 +114,7 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
           <span>{displayDate(event.localStart.slice(0, 10))} · {event.localStart.slice(11)}<small className="professional-event-zone">{event.timeZone}</small></span>
         </li>)}</ul>}
       {data.events.length === 50 && <p className="professional-help">Showing the next 50 events. Open individual weddings for all events.</p>}
-      <p className="professional-help">Dates use each venue's time zone. Completed tasks, refunded or expired weddings, and projects outside your organization assignments are excluded (owners see all active organization projects). No active assignee means no assigned person with current wedding membership.</p>
+      <p className="professional-help">Dates use each venue's time zone. Finished tasks and refunded or expired weddings are left out. Staff see only the weddings assigned to them. No owner means nobody who can open the wedding has the task.</p>
     </>)}
   </section>
 }

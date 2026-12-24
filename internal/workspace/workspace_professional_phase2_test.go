@@ -203,6 +203,24 @@ func TestProfessionalPhase2(t *testing.T) {
 	if d := ops(path, staff); len(d.Projects) != 1 || d.Projects[0].ID != source || d.Projects[0].Open != 2 || d.Projects[0].Overdue != 1 || d.Projects[0].DueSoon != 1 || d.Projects[0].Unassigned != 1 || len(d.Tasks) != 2 || len(d.Events) != 1 {
 		t.Fatalf("staff operations: %+v", d)
 	}
+	// Guest counts match the guest list, and only the owner sees who is assigned.
+	for i, rsvp := range []string{"Confirmed", "Confirmed", "Pending", "Maybe", "Declined"} {
+		exec("INSERT INTO wedding_guests (wedding_id,workbook_id,name,wedding_rsvp) VALUES ($1,$2,'Counted guest',$3)", source, fmt.Sprintf("COUNT%d", i), rsvp)
+	}
+	for _, view := range []struct {
+		who  user
+		team bool
+	}{{owner, true}, {staff, false}} {
+		for _, p := range ops(path, view.who).Projects {
+			if p.ID == source && (p.Guests != 5 || p.Confirmed != 2 || p.Awaiting != 2 || (p.Team != "") != view.team) {
+				t.Fatalf("guest counts or team: %+v", p)
+			}
+			if p.ID != source && (p.Guests != 0 || p.Team != "") {
+				t.Fatalf("counts leaked between weddings: %+v", p)
+			}
+		}
+	}
+	exec("DELETE FROM wedding_guests WHERE wedding_id=$1 AND workbook_id LIKE 'COUNT%'", source)
 	assignees := map[string]string{}
 	for _, task := range ops(path, staff).Tasks {
 		assignees[task.Title] = task.Assignee

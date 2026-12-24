@@ -40,6 +40,6 @@ export function InvitationShare({ email, expiresAt, subject, message, busy }: {
 export function ProfessionalInvitationShare({ invite, organization, busy }: { invite: TeamInvitation; organization: string; busy: boolean }) {
   const url = new URL('/#professional', window.location.origin).href
   const expiry = invitationExpiry(invite.expiresAt)
-  const message = `You've been invited to join ${organization} on Shaadi Planner Pro. Open ${url} and sign in with the Google email this invitation was addressed to (${invite.email || 'your invited email'}). In Professional workspace, accept the team invitation.${expiry ? ' Invitation expires ' + expiry + '.' : ''} Wedding access is assigned separately by your organization owner.`
+  const message = `You've been invited to join ${organization} on Shaadi Planner Pro. Open ${url} and sign in with the Google email this invitation was addressed to (${invite.email || 'your invited email'}). There, accept the team invitation.${expiry ? ' Invitation expires ' + expiry + '.' : ''} Wedding access is assigned separately by your organization owner.`
   return <InvitationShare email={invite.email} expiresAt={invite.expiresAt} subject={'Join ' + organization + ' on Shaadi Planner Pro'} message={message} busy={busy} />
 }

@@ -52,7 +52,7 @@ export function ProfessionalPricing() {
       <details><summary>Can I try the planner before buying?</summary><p>Explore the fictional sample agency now. Request pilot access to discuss a real project; a complimentary credit is not automatic.</p></details>
       <details><summary>What happens after a wedding?</summary><p>Access follows the existing wedding retention policy. Export your data before access ends. A spent credit does not become available again simply because the wedding is over.</p></details>
       <details><summary>What about my personal weddings?</summary><p>Personal weddings and Family Passes remain separate from professional organization projects.</p></details>
-      <details><summary>Where are payments made?</summary><p>Approved organization owners buy from their Professional workspace when purchases are enabled, using the verified Razorpay checkout. See <a href="/refunds">refund information</a> and confirm terms before purchase.</p></details>
+      <details><summary>Where are payments made?</summary><p>Approved organization owners buy from their agency page when purchases are enabled, using the verified Razorpay checkout. See <a href="/refunds">refund information</a> and confirm terms before purchase.</p></details>
     </section>
     <section className="professional-public-bottom"><div><h2>Find out whether it fits your agency</h2><p>Tell us how many weddings you manage and what your team needs.</p></div><ProfessionalPublicCTA session={session} placement="pricing_footer" /></section>
   </main>
