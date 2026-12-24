@@ -31,6 +31,21 @@ type vendorPayment struct {
 	PaidBy *string `json:"paidBy"`
 }
 
+type paymentStage struct {
+	Label  string `json:"label"`
+	Amount int64  `json:"amount"`
+	Due    string `json:"due"`
+}
+
+// contractDue is one stage, or, with no label, the balance outside the stages, which
+// is due on the final due date. Left is what payments have not covered yet.
+type contractDue struct {
+	Label  string  `json:"label"`
+	Amount int64   `json:"amount"`
+	Left   int64   `json:"left"`
+	Due    *string `json:"due"`
+}
+
 type vendorContract struct {
 	financeRecord
 	VendorID      string          `json:"vendorId"`
@@ -39,6 +54,8 @@ type vendorContract struct {
 	OpeningPaidBy *string         `json:"openingPaidBy"`
 	Paid          int64           `json:"paid"`
 	Payments      []vendorPayment `json:"payments"`
+	Stages        []paymentStage  `json:"stages"`
+	Schedule      []contractDue   `json:"schedule"`
 }
 
 type weddingFinance struct {
@@ -123,16 +140,23 @@ func listFinance(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 		return weddingFinance{}, err
 	}
 	contracts, err := queryWorkspace(ctx, db, func(rows *sql.Rows, contract *vendorContract) error {
-		var payload, payments []byte
+		var payload, payments, stages, schedule []byte
 		var category, vendor string
 		if err := rows.Scan(&contract.ID, &contract.Revision, &contract.VendorID, &contract.Value,
-			&contract.OpeningPaid, &contract.Paid, &payload, &payments, &category, &vendor, &contract.OpeningPaidBy); err != nil {
+			&contract.OpeningPaid, &contract.Paid, &payload, &payments, &category, &vendor, &contract.OpeningPaidBy,
+			&stages, &schedule); err != nil {
 			return err
 		}
 		if err := json.Unmarshal(payload, &contract.Values); err != nil {
 			return err
 		}
 		if err := json.Unmarshal(payments, &contract.Payments); err != nil {
+			return err
+		}
+		if err := json.Unmarshal(stages, &contract.Stages); err != nil {
+			return err
+		}
+		if err := json.Unmarshal(schedule, &contract.Schedule); err != nil {
 			return err
 		}
 		status := "Booked"
@@ -148,7 +172,8 @@ func listFinance(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 		return nil
 	}, `SELECT c.id, c.revision, COALESCE(c.vendor_id::text, ''), c.value_paise, c.opening_paid_paise,
 		c.opening_paid_paise + COALESCE(p.paid, 0), c.fields, COALESCE(p.items, '[]'::jsonb),
-		COALESCE(v.fields->>0, c.fields->>0), COALESCE(v.fields->>1, c.fields->>1), c.opening_paid_by::text
+		COALESCE(v.fields->>0, c.fields->>0), COALESCE(v.fields->>1, c.fields->>1), c.opening_paid_by::text,
+		COALESCE(s.items, '[]'::jsonb), COALESCE(d.items, '[]'::jsonb)
 		FROM wedding_contracts c LEFT JOIN wedding_vendors v ON v.wedding_id = c.wedding_id AND v.id = c.vendor_id
 		LEFT JOIN LATERAL (
 			SELECT sum(amount_paise) FILTER (WHERE voided_at IS NULL) AS paid,
@@ -156,6 +181,15 @@ func listFinance(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 					'notes', notes, 'voided', voided_at IS NOT NULL, 'paidBy', paid_by) ORDER BY paid_on, id) AS items
 			FROM wedding_vendor_payments WHERE contract_id = c.id
 		) p ON true
+		LEFT JOIN LATERAL (
+			SELECT jsonb_agg(jsonb_build_object('label', label, 'amount', amount_paise, 'due', due_on) ORDER BY step) AS items
+			FROM wedding_contract_stages WHERE contract_id = c.id
+		) s ON true
+		LEFT JOIN (
+			SELECT contract_id, jsonb_agg(jsonb_build_object('label', label, 'amount', amount_paise, 'left', left_paise,
+				'due', due_on) ORDER BY due_on NULLS LAST, step) AS items
+			FROM wedding_contract_dues($1) GROUP BY contract_id
+		) d ON d.contract_id = c.id
 		WHERE c.wedding_id = $1 AND `+financeRead+` ORDER BY 9, 10, c.id`, wedding, actor)
 	if err != nil {
 		return weddingFinance{}, err
@@ -205,6 +239,44 @@ type financeInput struct {
 	From           string
 	To             string
 	VoidSettlement bool
+	// Stages replaces a contract's payment stages; leaving it out keeps them.
+	Stages *[]stageInput
+}
+
+type stageInput struct{ Label, Amount, Due string }
+
+const maxPaymentStages = 12
+
+// cleanStages checks payment stages against the contract value they are part of.
+func cleanStages(input []stageInput, value int64) ([]paymentStage, bool) {
+	if len(input) > maxPaymentStages {
+		return nil, false
+	}
+	stages, total := make([]paymentStage, 0, len(input)), int64(0)
+	for _, stage := range input {
+		label := strings.TrimSpace(stage.Label)
+		amount, valid := parseFinanceAmount(stage.Amount)
+		_, err := time.Parse(time.DateOnly, stage.Due)
+		if !valid || amount <= 0 || amount > value-total || err != nil || label == "" || utf8.RuneCountInString(label) > 120 {
+			return nil, false
+		}
+		total += amount
+		stages = append(stages, paymentStage{Label: label, Amount: amount, Due: stage.Due})
+	}
+	return stages, true
+}
+
+func replaceStages(ctx context.Context, tx *sql.Tx, contract string, stages []paymentStage) error {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_contract_stages WHERE contract_id = $1", contract); err != nil {
+		return err
+	}
+	for i, stage := range stages {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO wedding_contract_stages (contract_id, step, label, amount_paise, due_on)
+			VALUES ($1, $2, $3, $4, $5)`, contract, i, stage.Label, stage.Amount, stage.Due); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 var decimalAmount = regexp.MustCompile(`^[0-9]+(\.[0-9]{1,2})?$`)
@@ -366,23 +438,34 @@ func (s *workspaceStore) saveContract(ctx context.Context, wedding, actor, id st
 			return "", errWorkspaceInput
 		}
 	}
+	var stages []paymentStage
+	if input.Stages != nil {
+		if stages, valid = cleanStages(*input.Stages, value); !valid {
+			return "", errWorkspaceInput
+		}
+	}
 	// Vendor labels and paid amounts are projected from the linked records.
 	values[2], values[4], values[5] = "", "", ""
 	payload, err := json.Marshal(values)
 	if err != nil {
 		return "", err
 	}
-	if id == "new" {
-		err = scanWorkspace(s.db.QueryRowContext(ctx, `INSERT INTO wedding_contracts (wedding_id, vendor_id, fields, value_paise)
-			SELECT $1, $3, $4::jsonb, $5 WHERE `+financeWrite+` RETURNING id`,
-			wedding, actor, input.VendorID, payload, value), &id)
-		return id, err
-	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return "", err
 	}
 	defer tx.Rollback()
+	if id == "new" {
+		if err := scanWorkspace(tx.QueryRowContext(ctx, `INSERT INTO wedding_contracts (wedding_id, vendor_id, fields, value_paise)
+			SELECT $1, $3, $4::jsonb, $5 WHERE `+financeWrite+` RETURNING id`,
+			wedding, actor, input.VendorID, payload, value), &id); err != nil {
+			return "", err
+		}
+		if err := replaceStages(ctx, tx, id, stages); err != nil {
+			return "", err
+		}
+		return id, tx.Commit()
+	}
 	paid, err := lockContract(ctx, tx, wedding, actor, id, input.Revision)
 	if err != nil {
 		return "", err
@@ -395,6 +478,20 @@ func (s *workspaceStore) saveContract(ctx context.Context, wedding, actor, id st
 		revision = revision + 1 WHERE id = $1`, id, input.VendorID, payload, value)
 	if err != nil {
 		return "", err
+	}
+	if input.Stages != nil {
+		if err := replaceStages(ctx, tx, id, stages); err != nil {
+			return "", err
+		}
+	} else {
+		var staged int64
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(sum(amount_paise), 0) FROM wedding_contract_stages
+			WHERE contract_id = $1`, id).Scan(&staged); err != nil {
+			return "", err
+		}
+		if value < staged {
+			return "", errWorkspaceInput
+		}
 	}
 	return id, tx.Commit()
 }
