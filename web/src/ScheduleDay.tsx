@@ -25,6 +25,37 @@ function overlap(a: ScheduleEntry, b: ScheduleEntry) {
   return start(a) < Math.max(end(b), start(b) + 1) && start(b) < Math.max(end(a), start(a) + 1)
 }
 
+const isDone = (entry: ScheduleEntry) => entry.status.toLowerCase() === 'done'
+
+// now is the wedding's local time, like 2027-02-14T18:30.
+export function nowAndNext(entries: ScheduleEntry[], now: string) {
+  const minute = startOf(now.slice(0, 10)) + Number(now.slice(11, 13)) * 60 + Number(now.slice(14, 16))
+  const open = entries.filter(entry => !isDone(entry)).sort((a, b) => start(a) - start(b))
+  const current = open.filter(entry => start(entry) <= minute && end(entry) > minute)
+  // Without a length nobody knows when it ends, so it stays in view for a few hours after it starts.
+  const started = open.filter(entry => entry.duration === null && start(entry) < minute && start(entry) > minute - 180)
+  const upcoming = open.filter(entry => start(entry) > minute || (start(entry) === minute && entry.duration === null))
+  return { minute, current, started, next: upcoming.filter(entry => start(entry) === start(upcoming[0])) }
+}
+
+export function NowAndNext({ entries, now }: { entries: ScheduleEntry[]; now: string }) {
+  const today = now.slice(0, 10)
+  const { minute, current, started, next } = nowAndNext(entries, now)
+  const highlight = (entry: ScheduleEntry, label: string) => <div className="schedule-next-event" key={entry.id}>
+    <p>{label}</p>
+    <h2>{entry.name}</h2>
+    <p><strong>{entry.date === today ? 'Today' : showDate(entry.date)} · {hours(entry)}</strong></p>
+    <p>{entry.place || 'Venue not set'}</p>
+  </div>
+
+  return <section className="focus-card schedule-next" aria-label="Now and next">
+    {current.map(entry => highlight(entry, 'On now'))}
+    {started.map(entry => highlight(entry, 'Started · end time not set'))}
+    {next.map(entry => highlight(entry, 'Next · ' + away(entry, minute, today)))}
+    {!current.length && !started.length && !next.length && <p>Nothing more is scheduled.</p>}
+  </section>
+}
+
 // What is on now and next, then one day's events in order, each with its own overlap alerts.
 // now is the wedding's local time, like 2027-02-14T18:30.
 export function ScheduleDay({ entries, visible, days, date, now, chooseDay, editHref, personLabel, print }: {
@@ -34,30 +65,14 @@ export function ScheduleDay({ entries, visible, days, date, now, chooseDay, edit
   print: ReactNode
 }) {
   const today = now.slice(0, 10)
-  const minute = startOf(today) + Number(now.slice(11, 13)) * 60 + Number(now.slice(14, 16))
-  const isDone = (entry: ScheduleEntry) => entry.status.toLowerCase() === 'done'
-  const open = entries.filter(entry => !isDone(entry)).sort((a, b) => start(a) - start(b))
-  const current = open.filter(entry => start(entry) <= minute && end(entry) > minute)
-  const upcoming = open.filter(entry => start(entry) > minute || (start(entry) === minute && entry.duration === null))
-  const next = upcoming.filter(entry => start(entry) === start(upcoming[0]))
+  const { current } = nowAndNext(entries, now)
   const position = days.indexOf(date)
   const clashes = new Map(visible.map(entry => [entry.id, visible.filter(other => other !== entry && !isDone(entry) && !isDone(other) && overlap(entry, other))]))
   const overlapping = visible.filter(entry => clashes.get(entry.id)!.length).length
   const unmeasured = visible.length > 1 ? visible.filter(entry => entry.duration === null).length : 0
 
-  const highlight = (entry: ScheduleEntry, label: string) => <div className="schedule-next-event" key={entry.id}>
-    <p>{label}</p>
-    <h2>{entry.name}</h2>
-    <p><strong>{entry.date === today ? 'Today' : showDate(entry.date)} · {hours(entry)}</strong></p>
-    <p>{entry.place || 'Venue not set'}</p>
-  </div>
-
   return <>
-    <section className="focus-card schedule-next" aria-label="Now and next">
-      {current.map(entry => highlight(entry, 'On now'))}
-      {next.map(entry => highlight(entry, 'Next · ' + away(entry, minute, today)))}
-      {!current.length && !next.length && <p>Nothing more is scheduled.</p>}
-    </section>
+    <NowAndNext entries={entries} now={now} />
     <section className="focus-card" aria-label="Day view">
       <div className="schedule-days">
         <button type="button" className="focus-secondary" aria-label="Previous day" disabled={position <= 0} onClick={() => chooseDay(days[position - 1])}>‹</button>

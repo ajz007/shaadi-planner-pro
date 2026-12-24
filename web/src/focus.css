@@ -286,3 +286,18 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .install-app > div:not(.focus-actions) { flex: 1 1 14rem; min-width: 0; }
 .install-app h2, .install-app p { margin: 0; }
 .install-app h2 { font-size: 1.15rem; }
+
+/* Wedding Day: one screen to run the day from. */
+.wedding-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.wedding-day-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.wedding-day-bar .schedule-days { flex: 1 1 16rem; }
+.wedding-day-bar .focus-note { margin: 0; }
+.wedding-day-count { margin: .5rem 0 .75rem; color: #2c5a45; font-weight: 650; }
+.wedding-day-count.is-open { color: #8a4b12; }
+.wedding-day .task-list h4 { margin: 0; font-size: 1rem; }
+.wedding-day .task-list a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.wedding-day-contacts > h3 { margin: 1.1rem 0 .4rem; }
+.wedding-day-link { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; margin-bottom: 1rem; background: #e9efdf; }
+.wedding-day > .guest-summary { margin: 0; }
+.wedding-day .focus-record-grid { align-items: start; }
+.wedding-day .focus-record-grid > section { scroll-margin-top: 8rem; outline: none; }
