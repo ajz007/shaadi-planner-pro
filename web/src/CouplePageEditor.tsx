@@ -4,6 +4,8 @@ import { Contest } from './couple/Contest'
 import { CouplePageView } from './couple/CouplePage'
 import { defaultForfeit, defaultHeadline, defaultWelcome, looks, maxFacts, skins, starterPage } from './couple/model'
 import type { CoupleFact, CouplePageContent, CouplePerson, CoupleScore } from './couple/model'
+import { Wall } from './couple/Wall'
+import { CoupleWishes } from './CoupleWishes'
 import { firstName } from './invitation/names'
 import type { InvitationContent } from './invitation/model'
 import { ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
@@ -111,42 +113,52 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
     finally { setBusy(false) }
   }
   return <div className="couple-editor">
-    <form onSubmit={event => void save(event)}>
-      <p>A playful page about the two of you, painted like the back of a truck. Guests open it from the RSVP link their family already has, so there is nothing new to send.</p>
-      <fieldset className="workspace-fields" disabled={busy}>
-        {revision === 0 && <HintNotice>We filled in the names from your wedding. Check who is the bride and who is the groom.</HintNotice>}
-        <PersonFields side="Bride" person={page.bride} onChange={bride => change({ bride })} />
-        <PersonFields side="Groom" person={page.groom} onChange={groom => change({ groom })} />
-        <section className="focus-card">
-          <h2>On the truck</h2>
-          <label className="focus-field">Whose name comes first?<select value={page.brideFirst ? 'bride' : 'groom'} onChange={event => change({ brideFirst: event.target.value === 'bride' })}>
-            <option value="bride">Bride’s name</option><option value="groom">Groom’s name</option></select></label>
-          <label className="focus-field">Headline<input value={page.headline} maxLength={80} placeholder={defaultHeadline} onChange={event => change({ headline: event.target.value })} /></label>
-          <label className="focus-field">City or place<input value={page.place} maxLength={80} placeholder="Nashik" onChange={event => change({ place: event.target.value })} />
-            <small>Just the city. The venue stays in the invitation.</small></label>
-          <label className="focus-field">Welcome line<textarea rows={2} value={page.welcome} maxLength={240} placeholder={defaultWelcome} onChange={event => change({ welcome: event.target.value })} /></label>
-        </section>
-        <section className="focus-card">
-          <h2>Bride’s side vs groom’s side</h2>
-          <label className="focus-field focus-check"><span><input type="checkbox" checked={page.contest} onChange={event => change({ contest: event.target.checked })} /> Let families pick a side</span></label>
-          <p className="focus-note">Each family joins one side and earns its points once: 10 for joining and 20 for replying to the invitation. The score is the average for each family.</p>
-          {page.contest && <label className="focus-field">The losing side…<input value={page.forfeit} maxLength={120} placeholder={defaultForfeit} onChange={event => change({ forfeit: event.target.value })} />
-            <small>Finish the sentence. Guests see it above the score.</small></label>}
-        </section>
-        <section className="focus-card focus-compose">
-          <h2>{live ? 'Guests can see this page' : 'Guests can’t see this page yet'}</h2>
-          <label className="focus-field focus-check"><span><input type="checkbox" checked={enabled} onChange={event => { setEnabled(event.target.checked); setSaved('') }} /> Show the page to guests</span></label>
-          <p className="focus-note">When it’s on, a “Meet the couple” link appears where families reply on <a href={rsvpHref}>every RSVP link</a>, including links you have already sent.</p>
-          <ErrorNotice>{error}</ErrorNotice>
-          <SavedNotice>{saved}</SavedNotice>
-          <button>{busy ? 'Saving…' : 'Save'}</button>
-        </section>
-      </fieldset>
-    </form>
+    <div>
+      <CoupleWishes path={path + '/couple-page/wishes'} />
+      <form onSubmit={event => void save(event)}>
+        <p>A playful page about the two of you, painted like the back of a truck. Guests open it from the RSVP link their family already has, so there is nothing new to send.</p>
+        <fieldset className="workspace-fields" disabled={busy}>
+          {revision === 0 && <HintNotice>We filled in the names from your wedding. Check who is the bride and who is the groom.</HintNotice>}
+          <PersonFields side="Bride" person={page.bride} onChange={bride => change({ bride })} />
+          <PersonFields side="Groom" person={page.groom} onChange={groom => change({ groom })} />
+          <section className="focus-card">
+            <h2>On the truck</h2>
+            <label className="focus-field">Whose name comes first?<select value={page.brideFirst ? 'bride' : 'groom'} onChange={event => change({ brideFirst: event.target.value === 'bride' })}>
+              <option value="bride">Bride’s name</option><option value="groom">Groom’s name</option></select></label>
+            <label className="focus-field">Headline<input value={page.headline} maxLength={80} placeholder={defaultHeadline} onChange={event => change({ headline: event.target.value })} /></label>
+            <label className="focus-field">City or place<input value={page.place} maxLength={80} placeholder="Nashik" onChange={event => change({ place: event.target.value })} />
+              <small>Just the city. The venue stays in the invitation.</small></label>
+            <label className="focus-field">Welcome line<textarea rows={2} value={page.welcome} maxLength={240} placeholder={defaultWelcome} onChange={event => change({ welcome: event.target.value })} /></label>
+          </section>
+          <section className="focus-card">
+            <h2>Bride’s side vs groom’s side</h2>
+            <label className="focus-field focus-check"><span><input type="checkbox" checked={page.contest} onChange={event => change({ contest: event.target.checked })} /> Let families pick a side</span></label>
+            <p className="focus-note">Each family joins one side and earns its points once: 10 for joining, 20 for replying to the invitation and 15 for a first wish. The score is the average for each family.</p>
+            {page.contest && <label className="focus-field">The losing side…<input value={page.forfeit} maxLength={120} placeholder={defaultForfeit} onChange={event => change({ forfeit: event.target.value })} />
+              <small>Finish the sentence. Guests see it above the score.</small></label>}
+          </section>
+          <section className="focus-card">
+            <h2>Wishes</h2>
+            <label className="focus-field focus-check"><span><input type="checkbox" checked={page.wishes} onChange={event => change({ wishes: event.target.checked })} /> Let guests write wishes and react to them</span></label>
+            {page.wishes && <label className="focus-field focus-check"><span><input type="checkbox" checked={page.checkWishes} onChange={event => change({ checkWishes: event.target.checked })} /> Check each wish before other guests see it</span></label>}
+            <p className="focus-note">Once guests write, their wishes appear at the top of this page. You can hide any of them, and each family can write up to 10.</p>
+          </section>
+          <section className="focus-card focus-compose">
+            <h2>{live ? 'Guests can see this page' : 'Guests can’t see this page yet'}</h2>
+            <label className="focus-field focus-check"><span><input type="checkbox" checked={enabled} onChange={event => { setEnabled(event.target.checked); setSaved('') }} /> Show the page to guests</span></label>
+            <p className="focus-note">When it’s on, a “Meet the couple” link appears where families reply on <a href={rsvpHref}>every RSVP link</a>, including links you have already sent.</p>
+            <ErrorNotice>{error}</ErrorNotice>
+            <SavedNotice>{saved}</SavedNotice>
+            <button>{busy ? 'Saving…' : 'Save'}</button>
+          </section>
+        </fieldset>
+      </form>
+    </div>
     <section className="couple-editor-preview" aria-label="Preview">
       <h2>What guests will see</h2>
       <div tabIndex={0} role="region" aria-label="Page preview, scrollable"><CouplePageView page={page} date={wedding.date} timeZone={wedding.timeZone} preview
-        contest={page.contest && <Contest page={page} contest={{ ...score, replied: false }} over={false} heading="h4" />} /></div>
+        contest={page.contest && <Contest page={page} contest={{ ...score, replied: false, wished: false }} over={false} heading="h4" />}
+        wall={page.wishes && <Wall page={page} wishes={[]} heading="h4" />} /></div>
     </section>
   </div>
 }

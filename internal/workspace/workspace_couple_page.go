@@ -46,6 +46,9 @@ type couplePage struct {
 	// Contest turns on the two sides; Forfeit is what the losing side does.
 	Contest bool   `json:"contest"`
 	Forfeit string `json:"forfeit"`
+	// Wishes turns on the wall; CheckWishes holds each wish until an organizer shows it.
+	Wishes      bool `json:"wishes"`
+	CheckWishes bool `json:"checkWishes"`
 }
 
 // clean tidies the page's text and reports whether it can be saved. Lines
@@ -177,6 +180,7 @@ func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) 
 		TimeZone string         `json:"timeZone"`
 		Page     couplePage     `json:"page"`
 		Contest  *coupleContest `json:"contest,omitempty"`
+		Wishes   []coupleWish   `json:"wishes,omitempty"`
 		Agency   *agencyBrand   `json:"agency,omitempty"`
 	}
 	// The same rules as the household's RSVP page, which has to show at least one function.
@@ -191,6 +195,9 @@ func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) 
 	}
 	if err == nil && result.Page.Contest {
 		result.Contest, err = loadCoupleContest(ctx, tx, wedding, link)
+	}
+	if err == nil && result.Page.Wishes {
+		result.Wishes, err = loadCoupleWishes(ctx, tx, wedding, link)
 	}
 	if err == nil {
 		result.Agency, err = a.guestBrand(ctx, tx, wedding)

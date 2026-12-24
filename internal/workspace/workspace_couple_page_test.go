@@ -255,6 +255,113 @@ func TestCouplePage(t *testing.T) {
 	join(token, "bride", 404)
 	exec("UPDATE weddings SET wedding_date='2027-12-01' WHERE id=$1", wedding)
 
+	// Wishes: off until the couple turns them on.
+	type wall struct {
+		Wishes  []coupleWish
+		Contest *coupleContest
+	}
+	write := func(token, name, message string, want int) (view wall) {
+		t.Helper()
+		send("POST", map[string]string{"token": token, "name": name, "message": message}, origin, app.guestCoupleWish, want, &view)
+		return view
+	}
+	react := func(token, id, emoji string, on bool, want int) (view wall) {
+		t.Helper()
+		send("POST", map[string]any{"token": token, "id": id, "emoji": emoji, "on": on}, origin, app.guestCoupleReaction, want, &view)
+		return view
+	}
+	remove := func(token, id string) (view wall) {
+		t.Helper()
+		send("POST", map[string]string{"token": token, "id": id}, origin, app.guestRemoveCoupleWish, 200, &view)
+		return view
+	}
+	moderate := func(actor, id, status string, want int) {
+		t.Helper()
+		send("POST", map[string]string{"status": status}, origin, func(w http.ResponseWriter, r *http.Request) {
+			r.SetPathValue("id", id)
+			app.moderateCoupleWish(w, r, actor)
+		}, want, nil)
+	}
+	wishesOf := func(token string) []coupleWish {
+		t.Helper()
+		var view wall
+		send("POST", map[string]string{"token": token}, origin, app.guestCouplePage, 200, &view)
+		return view.Wishes
+	}
+	exec("UPDATE wedding_rsvp_links SET revoked_at=NULL WHERE wedding_id=$1", wedding)
+	write(token, "Rajiv", "Hello", 404)
+	contested.Wishes = true
+	save(owner, contested, true, 4, 200)
+	write(token, " ", "Hello", 422)
+	write(token, "Rajiv", "", 422)
+	write(token, "Rajiv", strings.Repeat("a", 301), 422)
+	write(newRSVPToken(), "Rajiv", "Hello", 404)
+	send("POST", map[string]string{"token": token, "name": "Rajiv", "message": "Hello"}, "https://elsewhere.example", app.guestCoupleWish, 403, nil)
+
+	// The first wish earns points once.
+	posted := write(token, "Rajiv", "<b>Eat</b> well\n\n\n\nand dance", 200)
+	if len(posted.Wishes) != 1 || !posted.Wishes[0].Mine || posted.Wishes[0].Message != "<b>Eat</b> well\n\nand dance" || !posted.Contest.Wished || posted.Contest.Groom != (coupleTeam{2, 28}) {
+		t.Fatalf("after a wish: %+v %+v", posted.Wishes, posted.Contest)
+	}
+	if again := write(token, "Asha", "One more", 200); again.Contest.Groom != (coupleTeam{2, 28}) || again.Wishes[0].Name != "Asha" {
+		t.Fatalf("after a second wish: %+v", again)
+	}
+	first := posted.Wishes[0].ID
+
+	// One reaction of each kind per household, which can take it back.
+	react(secondToken, first, "👍", true, 422)
+	react(secondToken, first, "🔥", true, 200)
+	react(token, first, "🔥", true, 200)
+	seen := react(secondToken, first, "🔥", true, 200).Wishes[1]
+	if seen.Mine || string(seen.Reactions) != `{"🔥":2}` || string(seen.Reacted) != `["🔥"]` {
+		t.Fatalf("reactions: %+v %s %s", seen, seen.Reactions, seen.Reacted)
+	}
+	if seen = react(secondToken, first, "🔥", false, 200).Wishes[1]; string(seen.Reactions) != `{"🔥":1}` || string(seen.Reacted) != "[]" {
+		t.Fatalf("reaction taken back: %s %s", seen.Reactions, seen.Reacted)
+	}
+
+	// Only the household that wrote a wish can remove it, and only organizers can hide it.
+	if left := remove(secondToken, first); len(left.Wishes) != 2 {
+		t.Fatal("another household removed a wish")
+	}
+	moderate(stranger, first, "hidden", 404)
+	moderate(owner, first, "waiting", 422)
+	moderate(owner, first, "hidden", 204)
+	if left := remove(token, first); len(left.Wishes) != 1 {
+		t.Fatalf("a hidden wish is on the wall: %+v", left.Wishes)
+	}
+	var list []organizerWish
+	send("GET", nil, "", as(owner, app.coupleWishes), 200, &list)
+	if len(list) != 2 || list[1].Status != "hidden" || list[1].Household != "Household" {
+		t.Fatalf("the organizers' list: %+v", list)
+	}
+	send("GET", nil, "", as(stranger, app.coupleWishes), 404, nil)
+	moderate(owner, first, "shown", 204)
+
+	// With checking on, a wish waits, seen only by its own household.
+	contested.CheckWishes = true
+	save(owner, contested, true, 5, 200)
+	waiting := write(secondToken, "Meena", "Shy hello", 200)
+	if len(waiting.Wishes) != 3 || !waiting.Wishes[0].Waiting || len(wishesOf(token)) != 2 {
+		t.Fatalf("a wish to check: %+v", waiting.Wishes)
+	}
+	shy := waiting.Wishes[0].ID
+	react(token, shy, "👏", true, 200)
+	moderate(owner, shy, "shown", 204)
+	if now := wishesOf(token); len(now) != 3 || now[0].Waiting || string(now[0].Reactions) != "{}" {
+		t.Fatalf("after showing it: %+v", now)
+	}
+	if left := remove(secondToken, shy); len(left.Wishes) != 2 || left.Contest.Wished {
+		t.Fatalf("after removing it: %+v", left)
+	}
+
+	// A household can write only so many.
+	for range maxCoupleWishes - 2 {
+		write(token, "Rajiv", "Again", 200)
+	}
+	write(token, "Rajiv", "Too many", 409)
+	write(secondToken, "Meena", "Still room for us", 200)
+
 	// The page ends with whatever ends the household's RSVP link.
 	for _, step := range []struct{ off, on string }{
 		{"UPDATE wedding_rsvp_links SET revoked_at=now() WHERE wedding_id=$1", "UPDATE wedding_rsvp_links SET revoked_at=NULL WHERE wedding_id=$1"},
