@@ -25,7 +25,7 @@ export function blowHorn(x: number, y: number) {
   } catch { /* A browser without sound still gets the flowers. */ }
 }
 
-function shower(x: number, y: number) {
+export function shower(x: number, y: number) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   for (let i = 0; i < 16; i++) {
     const petal = document.createElement('span')
