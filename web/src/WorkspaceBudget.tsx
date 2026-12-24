@@ -1,3 +1,4 @@
+import { readBudget, forgetBudget } from './guideBudget'
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { CategoryBudget, Finance } from './WorkspaceFinance'
@@ -18,6 +19,7 @@ const message = (error: unknown) => error instanceof Error ? error.message : 'Co
 export function WorkspaceBudget({ wedding, workbookView, links, canEdit }: {
   wedding: { id: string; name: string }; workbookView: boolean; links: FinanceLinks; canEdit: boolean
 }) {
+  const [guide, setGuide] = useState(readBudget)
   const paymentsHref = links.payments
   const { request, preview } = useWorkspaceData()
   const endpoint = '/weddings/' + wedding.id + '/finance'
@@ -88,6 +90,12 @@ export function WorkspaceBudget({ wedding, workbookView, links, canEdit }: {
       <div className="focus-actions">{canEdit && <button disabled={busy || preview || !finance} onClick={event => edit('new', event.currentTarget)}>Add category budget</button>}
         <button className="focus-secondary" disabled={busy} onClick={() => { void load().catch(error => setError(message(error))) }}>Refresh budget</button></div>
     </div>
+    {guide && canEdit && !preview && <details className="focus-card">
+      <summary>View my calculator estimate from this tab</summary>
+      <p>Reference only. Use Add category budget to save a figure to this wedding.</p>
+      {Object.entries(guide).map(([name,value]) => <p key={name}>{name} · {inr(value * 100)}</p>)}
+      <button className="focus-secondary" onClick={() => { forgetBudget(); setGuide(undefined) }}>Discard estimate</button>
+    </details>}
     <ErrorNotice onRetry={finance ? undefined : retry}>{error}</ErrorNotice><SavedNotice>{feedback}</SavedNotice>
     {!finance && !error && <LoadingNotice>Loading budget and payments.</LoadingNotice>}
     {canEdit && editing && <form className="focus-card" key={current?.category ?? 'new'} onSubmit={event => void save(event)}>

@@ -156,3 +156,27 @@ func TestHostedPlanner(t *testing.T) {
 		}
 	}
 }
+
+func TestGuideCache(t *testing.T) {
+	mux := routes(http.FS(fstest.MapFS{
+		"blog/index.html":      {Data: []byte("index")},
+		"blog/post/index.html": {Data: []byte("article")},
+		"blog/feed.xml":        {Data: []byte("feed")},
+		"sitemap.xml":          {Data: []byte("map")},
+	}), false)
+	for _, path := range []string{"/blog/", "/blog/post/", "/blog/feed.xml", "/sitemap.xml"} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		tag := w.Header().Get("ETag")
+		if w.Code != 200 || tag == "" || w.Header().Get("Cache-Control") != "no-cache" {
+			t.Fatalf("%s: %d %v", path, w.Code, w.Header())
+		}
+		req := httptest.NewRequest("GET", path, nil)
+		req.Header.Set("If-None-Match", tag)
+		w = httptest.NewRecorder()
+		mux.ServeHTTP(w, req)
+		if w.Code != 304 {
+			t.Errorf("%s: got %d on revalidation", path, w.Code)
+		}
+	}
+}

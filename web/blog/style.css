@@ -29,3 +29,22 @@ footer{margin:44px 0 12px;border-top:1px solid #ded7c9}
 [hidden]{display:none}
 footer button{display:block;margin-top:15px}
 :focus-visible{outline:3px solid #1d6857;outline-offset:4px}
+figure{margin:24px 0}
+img{width:100%;height:auto;border-radius:12px}
+nav,.tools{margin:20px 0;padding:18px;border:1px solid #d9d3c4;border-radius:14px;background:#fffdfa}
+nav ol{padding-left:22px;margin:6px 0}
+nav li{padding:4px 0}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:16px;background:#fffdfa}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd5c8;vertical-align:top;min-width:100px}
+th{background:#274d42;color:white}
+select{padding:10px;font:inherit;border-radius:8px;background:#fffdfa;color:inherit}
+fieldset{min-width:0;padding:0;border:0}
+legend{font-weight:700}
+.task{list-style:none;margin-left:-32px}
+.task label{display:flex;gap:12px;align-items:baseline;cursor:pointer}
+.task input{width:20px;height:20px;flex-shrink:0;accent-color:#802743}
+.task label:has(:checked){text-decoration:line-through;color:#546155}
+blockquote button,form a,form button{display:block;margin-top:14px}
+article small{display:block;margin-top:10px}
+@media print{button,.share,header,footer,.button,section,nav{display:none!important}}

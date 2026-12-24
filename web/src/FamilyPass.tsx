@@ -1,3 +1,4 @@
+import { rememberGuideCreation } from './shopAnalytics'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import './family-pass.css'
@@ -86,6 +87,7 @@ export function FamilyPass({ accountId, onCreated, invitationPack = false, weddi
         ...(invitationOnly ? { plan: 'invitation' } : {}),
       })
       trackFunnel('wedding_created')
+      rememberGuideCreation()
       // Came for the invitation: show them a video of it first.
       if (draft.template || invitationOnly) markFirstVideo(result.id)
       // A design chosen on the invitations page, or an invitation-only
