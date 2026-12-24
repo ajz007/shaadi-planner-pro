@@ -1029,17 +1029,19 @@ try {
 
     // Money totals stay on one line at every width that gives them a box of their own.
     const demoPage = await context.newPage()
-    for (const [path, size] of [['budget-vs-actual', 390], ['vendor-payments', 390], ['budget-vs-actual', 768], ['vendor-payments', 768]]) {
+    for (const [path, size] of [['budget-vs-actual', 390], ['vendor-payments', 390], ['budget-vs-actual', 768], ['vendor-payments', 768], ['import-history', 1280]]) {
       await demoPage.setViewportSize({ width: size, height: 844 })
       await demoPage.goto('about:blank')
       await demoPage.goto(base + '/#demo/' + path)
       await demoPage.locator('.focus-summary dd').first().waitFor()
-      const split = await demoPage.locator('.focus-summary dd').evaluateAll(totals => totals.filter(total => {
+      // The amount is the first text in its box; a note can follow and wrap.
+      const totals = await demoPage.locator('.focus-summary dd').evaluateAll(boxes => boxes.map(box => {
         const range = document.createRange()
-        range.selectNodeContents(total)
-        return /^₹\S+$/.test(total.textContent.trim()) && new Set([...range.getClientRects()].map(line => Math.round(line.top))).size > 1
-      }).map(total => total.textContent))
-      assert.deepEqual(split, [], name + ': totals split across lines on ' + path + ' at ' + size)
+        range.selectNodeContents(box.firstChild)
+        return { text: box.firstChild.textContent, lines: new Set([...range.getClientRects()].map(line => Math.round(line.top))).size }
+      }).filter(total => total.text.startsWith('₹')))
+      assert.ok(totals.length > 2, name + ': no totals on ' + path)
+      assert.deepEqual(totals.filter(total => total.lines > 1), [], name + ': totals split across lines on ' + path + ' at ' + size)
     }
     await demoPage.close()
 
