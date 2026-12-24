@@ -12,6 +12,8 @@ import { ProfessionalOperations } from './ProfessionalOperations'
 import { ProfessionalClientAdmin } from './ProfessionalClientAdmin'
 import { ProfessionalVendors } from './ProfessionalVendors'
 import { ProfessionalTeam } from './ProfessionalTeam'
+import { ProfessionalBrand } from './ProfessionalBrand'
+import type { BrandSettings } from './ProfessionalBrand'
 import './professional-phase2.css'
 import type { ProfessionalWedding, ProfessionalCredits, ProfessionalActivation } from './ProfessionalProjects'
 import { ProfessionalPilotRequestForm } from './ProfessionalPilotRequest'
@@ -20,13 +22,13 @@ import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import './focus.css'
 import './professional-workspace.css'
 
-type View = 'my-work' | 'dashboard' | 'projects' | 'vendors' | 'templates' | 'clients' | 'team'
+type View = 'my-work' | 'dashboard' | 'projects' | 'vendors' | 'templates' | 'clients' | 'team' | 'brand'
 type Session = { accountId?: string; configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
 type Organization = { id: string; name: string; role: 'owner' | 'staff'; late?: number; new?: number }
 type Invitation = TeamInvitation
 type Staff = { accountId: string; name: string }
 type Home = { canCreate: boolean; organizations: Organization[]; invitations: Invitation[]; pilotRequest?: ProfessionalPilotRequest }
-type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[]; weddings: ProfessionalWedding[]; passRequired: boolean; passAvailable: boolean; credits?: ProfessionalCredits; templates?: ProfessionalTemplateSummary[]; activation?: ProfessionalActivation }
+type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[]; weddings: ProfessionalWedding[]; passRequired: boolean; passAvailable: boolean; credits?: ProfessionalCredits; templates?: ProfessionalTemplateSummary[]; activation?: ProfessionalActivation; brand?: BrandSettings }
 
 const root = '/professional'
 const orgPath = (id: string) => root + '/organizations/' + encodeURIComponent(id)
@@ -169,8 +171,8 @@ function AgencyWorkspace({ session }: { session?: Session }) {
   const start: View = !opened?.weddings?.some(wedding => !wedding.exportOnly) ? 'projects' : isOwner ? 'dashboard' : 'my-work'
   const alerts = [current?.new && current.new + ' new', current?.late && current.late + ' late'].filter(Boolean).join(', ')
   // An unchanged count leaves the page alone, rather than have it read the organization again.
-  const setAlerts = (id: string, counts: { late: number; new: number }) => setHome(home => home?.organizations.some(org =>
-    org.id === id && ((org.late ?? 0) !== counts.late || (org.new ?? 0) !== counts.new))
+  const setAlerts = (id: string, counts: { late?: number; new: number }) => setHome(home => home?.organizations.some(org =>
+    org.id === id && ((counts.late !== undefined && (org.late ?? 0) !== counts.late) || (org.new ?? 0) !== counts.new))
     ? { ...home, organizations: home.organizations.map(org => org.id === id ? { ...org, ...counts } : org) } : home)
   const openedId = opened?.organization.id
   // Settled once per organization, so creating the first wedding doesn't move someone off its next steps.
@@ -276,6 +278,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'templates'} onClick={() => setView('templates')}>Templates</button>}
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'clients'} onClick={() => setView('clients')}>Clients</button>}
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'team'} onClick={() => setView('team')}>Team</button>}
+              {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'brand'} onClick={() => setView('brand')}>Brand</button>}
             </nav>
             <div hidden={activeView !== 'projects'}><ProfessionalProjects key={opened.organization.id} organizationId={opened.organization.id}
               owner={opened.organization.role === 'owner'} staff={opened.staff} weddings={opened.weddings ?? []}
@@ -287,7 +290,9 @@ function AgencyWorkspace({ session }: { session?: Session }) {
             {isOwner && <div hidden={activeView !== 'templates'}><ProfessionalTemplates key={opened.organization.id} organizationId={opened.organization.id}
               weddings={opened.weddings ?? []} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>}
             {isOwner && <div hidden={activeView !== 'clients'}><ProfessionalClientAdmin key={opened.organization.id} organizationId={opened.organization.id}
-              organization={opened.organization.name} initial={link.get('client') ?? ''} weddings={opened.weddings ?? []} /></div>}
+              organization={opened.organization.name} brand={opened.brand} initial={link.get('client') ?? ''} weddings={opened.weddings ?? []} /></div>}
+            {isOwner && opened.brand && <div hidden={activeView !== 'brand'}><ProfessionalBrand key={opened.organization.id} organizationId={opened.organization.id} name={opened.organization.name}
+              brand={opened.brand} onSaved={brand => setDetail(current => current?.organization.id === opened.organization.id ? { ...current, brand } : current)} /></div>}
             {isOwner && <div hidden={activeView !== 'team'}><ProfessionalTeam key={opened.organization.id} path={orgPath(opened.organization.id)} organization={opened.organization.name}
               staff={opened.staff} invitations={opened.invitations} weddings={opened.weddings ?? []} busy={busy} mutate={mutate} onAssign={() => setView('projects')} /></div>}
           </>}

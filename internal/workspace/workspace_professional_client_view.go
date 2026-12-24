@@ -15,10 +15,10 @@ import (
 // matching verified Google identity on an accepted client invitation.
 const activeClientPortals = `WITH active_portals AS (
 	SELECT p.id,p.wedding_id,p.title,p.update_message,p.updated_at,p.contents,
-		o.name AS organization,w.wedding_date::text AS date,w.time_zone
+		o.name AS organization,` + logoURL + ` AS logo_url,COALESCE(b.color,'') AS color,w.wedding_date::text AS date,w.time_zone
 	FROM professional_client_portals p
 	JOIN professional_organization_weddings project ON project.wedding_id=p.wedding_id
-	JOIN professional_organizations o ON o.id=project.organization_id
+	JOIN professional_organizations o ON o.id=project.organization_id` + brandJoin + `
 	JOIN weddings w ON w.id=project.wedding_id
 	JOIN wedding_memberships m ON m.wedding_id=w.id AND m.account_id=o.owner_account_id AND m.role='owner'
 	WHERE p.published AND w.plan='family' AND NOT EXISTS (
@@ -49,6 +49,8 @@ type clientPortalEvent struct {
 type clientPortalViewData struct {
 	Title        string                  `json:"title"`
 	Organization string                  `json:"organization"`
+	LogoURL      string                  `json:"logoUrl,omitempty"`
+	Color        string                  `json:"color,omitempty"`
 	Date         string                  `json:"date"`
 	TimeZone     string                  `json:"timeZone"`
 	Update       string                  `json:"update"`
@@ -119,10 +121,10 @@ func (a *workspaceHTTP) clientPortalView(w http.ResponseWriter, r *http.Request,
 	var data clientPortalViewData
 	var body []byte
 	err = scanWorkspace(tx.QueryRowContext(ctx, activeClientPortals+`
-		SELECT p.title,p.organization,p.date,p.time_zone,p.update_message,p.updated_at,p.contents
+		SELECT p.title,p.organization,p.logo_url,p.color,p.date,p.time_zone,p.update_message,p.updated_at,p.contents
 		FROM active_portals p JOIN professional_client_portal_invites i ON i.portal_id=p.id`+clientPortalIdentity+`
 		WHERE p.id=$3 AND i.state='accepted' AND i.accepted_account_id=$1`, actor, googleSubjectPrefix+"%", portal),
-		&data.Title, &data.Organization, &data.Date, &data.TimeZone, &data.Update, &data.UpdatedAt, &body)
+		&data.Title, &data.Organization, &data.LogoURL, &data.Color, &data.Date, &data.TimeZone, &data.Update, &data.UpdatedAt, &body)
 	// Only the message date and the contact leave the stored record: it also holds task IDs.
 	var record clientPortalRecord
 	if err == nil {

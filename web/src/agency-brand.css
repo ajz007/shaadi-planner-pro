@@ -1,0 +1,15 @@
+.agency-mark { display: flex; align-items: center; gap: .75rem; margin: 0; padding-left: .75rem; border-left: .3rem solid #cbd3c6; font-weight: 700; text-align: left; overflow-wrap: anywhere; }
+.agency-mark img { flex: none; width: auto; height: auto; max-width: 9rem; max-height: 3.25rem; object-fit: contain; }
+.agency-mark small { display: block; font-weight: 500; }
+.agency-planned-by { display: flex; justify-content: center; padding: 1.25rem 1rem; }
+.agency-brand-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.agency-brand-form label:has(> input[type="checkbox"]) { display: flex; align-items: start; gap: .6rem; margin: 0 0 1rem; }
+.agency-brand-form input[type="checkbox"] { flex: none; width: 1.15rem; min-height: 1.15rem; margin-top: .15rem; }
+.agency-brand-form input[type="color"] { width: 5rem; min-height: 2.75rem; padding: .2rem; }
+.agency-brand-preview { margin: 0 0 1.25rem; padding: 1rem; border: 1px dashed #cbd3c6; border-radius: .9rem; background: #fffefa; }
+.agency-brand-preview > p:first-child { margin: 0 0 .75rem; }
+@media print {
+  .agency-mark { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  #root .section-print .agency-mark { margin: 0 0 10pt; font-size: 12pt; }
+  #root .section-print .agency-mark img { max-height: 40pt; }
+}

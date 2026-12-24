@@ -49,6 +49,7 @@ type professionalDetail struct {
 	Templates     []professionalTemplateSummary `json:"templates,omitempty"`
 	Credits       *professionalCreditStatus     `json:"credits,omitempty"`
 	Activation    *professionalActivation       `json:"activation,omitempty"`
+	Brand         *professionalBrand            `json:"brand,omitempty"`
 }
 
 func professionalEmail(raw string) string {
@@ -121,6 +122,7 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 	}
 	mux.HandleFunc("POST /api/workspace/professional/organizations", guard(a.createProfessionalOrganization))
 	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}", guard(a.professionalDetail))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/brand", guard(a.saveProfessionalBrand))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/invitations", guard(a.inviteProfessionalStaff))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/invitations/{invite}/revoke", guard(a.revokeProfessionalInvite))
 	mux.HandleFunc("POST /api/workspace/professional/invitations/{invite}/accept", guard(a.acceptProfessionalInvite))
@@ -277,6 +279,9 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 	if err == nil && result.Organization.Role == "owner" {
 		result.PassRequired = a.store.passMode != ""
 		result.PassAvailable, err = a.professionalPassAvailable(ctx, actor)
+		if err == nil {
+			result.Brand, err = a.readProfessionalBrand(ctx, org)
+		}
 		if err == nil {
 			result.Templates, err = a.professionalTemplateSummaries(ctx, org, actor)
 		}

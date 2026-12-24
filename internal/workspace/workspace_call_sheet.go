@@ -223,7 +223,7 @@ func (a *workspaceHTTP) vendorCallSheet(w http.ResponseWriter, r *http.Request) 
 		TimeZone     string              `json:"timeZone"`
 		Vendor       string              `json:"vendor"`
 		Category     string              `json:"category"`
-		Agency       string              `json:"agency"`
+		Agency       agencyBrand         `json:"agency"`
 		ContactName  string              `json:"contactName"`
 		ContactPhone string              `json:"contactPhone"`
 		Notes        string              `json:"notes"`
@@ -234,15 +234,16 @@ func (a *workspaceHTTP) vendorCallSheet(w http.ResponseWriter, r *http.Request) 
 	var wedding, vendor string
 	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT l.id,s.vendor_id,l.name,l.wedding_date::text,l.time_zone,
 		COALESCE(v.fields->>1,''),COALESCE(v.fields->>0,''),
-		COALESCE((SELECT o.name FROM professional_organization_weddings p
-			JOIN professional_organizations o ON o.id=p.organization_id WHERE p.wedding_id=l.id),''),
+		COALESCE(o.name,''),`+logoURL+`,COALESCE(b.color,''),
 		s.contact_name,s.contact_phone,s.notes,s.updated_at
 		FROM wedding_call_sheets s JOIN wedding_vendors v ON v.wedding_id=s.wedding_id AND v.id=s.vendor_id
 		JOIN weddings l ON l.id=s.wedding_id
+		LEFT JOIN professional_organization_weddings p ON p.wedding_id=l.id AND $2
+		LEFT JOIN professional_organizations o ON o.id=p.organization_id`+brandJoin+`
 		WHERE s.share_token=$1 AND `+callSheetLive+` AND l.plan='family'
 			AND NOT EXISTS (SELECT 1 FROM family_wedding_access a WHERE a.wedding_id=l.id
-				AND (a.revoked_at IS NOT NULL OR a.delete_at <= now()))`, input.Token), &wedding, &vendor, &page.Wedding, &page.Date,
-		&page.TimeZone, &page.Vendor, &page.Category, &page.Agency, &page.ContactName, &page.ContactPhone, &page.Notes, &page.UpdatedAt)
+				AND (a.revoked_at IS NOT NULL OR a.delete_at <= now()))`, input.Token, a.professionalPilot), &wedding, &vendor, &page.Wedding, &page.Date,
+		&page.TimeZone, &page.Vendor, &page.Category, &page.Agency.Name, &page.Agency.LogoURL, &page.Agency.Color, &page.ContactName, &page.ContactPhone, &page.Notes, &page.UpdatedAt)
 	if errors.Is(err, errWorkspaceNotFound) {
 		httpx.Fail(w, http.StatusNotFound, "This call sheet has expired or is no longer shared. Ask the organizer for a new link.")
 		return

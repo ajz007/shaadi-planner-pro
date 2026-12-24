@@ -132,6 +132,10 @@ func (a *workspaceHTTP) invitationPreviewPage(w http.ResponseWriter, r *http.Req
 		return
 	}
 	showInvitationPhoto(&page.Design, invitation, true)
+	if page.Agency, err = a.guestBrand(ctx, tx, found.Wedding); err != nil {
+		workspaceFailure(w, err)
+		return
+	}
 	invitation.Content.Contacts = []invitationContact{}
 	// Counted like shared invitations: a total only, organizers included.
 	counted, cancel := context.WithTimeout(ctx, time.Second)

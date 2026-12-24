@@ -11,6 +11,8 @@ import { WorkspaceTransport } from './WorkspaceTransport'
 import { RoomPlanner } from './RoomPlanner'
 import { WorkspaceLogistics } from './WorkspaceLogistics'
 import { VendorContacts } from './VendorContacts'
+import { PrintBrand } from './AgencyBrand'
+import type { AgencyBrand } from './AgencyBrand'
 import { WorkspaceFinance } from './WorkspaceFinance'
 import type { Finance } from './WorkspaceFinance'
 import { financeTotals } from './financeLinks'
@@ -39,7 +41,7 @@ const WorkspaceWeddingPreview = lazy(() => import('./WeddingInvitationPreview').
 
 type Session = { professionalPilot?: boolean; agencies?: { id: string; name: string; role: string; late?: number; new?: number }[]; accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
 // plan is 'invitation' for an invitation-only wedding; paid is false until it has an invitation pass.
-type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string; organization?: { id: string; name: string } }
+type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string; organization?: { id: string } & AgencyBrand }
 type Person = { id: string; name: string; joined?: boolean }
 type WeddingFunction = { id: string; name: string; venue: string; startsAt: string; duration?: number | null; familyOnly?: boolean }
 // shared: one of the milestones on the client's published page. Only the agency's team is told.
@@ -267,7 +269,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   }
 
   const overviewLabel = organizer ? 'Overview' : 'My wedding tasks'
-  return <div className="wedding-workspace">
+  return <PrintBrand value={wedding.organization}><div className="wedding-workspace">
     <WeddingNavigation section={section} href={href} canSee={canSee} overviewLabel={overviewLabel} labelFor={labelFor} />
     <main className="focus wedding-content" key={section ?? ''}>
     {accountBar}
@@ -487,7 +489,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     </div>}
     </>}
     </main>
-  </div>
+  </div></PrintBrand>
 }
 
 function inviteToken(input: string): string {
