@@ -18,9 +18,12 @@
 .public-intro { max-width: 38ch; font-size: 1.05rem; color: #fff5e4; }
 .public-actions, .public-footer, .public-footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; }
 .public-actions { margin-top: 1.3rem; }
-.public-actions a { color: #fff9ed; }
+.public-actions a { color: inherit; }
 .public-actions .public-primary { display: inline-flex; align-items: center; min-height: 2.75rem; background: #fff9ed; color: #20372f; font-weight: 750; text-decoration: none; border-radius: .65rem; padding: .65rem 1rem; }
 .public-actions .public-primary:hover { background: #f8e6ca; }
+/* Away from the dark hero, the main button is the dark one. */
+.professional-public-heading .public-actions .public-primary { background: #20372f; color: #fff9ed; }
+.professional-public-heading .public-actions .public-primary:hover { background: #294c3c; }
 .public-sample-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 650; }
 .public-sample-note { margin: .65rem 0 0; color: #e2e7d8; font-size: .875rem; }
 .public-preview {
