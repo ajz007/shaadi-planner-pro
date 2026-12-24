@@ -255,7 +255,8 @@ func (a *workspaceHTTP) vendorCallSheet(w http.ResponseWriter, r *http.Request) 
 			WHERE c.wedding_id=$1 AND c.vendor_id=$2 ORDER BY f.starts_at,f.id`, wedding, vendor)
 	}
 	if err == nil {
-		// The timeline names its vendor in plain text.
+		// The timeline names its vendor in plain text. What belongs to a family-only function
+		// stays private unless that function was chosen for this sheet.
 		page.Activities, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, item *callSheetActivity) error {
 			if err := rows.Scan(&item.Date, &item.Time, &item.Location, &item.Activity, &item.Duration); err != nil {
 				return err
@@ -265,7 +266,9 @@ func (a *workspaceHTTP) vendorCallSheet(w http.ResponseWriter, r *http.Request) 
 			return nil
 		}, `SELECT COALESCE(a.fields->>0,''),COALESCE(a.fields->>1,''),COALESCE(a.fields->>2,''),COALESCE(a.fields->>3,''),COALESCE(a.fields->>8,'')
 			FROM wedding_run_sheet a WHERE a.wedding_id=$1 AND btrim(a.fields->>5)<>'' AND lower(btrim(a.fields->>5))=lower(btrim($2))
-			ORDER BY a.id`, wedding, page.Vendor)
+				AND NOT EXISTS (SELECT 1 FROM wedding_functions f WHERE f.wedding_id=a.wedding_id AND f.id=a.function_id AND f.family_only
+					AND NOT EXISTS (SELECT 1 FROM wedding_call_sheet_functions c WHERE c.wedding_id=$1 AND c.vendor_id=$3 AND c.function_id=f.id))
+			ORDER BY a.id`, wedding, page.Vendor, vendor)
 	}
 	if err != nil {
 		workspaceFailure(w, err)

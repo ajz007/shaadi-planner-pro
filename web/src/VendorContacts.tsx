@@ -58,7 +58,7 @@ export function VendorContacts({ wedding, functions, vendorsHref }: { wedding: P
         <div className="focus-heading"><h3>{vendor.name}</h3><span className="focus-chip">{vendor.category}</span></div>
         <p><VendorPhone name={vendor.name} phone={vendor.phone} /></p>
         <p>{vendor.booked ? 'Contract added' : 'No contract yet'}</p>
-        {editing === vendor.id ? <CallSheetForm vendor={vendor} sheet={sheets.find(sheet => sheet.vendorId === vendor.id)} previous={sheets[0]} functions={functions}
+        {editing === vendor.id ? <CallSheetForm vendor={vendor} sheet={sheets.find(sheet => sheet.vendorId === vendor.id)} previous={sheets[0]} functions={functions} timeZone={wedding.timeZone}
           dayAndTime={startsAt => when.format(new Date(startsAt))} onClose={() => setEditing('')}
           onSave={body => change(vendor.id, body, 'Call sheet saved for ' + vendor.name + '. It is ready to send.')}
           onStop={() => change(vendor.id + '/stop', {}, 'The call sheet link for ' + vendor.name + ' no longer opens.')} />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { arrivesDayBefore } from './callSheetDay'
 import { whatsappDigits } from './GuestSearch'
 import './call-sheet.css'
 
@@ -39,8 +40,7 @@ export function CallSheetPage({ token }: { token: string }) {
   sheet.events.forEach((event, index) => {
     const [day, time] = localTime(event.startsAt, sheet.timeZone)
     const where = { place: event.venue, address: event.address, map: event.mapUrl, note: '' }
-    // An arrival later than the start means the evening before one that starts past midnight.
-    if (event.arrive) add(event.arrive > time ? dayBefore(day) : day, { ...where, key: 'arrive-' + index, time: event.arrive, name: 'Arrive for ' + event.name })
+    if (event.arrive) add(arrivesDayBefore(time, event.arrive) ? dayBefore(day) : day, { ...where, key: 'arrive-' + index, time: event.arrive, name: 'Arrive for ' + event.name })
     add(day, { ...where, key: 'event-' + index, time, name: event.name + ' starts' })
   })
   sheet.activities.forEach((activity, index) => add(activity.date, { key: 'activity-' + index, time: activity.time, name: activity.activity,

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { arrivesDayBefore } from './callSheetDay'
 import { whatsappDigits } from './GuestSearch'
 import { ErrorNotice } from './Notices'
 import { whatsappShare } from './WorkspaceGuestPage'
+import { functionLocalTime } from './WorkspacePlanning'
 import type { Plan } from './Workspace'
 import type { VendorContact } from './VendorContacts'
 
@@ -34,11 +36,11 @@ export function CallSheetActions({ vendor, sheet, wedding, busy, onEdit }: {
   </>
 }
 
-export function CallSheetForm({ vendor, sheet, previous, functions, dayAndTime, onSave, onStop, onClose }: {
+export function CallSheetForm({ vendor, sheet, previous, functions, timeZone, dayAndTime, onSave, onStop, onClose }: {
   vendor: VendorContact; sheet?: CallSheet
   // The sheet saved last for this wedding: its contact is usually the same person.
   previous?: CallSheet
-  functions: Plan['functions']; dayAndTime: (startsAt: string) => string
+  functions: Plan['functions']; timeZone: string; dayAndTime: (startsAt: string) => string
   onSave: (body: object) => Promise<void>; onStop: () => Promise<void>; onClose: () => void
 }) {
   const [chosen, setChosen] = useState(() => new Map(sheet?.functions.map(fn => [fn.id, fn.arrive])))
@@ -68,9 +70,10 @@ export function CallSheetForm({ vendor, sheet, previous, functions, dayAndTime, 
             const next = new Map(current)
             if (event.target.checked) next.set(fn.id, ''); else next.delete(fn.id)
             return next
-          })} /> <span>{fn.name}<small>{dayAndTime(fn.startsAt)}</small></span></label>
+          })} /> <span>{fn.name}<small>{dayAndTime(fn.startsAt)}{fn.familyOnly && ' · Family only'}</small></span></label>
           {chosen.has(fn.id) && <label className="focus-field">Arrive by<input type="time" aria-label={'Arrive by, for ' + fn.name} value={chosen.get(fn.id)}
-            onChange={event => setChosen(current => new Map(current).set(fn.id, event.target.value))} /></label>}
+            onChange={event => setChosen(current => new Map(current).set(fn.id, event.target.value))} />
+            {arrivesDayBefore(functionLocalTime(fn.startsAt, timeZone).split('T')[1], chosen.get(fn.id) ?? '') && <small>The evening before</small>}</label>}
         </div>)}
       </fieldset>
       <label className="focus-field">Who they call on the day<input name="contactName" maxLength={120} defaultValue={contact?.contactName} /></label>

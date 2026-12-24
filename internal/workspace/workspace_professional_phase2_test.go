@@ -423,6 +423,16 @@ func TestProfessionalPhase2(t *testing.T) {
 			t.Fatalf("call sheet shows %s: %s", secret, page)
 		}
 	}
+	// An activity of a family-only function shows only when that function is on the sheet.
+	puja := id(`INSERT INTO wedding_functions (wedding_id,name,starts_at,family_only) VALUES ($1,'Private puja',$2::timestamptz,true) RETURNING id`, source, start)
+	exec(`INSERT INTO wedding_run_sheet (wedding_id,function_id,fields) VALUES
+		($1,$2,jsonb_build_array('2027-02-14','01:00','Temple','Family prasad','','Saffron Table','','','','')),
+		($1,$3,jsonb_build_array('2027-02-14','18:00','Hall','Chosen canapes','','Saffron Table','','','',''))`, source, puja, event)
+	if page := openSheet(sheet[0].URL, 200); strings.Contains(page, "Temple") || strings.Contains(page, "Family prasad") || !strings.Contains(page, "Chosen canapes") {
+		t.Fatalf("family-only activities on the call sheet: %s", page)
+	}
+	exec("DELETE FROM wedding_run_sheet WHERE wedding_id=$1 AND function_id IS NOT NULL", source)
+	exec("DELETE FROM wedding_functions WHERE id=$1", puja)
 	// Editing keeps the link. Stopping ends it, and sharing again makes a new one.
 	post(sheetPath, sheetBody(event, "", 1), owner, 200)
 	if next := sheets(source, owner); next[0].URL != sheet[0].URL || next[0].Functions[0].Arrive != "" {
