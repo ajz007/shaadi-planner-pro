@@ -159,8 +159,17 @@ try {
     await everyone.goto(base + '/#workspace/' + bulk + '/guest-rsvp')
     const invite = everyone.getByRole('region', { name: 'Invite everyone' }), sending = everyone.getByRole('region', { name: 'Send one by one' })
     await invite.getByLabel('Haldi').uncheck()
+    // One answer gets lost after its link was made. The list knows better than to call it failed.
+    let lost = false
+    await everyone.route('**/weddings/*/guest-rsvp', async route => {
+      if (lost || route.request().method() !== 'POST') return route.fallback()
+      lost = true
+      await route.fetch()
+      await route.abort()
+    })
     await invite.getByRole('button', { name: 'Create links for 3 households' }).click()
     await invite.getByText('Links created for 3 households. None has been sent yet.').waitFor()
+    assert.equal(await invite.getByRole('alert').count(), 0)
     const saved = await everyone.evaluate(id => fetch('/api/workspace/weddings/' + id + '/guest-rsvp').then(response => response.json()), bulk)
     assert.deepEqual(saved.invitations.map(row => row.guest + ' ' + row.function).sort(), ['Asha Sample Reception', 'Bina Sample Reception', 'Chand Sample Reception'])
     // The address isn't on the page after a reload, so the list asks for one that works.
@@ -179,6 +188,19 @@ try {
     await sending.getByRole('button', { name: 'Sent, next' }).click()
     await sending.getByText('That’s everyone on this list. 1 household still not marked as sent.').waitFor()
     await sending.getByRole('button', { name: 'Close' }).click()
+    // Someone else replaces a link while it is open here: its old address must not go out.
+    const rsvpPath = '/api/workspace/weddings/' + bulk + '/guest-rsvp'
+    const offered = async () => decodeURIComponent(await sending.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href')).split('/rsvp#')[1]
+    await invite.getByRole('button', { name: 'Send 1 one by one' }).click()
+    const dead = await offered()
+    const bina = saved.links.find(link => link.id === saved.invitations.find(row => row.guest === 'Bina Sample').linkId)
+    await api(page, rsvpPath + '/links/' + bina.id, { action: 'replace', revision: bina.revision })
+    await sending.getByRole('button', { name: 'Sent, next' }).click()
+    await sending.getByText('Someone replaced this link while it was open here').waitFor()
+    const working = await offered()
+    assert.notEqual(working, dead)
+    assert.equal((await api(page, '/api/guest-rsvp', { token: working })).invitations[0].guest, 'Bina Sample')
+    await sending.getByRole('button', { name: 'Stop for now' }).click()
     await invite.getByRole('button', { name: 'Remind 2 waiting' }).click()
     assert.match(decodeURIComponent(await sending.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href')), /A gentle reminder/)
     assert.ok(await everyone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))

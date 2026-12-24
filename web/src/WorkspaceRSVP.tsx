@@ -42,6 +42,13 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
   const [guests, setGuests] = useState<Guest[]>([])
   const [followUps, setFollowUps] = useState<FollowUp[]>([])
   const [links, setLinks] = useState<Record<string, string>>({})
+  // The link version each address belongs to. A newer version that didn't come from this
+  // page may mean someone replaced the link, and then its address no longer opens.
+  const linkVersions = useRef<Record<string, number>>({})
+  function keepAddress(link: string, url: string, version: number) {
+    linkVersions.current[link] = version
+    setLinks(current => ({ ...current, [link]: url }))
+  }
   const [search, setSearch] = useState('')
   const [view, setView] = useState<Stage | 'due' | ''>('')
   const [functionFilter, setFunctionFilter] = useState('')
@@ -67,6 +74,11 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
     const [data, guests, followUps] = await Promise.all([request<OrganizerData>(path, undefined, signal),
       request<Guest[]>(weddingPath + '/guests', undefined, signal), request<FollowUp[]>(followUpPath, undefined, signal)])
     if (signal?.aborted) return
+    const replaced = data.links.filter(link => link.revision > (linkVersions.current[link.id] ?? Infinity)).map(link => link.id)
+    if (replaced.length) {
+      for (const link of replaced) delete linkVersions.current[link]
+      setLinks(current => Object.fromEntries(Object.entries(current).filter(([link]) => !replaced.includes(link))))
+    }
     setData(data)
     setGuests(guests)
     setFollowUps(followUps)
@@ -111,7 +123,9 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
     await perform(at, async () => {
       setNoticeLink(link.id)
       const result = await request<{ id: string; url: string } | undefined>(path + '/links/' + link.id, { action, revision: link.revision })
-      if (action === 'revoke' || action === 'replace' || action === 'resend') setLinks(current => ({ ...current, [link.id]: result?.url ?? '' }))
+      if (action === 'resend') keepAddress(link.id, result?.url ?? '', link.revision)
+      else if (action === 'revoke' || action === 'replace') keepAddress(link.id, result?.url ?? '', link.revision + 1)
+      else if (link.id in linkVersions.current) linkVersions.current[link.id] = link.revision + 1
       return { revoke: 'RSVP link revoked.', replace: 'New RSVP link created. It has not been sent yet.', sent: 'Marked as sent.', unsent: 'Marked as not sent.',
         resend: link.sentAt ? 'Ready to send again. The link they already have still works.' : 'Ready to send.' }[action]
     })
@@ -207,7 +221,7 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
     {data && <section className="rsvp-households"><h2 ref={listHeading} tabIndex={-1}>Households</h2>
       {!guests.length && <EmptyNotice>No guests yet. <a href={guestsHref}>Add guests to the Guest List</a> to invite them.</EmptyNotice>}
       {!preview && <RSVPQueue key={wedding.id} path={path} request={request} wedding={wedding} functions={functions} households={households} addresses={links}
-        onAddress={(link, url) => setLinks(current => ({ ...current, [link]: url }))} reload={() => load()} />}
+        onAddress={keepAddress} onSent={link => { if (link.id in linkVersions.current) linkVersions.current[link.id] = link.revision + 1 }} reload={() => load()} />}
       {guests.length > 0 && <>
         <div className="guest-summary" role="group" aria-label="Households by RSVP stage">
           {summary.map(({ value, label, count }) => <button type="button" className="focus-secondary" key={value} aria-pressed={view === value}
@@ -232,7 +246,7 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
           notice={noticeAt === household.key && (error || feedback || hint) && notices} noticeLink={noticeLink} startOpen={household.key === initialHousehold} functionsHref={functionsHref} followUpHref={followUpHref}
           onCreate={invitations => void perform(household.key, async () => {
             const result = await request<{ id: string; url: string }>(path, { invitations })
-            setLinks(current => ({ ...current, [result.id]: result.url }))
+            keepAddress(result.id, result.url, 1)
             setNoticeLink(result.id)
             return 'RSVP link created. It has not been sent yet.'
           })}
