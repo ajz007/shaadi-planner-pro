@@ -305,7 +305,7 @@ func TestCouplePage(t *testing.T) {
 		t.Helper()
 		send("POST", map[string]string{"status": status}, origin, func(w http.ResponseWriter, r *http.Request) {
 			r.SetPathValue("id", id)
-			app.moderateCoupleWish(w, r, actor)
+			app.moderateCouple("wedding_couple_wishes")(w, r, actor)
 		}, want, nil)
 	}
 	wishesOf := func(token string) []coupleWish {
@@ -641,6 +641,93 @@ func TestCouplePage(t *testing.T) {
 		}
 	}
 	exec("DELETE FROM wedding_functions WHERE wedding_id=$1 AND id<>$2", wedding, function)
+
+	// Songs: asking is a vote, a double is a vote for the first, and each household has its limit.
+	songsOf := func(token, path string, body map[string]any, want int) (list struct {
+		Songs   []coupleSong
+		Contest coupleContest
+	}) {
+		t.Helper()
+		body["token"] = token
+		handle := map[string]http.HandlerFunc{"ask": app.guestCoupleSong, "vote": app.guestCoupleSongVote, "remove": app.guestRemoveCoupleSong}[path]
+		send("POST", body, origin, handle, want, &list)
+		return list
+	}
+	ask := func(token, title string, want int) []coupleSong {
+		t.Helper()
+		return songsOf(token, "ask", map[string]any{"name": "Rajiv", "title": title}, want).Songs
+	}
+	ask(token, "Zingaat", 404)
+	voteless := contestOf(token)
+	contested.Songs, contested.CheckWishes = true, false
+	save(owner, contested, true, 14, 200)
+	ask(token, " ", 422)
+	ask(token, strings.Repeat("a", 61), 422)
+	gallan := ask(token, "  Gallan   Goodiyaan ", 200)
+	if len(gallan) != 1 || gallan[0].Title != "Gallan Goodiyaan" || gallan[0].Votes != 1 || !gallan[0].Voted || !gallan[0].Mine || gallan[0].Waiting {
+		t.Fatalf("first song: %+v", gallan)
+	}
+	if got := contestOf(token); !got.Voted || voteless.Voted || got.Groom.Points <= voteless.Groom.Points {
+		t.Fatalf("points for a vote: %+v, before %+v", got, voteless)
+	}
+	ask(token, "Zingaat", 200)
+	if got := ask(secondToken, "gallan goodiyaan", 200); len(got) != 2 || got[0].ID != gallan[0].ID || got[0].Votes != 2 || got[0].Mine || got[0].Name != "Rajiv" {
+		t.Fatalf("a song asked for twice: %+v", got)
+	}
+	ask(token, "Chogada", 200)
+	ask(token, "Kala Chashma", 409)
+	song := map[string]any{"id": gallan[0].ID, "on": false}
+	if got := songsOf(secondToken, "vote", song, 200); got.Songs[0].Votes != 1 || got.Contest.Voted {
+		t.Fatalf("after taking a vote back: %+v", got)
+	}
+	songsOf(secondToken, "vote", map[string]any{"id": "nope", "on": true}, 422)
+	songsOf(newRSVPToken(), "vote", map[string]any{"id": gallan[0].ID, "on": true}, 404)
+	// Only the household that asked can remove a song.
+	if got := songsOf(secondToken, "remove", map[string]any{"id": gallan[0].ID}, 200); len(got.Songs) != 3 {
+		t.Fatalf("a song was removed by another household: %+v", got)
+	}
+	// Hidden songs are for the organizers alone, and can't be voted for or removed.
+	moderateSong := func(actor, status string, want int) {
+		t.Helper()
+		send("POST", map[string]string{"status": status}, origin, func(w http.ResponseWriter, r *http.Request) {
+			r.SetPathValue("id", gallan[0].ID)
+			app.moderateCouple("wedding_couple_songs")(w, r, actor)
+		}, want, nil)
+	}
+	moderateSong(stranger, "hidden", 404)
+	moderateSong(owner, "hidden", 204)
+	songsOf(token, "remove", map[string]any{"id": gallan[0].ID}, 200)
+	song["on"] = true
+	if got := songsOf(secondToken, "vote", song, 200); len(got.Songs) != 2 || got.Contest.Voted {
+		t.Fatalf("a hidden song: %+v", got)
+	}
+	var kept []organizerSong
+	send("GET", nil, "", as(stranger, app.coupleSongs), 404, nil)
+	send("GET", nil, "", as(owner, app.coupleSongs), 200, &kept)
+	if len(kept) != 3 || kept[2].ID != gallan[0].ID || kept[2].Status != "hidden" || kept[2].Household != "Household" {
+		t.Fatalf("organizers' songs: %+v", kept)
+	}
+	moderateSong(owner, "shown", 204)
+	// Checked songs wait, seen only by the household that asked.
+	contested.CheckWishes = true
+	save(owner, contested, true, 15, 200)
+	if got := ask(secondToken, "Something slow", 200); len(got) != 4 || !got[3].Waiting {
+		t.Fatalf("a song to check: %+v", got)
+	}
+	if got := songsOf(token, "vote", song, 200); len(got.Songs) != 3 {
+		t.Fatalf("a waiting song was shown to another household: %+v", got)
+	}
+	if body, _ := public(share(owner, map[string]bool{"enabled": true}, 200).URL, 200); strings.Contains(body, "Zingaat") || strings.Contains(body, "Rajiv") || strings.Contains(body, `"songs":true`) {
+		t.Fatalf("the public link sent songs: %s", body)
+	}
+	// After the wedding day the list is closed, but a household can still remove its own.
+	exec("UPDATE weddings SET wedding_date='2020-01-01' WHERE id=$1", wedding)
+	ask(secondToken, "Too late", 404)
+	songsOf(token, "vote", song, 404)
+	if got := songsOf(token, "remove", map[string]any{"id": gallan[0].ID}, 200); len(got.Songs) != 2 || got.Contest.Voted {
+		t.Fatalf("after the wedding: %+v", got)
+	}
+	exec("UPDATE weddings SET wedding_date='2027-12-01' WHERE id=$1", wedding)
 
 	// The page ends with whatever ends the household's RSVP link.
 	for _, step := range []struct{ off, on string }{

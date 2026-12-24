@@ -89,6 +89,8 @@ func (a *workspaceHTTP) coupleGuestAction(w http.ResponseWriter, r *http.Request
 	})
 	if errors.Is(err, errCoupleWishLimit) {
 		httpx.Fail(w, http.StatusConflict, "Your family has written 10 wishes, which is all the wall can take from one family.")
+	} else if errors.Is(err, errCoupleSongLimit) {
+		httpx.Fail(w, http.StatusConflict, "Your family has asked for 3 songs, which is all the DJ can take from one family. You can still vote.")
 	} else if err != nil {
 		workspaceFailure(w, err)
 	}
@@ -219,25 +221,28 @@ func (a *workspaceHTTP) coupleWishes(w http.ResponseWriter, r *http.Request, act
 	httpx.Reply(w, http.StatusOK, wishes)
 }
 
-func (a *workspaceHTTP) moderateCoupleWish(w http.ResponseWriter, r *http.Request, actor string) {
-	if !a.rsvpOrganizer(w, r, actor) {
-		return
+// moderateCouple shows or hides one row of table, which is the wishes or the songs.
+func (a *workspaceHTTP) moderateCouple(table string) workspaceRequest {
+	return func(w http.ResponseWriter, r *http.Request, actor string) {
+		if !a.rsvpOrganizer(w, r, actor) {
+			return
+		}
+		var input struct{ Status string }
+		if !httpx.ReadJSON(w, r, &input) {
+			return
+		}
+		id := r.PathValue("id")
+		if !workspaceUUID.MatchString(id) || input.Status != "shown" && input.Status != "hidden" {
+			workspaceFailure(w, errWorkspaceInput)
+			return
+		}
+		var updated string
+		err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `UPDATE `+table+` SET status=$4
+			WHERE wedding_id=$1 AND id=$3 AND `+planningOrganizer+` RETURNING id`, r.PathValue("wedding"), actor, id, input.Status), &updated)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	}
-	var input struct{ Status string }
-	if !httpx.ReadJSON(w, r, &input) {
-		return
-	}
-	id := r.PathValue("id")
-	if !workspaceUUID.MatchString(id) || input.Status != "shown" && input.Status != "hidden" {
-		workspaceFailure(w, errWorkspaceInput)
-		return
-	}
-	var updated string
-	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `UPDATE wedding_couple_wishes SET status=$4
-		WHERE wedding_id=$1 AND id=$3 AND `+planningOrganizer+` RETURNING id`, r.PathValue("wedding"), actor, id, input.Status), &updated)
-	if err != nil {
-		workspaceFailure(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }

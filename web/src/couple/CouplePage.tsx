@@ -11,9 +11,10 @@ import { blowHorn } from './horn'
 import { Quiz } from './Quiz'
 import { coupleRequest } from './request'
 import { Shoes } from './Shoes'
+import { Songs } from './Songs'
 import { Wall } from './Wall'
 import { defaultHeadline, defaultWelcome, inOrder, publicWelcome } from './model'
-import type { CoupleContest, CouplePageContent, CouplePerson, CoupleScore, CoupleSide, CoupleWish, GuestQuestion } from './model'
+import type { CoupleContest, CouplePageContent, CouplePerson, CoupleScore, CoupleSide, CoupleSong, CoupleWish, GuestQuestion } from './model'
 import './couple.css'
 
 const fonts = 'https://fonts.googleapis.com/css2?family=Modak&family=Baloo+2:wght@500;700;800&family=Kalam:wght@700&display=swap'
@@ -38,10 +39,10 @@ function Biodata({ person, heading: Heading }: { person: CouplePerson; heading: 
 }
 
 // preview is the couple's own view while they write: its headings sit below
-// the planner page's. contest, quiz, wall, functions and
+// the planner page's. contest, quiz, wall, songs, functions and
 // reply are what a guest finds there. onFindShoes saves that a family found the shoes.
-export function CouplePageView({ page, date, timeZone, contest, quiz, wall, functions, reply, onFindShoes, preview }: {
-  page: CouplePageContent; date: string; timeZone: string; contest?: ReactNode; quiz?: ReactNode; wall?: ReactNode; functions?: ReactNode; reply?: ReactNode; onFindShoes?: () => Promise<string>; preview?: boolean
+export function CouplePageView({ page, date, timeZone, contest, quiz, wall, songs, functions, reply, onFindShoes, preview }: {
+  page: CouplePageContent; date: string; timeZone: string; contest?: ReactNode; quiz?: ReactNode; wall?: ReactNode; songs?: ReactNode; functions?: ReactNode; reply?: ReactNode; onFindShoes?: () => Promise<string>; preview?: boolean
 }) {
   useFonts(fonts)
   const id = useId()
@@ -79,12 +80,13 @@ export function CouplePageView({ page, date, timeZone, contest, quiz, wall, func
     {quiz}
     {page.shoes && <Shoes bride={page.bride.name.trim() || 'The bride'} groom={page.groom.name.trim() || 'the groom'} onFind={onFindShoes} heading={Section} />}
     {wall}
+    {songs}
     {functions}
     {reply && <section className="couple-reply"><div className="couple-in">{reply}</div></section>}
   </div>
 }
 
-type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; contest?: CoupleContest; wishes?: CoupleWish[]; quiz?: GuestQuestion[]; functions?: CoupleFunction[]; agency?: AgencyBrand }
+type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; contest?: CoupleContest; wishes?: CoupleWish[]; songs?: CoupleSong[]; quiz?: GuestQuestion[]; functions?: CoupleFunction[]; agency?: AgencyBrand }
 
 // Loads the page, and names the browser tab after the couple.
 function useCouplePage<T extends { page: CouplePageContent }>(path: string, token: string, missing: string) {
@@ -123,7 +125,7 @@ function Waiting({ error, retry, children }: { error: string; retry: () => void;
 
 type SharedCouplePage = { page: CouplePageContent; date: string; timeZone: string; score?: CoupleScore; agency?: AgencyBrand }
 
-// What anyone sees at /c/{slug}, the couple's public link: no wishes, no quiz, and nothing to fill in.
+// What anyone sees at /c/{slug}, the couple's public link: no wishes, no songs, no quiz, and nothing to fill in.
 export function PublicCouplePage({ slug }: { slug: string }) {
   const { data, error, retry } = useCouplePage<SharedCouplePage>('/api/public-couple-page/' + slug, '', 'This link is unavailable. Ask the couple for a new one.')
   if (!data) return <Waiting error={error} retry={retry} />
@@ -162,6 +164,12 @@ export function LiveCouplePage({ token }: { token: string }) {
     remove: (id: string) => send('guest-couple-wish/remove', { id }, wall),
     react: (id: string, emoji: string, on: boolean) => send('guest-couple-reaction', { id, emoji, on }, wall),
   }
+  const list = (reply: unknown) => reply as Pick<GuestCouplePage, 'songs' | 'contest'>
+  const songActions = {
+    ask: (name: string, title: string) => send('guest-couple-song', { name, title }, list),
+    vote: (id: string, on: boolean) => send('guest-couple-song/vote', { id, on }, list),
+    remove: (id: string) => send('guest-couple-song/remove', { id }, list),
+  }
   const findShoes = () => send('guest-couple-shoes', {}, contest => ({ contest: contest as CoupleContest }))
   const answer = (id: string, choice: number) => send('guest-couple-answer', { id, choice }, reply => reply as Pick<GuestCouplePage, 'quiz' | 'contest'>)
   if (!data) return <Waiting error={error} retry={retry}><p><a href={'/rsvp#' + token}>Open your invitation</a></p></Waiting>
@@ -174,6 +182,7 @@ export function LiveCouplePage({ token }: { token: string }) {
       quiz={data.quiz && <Quiz questions={data.quiz} answer={answer} heading="h2" />}
       onFindShoes={data.contest && !data.contest.found ? findShoes : undefined}
       wall={data.page.wishes && <Wall page={data.page} wishes={data.wishes ?? []} heading="h2" actions={actions} />}
+      songs={data.page.songs && <Songs page={data.page} songs={data.songs ?? []} over={over} heading="h2" actions={songActions} />}
       functions={data.functions && <Functions functions={data.functions} timeZone={data.timeZone} heading="h2" />}
       reply={<><h2>{over ? 'Thank you for coming' : 'So, are you coming?'}</h2>
         <p>{data.functions ? 'Your invitation is where you reply for each person and function.' : 'Your invitation has the functions, times and places for your family.'}</p>{invitation}</>} />

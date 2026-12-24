@@ -6,11 +6,13 @@ import { defaultForfeit, defaultHeadline, defaultWelcome, inOrder, looks, maxFac
 import type { CoupleFact, CouplePageContent, CouplePerson, CoupleScore } from './couple/model'
 import { Functions } from './couple/Functions'
 import { Quiz } from './couple/Quiz'
+import { Songs } from './couple/Songs'
 import { Wall } from './couple/Wall'
 import { CoupleFunctionFields } from './CoupleFunctionFields'
 import { CoupleQuizFields } from './CoupleQuizFields'
 import { CouplePublicLink } from './CouplePublicLink'
 import type { CoupleShare } from './CouplePublicLink'
+import { CoupleSongs } from './CoupleSongs'
 import { CoupleWishes } from './CoupleWishes'
 import { firstName } from './invitation/names'
 import type { InvitationContent } from './invitation/model'
@@ -126,6 +128,7 @@ export function CouplePageEditor({ wedding, functions, rsvpHref }: { wedding: Pl
     <div>
       <CouplePublicLink path={path + '/couple-page/share'} share={share} live={live} names={inOrder(page).map(person => person.name.trim()).join(' weds ')} rsvpHref={rsvpHref} onChange={setShare} />
       <CoupleWishes path={path + '/couple-page/wishes'} />
+      <CoupleSongs path={path + '/couple-page/songs'} />
       <form onSubmit={event => void save(event)}>
         <p>A playful page about the two of you, painted like the back of a truck. Families open it from the RSVP link they already have. Your public link shows it to everyone else.</p>
         <fieldset className="workspace-fields" disabled={busy}>
@@ -144,7 +147,7 @@ export function CouplePageEditor({ wedding, functions, rsvpHref }: { wedding: Pl
           <section className="focus-card">
             <h2>Bride’s side vs groom’s side</h2>
             <label className="focus-field focus-check"><span><input type="checkbox" checked={page.contest} onChange={event => change({ contest: event.target.checked })} /> Let families pick a side</span></label>
-            <p className="focus-note">Each family joins one side and earns its points once: 10 for joining, 20 for replying to the invitation, 15 for a first wish, 5 for each quiz answer and 10 for finding the shoes. The score is the average for each family.</p>
+            <p className="focus-note">Each family joins one side and earns its points once: 10 for joining, 20 for replying to the invitation, 15 for a first wish, 5 for each quiz answer, 10 for finding the shoes and 5 for voting for a song. The score is the average for each family.</p>
             {page.contest && <label className="focus-field">The losing side…<input value={page.forfeit} maxLength={120} placeholder={defaultForfeit} onChange={event => change({ forfeit: event.target.value })} />
               <small>Finish the sentence. Guests see it above the score.</small></label>}
           </section>
@@ -157,9 +160,17 @@ export function CouplePageEditor({ wedding, functions, rsvpHref }: { wedding: Pl
           <section className="focus-card">
             <h2>Wishes</h2>
             <label className="focus-field focus-check"><span><input type="checkbox" checked={page.wishes} onChange={event => change({ wishes: event.target.checked })} /> Let guests write wishes and react to them</span></label>
-            {page.wishes && <label className="focus-field focus-check"><span><input type="checkbox" checked={page.checkWishes} onChange={event => change({ checkWishes: event.target.checked })} /> Check each wish before other guests see it</span></label>}
             <p className="focus-note">Once guests write, their wishes appear at the top of this page. You can hide any of them, and each family can write up to 10.</p>
           </section>
+          <section className="focus-card">
+            <h2>Songs</h2>
+            <label className="focus-field focus-check"><span><input type="checkbox" checked={!!page.songs} onChange={event => change({ songs: event.target.checked })} /> Let guests ask for songs and vote</span></label>
+            <p className="focus-note">Guests are told that the top three get played. Each family can ask for 3 songs and vote until the wedding day is over. The list appears at the top of this page, and you can hide any song. Your public link leaves songs out.</p>
+          </section>
+          {(page.wishes || page.songs) && <section className="focus-card">
+            <h2>Check first</h2>
+            <label className="focus-field focus-check"><span><input type="checkbox" checked={page.checkWishes} onChange={event => change({ checkWishes: event.target.checked })} /> Check each wish and song before other guests see it</span></label>
+          </section>}
           <CoupleFunctionFields page={page} functions={functions} timeZone={wedding.timeZone} onChange={change} />
           <section className="focus-card focus-compose">
             <h2>{live ? 'Guests can see this page' : 'Guests can’t see this page yet'}</h2>
@@ -175,9 +186,10 @@ export function CouplePageEditor({ wedding, functions, rsvpHref }: { wedding: Pl
     <section className="couple-editor-preview" aria-label="Preview">
       <h2>What guests will see</h2>
       <div tabIndex={0} role="region" aria-label="Page preview, scrollable"><CouplePageView page={page} date={wedding.date} timeZone={wedding.timeZone} preview
-        contest={page.contest && <Contest page={page} contest={{ ...score, replied: false, wished: false, answered: 0, found: false }} questions={preview.length} over={false} heading="h4" />}
+        contest={page.contest && <Contest page={page} contest={{ ...score, replied: false, wished: false, answered: 0, found: false, voted: false }} questions={preview.length} over={false} heading="h4" />}
         quiz={preview.length > 0 && <Quiz questions={preview} heading="h4" />}
         wall={page.wishes && <Wall page={page} wishes={[]} heading="h4" />}
+        songs={page.songs && <Songs page={page} songs={[]} over={false} heading="h4" />}
         functions={page.functions && functions.length > 0 && <Functions functions={functions.map(fn => ({ name: fn.name, startsAt: fn.startsAt, venue: fn.venue, mapUrl: '', wear: page.wear?.[fn.id]?.trim() ?? '' }))}
           timeZone={wedding.timeZone} heading="h4" />} /></div>
     </section>
