@@ -333,10 +333,20 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	// Replies from before this was linked are brought across, but never over an organizer's own answer.
 	for before, after := range map[string]string{"Maybe": "Declined", "": "Declined", "Confirmed": "Confirmed"} {
 		setAnswer(before)
+		if _, err := store.db.ExecContext(ctx, "DROP TABLE wedding_rsvp_guest_list_backfill"); err != nil {
+			t.Fatal(err)
+		}
 		if _, err := store.db.ExecContext(ctx, rsvpGuestListMigration); err != nil {
 			t.Fatal(err)
 		}
 		guestAnswer(after)
+		// What it replaced is kept, so it can be undone for guests nobody has changed since.
+		if _, err := store.db.ExecContext(ctx, `UPDATE wedding_guests g SET wedding_rsvp=b.previous_rsvp,revision=g.revision+1
+			FROM wedding_rsvp_guest_list_backfill b
+			WHERE g.wedding_id=b.wedding_id AND g.id=b.guest_id AND g.revision=b.new_revision`); err != nil {
+			t.Fatal(err)
+		}
+		guestAnswer(before)
 	}
 	if rows := request("GET", rsvpPath, "", "", owner, 200).Body.String(); !strings.Contains(rows, `"replySource":"organizer"`) ||
 		!strings.Contains(rows, `"status":"declined"`) || strings.Contains(rows, secret) {
