@@ -34,8 +34,8 @@ export function ProfessionalBrand({ organizationId, name, brand, onSaved }: {
   organizationId: string; name: string; brand: BrandSettings; onSaved: (brand: BrandSettings) => void
 }) {
   const [color, setColor] = useState(brand.color)
-  // Someone setting up a brand most likely wants it seen; it is saved only with the rest of the form.
-  const [guestPages, setGuestPages] = useState(brand.revision ? brand.guestPages : true)
+  // Off until the owner chooses it, because it also changes links that guests already have.
+  const [guestPages, setGuestPages] = useState(brand.guestPages)
   // undefined keeps the saved logo, and an empty one removes it.
   const [logo, setLogo] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -74,7 +74,7 @@ export function ProfessionalBrand({ organizationId, name, brand, onSaved }: {
         <label><input type="checkbox" checked={!!color} onChange={event => setColor(event.target.checked ? suggestedColor : '')} /> Use my own colour</label>
         {color && <label className="focus-field">Colour<input type="color" value={color} onChange={event => setColor(event.target.value)} /></label>}
         <label><input type="checkbox" checked={guestPages} onChange={event => setGuestPages(event.target.checked)} />
-          <span>Show “Planned by {name}” at the end of guests’ invitation, RSVP and schedule pages, for all your weddings</span></label>
+          <span>Show “Planned by {name}” at the end of guests’ invitation, RSVP and schedule pages, for all your weddings, including links you’ve already sent</span></label>
         <ErrorNotice>{error}</ErrorNotice>
         <button>{busy ? 'Working…' : 'Save brand'}</button>
       </fieldset>
