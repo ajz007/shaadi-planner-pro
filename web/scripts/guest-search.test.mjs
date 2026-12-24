@@ -22,7 +22,7 @@ test('other numbers, one or two digits, and text with digits do not match a phon
   assert.ok(!finds('981', ''))
 })
 test('WhatsApp opens a chat only when the country is clear', () => {
-  for (const phone of ['+91 98100 00123', '98100-00123', '09810000123', '919810000123', '0091 98100 00123']) assert.equal(whatsappDigits(phone), '919810000123', phone)
+  for (const phone of ['+91 98100 00123', '98100-00123', '09810000123', '919810000123', '0091 98100 00123', '+91 098100 00123']) assert.equal(whatsappDigits(phone), '919810000123', phone)
   assert.equal(whatsappDigits('+1 (415) 555-0123'), '14155550123')
   assert.equal(whatsappDigits('+44 (0)20 7946 0958'), '442079460958')
   for (const phone of ['', undefined, '4155550123', '022 2345 6789', '98100', 'ask her brother', '9810000123 / 9810000456']) assert.equal(whatsappDigits(phone), '', String(phone))

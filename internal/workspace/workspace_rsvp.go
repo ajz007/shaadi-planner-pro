@@ -73,8 +73,12 @@ func (a *workspaceHTTP) rsvpOrganizer(w http.ResponseWriter, r *http.Request, ac
 }
 
 // rsvpAddress finds a link by the address in $1: its own, or a further one made
-// to send the same link again. The table is always wedding_rsvp_links l.
-const rsvpAddress = `(l.token_hash=$1 OR EXISTS (SELECT 1 FROM wedding_rsvp_link_addresses a
+// to send the same link again. The table is always wedding_rsvp_links l. The list
+// of ids lets both indexes be used; the rest is checked again on a row being locked,
+// so an address can't outlive a link replaced at the same moment.
+const rsvpAddress = `l.id IN (SELECT id FROM wedding_rsvp_links WHERE token_hash=$1
+	UNION ALL SELECT link_id FROM wedding_rsvp_link_addresses WHERE token_hash=$1)
+	AND (l.token_hash=$1 OR EXISTS (SELECT 1 FROM wedding_rsvp_link_addresses a
 	WHERE a.token_hash=$1 AND a.wedding_id=l.wedding_id AND a.link_id=l.id AND a.link_hash=l.token_hash))`
 
 const rsvpInvitationDetails = `JOIN wedding_guests g ON g.wedding_id=i.wedding_id AND g.id=i.guest_id

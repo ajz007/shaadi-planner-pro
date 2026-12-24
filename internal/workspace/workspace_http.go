@@ -195,6 +195,10 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 			"familyPassRequired": a.store.passMode != "", "invitationPack": a.store.invitationPack, "accountId": account}
 		if a.professionalPilot && account != "" {
 			response["professionalPilot"] = true
+			// My weddings leads with the agency. Signing in must not fail if this can't be read.
+			if agencies, err := a.professionalOrganizations(r.Context(), account); err == nil {
+				response["agencies"] = agencies
+			}
 		}
 		if a.professionalPilot && a.professionalOnboarding {
 			response["professionalOnboarding"] = true

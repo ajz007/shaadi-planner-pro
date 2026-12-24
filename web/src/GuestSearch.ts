@@ -25,7 +25,8 @@ export function matchesGuestSearch(guest: SearchableGuest, search: string) {
 // country isn't clear, because a guess could send a private link to a stranger.
 export function whatsappDigits(phone = '') {
   const value = phone.replace('(0)', '').trim(), digits = digitsOf(value)
-  const abroad = value.startsWith('+') ? digits : digits.startsWith('00') ? digits.slice(2) : ''
+  // A zero kept after India's code is dropped, as in +91 098100 00123.
+  const abroad = (value.startsWith('+') ? digits : digits.startsWith('00') ? digits.slice(2) : '').replace(/^910(?=[6-9]\d{9}$)/, '91')
   if (abroad) return abroad.length >= 8 && abroad.length <= 15 ? abroad : ''
   // Indian mobile numbers are ten digits starting with 6 to 9.
   const local = localNumber(value)

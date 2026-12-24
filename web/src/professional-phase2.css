@@ -20,3 +20,5 @@
 .professional-dashboard-filter { max-width: 22rem; }
 .professional-operations h3 { margin: 1.4rem 0 .5rem; }
 .professional-operations h4 { margin: 0; font-size: 1.1rem; }
+.professional-deadline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+.professional-operations > .focus-completed { margin: .9rem 0; }

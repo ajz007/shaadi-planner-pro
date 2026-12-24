@@ -142,6 +142,17 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/workspace/client-portals/{portal}", guard(a.clientPortalView))
 }
 
+// professionalOrganizations are the agencies the account owns or works for.
+func (a *workspaceHTTP) professionalOrganizations(ctx context.Context, account string) ([]professionalOrganization, error) {
+	return queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalOrganization) error {
+		return row.Scan(&item.ID, &item.Name, &item.Role)
+	}, `SELECT o.id, o.name, CASE WHEN o.owner_account_id = $1 THEN 'owner' ELSE 'staff' END
+		FROM professional_organizations o
+		LEFT JOIN professional_organization_staff s ON s.organization_id = o.id AND s.account_id = $1
+		WHERE o.owner_account_id = $1 OR s.account_id IS NOT NULL
+		ORDER BY o.name, o.id`, account)
+}
+
 func (a *workspaceHTTP) professionalHome(w http.ResponseWriter, r *http.Request, actor string) {
 	ctx := r.Context()
 	canCreate, err := a.canCreateProfessional(ctx, actor)
@@ -149,13 +160,7 @@ func (a *workspaceHTTP) professionalHome(w http.ResponseWriter, r *http.Request,
 		workspaceFailure(w, err)
 		return
 	}
-	orgs, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalOrganization) error {
-		return row.Scan(&item.ID, &item.Name, &item.Role)
-	}, `SELECT o.id, o.name, CASE WHEN o.owner_account_id = $1 THEN 'owner' ELSE 'staff' END
-		FROM professional_organizations o
-		LEFT JOIN professional_organization_staff s ON s.organization_id = o.id AND s.account_id = $1
-		WHERE o.owner_account_id = $1 OR s.account_id IS NOT NULL
-		ORDER BY o.name, o.id`, actor)
+	orgs, err := a.professionalOrganizations(ctx, actor)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
