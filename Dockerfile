@@ -15,9 +15,10 @@ RUN go mod download
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 COPY web/assets.go ./web/assets.go
+# web/assets.go embeds these: every file it names has to be copied here.
 COPY web/src/workbook-demo.json web/src/shop-catalog.json ./web/src/
-# Each invitation template's manifest.json is embedded by web/assets.go.
 COPY web/src/invitation/templates/ ./web/src/invitation/templates/
+COPY web/src/couple/card.jpg ./web/src/couple/
 RUN CGO_ENABLED=0 go build -trimpath -o /shaadi-planner ./cmd/shaadi-planner
 
 FROM debian:bookworm-slim

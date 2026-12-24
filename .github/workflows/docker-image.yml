@@ -1,0 +1,30 @@
+name: Docker image
+
+# Builds the image production runs, because a file missing from the Dockerfile
+# or .dockerignore doesn't show in a build from the whole repository.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/docker-image.yml'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'cmd/**'
+      - 'internal/**'
+      - 'web/**'
+      - 'go.mod'
+      - 'go.sum'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build --tag shaadi-planner:check .
