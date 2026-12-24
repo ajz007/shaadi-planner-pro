@@ -19,7 +19,7 @@ import './focus.css'
 import './professional-workspace.css'
 
 type View = 'dashboard' | 'projects' | 'templates' | 'clients' | 'team'
-type Session = { configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
+type Session = { accountId?: string; configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
 type Organization = { id: string; name: string; role: 'owner' | 'staff' }
 type Invitation = TeamInvitation
 type Staff = { accountId: string; name: string }
@@ -32,6 +32,38 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : '
 
 export function ProfessionalWorkspace() {
   const [session, setSession] = useState<Session>()
+  const [failure, setFailure] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let controller: AbortController | undefined
+    const refresh = () => {
+      controller?.abort()
+      controller = new AbortController()
+      const { signal } = controller
+      void workspaceRequest<Session>('/session', undefined, signal).then(next => {
+        if (signal.aborted) return
+        setFailure('')
+        setSession(next)
+      }).catch(error => {
+        if (!signal.aborted) setFailure(errorText(error))
+      })
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => { controller?.abort(); window.removeEventListener('focus', refresh) }
+  }, [attempt])
+
+  // Preserve drafts on ordinary focus. A different account must get a fresh component tree.
+  return <>
+    {failure && <main className="focus"><ErrorNotice onRetry={() => setAttempt(n => n + 1)}>{failure}</ErrorNotice></main>}
+    <div hidden={!!failure}>
+      <AgencyWorkspace key={session?.accountId || session?.name || 'anonymous'} session={session} />
+    </div>
+  </>
+}
+
+function AgencyWorkspace({ session }: { session?: Session }) {
   const [home, setHome] = useState<Home>()
   const [detail, setDetail] = useState<Detail>()
   // A wedding's agency link names the organization to come back to.
@@ -43,23 +75,15 @@ export function ProfessionalWorkspace() {
   const [createRequest, setCreateRequest] = useState({ organization: '', count: 0 })
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [revision, setRevision] = useState(0)
 
-  // Always load the current authenticated session. Do not store client data
-  // or organization memberships in local/session storage.
-  useEffect(() => {
-    const controller = new AbortController()
-    void workspaceRequest<Session>('/session', undefined, controller.signal).then(next => {
-      if (!controller.signal.aborted) setSession(next)
-    }).catch(failure => { if (!controller.signal.aborted) setError(errorText(failure)) })
-    return () => controller.abort()
-  }, [])
-
   useEffect(() => {
     if (!session?.name || !session.professionalPilot) return
     const controller = new AbortController()
+    setLoadError('')
     const refresh = () => {
       void workspaceRequest<Home>(root, undefined, controller.signal).then(next => {
         if (controller.signal.aborted) return
@@ -73,13 +97,12 @@ export function ProfessionalWorkspace() {
           ? current : next.organizations[0]?.id ?? '')
       }).catch(failure => {
         if (!controller.signal.aborted) {
-          setHome(undefined); setDetail(undefined); setError(errorText(failure))
+          setHome(undefined); setDetail(undefined); setLoadError(errorText(failure))
         }
       })
     }
     refresh()
-    window.addEventListener('focus', refresh)
-    return () => { controller.abort(); window.removeEventListener('focus', refresh) }
+    return () => controller.abort()
   }, [session, revision])
 
   useEffect(() => {
@@ -93,13 +116,12 @@ export function ProfessionalWorkspace() {
       void workspaceRequest<Detail>(orgPath(selected), undefined, controller.signal).then(next => {
         if (!controller.signal.aborted) setDetail(next)
       }).catch(failure => {
-        if (!controller.signal.aborted) { setDetail(undefined); setError(errorText(failure)) }
+        if (!controller.signal.aborted) { setDetail(undefined); setLoadError(errorText(failure)) }
       })
     }
     refresh()
-    window.addEventListener('focus', refresh)
-    return () => { controller.abort(); window.removeEventListener('focus', refresh) }
-  }, [selected, session, home, revision])
+    return () => controller.abort()
+  }, [selected, session?.professionalPilot, home])
 
   async function mutate(action: () => Promise<void>, message: string) {
     setBusy(true); setError(''); setNotice('')
@@ -167,6 +189,7 @@ export function ProfessionalWorkspace() {
       </div>
       <a className="focus-secondary" href="#workspace">← My weddings</a>
     </header>
+    <ErrorNotice onRetry={() => setRevision(n => n + 1)}>{loadError}</ErrorNotice>
     <ErrorNotice>{error}</ErrorNotice>
     <SavedNotice>{notice}</SavedNotice>
     {!session && !error && <LoadingNotice>Opening workspace…</LoadingNotice>}
@@ -187,7 +210,7 @@ export function ProfessionalWorkspace() {
     </section>}
     {session?.name && session.professionalPilot && <>
       {home?.organizations.length === 0 && <p className="professional-pilot-note">Manage organization weddings, reuse planning templates, and track deadlines across projects. Existing weddings remain in My weddings with their current access and payments. Joining a team does not automatically share weddings.</p>}
-      {!home && !error && <LoadingNotice>Loading organizations…</LoadingNotice>}
+      {!home && !error && !loadError && <LoadingNotice>Loading organizations…</LoadingNotice>}
       {home && <div className="professional-layout">
         {/* An invitation comes first: someone invited to a team has nothing to set up. */}
         {!!home.invitations.length && <section className="focus-card">

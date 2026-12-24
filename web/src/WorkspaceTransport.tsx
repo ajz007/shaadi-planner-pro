@@ -1,3 +1,4 @@
+import { missingArrivals } from './WeddingLogistics'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { PrintSection } from './PlanActions'
@@ -76,9 +77,8 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
 
   const guests = data?.guests ?? []
   const pickups = data?.pickups ?? []
-  const scheduled = new Set(pickups.filter(pickup => pickup.status !== 'Cancelled').flatMap(pickup => pickup.passengers.map(guest => guest.id)))
   const dates = [...new Set([...guests.map(guest => guest.arrivalDate), ...pickups.map(pickup => pickup.date)].filter(Boolean))].sort()
-  const needsPickup = guests.filter(guest => guest.transportRequired === 'Yes' && !scheduled.has(guest.id))
+  const needsPickup = missingArrivals(guests, pickups)
   const date = chosenDate ?? (needsPickup.some(guest => guest.arrivalDate === today) || pickups.some(pickup => pickup.date === today) ? today : '')
   const onDate = pickups.filter(pickup => !date || (pickup.date || 'missing') === date)
   const unconfirmed = (pickup: Pickup) => pickupOpen(pickup) && pickup.driverConfirmed !== 'Yes'
