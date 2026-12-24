@@ -260,6 +260,69 @@ func TestProfessionalPhase2(t *testing.T) {
 	}
 	exec("UPDATE wedding_memberships SET finance_access='none' WHERE wedding_id=$1 AND account_id=$2", source, staff.id)
 	exec("DELETE FROM wedding_contracts WHERE wedding_id=ANY(ARRAY[$1,$2,$3]::uuid[])", source, unassigned, other)
+	// The agency's vendor list: the whole team reads and edits it, and only the owner removes.
+	list := func(who user) []professionalVendor {
+		t.Helper()
+		var items []professionalVendor
+		decode(get(path+"/vendors", who, 200), &items)
+		return items
+	}
+	get(path+"/vendors", outsider, 404)
+	get(otherPath+"/vendors", staff, 404)
+	post(path+"/vendors/new", `{"category":"Decor","name":"Phool Studio"}`, outsider, 404)
+	post(path+"/vendors/new", `{"category":"Decor","name":" "}`, staff, 422)
+	post(path+"/vendors/new", `{"category":"Decor","name":"Phool Studio"}`, staff, 200)
+	post(path+"/vendors/new", `{"category":"decor","name":"phool studio"}`, owner, 409)
+	phool := list(owner)[0]
+	post(path+"/vendors/"+phool.ID, `{"category":"Decor","name":"Phool Studio","notes":"Books early","revision":9}`, staff, 409)
+	post(path+"/vendors/"+phool.ID, `{"category":"Decor","name":"Phool Studio","notes":"Books early","revision":1}`, staff, 200)
+	post(otherPath+"/vendors/"+phool.ID, `{"category":"Decor","name":"Taken","revision":2}`, owner, 409)
+	// Adding a vendor to a wedding can also add it to that list, without its prices.
+	vendorBody := func(category, name, phone string, revision int) string {
+		return fmt.Sprintf(`{"values":[%q,%q,"90000","","","","","","80000","Secret margin"],"phone":%q,"share":true,"revision":%d}`, category, name, phone, revision)
+	}
+	post(weddingRoot+source+"/finance/vendors/new", vendorBody("Catering", "Saffron Table", "98200 55501", 0), owner, 200)
+	post(weddingRoot+source+"/finance/vendors/new", vendorBody("Decor", "Phool Studio", "98200 55502", 0), owner, 200)
+	post(weddingRoot+source+"/finance/vendors/new", vendorBody("Decor", "Phool Studio", "11111 11111", 0), owner, 200)
+	post(weddingRoot+personal+"/finance/vendors/new", vendorBody("Decor", "Personal vendor", "98200 55503", 0), owner, 200)
+	var names []string
+	for _, v := range list(staff) {
+		names = append(names, v.Name+" "+v.Phone+" "+v.Notes)
+	}
+	if got := strings.Join(names, "; "); got != "Saffron Table 98200 55501 ; Phool Studio 98200 55502 Books early" {
+		t.Fatalf("agency vendors: %s", got)
+	}
+	// Saving a vendor without a phone field keeps its number.
+	var savedVendor string
+	if err := db.QueryRowContext(ctx, "SELECT id FROM wedding_vendors WHERE wedding_id=$1 AND fields->>1='Saffron Table'", source).Scan(&savedVendor); err != nil {
+		t.Fatal(err)
+	}
+	post(weddingRoot+source+"/finance/vendors/"+savedVendor, `{"values":["Catering","Saffron Table","95000","","","","","","",""],"revision":1}`, owner, 200)
+	exec("INSERT INTO wedding_contracts (wedding_id,vendor_id,fields,value_paise) VALUES ($1,$2,'[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]',9500000)", source, savedVendor)
+	// Assigned staff without finance access see who the vendors are, never an amount.
+	get(weddingRoot+source+"/finance", staff, 404)
+	seen := get(weddingRoot+source+"/vendor-contacts", staff, 200).Body.String()
+	if !strings.Contains(seen, `"name":"Saffron Table","phone":"98200 55501","booked":true`) || strings.Contains(seen, "9500") || strings.Contains(seen, "90000") || strings.Contains(seen, "margin") {
+		t.Fatalf("vendor contacts for staff: %s", seen)
+	}
+	get(weddingRoot+source+"/vendor-contacts", outsider, 404)
+	// A co-organizer who doesn't work for the agency on this wedding learns nothing new.
+	exec("UPDATE wedding_memberships SET role='co-organizer',finance_access='none' WHERE wedding_id=$1 AND account_id=$2", unassigned, staff.id)
+	exec("INSERT INTO wedding_vendors (wedding_id,fields) VALUES ($1,'[\"Decor\",\"Hidden vendor\"]')", unassigned)
+	if got := strings.TrimSpace(get(weddingRoot+unassigned+"/vendor-contacts", staff, 200).Body.String()); got != "[]" {
+		t.Fatalf("vendors shown without an assignment: %s", got)
+	}
+	exec("UPDATE wedding_memberships SET role='family' WHERE wedding_id=$1 AND account_id=$2", source, staff.id)
+	get(weddingRoot+source+"/vendor-contacts", staff, 404)
+	exec("UPDATE wedding_memberships SET role='co-organizer' WHERE wedding_id=$1 AND account_id=$2", source, staff.id)
+	post(path+"/vendors/"+phool.ID+"/remove", `{"revision":3}`, staff, 404)
+	post(path+"/vendors/"+phool.ID+"/remove", `{"revision":2}`, owner, 409)
+	post(path+"/vendors/"+phool.ID+"/remove", `{"revision":3}`, owner, 204)
+	if got := list(owner); len(got) != 1 {
+		t.Fatalf("vendor not removed: %+v", got)
+	}
+	exec("DELETE FROM wedding_contracts WHERE wedding_id=$1", source)
+	exec("DELETE FROM wedding_vendors WHERE wedding_id=ANY(ARRAY[$1,$2,$3]::uuid[])", source, unassigned, personal)
 	assignees := map[string]string{}
 	for _, task := range ops(path, staff).Tasks {
 		assignees[task.Title] = task.Assignee

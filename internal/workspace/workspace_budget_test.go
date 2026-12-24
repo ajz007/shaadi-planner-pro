@@ -192,6 +192,19 @@ func TestPaymentStages(t *testing.T) {
 			t.Fatalf("stages with %s: %v", name, err)
 		}
 	}
+	// An app version from before stages could lower the value below them: no more than the contract is owed.
+	for value, want := range map[int]string{
+		60000: "Advance 300/0 2027-01-05, Second 400/150 2027-01-20",
+		20000: "Advance 300/0 2027-01-05, Second 400/0 2027-01-20",
+	} {
+		if _, err := store.db.ExecContext(ctx, "UPDATE wedding_contracts SET value_paise = $2 WHERE id = $1", contract, value); err != nil {
+			t.Fatal(err)
+		}
+		expect(want)
+	}
+	if _, err := store.db.ExecContext(ctx, "UPDATE wedding_contracts SET value_paise = 90000 WHERE id = $1", contract); err != nil {
+		t.Fatal(err)
+	}
 	// Stages that cover everything leave no balance; none at all leaves only the balance.
 	if _, err := store.saveContract(ctx, wedding, actor, contract, input("900", "", 3, &[]stageInput{{"All of it", "900", "2027-01-05"}})); err != nil {
 		t.Fatal(err)

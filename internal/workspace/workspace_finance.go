@@ -31,6 +31,11 @@ type vendorPayment struct {
 	PaidBy *string `json:"paidBy"`
 }
 
+type vendorRecord struct {
+	financeRecord
+	Phone string `json:"phone"`
+}
+
 type paymentStage struct {
 	Label  string `json:"label"`
 	Amount int64  `json:"amount"`
@@ -59,7 +64,7 @@ type vendorContract struct {
 }
 
 type weddingFinance struct {
-	Vendors   []financeRecord  `json:"vendors"`
+	Vendors   []vendorRecord   `json:"vendors"`
 	Contracts []vendorContract `json:"contracts"`
 	Budgets   []categoryBudget `json:"budgets"`
 }
@@ -128,13 +133,13 @@ const financeEditMembership = financeMembership + `
 const financeWrite = `EXISTS (` + financeEditMembership + ` FOR SHARE)`
 
 func listFinance(ctx context.Context, db workspaceRowsQueryer, wedding, actor string) (weddingFinance, error) {
-	vendors, err := queryWorkspace(ctx, db, func(rows *sql.Rows, vendor *financeRecord) error {
+	vendors, err := queryWorkspace(ctx, db, func(rows *sql.Rows, vendor *vendorRecord) error {
 		var payload []byte
-		if err := rows.Scan(&vendor.ID, &vendor.Revision, &payload); err != nil {
+		if err := rows.Scan(&vendor.ID, &vendor.Revision, &payload, &vendor.Phone); err != nil {
 			return err
 		}
 		return json.Unmarshal(payload, &vendor.Values)
-	}, `SELECT id, revision, fields FROM wedding_vendors WHERE wedding_id = $1 AND `+financeRead+
+	}, `SELECT id, revision, fields, phone FROM wedding_vendors WHERE wedding_id = $1 AND `+financeRead+
 		` ORDER BY fields->>0, fields->>1, id`, wedding, actor)
 	if err != nil {
 		return weddingFinance{}, err
@@ -241,6 +246,10 @@ type financeInput struct {
 	VoidSettlement bool
 	// Stages replaces a contract's payment stages; leaving it out keeps them.
 	Stages *[]stageInput
+	// Phone is a vendor's number; leaving it out keeps the saved one.
+	Phone *string
+	// Share also adds the vendor to the agency's own list.
+	Share bool
 }
 
 type stageInput struct{ Label, Amount, Due string }
@@ -405,22 +414,42 @@ func (s *workspaceStore) saveVendor(ctx context.Context, wedding, actor, id stri
 			return "", errWorkspaceInput
 		}
 	}
+	if input.Phone != nil {
+		*input.Phone = strings.TrimSpace(*input.Phone)
+		if !validGuestPhone(*input.Phone) {
+			return "", errWorkspaceInput
+		}
+	}
 	payload, err := json.Marshal(values)
 	if err != nil {
 		return "", err
 	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+	var phone string
 	if id == "new" {
-		err = scanWorkspace(s.db.QueryRowContext(ctx, `INSERT INTO wedding_vendors (wedding_id, fields)
-			SELECT $1, $3::jsonb WHERE `+financeWrite+` RETURNING id`, wedding, actor, payload), &id)
+		err = scanWorkspace(tx.QueryRowContext(ctx, `INSERT INTO wedding_vendors (wedding_id, fields, phone)
+			SELECT $1, $3::jsonb, COALESCE($4, '') WHERE `+financeWrite+` RETURNING id, phone`, wedding, actor, payload, input.Phone), &id, &phone)
 	} else {
-		err = scanWorkspace(s.db.QueryRowContext(ctx, `UPDATE wedding_vendors SET fields = $3::jsonb, revision = revision + 1
-			WHERE wedding_id = $1 AND id = $4 AND revision = $5 AND `+financeWrite+` RETURNING id`,
-			wedding, actor, payload, id, input.Revision), &id)
+		err = scanWorkspace(tx.QueryRowContext(ctx, `UPDATE wedding_vendors SET fields = $3::jsonb, phone = COALESCE($6, phone), revision = revision + 1
+			WHERE wedding_id = $1 AND id = $4 AND revision = $5 AND `+financeWrite+` RETURNING id, phone`,
+			wedding, actor, payload, id, input.Revision, input.Phone), &id, &phone)
 		if err == errWorkspaceNotFound {
 			err = errWorkspaceConflict
 		}
 	}
-	return id, err
+	if err != nil {
+		return "", err
+	}
+	if input.Share && validLabel(values[0], 120) && validLabel(values[1], 120) {
+		if err := shareVendor(ctx, tx, wedding, actor, values[0], values[1], phone); err != nil {
+			return "", err
+		}
+	}
+	return id, tx.Commit()
 }
 
 func (s *workspaceStore) saveContract(ctx context.Context, wedding, actor, id string, input financeInput) (string, error) {

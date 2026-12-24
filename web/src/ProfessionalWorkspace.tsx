@@ -9,6 +9,7 @@ import { ProfessionalTemplates } from './ProfessionalTemplates'
 import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
 import { ProfessionalOperations } from './ProfessionalOperations'
 import { ProfessionalClientAdmin } from './ProfessionalClientAdmin'
+import { ProfessionalVendors } from './ProfessionalVendors'
 import { ProfessionalTeam } from './ProfessionalTeam'
 import './professional-phase2.css'
 import type { ProfessionalWedding, ProfessionalCredits, ProfessionalActivation } from './ProfessionalProjects'
@@ -18,7 +19,7 @@ import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import './focus.css'
 import './professional-workspace.css'
 
-type View = 'dashboard' | 'projects' | 'templates' | 'clients' | 'team'
+type View = 'dashboard' | 'projects' | 'vendors' | 'templates' | 'clients' | 'team'
 type Session = { accountId?: string; configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
 type Organization = { id: string; name: string; role: 'owner' | 'staff' }
 type Invitation = TeamInvitation
@@ -170,7 +171,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
     setView(!openedId ? undefined : isOwner && link.get('client') && link.get('organization') === openedId ? 'clients' : start)
     setCreateRequest({ organization: '', count: 0 })
   }, [openedId]) // eslint-disable-line react-hooks/exhaustive-deps
-  const activeView = !view || (!isOwner && view !== 'dashboard' && view !== 'projects') ? start : view
+  const activeView = !view || (!isOwner && !['dashboard', 'projects', 'vendors'].includes(view)) ? start : view
   // The list is a menu that closes on choosing, so it is keyed to the choice.
   const switcher = home && <details className="wedding-tools professional-switcher" key={selected}>
     <summary className="focus-secondary">{home.organizations.length > 1 ? 'Switch organization' : 'Organizations'}</summary>
@@ -261,6 +262,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
             <nav className="professional-tabs" aria-label="Organization sections">
               <button type="button" className="focus-secondary" aria-pressed={activeView === 'dashboard'} onClick={() => setView('dashboard')}>Dashboard</button>
               <button type="button" className="focus-secondary" aria-pressed={activeView === 'projects'} onClick={() => setView('projects')}>Projects</button>
+              <button type="button" className="focus-secondary" aria-pressed={activeView === 'vendors'} onClick={() => setView('vendors')}>Vendors</button>
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'templates'} onClick={() => setView('templates')}>Templates</button>}
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'clients'} onClick={() => setView('clients')}>Clients</button>}
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'team'} onClick={() => setView('team')}>Team</button>}
@@ -270,6 +272,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
               passRequired={opened.passRequired} passAvailable={opened.passAvailable} credits={opened.credits} templates={opened.templates ?? []}
               onboarding={session.professionalOnboarding} activation={opened.activation} onNavigate={setView} createRequest={createRequest.organization === opened.organization.id ? createRequest.count : 0} busy={busy} mutate={mutate} /></div>
             {activeView === 'dashboard' && <ProfessionalOperations key={opened.organization.id} organizationId={opened.organization.id} revision={revision} />}
+            {activeView === 'vendors' && <ProfessionalVendors key={opened.organization.id} organizationId={opened.organization.id} owner={isOwner} />}
             {isOwner && <div hidden={activeView !== 'templates'}><ProfessionalTemplates key={opened.organization.id} organizationId={opened.organization.id}
               weddings={opened.weddings ?? []} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>}
             {isOwner && <div hidden={activeView !== 'clients'}><ProfessionalClientAdmin key={opened.organization.id} organizationId={opened.organization.id}
