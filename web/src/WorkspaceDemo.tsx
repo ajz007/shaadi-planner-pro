@@ -100,7 +100,7 @@ for (const guest of guests) {
   ]
 }
 
-const vendors = rows('Vendor Comparison').map((values, index) => ({ id: 'vendor-' + index, revision: 1, values }))
+const vendors = rows('Vendor Comparison').map((values, index) => ({ id: 'vendor-' + index, revision: 1, phone: '', values }))
 const contracts = rows('Vendor Payments').map((values, index) => ({
   id: 'contract-' + index, revision: 1, values,
   vendorId: vendors.find(vendor => vendor.values[0] === values[0] && vendor.values[1] === values[1])?.id ?? '',
@@ -157,7 +157,7 @@ const records = new Map<string, unknown>([
   ['guests', guests], ['planning', planning], ['transportation', pickups], ['rooms', { rooms: sampleRooms, hotels: sampleHotels, importable: 0 }],
   ['logistics/accommodation', logisticsRows(roomRows, [3, 4, 5, 6])],
   ['logistics/rsvp-follow-up', logisticsRows(followUpRows, [0])],
-  ['imported-sections', { sections, totals }], ['emergency-contacts', sections.find(section => section.name === 'Emergency Contacts')], ['finance', { vendors, contracts, budgets: [...budgets.values()] }], ['settle-up', settleUp],
+  ['imported-sections', { sections, totals }], ['emergency-contacts', sections.find(section => section.name === 'Emergency Contacts')], ['vendor-contacts', []], ['finance', { vendors, contracts, budgets: [...budgets.values()] }], ['settle-up', settleUp],
 ])
 
 async function sampleFetch(url: string, options?: RequestInit) {

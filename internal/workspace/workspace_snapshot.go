@@ -411,6 +411,15 @@ func (a *workspaceHTTP) weddingSnapshot(w http.ResponseWriter, r *http.Request, 
 		}
 	}
 	sheets = append(sheets, planningSheets(planning, people)...)
+	contacts := workbook.Sheet{Name: "Vendor Contacts", Rows: [][]any{{"Vendor", "Category", "Phone"}}}
+	for _, vendor := range finance.Vendors {
+		if vendor.Phone != "" {
+			contacts.Rows = append(contacts.Rows, []any{vendor.Values[1], vendor.Values[0], vendor.Phone})
+		}
+	}
+	if len(contacts.Rows) > 1 {
+		sheets = append(sheets, contacts)
+	}
 	if len(documentRows) > 0 {
 		sheets = append(sheets, workbook.Sheet{Name: "Vendor Documents",
 			Rows: append([][]any{{"Vendor", "Category", "Filename"}}, documentRows...)})

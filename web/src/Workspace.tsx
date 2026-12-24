@@ -10,6 +10,7 @@ import { ScheduleChart, scheduleEntries } from './ScheduleBoard'
 import { WorkspaceTransport } from './WorkspaceTransport'
 import { RoomPlanner } from './RoomPlanner'
 import { WorkspaceLogistics } from './WorkspaceLogistics'
+import { VendorContacts } from './VendorContacts'
 import { WorkspaceFinance } from './WorkspaceFinance'
 import type { Finance } from './WorkspaceFinance'
 import { financeTotals } from './financeLinks'
@@ -183,9 +184,11 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const href = (page?: string) => weddingPage(wedding.id, page, workbookView, preview)
   const financeLinks = { budget: href('Budget vs Actual'), payments: href('Vendor Payments') }
   const awaitingCount = guests?.filter(needsReply).length ?? 0
+  // Agency staff without finance access still need to know who the vendors are.
   const canSee = (page: string) => invitationOnly ? organizer && !preview && ['Digital Invitation', 'Functions & Events', 'Places'].includes(page)
     : page === 'Guest RSVP' || page === 'Digital Invitation' ? organizer && !preview
     : page === 'Invitations' ? canInviteFamily
+    : page === 'Vendor Contacts' ? !!wedding.organization && organizer && !canViewFinance
     : ['Budget vs Actual', 'Vendor Comparison', 'Vendor Payments', 'Settle Up'].includes(page) ? canViewFinance
     : owner || (coOrganizer && page === 'Emergency Contacts') || page === 'Functions & Events' || page === 'Family Responsibilities' || page === 'Wedding Day' ||
     (organizer && ['Guest List', 'Wedding Timeline', 'Schedule Board', 'Settings', 'Transportation', 'Accommodation', 'RSVP Follow-up', 'Places'].includes(page))
@@ -274,7 +277,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <p>{wedding.name} · {shownDate(wedding.date)}</p>
       </div>
       <div className="focus-actions">
-        {organizer && !invitationOnly && section !== 'Wedding Day' && <a className="focus-secondary" href={layoutTarget} onClick={event => {
+        {organizer && !invitationOnly && section !== 'Wedding Day' && section !== 'Vendor Contacts' && <a className="focus-secondary" href={layoutTarget} onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           setPreferredLayout(nextLayout)
@@ -328,6 +331,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
             places={planning?.places ?? []} placesHref={href('Places')} />}</>
       : section === 'Emergency Contacts' && coOrganizer ? <EmergencyContacts wedding={wedding} workbookView={workbookView} />
       : section === 'Budget vs Actual' ? <WorkspaceBudget key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} workbookView={workbookView} links={financeLinks} />
+      : section === 'Vendor Contacts' ? <VendorContacts weddingId={wedding.id} />
       : section === 'Settle Up' ? <WorkspaceSettleUp key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} paymentsHref={href('Vendor Payments')} />
       : section === 'Vendor Comparison' || section === 'Vendor Payments' ? <WorkspaceFinance key={section + canEditFinance} canEdit={canEditFinance} section={section}
         wedding={wedding} workbookView={workbookView} request={request} vendorsHref={href('Vendor Comparison')}
@@ -355,7 +359,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       : section === 'Wedding Day' ? (
         organizer && planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice>
           : organizer && !planning ? <LoadingNotice>Loading the wedding day…</LoadingNotice>
-          : <WeddingDay plan={plan} entries={scheduleEntries(functionRows, timeline)} now={now} preview={preview} canViewVendors={canViewFinance}
+          : <WeddingDay plan={plan} entries={scheduleEntries(functionRows, timeline)} now={now} preview={preview} vendorsHref={canViewFinance ? href('Vendor Comparison') : canSee('Vendor Contacts') ? href('Vendor Contacts') : ''}
             href={href} reload={async signal => {
               // Access first: someone removed from the wedding stops seeing it here too.
               await refresh()

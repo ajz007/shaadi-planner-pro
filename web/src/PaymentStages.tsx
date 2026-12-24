@@ -9,7 +9,7 @@ const inr = (paise: number) => money.format(paise / 100)
 const paise = (amount: string) => Math.round(Number(amount) * 100) || 0
 const maxStages = 12
 
-export const dueLabel = (due: Due, staged: boolean) => due.label || (staged ? 'Balance' : 'Full amount')
+export const dueLabel = (due: Due, staged: boolean) => due.label || (staged || due.left < due.amount ? 'Balance' : 'Full amount')
 export const stageInputs = (stages: Stage[]): StageInput[] =>
   stages.map(stage => ({ label: stage.label, amount: String(stage.amount / 100), due: stage.due }))
 export const stagesTotal = (stages: StageInput[]) => stages.reduce((sum, stage) => sum + paise(stage.amount), 0)

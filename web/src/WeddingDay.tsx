@@ -12,15 +12,16 @@ import { entryStart, showDate, startOf } from './ScheduleBoard'
 import type { ScheduleEntry } from './ScheduleBoard'
 import { NowAndNext, nowAndNext } from './ScheduleDay'
 import type { Plan, Task } from './Workspace'
+import type { VendorContact } from './VendorContacts'
 import { useWorkspaceData } from './WorkspaceData'
 import type { Guest } from './WorkspaceGuests'
 import type { ImportedSection } from './WorkspaceImport'
 
 type Room = { id: string; label: string; beds: number; guests: string[]; number: string; hotelId: string; status?: string }
 type Hotel = { id: string; name: string }
-type Records = { guests?: Guest[]; pickups?: Pickup[]; rooms?: { rooms: Room[]; hotels: Hotel[] }; contacts?: ImportedSection | null }
+type Records = { guests?: Guest[]; pickups?: Pickup[]; rooms?: { rooms: Room[]; hotels: Hotel[] }; contacts?: ImportedSection | null; vendors?: VendorContact[] }
 const parts = [['guests', '/guests', 'guests'], ['pickups', '/transportation', 'pickups'], ['rooms', '/rooms', 'rooms'],
-  ['contacts', '/emergency-contacts', 'emergency contacts']] as const
+  ['contacts', '/emergency-contacts', 'emergency contacts'], ['vendors', '/vendor-contacts', 'vendors']] as const
 type Part = typeof parts[number][0]
 
 const firstShown = 3
@@ -40,8 +41,8 @@ function ShortList<T>({ items, label, children }: { items: T[]; label: string; c
 
 // One screen for the day itself: what is on, what still needs someone, and who to call.
 // Family members have no guest, pickup, room or contact access, so they see the schedule and their tasks.
-export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, reload }: {
-  plan: Plan; entries: ScheduleEntry[]; now: string; preview: boolean; canViewVendors: boolean
+export function WeddingDay({ plan, entries, now, preview, vendorsHref, href, reload }: {
+  plan: Plan; entries: ScheduleEntry[]; now: string; preview: boolean; vendorsHref: string
   href: (page?: string) => string
   // Loads the schedule and tasks again; this page loads the rest.
   reload: (signal: AbortSignal) => Promise<void>
@@ -112,7 +113,7 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
     // reload is new on every render, and always does the same thing.
   }, [load, attempt, wedding.timeZone])
 
-  const { guests, pickups, rooms, contacts } = records
+  const { guests, pickups, rooms, contacts, vendors } = records
   const days = weddingDays(today, wedding.date, entries, pickups ?? [], guests ?? [], tasks)
   // Today, unless the functions haven't started yet: then the first day that has one.
   const eventDays = entries.map(entry => entry.date).sort()
@@ -153,10 +154,14 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
   const dueOpen = due.filter(task => !task.done).length
 
   const contactColumn = (name: string) => contacts?.columns.indexOf(name) ?? -1
-  const keyContacts = (contacts?.rows ?? []).map(row => {
+  const listed = (contacts?.rows ?? []).map(row => {
     const value = (name: string) => row.values[contactColumn(name)] ?? ''
     return { id: row.number, name: value('Name'), type: value('Type'), service: value('Role/Service'), phone: value('Phone'), backup: value('Backup Phone'), hours: value('Availability') }
   }).filter(contact => contact.name)
+  // A vendor already among the imported contacts under the same name isn't repeated unless its number is new.
+  const keyContacts = [...(vendors ?? []).filter(vendor => vendor.phone && !listed.some(contact => contact.name.trim().toLowerCase() === vendor.name.trim().toLowerCase()
+    && [contact.phone, contact.backup].some(phone => phone.replace(/\D/g, '').slice(-10) === vendor.phone.replace(/\D/g, '').slice(-10))))
+    .map(vendor => ({ id: vendor.id, name: vendor.name, type: 'Vendor', service: vendor.category, phone: vendor.phone, backup: '', hours: '' })), ...listed]
   const query = search.trim().toLowerCase()
   const matches = (name: string, phone: string, ...more: string[]) => matchesGuestSearch({ name: [name, ...more].join(' '), household: '', workbookId: '', phone }, search)
   const drivers = dayPickups.filter(pickup => pickup.driver && matches(pickup.driver, pickup.driverPhone ?? '', pickupRoute(pickup)))
@@ -286,10 +291,10 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
           <div><h3>{entry.date === day ? entry.time : 'Since ' + entry.time} · {entry.name}</h3><p>{[entry.place || 'Venue not set', entry.owner && 'Owner: ' + entry.owner].filter(Boolean).join(' · ')}</p></div></li>)}</ul>
       </section>
       {organizer && <section className="focus-card wedding-day-contacts" tabIndex={-1} aria-label="Who to call">
-        <div className="focus-heading"><h2>Who to call</h2>{canViewVendors && <a href={href('Vendor Comparison')}>Vendor records →</a>}</div>
+        <div className="focus-heading"><h2>Who to call</h2>{vendorsHref && <a href={vendorsHref}>Vendor records →</a>}</div>
         <label className="focus-field">Find a guest, driver or contact<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
-        {unavailable('contacts', 'pickups', 'guests')}
-        {waiting('contacts', 'pickups', 'guests') && <LoadingNotice>Loading contacts…</LoadingNotice>}
+        {unavailable('contacts', 'vendors', 'pickups', 'guests')}
+        {waiting('contacts', 'vendors', 'pickups', 'guests') && <LoadingNotice>Loading contacts…</LoadingNotice>}
         {drivers.length > 0 && <><h3>Drivers {dayName}</h3>
           <ShortList items={drivers} label="Drivers">{pickup => <li key={pickup.id}>
             <div><h4>{pickup.driver}</h4><p>{[pickup.date && pickup.date !== day ? 'Yesterday ' + pickup.time : pickup.time, pickupRoute(pickup), pickup.vehicle, pickup.vehicleNumber].filter(Boolean).join(' · ')}</p></div>
@@ -303,8 +308,8 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
             <div><h4>{guest.name}</h4><p>{guest.household}</p></div>
             <div className="task-actions">{guest.phone ? <CallLink name={guest.name} phone={guest.phone} /> : <small>No number saved</small>}</div></li>)}</ul>
           {foundGuests.length > found && <p className="focus-note">Showing {found} of {foundGuests.length}. Type more of the name.</p>}</>}
-        {query && ready('contacts', 'pickups', 'guests') && !drivers.length && !shownContacts.length && !foundGuests.length && <EmptyNotice>No one matches “{search.trim()}”.</EmptyNotice>}
-        {!query && contacts !== undefined && !keyContacts.length && <p className="focus-note">Vendor and emergency numbers come from the Emergency Contacts sheet of an imported workbook. None have been imported for this wedding.</p>}
+        {query && ready('contacts', 'vendors', 'pickups', 'guests') && !drivers.length && !shownContacts.length && !foundGuests.length && <EmptyNotice>No one matches “{search.trim()}”.</EmptyNotice>}
+        {!query && ready('contacts', 'vendors') && !keyContacts.length && <p className="focus-note">Vendors with a saved phone number appear here, and so do the Emergency Contacts of an imported workbook. There are none for this wedding yet.</p>}
       </section>}
     </div>
   </div>

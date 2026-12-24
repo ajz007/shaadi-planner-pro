@@ -325,3 +325,5 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .payment-late { color: #973d32; font-weight: 700; }
 .payment-schedule { margin: .5rem 0; padding-left: 1.1rem; }
 @media(max-width: 740px) { .payment-stage { grid-template-columns: repeat(2,minmax(0,1fr)); } .payment-stage > :first-child { grid-column: 1 / -1; } .payment-stage > button { justify-self: start; } }
+.vendor-phone { white-space: normal; overflow-wrap: anywhere; }
+.vendor-share { display: block; margin: .8rem 0; }

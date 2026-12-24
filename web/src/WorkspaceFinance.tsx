@@ -12,6 +12,9 @@ import { addDays, categoryKey, dueSoonDays, financeTotals, useLinkedFilters, wit
 import { NextDue, PaymentSchedule, StageFields, stageInputs, stagesExceed } from './PaymentStages'
 import type { Due, Stage, StageInput } from './PaymentStages'
 import type { FinanceLinks } from './financeLinks'
+import { agencyVendorsPath } from './ProfessionalVendors'
+import type { AgencyVendor } from './ProfessionalVendors'
+import { VendorPhone } from './VendorContacts'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type RecordRow = { id: string; values: string[]; revision: number }
@@ -19,7 +22,8 @@ type Payment = { id: string; amount: number; date: string; method: string; notes
 type Contract = RecordRow & { vendorId: string; value: number; openingPaid: number; openingPaidBy: string | null; paid: number; payments: Payment[]; stages: Stage[]; schedule: Due[] }
 type Person = { id: string; name: string }
 export type CategoryBudget = { id: string; category: string; budget: number; committed: number; paid: number; revision: number }
-export type Finance = { vendors: RecordRow[]; contracts: Contract[]; budgets: CategoryBudget[] }
+type Vendor = RecordRow & { phone: string }
+export type Finance = { vendors: Vendor[]; contracts: Contract[]; budgets: CategoryBudget[] }
 type Request = <T>(path: string, body?: object, signal?: AbortSignal) => Promise<T>
 type Section = 'Vendor Comparison' | 'Vendor Payments'
 
@@ -31,7 +35,7 @@ const errorMessage = (error: unknown) => error instanceof Error ? error.message 
 const vendorTextFields = [0, 1, 3, 4, 5, 6, 7, 9]
 
 export function WorkspaceFinance({ section, wedding, workbookView, request, vendorsHref, settleHref, links, canEdit, people }: {
-  section: Section; wedding: { id: string; name: string; timeZone: string; personId: string }
+  section: Section; wedding: { id: string; name: string; timeZone: string; personId: string; organization?: { id: string; name: string } }
   workbookView: boolean; request: Request; vendorsHref: string; settleHref: string; links: FinanceLinks; canEdit: boolean; people: Person[]
 }) {
   const { preview } = useWorkspaceData()
@@ -43,6 +47,9 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
   const [paying, setPaying] = useState<Contract>()
   const [documentVendor, setDocumentVendor] = useState<RecordRow>()
   const [selectedVendor, setSelectedVendor] = useState('')
+  // The agency's own list, to pick from when adding a vendor.
+  const [agencyVendors, setAgencyVendors] = useState<AgencyVendor[]>([])
+  const [picked, setPicked] = useState<AgencyVendor>()
   const [stages, setStages] = useState<StageInput[]>([])
   // Undefined until typed, while the field still shows the saved or quoted price.
   const [typedValue, setTypedValue] = useState<string>()
@@ -68,7 +75,18 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     return () => controller.abort()
   }, [endpoint, attempt])
 
+  const organization = wedding.organization?.id
+  useEffect(() => {
+    if (!comparison || !canEdit || !organization) return
+    const controller = new AbortController()
+    // Without the list, a vendor is typed in as before.
+    request<AgencyVendor[]>(agencyVendorsPath(organization), undefined, controller.signal)
+      .then(items => { if (!controller.signal.aborted) setAgencyVendors(items) }).catch(() => {})
+    return () => controller.abort()
+  }, [comparison, canEdit, organization, request, finance])
+
   const current = editing === 'new' ? undefined : editing
+  const phoneOf = (id?: string) => finance?.vendors.find(vendor => vendor.id === id)?.phone ?? ''
   const chosenVendor = finance?.vendors.find(vendor => vendor.id === selectedVendor)
   const contract = finance?.contracts.find(record => record.id === current?.id)
   const suggestedValue = current?.values[3] || chosenVendor?.values[8] || chosenVendor?.values[2] || ''
@@ -89,7 +107,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
   const importedPaid = finance && !comparison ? financeTotals(finance).importedPaid : 0
   const visible = records.filter(row =>
     (!activeCategory || categoryKey(row.values[0]) === activeCategory) && (!activeView || inView.has(row.id)) &&
-    row.values.join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+    [...row.values, comparison ? phoneOf(row.id) : ''].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
   )
 
   function edit(record: RecordRow | 'new', trigger: HTMLButtonElement) {
@@ -99,6 +117,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     setPaying(undefined)
     setDocumentVendor(undefined)
     setEditing(record)
+    setPicked(undefined)
     const item = record === 'new' ? undefined : finance?.contracts.find(item => item.id === record.id)
     setSelectedVendor(item?.vendorId ?? '')
     setStages(stageInputs(item?.stages ?? []))
@@ -130,7 +149,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     const id = current?.id ?? 'new'
     void save((comparison ? 'vendors/' : 'contracts/') + id,
       { values, vendorId: selectedVendor, revision: current?.revision ?? 0,
-        stages: comparison ? undefined : stages },
+        ...(comparison ? { phone: text(form, 'phone'), share: form.get('share') === 'on' } : { stages }) },
       comparison ? 'Vendor saved.' : 'Contract saved.')
   }
 
@@ -203,10 +222,16 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     {canEdit && editing && <form key={current?.id ?? 'new'} className="focus-card" onSubmit={submitRecord}>
       <h3 ref={heading} tabIndex={-1}>{current ? 'Edit ' + current.values[1] : comparison ? 'Add vendor' : 'Add contract'}</h3>
       <fieldset className="workspace-fields" disabled={busy}>
+        {comparison && !current && agencyVendors.length > 0 && <label className="focus-field">Choose from your agency’s vendors
+          <select value={picked?.id ?? ''} onChange={event => setPicked(agencyVendors.find(vendor => vendor.id === event.target.value))}>
+            <option value="">Someone new</option>
+            {agencyVendors.map(vendor => <option key={vendor.id} value={vendor.id}>{vendor.name} · {vendor.category}</option>)}
+          </select></label>}
         <div className="focus-form-grid">
           {comparison ? <>
-            {vendorTextFields.map(i => <VoiceField key={i} label={columns[i]} name={String(i)}
-              required={i === 0 || i === 1} multiline={[3, 4, 9].includes(i)} defaultValue={current?.values[i]} />)}
+            {vendorTextFields.map(i => <VoiceField key={i + (i < 2 ? picked?.id ?? '' : '')} label={columns[i]} name={String(i)}
+              required={i === 0 || i === 1} multiline={[3, 4, 9].includes(i)} defaultValue={current?.values[i] ?? (i === 0 ? picked?.category : i === 1 ? picked?.name : undefined)} />)}
+            <label className="focus-field">Phone<input key={picked?.id} name="phone" type="tel" maxLength={40} defaultValue={current ? phoneOf(current.id) : picked?.phone} /></label>
             {[2, 8].map(i => <label key={i} className="focus-field">{columns[i]} (INR)
               <input name={String(i)} type="number" min="0" step="0.01" defaultValue={current?.values[i]} />
             </label>)}
@@ -230,6 +255,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
             <VoiceField label="Notes" name="9" multiline defaultValue={current?.values[9]} />
           </>}
         </div>
+        {comparison && organization && !picked && <label className="vendor-share"><input key={current?.id ?? 'new'} type="checkbox" name="share" defaultChecked={!current} /> Also add to your agency’s vendor list. The name, category and phone are shared with your team, never the prices.</label>}
         {!comparison && <StageFields stages={stages} value={contractValue} onChange={setStages} />}
         <VoiceNotice />
         <div className="focus-actions"><button disabled={!comparison && stagesExceed(stages, contractValue)}>{busy ? 'Saving…' : comparison ? 'Save vendor' : 'Save contract'}</button>
@@ -289,7 +315,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
       {!visible.length && <EmptyNotice>{records.length ? 'No records match these filters.' : comparison ? 'No vendors yet.' : 'No contracts yet.'}</EmptyNotice>}
       {workbookView && !!visible.length && <div className="table-scroll" tabIndex={0} role="region" aria-label={section + ' table'}>
         <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}{(comparison || canEdit) && <th>Actions</th>}</tr></thead>
-          <tbody>{visible.map(record => <tr key={record.id}>{record.values.map((value, i) => <td key={i}>{value}</td>)}
+          <tbody>{visible.map(record => <tr key={record.id}>{record.values.map((value, i) => <td key={i}>{value}{comparison && i === 1 && phoneOf(record.id) && <><br /><VendorPhone name={record.values[1]} phone={phoneOf(record.id)} /></>}</td>)}
             {(comparison || canEdit) && <td>{recordActions(record)}</td>}</tr>)}</tbody></table>
       </div>}
       {!workbookView && <div className="focus-record-grid">{visible.map(record => <article className="focus-card" key={record.id}>
@@ -297,6 +323,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
         <dl className="focus-record-details">{record.values.map((value, i) => i > 1 && value && <div key={i}>
           <dt>{columns[i]}</dt><dd>{(comparison ? [2, 8] : [3, 4, 5]).includes(i) && Number.isFinite(Number(value)) ? inr(Number(value) * 100) : value}</dd>
         </div>)}</dl>
+        {comparison && <p><VendorPhone name={record.values[1]} phone={phoneOf(record.id)} /></p>}
         {!comparison && finance.contracts.filter(item => item.id === record.id).map(item =>
           <NextDue key={item.id} schedule={item.schedule} staged={item.stages.length > 0} today={today} />)}
         {recordActions(record)}
