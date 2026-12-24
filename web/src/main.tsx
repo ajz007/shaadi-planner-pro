@@ -14,6 +14,7 @@ const DownloadProduct = lazy(() => import('./ExcelKit').then(module => ({ defaul
 const ShopPurchase = lazy(() => import('./ExcelKit').then(module => ({ default: module.ShopPurchase })))
 const LiveGuestRSVP = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.LiveGuestRSVP })))
 const LiveWeddingSchedule = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.LiveWeddingSchedule })))
+const CallSheetPage = lazy(() => import('./CallSheetPage').then(module => ({ default: module.CallSheetPage })))
 const SharedInvitation = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.SharedInvitation })))
 const FamilyPreview = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.FamilyPreview })))
 const InvitationPreview = lazy(() => import('./invitation/InvitationPreview').then(module => ({ default: module.InvitationPreview })))
@@ -312,12 +313,13 @@ function App() {
   } else if (path === '/invitation-preview') {
     page = <InvitationPreview />
     loading = 'Opening preview…'
-  } else if (path === '/rsvp' || path === '/wedding-schedule') {
+  } else if (path === '/rsvp' || path === '/wedding-schedule' || path === '/call-sheet') {
     const [secret, scope] = hash.slice(1).split('?')
     const filter = new URLSearchParams(scope)
     const token = /^[A-Za-z0-9_-]{43}$/.test(secret) ? secret : ''
-    page = !token ? <main><h1>Wedding link unavailable</h1></main> : path === '/wedding-schedule'
+    page = !token ? <main><h1>{path === '/call-sheet' ? 'Call sheet' : 'Wedding'} link unavailable</h1></main> : path === '/wedding-schedule'
       ? <LiveWeddingSchedule key={token} token={token} />
+      : path === '/call-sheet' ? <CallSheetPage key={token} token={token} />
       : <LiveGuestRSVP key={hash} token={token} initialDay={filter.get('day') ?? ''} initialFunction={filter.get('function') ?? ''} />
   } else if (path.startsWith('/i/')) {
     const slug = /^\/i\/([a-z0-9-]{9,48})$/.exec(path)?.[1]

@@ -68,8 +68,7 @@ func (a *workspaceHTTP) vendorContacts(w http.ResponseWriter, r *http.Request, a
 		return rows.Scan(&item.ID, &item.Category, &item.Name, &item.Phone, &item.Booked)
 	}, `SELECT v.id,COALESCE(v.fields->>0,''),COALESCE(v.fields->>1,''),v.phone,
 			EXISTS (SELECT 1 FROM wedding_contracts c WHERE c.wedding_id=v.wedding_id AND c.vendor_id=v.id)
-		FROM wedding_vendors v WHERE v.wedding_id=$1 AND `+planningOrganizer+`
-			AND (`+financeRead+` OR ($3 AND EXISTS (`+weddingAgency+`)))
+		FROM wedding_vendors v WHERE v.wedding_id=$1 AND `+vendorRead+`
 		ORDER BY lower(v.fields->>0),lower(v.fields->>1),v.id`, wedding, actor, a.professionalPilot)
 	if err != nil {
 		workspaceFailure(w, err)

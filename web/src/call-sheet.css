@@ -1,0 +1,19 @@
+.call-sheet { width: min(100% - 2rem, 42rem); margin: 1.5rem auto 3rem; overflow-wrap: anywhere; }
+.call-sheet p { margin: .2rem 0 0; }
+.call-sheet h1 { margin: .2rem 0 0; font: 600 clamp(1.8rem, 7vw, 2.6rem)/1.15 Georgia, serif; }
+.call-sheet h2 { margin: 0; font-size: 1.05rem; }
+.call-sheet a { display: inline-block; padding: .35rem 0; font-weight: 650; }
+.call-sheet > section { margin-top: 1rem; padding: 1rem; border: 1px solid #d9dbd0; border-radius: .9rem; background: #fffefa; }
+.call-sheet-label { font-weight: 750; }
+.call-sheet-notes { white-space: pre-line; }
+.call-sheet ul { list-style: none; margin: .5rem 0 0; padding: 0; }
+.call-sheet li { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: .75rem; padding: .75rem 0; }
+.call-sheet li + li { border-top: 1px solid #d9dbd0; }
+.call-sheet-time { font-weight: 650; font-variant-numeric: tabular-nums; }
+.call-sheet footer { margin-top: 1.25rem; }
+.call-sheet footer button { margin-top: .75rem; }
+@media print {
+  .call-sheet { width: 100%; margin: 0; }
+  .call-sheet > section { break-inside: avoid; }
+  .call-sheet footer, .public-footer { display: none; }
+}

@@ -184,11 +184,11 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const href = (page?: string) => weddingPage(wedding.id, page, workbookView, preview)
   const financeLinks = { budget: href('Budget vs Actual'), payments: href('Vendor Payments') }
   const awaitingCount = guests?.filter(needsReply).length ?? 0
-  // Agency staff without finance access still need to know who the vendors are.
+  // Agency staff without finance access still need to know who the vendors are, and send them their call sheets.
   const canSee = (page: string) => invitationOnly ? organizer && !preview && ['Digital Invitation', 'Functions & Events', 'Places'].includes(page)
     : page === 'Guest RSVP' || page === 'Digital Invitation' ? organizer && !preview
     : page === 'Invitations' ? canInviteFamily
-    : page === 'Vendor Contacts' ? !!wedding.organization && organizer && !canViewFinance
+    : page === 'Vendor Contacts' ? organizer && !preview && (canViewFinance || !!wedding.organization)
     : ['Budget vs Actual', 'Vendor Comparison', 'Vendor Payments', 'Settle Up'].includes(page) ? canViewFinance
     : owner || (coOrganizer && page === 'Emergency Contacts') || page === 'Functions & Events' || page === 'Family Responsibilities' || page === 'Wedding Day' ||
     (organizer && ['Guest List', 'Wedding Timeline', 'Schedule Board', 'Settings', 'Transportation', 'Accommodation', 'RSVP Follow-up', 'Places'].includes(page))
@@ -228,7 +228,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   }
   // Agency staff see working terms; the couple's family keep the family ones. Addresses stay the same.
   const agency = !!wedding.organization
-  const labelFor = (page: string) => agency && page === 'Family Responsibilities' ? 'Tasks & assignments' : page
+  const labelFor = (page: string) => agency && page === 'Family Responsibilities' ? 'Tasks & assignments' : page === 'Vendor Contacts' ? 'Vendor contacts & call sheets' : page
   const inviteLabel = agency ? 'Invite people' : 'Invite family'
   const overview = section === undefined
   const today = localDay(wedding.timeZone)
@@ -331,7 +331,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
             places={planning?.places ?? []} placesHref={href('Places')} />}</>
       : section === 'Emergency Contacts' && coOrganizer ? <EmergencyContacts wedding={wedding} workbookView={workbookView} />
       : section === 'Budget vs Actual' ? <WorkspaceBudget key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} workbookView={workbookView} links={financeLinks} />
-      : section === 'Vendor Contacts' ? <VendorContacts weddingId={wedding.id} />
+      : section === 'Vendor Contacts' ? <VendorContacts wedding={wedding} functions={functions} vendorsHref={canEditFinance ? href('Vendor Comparison') : ''} />
       : section === 'Settle Up' ? <WorkspaceSettleUp key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} paymentsHref={href('Vendor Payments')} />
       : section === 'Vendor Comparison' || section === 'Vendor Payments' ? <WorkspaceFinance key={section + canEditFinance} canEdit={canEditFinance} section={section}
         wedding={wedding} workbookView={workbookView} request={request} vendorsHref={href('Vendor Comparison')}
