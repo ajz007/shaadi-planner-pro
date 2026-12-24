@@ -28,6 +28,27 @@ const isApp = () => window.matchMedia('(display-mode: standalone)').matches || (
 const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 const wasDismissed = () => { try { return localStorage.getItem(dismissedKey) !== null } catch { return false } }
 
+// An offer works once.
+async function acceptOffer() {
+  const current = offer
+  if (!current) return
+  offer = undefined
+  await current.prompt().catch(() => {})
+  const { outcome } = await current.userChoice
+  changed()
+  return outcome
+}
+
+// The home page always says how to get the app, because someone came looking for it.
+export function useInstall() {
+  const current = useSyncExternalStore(subscribe, () => offer)
+  const done = useSyncExternalStore(subscribe, () => installed)
+  return {
+    inApp: isApp(), done, install: current && (() => void acceptOffer()),
+    device: isApple() ? 'apple' as const : /Android/.test(navigator.userAgent) ? 'android' as const : 'computer' as const,
+  }
+}
+
 export function InstallApp() {
   const current = useSyncExternalStore(subscribe, () => offer)
   const done = useSyncExternalStore(subscribe, () => installed)
@@ -39,12 +60,7 @@ export function InstallApp() {
     setHidden(true)
   }
   async function install() {
-    if (!current) return
-    // An offer works once. Turning it down here is an answer too.
-    offer = undefined
-    await current.prompt().catch(() => {})
-    if ((await current.userChoice).outcome === 'dismissed') dismiss()
-    changed()
+    if (await acceptOffer() === 'dismissed') dismiss()
   }
   return <section className="focus-card install-app" aria-labelledby="install-app-title">
     <img src="/icon-192.png" alt="" width="48" height="48" />

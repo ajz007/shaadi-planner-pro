@@ -19,7 +19,7 @@ import { InstallApp } from './InstallApp'
 import { clearSavedWeddingData } from './signOut'
 import { WorkspaceBudget } from './WorkspaceBudget'
 import { VoiceField, VoiceNotice } from './VoiceField'
-import { functionLocalTime, WorkspaceFunctionReadiness, WorkspacePlaces } from './WorkspacePlanning'
+import { functionLocalTime, useFunctionDay, WorkspaceFunctionReadiness, WorkspacePlaces } from './WorkspacePlanning'
 import type { Planning } from './WorkspacePlanning'
 import { useWorkspaceData, workspaceRequest, WorkspaceRefused } from './WorkspaceData'
 import { filterWeddingList } from './WeddingListFilters'
@@ -193,6 +193,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     : owner || (coOrganizer && page === 'Emergency Contacts') || page === 'Functions & Events' || page === 'Family Responsibilities' || page === 'Wedding Day' ||
     (organizer && ['Guest List', 'Wedding Timeline', 'Schedule Board', 'Settings', 'Transportation', 'Accommodation', 'RSVP Follow-up', 'Places'].includes(page))
   const personName = (id: string | null) => people.find(person => person.id === id)?.name ?? 'Unassigned'
+  const functionDays = useFunctionDay(functions, wedding.timeZone)
   const functionName = (id: string | null) => functions.find(event => event.id === id)?.name
   const eventTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: wedding.timeZone })
   const functionRows = (planning?.functions ?? functions).map(event => {
@@ -428,10 +429,11 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       {showFunctions && <section className="focus-card">
         <div className="focus-heading"><h2>Functions &amp; Events</h2>{organizer && <a href={href('Schedule Board')}>Open Schedule Board →</a>}</div>
         {functions.length === 0 && <EmptyNotice>No functions added yet.</EmptyNotice>}
+        {functionDays.filter && <div className="focus-filters function-days">{functionDays.filter}{functionDays.count}</div>}
         {workbookView ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Functions table">
           <table className="imported-records"><thead><tr><th>Function</th><th>Starts</th><th>Venue</th></tr></thead>
-            <tbody>{functions.map(event => <tr key={event.id}><td>{event.name}</td><td>{eventTime.format(new Date(event.startsAt))}</td><td>{event.venue}</td></tr>)}</tbody>
-          </table></div> : functions.map(event => <div className="focus-item" key={event.id}><span><strong>{event.name}</strong>
+            <tbody>{functionDays.shown.map(event => <tr key={event.id}><td>{event.name}</td><td>{eventTime.format(new Date(event.startsAt))}</td><td>{event.venue}</td></tr>)}</tbody>
+          </table></div> : functionDays.shown.map(event => <div className="focus-item" key={event.id}><span><strong>{event.name}</strong>
           <small>{eventTime.format(new Date(event.startsAt))}{event.venue && ' · ' + event.venue}</small></span></div>)}
       </section>}
       {section === 'Settings' && <section className="focus-card">

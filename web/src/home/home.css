@@ -57,6 +57,7 @@ main.home { width: auto; margin: 0; }
 .home-hero-note { color: #f2cfa4; font-size: .9rem; margin: 1rem 0 .3rem; }
 .home-hero-account { color: #f2cfa4; font-size: .9rem; margin: 0; }
 .home .home-hero-account a { color: var(--gold); }
+.home-text-button { min-height: 0; padding: .35rem 0; border: 0; background: none; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }
 
 /* The sample card in the hero */
 .home-hero-stage { display: grid; gap: 1rem; justify-items: center; }
@@ -173,6 +174,14 @@ main.home { width: auto; margin: 0; }
 .home-steps li > span { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--maroon); color: var(--gold); font: 700 1.3rem var(--display); }
 .home-steps h3 { font: 700 1.45rem var(--display); color: var(--maroon); margin: .7rem 0 .4rem; }
 .home-steps p { color: var(--muted); line-height: 1.55; margin: 0; }
+
+/* Get the app */
+.home-app { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.4rem; width: min(100% - 2rem, 60rem); margin: clamp(3rem, 7vw, 5rem) auto 0; padding: 1.5rem; background: #fffdf8; border: 1px solid var(--line); border-radius: 1.2rem; }
+.home-app img { flex: none; border-radius: 1rem; }
+.home-app > div { flex: 1 1 17rem; min-width: 0; }
+.home-app h2 { font: 700 1.7rem/1.15 var(--display); color: var(--maroon); margin: 0 0 .35rem; }
+.home-app p { color: var(--muted); line-height: 1.55; margin: 0; }
+.home-app .home-button { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 
 /* Pricing */
 .home-prices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; align-items: stretch; }
