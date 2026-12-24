@@ -8,6 +8,7 @@ import { weddingDay } from './GuestWeddingPage'
 import type { GuestPage, GuestTravel } from './GuestWeddingPage'
 import { RSVPHousehold, dateTime, householdStage, stageLabels, statusLabels } from './RSVPHousehold'
 import type { FollowUp, Household, LinkAction, OrganizerInvitation, RSVPLink, Stage } from './RSVPHousehold'
+import { RSVPQueue } from './RSVPQueue'
 import { EmptyNotice, ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type OrganizerData = { links: RSVPLink[]; invitations: OrganizerInvitation[]; travel: GuestTravel[] }
@@ -205,6 +206,8 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
     </details>}
     {data && <section className="rsvp-households"><h2 ref={listHeading} tabIndex={-1}>Households</h2>
       {!guests.length && <EmptyNotice>No guests yet. <a href={guestsHref}>Add guests to the Guest List</a> to invite them.</EmptyNotice>}
+      {!preview && <RSVPQueue key={wedding.id} path={path} request={request} wedding={wedding} functions={functions} households={households} addresses={links}
+        onAddress={(link, url) => setLinks(current => ({ ...current, [link]: url }))} reload={() => load()} />}
       {guests.length > 0 && <>
         <div className="guest-summary" role="group" aria-label="Households by RSVP stage">
           {summary.map(({ value, label, count }) => <button type="button" className="focus-secondary" key={value} aria-pressed={view === value}

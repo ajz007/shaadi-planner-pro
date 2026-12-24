@@ -29,7 +29,16 @@ export const stageLabels: Record<Stage, string> = {
   none: 'No link yet', unsent: 'Not marked as sent', stopped: 'Link stopped', waiting: 'Waiting for reply', replied: 'All replied',
 }
 export const dateTime = (zone: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone })
-const linkEnded = (link: RSVPLink) => link.revokedAt ? 'Revoked' : new Date(link.expiresAt).getTime() <= Date.now() ? 'Expired' : ''
+export const linkEnded = (link: RSVPLink) => link.revokedAt ? 'Revoked' : new Date(link.expiresAt).getTime() <= Date.now() ? 'Expired' : ''
+
+// One entry for each number, so a family sharing a phone is offered it once.
+export const whatsappContacts = (guests: Guest[]) => [...new Map(guests.flatMap(guest => {
+  const number = whatsappDigits(guest.phone)
+  return number ? [[number, guest.name] as const] : []
+}).reverse()).entries()].reverse()
+export const rsvpGreeting = (label: string, wedding: string, reminder: boolean) => reminder
+  ? 'Hi ' + label + '! A gentle reminder to reply to your invitation to ' + wedding + ' and share your arrival plans.'
+  : 'Hi ' + label + '! Please RSVP and share your arrival plans for ' + wedding + '.'
 
 export function householdStage(invitations: OrganizerInvitation[], links: RSVPLink[]): Stage {
   const shared = invitations.filter(row => !row.hiddenFromGuest)
@@ -110,17 +119,12 @@ function LinkPanel({ link, invitations, guests, address, wedding, design, busy, 
   const events = [...new Map(shared.map(row => [row.functionId, row.function])).entries()]
   const when = dateTime(wedding.timeZone)
   const replied = shared.filter(row => row.replySource === 'guest').length
-  // One entry for each number, so a family sharing a phone is offered it once.
-  const contacts = [...new Map(guests.flatMap(guest => {
-    const number = whatsappDigits(guest.phone)
-    return number ? [[number, guest.name] as const] : []
-  }).reverse()).entries()].reverse()
+  const contacts = whatsappContacts(guests)
   const [chosen, setChosen] = useState('')
   const number = contacts.some(([digits]) => digits === chosen) ? chosen : contacts[0]?.[0] ?? ''
   const waiting = shared.some(row => row.status === 'pending')
   const reminder = !!link.sentAt && waiting
-  const greeting = reminder ? 'Hi ' + link.label + '! A gentle reminder to reply to your invitation to ' + wedding.name + ' and share your arrival plans.'
-    : 'Hi ' + link.label + '! Please RSVP and share your arrival plans for ' + wedding.name + '.'
+  const greeting = rsvpGreeting(link.label, wedding.name, reminder)
   return <div className="rsvp-link">
     <ol className="rsvp-steps" aria-label="Link progress">
       <li data-done={!ended || undefined}><strong>Link created</strong><small>{ended || 'Works until ' + when.format(new Date(link.expiresAt))}</small></li>
