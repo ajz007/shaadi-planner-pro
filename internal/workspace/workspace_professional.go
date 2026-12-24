@@ -15,6 +15,9 @@ type professionalOrganization struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Role string `json:"role"`
+	// The account's own late and newly assigned tasks across the agency's weddings.
+	Late int `json:"late,omitempty"`
+	New  int `json:"new,omitempty"`
 }
 
 type professionalInvite struct {
@@ -133,6 +136,8 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}/vendors", guard(a.listProfessionalVendors))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/vendors/{vendor}", guard(a.saveProfessionalVendor))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/vendors/{vendor}/remove", guard(a.removeProfessionalVendor))
+	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}/my-work", guard(a.professionalMyWork))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/my-work/seen", guard(a.seeProfessionalMyWork))
 	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}/operations", guard(a.professionalOperations))
 	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal", guard(a.professionalClientSettings))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-portal", guard(a.saveProfessionalClientSettings))
@@ -147,13 +152,19 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 
 // professionalOrganizations are the agencies the account owns or works for.
 func (a *workspaceHTTP) professionalOrganizations(ctx context.Context, account string) ([]professionalOrganization, error) {
-	return queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalOrganization) error {
+	organizations, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalOrganization) error {
 		return row.Scan(&item.ID, &item.Name, &item.Role)
 	}, `SELECT o.id, o.name, CASE WHEN o.owner_account_id = $1 THEN 'owner' ELSE 'staff' END
 		FROM professional_organizations o
 		LEFT JOIN professional_organization_staff s ON s.organization_id = o.id AND s.account_id = $1
 		WHERE o.owner_account_id = $1 OR s.account_id IS NOT NULL
 		ORDER BY o.name, o.id`, account)
+	for i := range organizations {
+		if organizations[i].Late, organizations[i].New, err = a.professionalAlerts(ctx, organizations[i].ID, account); err != nil {
+			return nil, err
+		}
+	}
+	return organizations, err
 }
 
 func (a *workspaceHTTP) professionalHome(w http.ResponseWriter, r *http.Request, actor string) {

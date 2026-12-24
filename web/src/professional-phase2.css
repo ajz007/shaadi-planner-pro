@@ -34,3 +34,5 @@
   .professional-tabs { flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
   .professional-tabs button { flex: none; }
 }
+.professional-new-tasks { margin: 1rem 0; padding: .85rem; border: 1px solid #c9a25c; border-radius: .7rem; background: #fdf6e6; }
+.professional-operations .professional-new-tasks h3 { margin: 0; }

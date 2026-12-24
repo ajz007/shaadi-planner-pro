@@ -800,6 +800,19 @@ try {
     await deadlines.nth(0).getByRole('button', { name: 'Undo' }).click()
     await lateCount.waitFor()
     await deadlines.nth(0).getByRole('button', { name: 'Mark done Freeze hotel rooms' }).waitFor()
+    // My work holds only the reader's own tasks, and its count follows what is still late.
+    const mine = page.locator('.professional-operations').filter({ has: page.getByRole('heading', { name: 'My work' }) })
+    await section(/^My work/).click()
+    await mine.getByRole('heading', { name: 'Overdue' }).waitFor()
+    assert.match(await mine.innerText(), /Freeze hotel rooms/)
+    assert.doesNotMatch(await mine.innerText(), /Send reminders|New for you/)
+    await section('My work (1 late)').waitFor()
+    await mine.getByRole('button', { name: 'Mark done' }).click()
+    await section(/^My work$/).waitFor()
+    await mine.getByRole('button', { name: 'Undo' }).click()
+    await section('My work (1 late)').waitFor()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'my work is wider than the screen')
+    await section('Dashboard').click()
     // Vendor payments that are late or coming up are listed across weddings, and open the contracts behind them.
     await page.getByText('No vendor payments are late or due in the next 30 days.').waitFor()
     const money = '/api/workspace/weddings/' + project.id + '/finance/'
