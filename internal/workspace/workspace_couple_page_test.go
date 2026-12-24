@@ -363,6 +363,36 @@ func TestCouplePage(t *testing.T) {
 	write(token, "Rajiv", "Too many", 409)
 	write(secondToken, "Meena", "Still room for us", 200)
 
+	// The RSVP page asks for a wish only while wishes are on and the household has none, hidden or not.
+	asked := func(link string) *coupleWishAsk {
+		t.Helper()
+		shown, ask, err := coupleOnRSVP(ctx, store.db, wedding, link)
+		if err != nil || !shown {
+			t.Fatalf("the couple page on the RSVP page: %v %v", shown, err)
+		}
+		return ask
+	}
+	if ask := asked(link); ask != nil {
+		t.Fatalf("asked again: %+v", ask)
+	}
+	exec("DELETE FROM wedding_couple_wishes WHERE wedding_id=$1 AND link_id<>$2", wedding, link)
+	if ask := asked(secondLink); ask == nil || *ask != (coupleWishAsk{Bride: "Juhi", Groom: "Parth", BrideFirst: true, CheckWishes: true}) {
+		t.Fatalf("asked for a wish: %+v", ask)
+	}
+	var rsvp struct {
+		CoupleWish *coupleWishAsk
+		CouplePage bool
+	}
+	send("POST", map[string]string{"token": secondToken}, origin, app.guestRSVP, 200, &rsvp)
+	if !rsvp.CouplePage || rsvp.CoupleWish == nil {
+		t.Fatalf("the RSVP page: %+v", rsvp)
+	}
+	write(secondToken, "Meena", "Hidden soon", 200)
+	exec("UPDATE wedding_couple_wishes SET status='hidden' WHERE wedding_id=$1 AND link_id=$2", wedding, secondLink)
+	if ask := asked(secondLink); ask != nil {
+		t.Fatalf("asked again after a hidden wish: %+v", ask)
+	}
+
 	// The public link: nothing until an organizer makes it, and never the wishes.
 	app.indexFile = writeTestIndex(t)
 	share := func(actor string, body map[string]bool, want int) (share coupleShare) {
@@ -416,13 +446,33 @@ func TestCouplePage(t *testing.T) {
 	public(link1.URL, 404)
 	public(link2.URL, 200)
 	open(token, 200)
+	// The public invitation leads to it for as long as it works.
+	leads := func(want string) {
+		t.Helper()
+		if path, err := sharedCouplePath(ctx, store.db, wedding); err != nil || path != want {
+			t.Fatalf("from the invitation: %q %v, want %q", path, err, want)
+		}
+	}
+	path2 := strings.TrimPrefix(link2.URL, origin)
+	leads(path2)
 	// It needs the page to be on, and the wedding's access.
 	save(owner, contested, false, 6, 200)
 	public(link2.URL, 404)
-	save(owner, contested, true, 7, 200)
-	public(link2.URL, 200)
+	leads("")
+	// With the contest off, what the losing side does isn't in the data, nor is the checking setting.
+	quiet := contested
+	quiet.Contest, quiet.Forfeit = false, "washes the truck"
+	save(owner, quiet, true, 7, 200)
+	if data, _ := public(link2.URL, 200); strings.Contains(data, "washes") || strings.Contains(data, `"checkWishes":true`) {
+		t.Fatalf("the public link has private settings: %s", data)
+	}
+	share(owner, map[string]bool{"enabled": false}, 200)
+	leads("")
+	share(owner, map[string]bool{"enabled": true}, 200)
+	leads(path2)
 	exec("UPDATE weddings SET plan='invitation' WHERE id=$1", wedding)
 	public(link2.URL, 404)
+	leads("")
 	exec("UPDATE weddings SET plan='family' WHERE id=$1", wedding)
 	public(origin+"/c/NOT_A_LINK", 404)
 

@@ -55,5 +55,5 @@ export function starterPage(weddingName: string): CouplePageContent {
   return { bride: starter(bride, 'bun'), groom: starter(groom, 'beard'), brideFirst: true, headline: '', welcome: '', place: '', contest: true, forfeit: '', wishes: true, checkWishes: false }
 }
 
-export const coupleSides = (page: CouplePageContent): CoupleSide[] => page.brideFirst ? ['bride', 'groom'] : ['groom', 'bride']
+export const coupleSides = (page: { brideFirst: boolean }): CoupleSide[] => page.brideFirst ? ['bride', 'groom'] : ['groom', 'bride']
 export const inOrder = (page: CouplePageContent) => coupleSides(page).map(side => page[side])

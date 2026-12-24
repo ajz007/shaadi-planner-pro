@@ -149,10 +149,38 @@ func (a *workspaceHTTP) saveCouplePage(w http.ResponseWriter, r *http.Request, a
 	httpx.Reply(w, http.StatusOK, map[string]int{"revision": revision})
 }
 
-// hasCouplePage says whether a household's RSVP page should lead to it.
-func hasCouplePage(ctx context.Context, db workspaceQueryer, wedding string) (shown bool, err error) {
-	err = db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM wedding_couple_pages WHERE wedding_id=$1 AND enabled)", wedding).Scan(&shown)
-	return shown, err
+// coupleWishAsk is what a household's RSVP page needs to ask for a wish.
+type coupleWishAsk struct {
+	Bride string `json:"bride"`
+	Groom string `json:"groom"`
+	// BrideFirst is the order the couple page has them in.
+	BrideFirst bool `json:"brideFirst"`
+	// CheckWishes says that a wish waits until an organizer shows it.
+	CheckWishes bool `json:"checkWishes"`
+}
+
+// coupleOnRSVP says whether a household's RSVP page should lead to the couple
+// page, and whether to ask for a wish there: wishes are on and the household
+// hasn't written one yet, not even one that is hidden.
+func coupleOnRSVP(ctx context.Context, db workspaceQueryer, wedding, link string) (shown bool, ask *coupleWishAsk, err error) {
+	var raw []byte
+	var wished bool
+	err = scanWorkspace(db.QueryRowContext(ctx, `SELECT content,EXISTS (SELECT 1 FROM wedding_couple_wishes WHERE wedding_id=$1 AND link_id=$2)
+		FROM wedding_couple_pages WHERE wedding_id=$1 AND enabled`, wedding, link), &raw, &wished)
+	if errors.Is(err, errWorkspaceNotFound) {
+		return false, nil, nil
+	}
+	var page couplePage
+	if err == nil {
+		err = json.Unmarshal(raw, &page)
+	}
+	if err != nil {
+		return false, nil, err
+	}
+	if page.Wishes && !wished {
+		ask = &coupleWishAsk{page.Bride.Name, page.Groom.Name, page.BrideFirst, page.CheckWishes}
+	}
+	return true, ask, nil
 }
 
 // guestCouplePage answers a guest with the address of a working RSVP link.

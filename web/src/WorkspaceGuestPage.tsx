@@ -43,20 +43,11 @@ type InvitationStatus = { revision: number; live: boolean; everPublished: boolea
 const savedTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
 
 // Shows where the digital invitation stands, so a saved draft is easy to find.
-function InvitationCallout({ path, href }: { path: string; href: string }) {
-  const { request } = useWorkspaceData()
-  const [status, setStatus] = useState<InvitationStatus>()
-  useEffect(() => {
-    const controller = new AbortController()
-    request<InvitationStatus>(path + '/invitation', undefined, controller.signal)
-      .then(result => { if (!controller.signal.aborted) setStatus(result) })
-      .catch(() => undefined)
-    return () => controller.abort()
-  }, [path, request])
+function InvitationCallout({ status, href }: { status?: InvitationStatus; href: string }) {
   const started = !!status && status.revision > 0
   const state = !started ? 'Choose an animated design, personalise it with a live preview, and publish it to every guest link.'
     : !status.everPublished ? 'You have a saved draft. Guests can’t see it until you publish.'
-      : !status.live ? 'Your invitation is hidden from guests. Their links show the simple page below.'
+      : !status.live ? 'Your invitation is hidden from guests. Their links show the RSVP page cover below.'
         : status.unpublishedChanges ? 'Live for guests. Your draft has changes guests haven’t seen yet.' : 'Live for guests on every RSVP and schedule link.'
   return <section className="focus-card studio-callout">
     <div>
@@ -76,6 +67,15 @@ export function WorkspaceGuestPage({ path, wedding, functions, onSavedDesign, in
   const [pageBusy, setPageBusy] = useState(false)
   const [pageError, setPageError] = useState('')
   const [pageNotice, setPageNotice] = useState('')
+  // Undefined while loading, null when it couldn't be loaded.
+  const [invitation, setInvitation] = useState<InvitationStatus | null>()
+  useEffect(() => {
+    const controller = new AbortController()
+    request<InvitationStatus>(path + '/invitation', undefined, controller.signal)
+      .then(result => { if (!controller.signal.aborted) setInvitation(result) })
+      .catch(() => { if (!controller.signal.aborted) setInvitation(null) })
+    return () => controller.abort()
+  }, [path, request])
   useEffect(() => {
     const controller = new AbortController()
     request<PageSettings>(path + '/page', undefined, controller.signal)
@@ -117,38 +117,42 @@ export function WorkspaceGuestPage({ path, wedding, functions, onSavedDesign, in
       setPage({ ...page, revision: result.revision })
       onSavedDesign(page)
       setCoverEdited(false)
-      setPageNotice('Guest page saved. Existing wedding links now show this design.')
+      setPageNotice(live ? 'Card saved.' : 'Cover saved. Links you have already sent now show it.')
     } catch (error) { setPageError(errorText(error)) }
     finally { setPageBusy(false) }
   }
+  const live = !!invitation?.live
   return <>
-    <InvitationCallout path={path} href={invitationHref} />
-    <details className="focus-card guest-page-editor">
-      <summary>Customize the wedding page</summary>
-      <p>Your cover, welcome message, and style appear on RSVP and shared schedule links. Once your digital invitation is published, guests see the invitation and its own couple photo instead.</p>
+    <InvitationCallout status={invitation ?? undefined} href={invitationHref} />
+    {/* A published invitation replaces the cover on guests' links, but the card
+        in RSVPShare still uses its heading, style and photo. */}
+    {invitation !== undefined && <details className="focus-card guest-page-editor">
+      <summary>{live ? 'Invitation card for WhatsApp' : 'RSVP page cover'}</summary>
+      <p>{live ? 'The heading, style and photo on the card you can send with a family’s RSVP link. The link itself opens your digital invitation.'
+        : 'The heading, message, style and photo at the top of RSVP and shared schedule links. Once your digital invitation is published, guests see the invitation instead.'}</p>
       <ErrorNotice>{pageError}</ErrorNotice>
       <SavedNotice>{pageNotice}</SavedNotice>
       {page && <form onSubmit={event => void savePage(event)}>
         <fieldset className="workspace-fields" disabled={pageBusy}>
           <label className="focus-field">Names or page heading<input maxLength={120} placeholder={page.name} value={page.design.heading}
             onChange={event => setPage({ ...page, design: { ...page.design, heading: event.target.value } })} /></label>
-          <label className="focus-field">Welcome message<textarea maxLength={600} rows={3} value={page.design.welcome}
-            onChange={event => setPage({ ...page, design: { ...page.design, welcome: event.target.value } })} /></label>
+          {!live && <label className="focus-field">Welcome message<textarea maxLength={600} rows={3} value={page.design.welcome}
+            onChange={event => setPage({ ...page, design: { ...page.design, welcome: event.target.value } })} /></label>}
           <label className="focus-field">Style<select value={page.design.theme} onChange={event =>
             setPage({ ...page, design: { ...page.design, theme: event.target.value === 'rose' ? 'rose' : 'marigold' } })}>
             <option value="marigold">Marigold</option><option value="rose">Rose Garden</option>
           </select></label>
           <label className="focus-field">Cover photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void choosePhoto(event)} /></label>
           <div className="focus-actions">
-            <button>{pageBusy ? 'Working…' : 'Save wedding page'}</button>
+            <button>{pageBusy ? 'Working…' : live ? 'Save card' : 'Save cover'}</button>
             {coverPhotoSrc(page.design) && <button type="button" className="focus-secondary" onClick={() => {
               setCoverEdited(true); setPage({ ...page, design: { ...page.design, coverPhoto: undefined, coverPhotoUrl: undefined } }); setPageNotice('')
             }}>Remove photo</button>}
           </div>
         </fieldset>
-        <WeddingInvitationHeader page={page} label="Guest preview" preview />
+        {!live && <WeddingInvitationHeader page={page} label="Guest preview" preview />}
       </form>}
-    </details>
+    </details>}
     <ScheduleLinks path={path + '/schedule'} wedding={wedding} functions={functions} />
   </>
 }

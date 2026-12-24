@@ -102,7 +102,20 @@ func findSharedCouplePage(ctx context.Context, db workspaceQueryer, slug string)
 	if err == nil {
 		err = json.Unmarshal(raw, &shared.Page)
 	}
+	// Settings that aren't for visitors: the page doesn't show them, so its data doesn't have them either.
+	shared.Page.CheckWishes = false
+	if !shared.Page.Contest {
+		shared.Page.Forfeit = ""
+	}
 	return shared, err
+}
+
+// sharedCouplePath is the public link's path when it works, for the public
+// invitation to lead to. It is empty otherwise.
+func sharedCouplePath(ctx context.Context, db workspaceQueryer, wedding string) (path string, err error) {
+	err = db.QueryRowContext(ctx, `SELECT COALESCE((SELECT '/c/'||c.share_slug FROM wedding_couple_pages c JOIN weddings w ON w.id=c.wedding_id
+		WHERE c.wedding_id=$1 AND c.share_enabled AND c.enabled AND w.plan='family'),'')`, wedding).Scan(&path)
+	return path, err
 }
 
 // publicCouplePage answers the public link's page.

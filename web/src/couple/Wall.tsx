@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import { coupleEmojis, coupleSides } from './model'
 import type { CouplePageContent, CoupleWish } from './model'
+import { WishForm } from './WishForm'
 
 const firstWishes = 12
 // The most wishes the server sends: coupleWall in internal/workspace/workspace_couple_wishes.go.
@@ -13,35 +13,6 @@ export type WallActions = {
   post: (name: string, message: string) => Promise<string>
   remove: (id: string) => Promise<string>
   react: (id: string, emoji: string, on: boolean) => Promise<string>
-}
-
-function WishForm({ page, post }: { page: CouplePageContent; post: WallActions['post'] }) {
-  const [name, setName] = useState('')
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [done, setDone] = useState('')
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (busy) return
-    setBusy(true)
-    setError('')
-    setDone('')
-    const problem = await post(name, message)
-    setBusy(false)
-    if (problem) return setError(problem)
-    setMessage('')
-    setDone(page.checkWishes ? 'Sent! It goes on the wall once the couple has read it.' : 'It’s on the wall!')
-  }
-  return <form className="couple-wish-form" onSubmit={event => void submit(event)}>
-    <label>Your name<input required value={name} maxLength={40} autoComplete="name" placeholder="Meena Masi" onChange={event => setName(event.target.value)} /></label>
-    <label>Your wish<textarea required rows={3} value={message} maxLength={300} placeholder="A blessing, a joke or a warning"
-      onChange={event => { setMessage(event.target.value); setDone('') }} /></label>
-    {page.checkWishes && <p>The couple reads each wish before it goes on the wall.</p>}
-    {error && <p role="alert">{error}</p>}
-    <p role="status">{done}</p>
-    <button aria-disabled={busy || undefined}>{busy ? 'Sending…' : 'Put it on the wall'}</button>
-  </form>
 }
 
 // The wishes guests have written. Without actions, as in the planner's
@@ -69,7 +40,10 @@ export function Wall({ page, wishes, actions, heading: Heading }: {
   const [first, second] = coupleSides(page).map(side => page[side].name.trim() || 'Name')
   return <section className="couple-wall"><div className="couple-in">
     <Heading ref={title} tabIndex={-1}>Wishes for {first} and {second}</Heading>
-    {actions ? <WishForm page={page} post={actions.post} /> : <p>Guests write their wishes here.</p>}
+    {actions ? <WishForm post={actions.post} send="Put it on the wall"
+      done={page.checkWishes ? 'Sent! It goes on the wall once the couple has read it.' : 'It’s on the wall!'}>
+      {page.checkWishes && <p>The couple reads each wish before it goes on the wall.</p>}
+    </WishForm> : <p>Guests write their wishes here.</p>}
     {error && <p role="alert" className="couple-alert">{error}</p>}
     {wishes.length === 0 ? actions && <p>The wall is empty. Be the first to write on it.</p>
       : <ul className="couple-wishes">{wishes.slice(0, shown).map(wish => <li key={wish.id}>
