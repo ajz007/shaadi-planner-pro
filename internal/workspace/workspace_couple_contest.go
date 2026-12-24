@@ -17,6 +17,8 @@ const (
 	coupleJoinPoints  = 10
 	coupleReplyPoints = 20
 	coupleWishPoints  = 15
+	// For each quiz answer, right or wrong.
+	coupleAnswerPoints = 5
 )
 
 type coupleTeam struct {
@@ -24,10 +26,11 @@ type coupleTeam struct {
 	Points   int `json:"points"`
 }
 
-func (t *coupleTeam) count(families, replied, wished int) {
+// share sets the average of what the side's families have earned together.
+func (t *coupleTeam) share(families, earned int) {
 	t.Families = families
 	if families > 0 {
-		t.Points = (families*coupleJoinPoints + replied*coupleReplyPoints + wished*coupleWishPoints + families/2) / families
+		t.Points = (earned + families/2) / families
 	}
 }
 
@@ -44,25 +47,33 @@ type coupleContest struct {
 	Suggested string `json:"suggested,omitempty"`
 	Replied   bool   `json:"replied"`
 	Wished    bool   `json:"wished"`
+	Answered  int    `json:"answered"`
 }
 
 // coupleReplied says whether link l has answered for anyone, coming or not.
 const coupleReplied = `EXISTS (SELECT 1 FROM wedding_rsvp_invitations i JOIN wedding_functions f ON f.wedding_id=i.wedding_id AND f.id=i.function_id
 	WHERE i.wedding_id=l.wedding_id AND i.link_id=l.id AND i.status<>'pending' AND ` + rsvpFunctionVisible + `)`
 
+// coupleInTime leaves out what was added after the wedding day, when the score is final.
+const coupleInTime = `created_at<(SELECT (cd.wedding_date+1)::timestamp AT TIME ZONE cd.time_zone FROM weddings cd WHERE cd.id=l.wedding_id)`
+
 // coupleWished says whether link l has a wish the organizers haven't hidden.
-const coupleWished = `EXISTS (SELECT 1 FROM wedding_couple_wishes cw WHERE cw.wedding_id=l.wedding_id AND cw.link_id=l.id AND cw.status<>'hidden')`
+const coupleWished = `EXISTS (SELECT 1 FROM wedding_couple_wishes cw WHERE cw.wedding_id=l.wedding_id AND cw.link_id=l.id AND cw.status<>'hidden' AND cw.` + coupleInTime + `)`
+
+// coupleAnswered counts the questions now in the quiz that link l has answered.
+const coupleAnswered = `(SELECT count(*) FROM wedding_couple_answers ca WHERE ca.wedding_id=l.wedding_id AND ca.link_id=l.id AND ca.` + coupleInTime + `
+	AND ca.question_id::text IN (SELECT q->>'id' FROM wedding_couple_pages cp, jsonb_array_elements(cp.content->'quiz') q WHERE cp.wedding_id=l.wedding_id))`
 
 func loadCoupleScore(ctx context.Context, db workspaceQueryer, wedding string) (score coupleScore, err error) {
-	var bride, brideReplied, brideWished, groom, groomReplied, groomWished int
-	err = db.QueryRowContext(ctx, `SELECT count(*) FILTER (WHERE side='bride'),count(*) FILTER (WHERE side='bride' AND replied),count(*) FILTER (WHERE side='bride' AND wished),
-			count(*) FILTER (WHERE side='groom'),count(*) FILTER (WHERE side='groom' AND replied),count(*) FILTER (WHERE side='groom' AND wished)
-		FROM (SELECT s.side,`+coupleReplied+` AS replied,`+coupleWished+` AS wished FROM wedding_couple_sides s
-			JOIN wedding_rsvp_links l ON l.wedding_id=s.wedding_id AND l.id=s.link_id
-			WHERE s.wedding_id=$1 AND l.revoked_at IS NULL) joined`, wedding).Scan(
-		&bride, &brideReplied, &brideWished, &groom, &groomReplied, &groomWished)
-	score.Bride.count(bride, brideReplied, brideWished)
-	score.Groom.count(groom, groomReplied, groomWished)
+	var bride, brideEarned, groom, groomEarned int
+	err = db.QueryRowContext(ctx, `SELECT count(*) FILTER (WHERE side='bride'),COALESCE(sum(earned) FILTER (WHERE side='bride'),0),
+			count(*) FILTER (WHERE side='groom'),COALESCE(sum(earned) FILTER (WHERE side='groom'),0)
+		FROM (SELECT s.side,$2::int+CASE WHEN `+coupleReplied+` THEN $3::int ELSE 0 END+CASE WHEN `+coupleWished+` THEN $4::int ELSE 0 END+$5::int*`+coupleAnswered+` AS earned
+			FROM wedding_couple_sides s JOIN wedding_rsvp_links l ON l.wedding_id=s.wedding_id AND l.id=s.link_id
+			WHERE s.wedding_id=$1 AND l.revoked_at IS NULL) joined`,
+		wedding, coupleJoinPoints, coupleReplyPoints, coupleWishPoints, coupleAnswerPoints).Scan(&bride, &brideEarned, &groom, &groomEarned)
+	score.Bride.share(bride, brideEarned)
+	score.Groom.share(groom, groomEarned)
 	return score, err
 }
 
@@ -75,8 +86,8 @@ func loadCoupleContest(ctx context.Context, db workspaceQueryer, wedding, link s
 	err = scanWorkspace(db.QueryRowContext(ctx, `SELECT COALESCE((SELECT side FROM wedding_couple_sides WHERE wedding_id=l.wedding_id AND link_id=l.id),''),
 			COALESCE((SELECT CASE WHEN bool_and(g.side='Bride') THEN 'bride' WHEN bool_and(g.side='Groom') THEN 'groom' END
 				FROM wedding_guests g WHERE g.wedding_id=l.wedding_id AND g.side<>''
-				AND g.id IN (SELECT guest_id FROM wedding_rsvp_invitations WHERE wedding_id=l.wedding_id AND link_id=l.id)),''),`+coupleReplied+`,`+coupleWished+`
-		FROM wedding_rsvp_links l WHERE l.wedding_id=$1 AND l.id=$2`, wedding, link), &contest.Side, &contest.Suggested, &contest.Replied, &contest.Wished)
+				AND g.id IN (SELECT guest_id FROM wedding_rsvp_invitations WHERE wedding_id=l.wedding_id AND link_id=l.id)),''),`+coupleReplied+`,`+coupleWished+`,`+coupleAnswered+`
+		FROM wedding_rsvp_links l WHERE l.wedding_id=$1 AND l.id=$2`, wedding, link), &contest.Side, &contest.Suggested, &contest.Replied, &contest.Wished, &contest.Answered)
 	if err != nil {
 		return nil, err
 	}

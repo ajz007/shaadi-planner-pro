@@ -42,8 +42,8 @@
 .couple-earn .is-done b { border-style: solid; background: #ffcf24; color: #2a0a2c; }
 .couple-contest .couple-button { margin-top: 1.2rem; }
 :is(.couple-contest, .couple-wall) .couple-alert { color: #ffcf24; font-weight: 800; }
-.couple-bio, .couple-wall, .couple-reply { position: relative; padding: 3rem 1rem 3.5rem; background: var(--band); }
-.couple-bio::before, .couple-wall::before, .couple-reply::before { content: ""; position: absolute; inset: -15px 0 auto; height: 16px; background: radial-gradient(circle at 16px 16px, var(--band) 15.5px, transparent 16px) 0 0 / 32px 16px repeat-x; }
+.couple-bio, .couple-quiz, .couple-wall, .couple-reply { position: relative; padding: 3rem 1rem 3.5rem; background: var(--band); }
+.couple-bio::before, .couple-quiz::before, .couple-wall::before, .couple-reply::before { content: ""; position: absolute; inset: -15px 0 auto; height: 16px; background: radial-gradient(circle at 16px 16px, var(--band) 15.5px, transparent 16px) 0 0 / 32px 16px repeat-x; }
 .couple-bio { --band: #ffcf24; }
 .couple-pair { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
 .couple-card { min-width: 0; padding: 1.1rem 1.2rem; border-radius: 1.25rem; background: #fff6e4; }
@@ -57,6 +57,22 @@
 .couple-card dt { font-size: .95rem; font-weight: 800; }
 .couple-card s { color: #6d5760; text-decoration-color: #e5322b; text-decoration-thickness: 2px; }
 .couple-card .couple-truth { color: #8f0050; font: 700 1.2rem/1.35 Kalam, "Baloo 2", cursive; }
+.couple-quiz { --band: #1c4fae; color: #fff; }
+.couple-quiz .couple-in > p { margin-top: .7rem; font-size: 1.15rem; }
+.couple-questions { display: grid; gap: 1.1rem; margin-top: 1.4rem; }
+.couple-question { min-width: 0; padding: 1.2rem; border-radius: 1.25rem; background: #fff6e4; color: #2a0a2c; }
+.couple-page .couple-question :is(h3, h4) { font: 800 1.35rem/1.25 "Baloo 2", system-ui, sans-serif; letter-spacing: 0; }
+.couple-page .couple-question ul { display: grid; gap: .55rem; margin: .9rem 0 0; padding: 0; list-style: none; }
+.couple-page .couple-question button { display: grid; gap: .1rem; width: 100%; min-height: 3rem; margin: 0; padding: .6rem .9rem; border: 2px solid #1c4fae; border-radius: .8rem; background: #fff; color: #2a0a2c;
+  font: 700 1.06rem/1.35 "Baloo 2", system-ui, sans-serif; text-align: left; overflow-wrap: anywhere; opacity: 1; cursor: pointer; }
+.couple-page .couple-question button:is(:disabled, [aria-disabled]) { cursor: default; }
+.couple-page .couple-question .is-mine { background: #ffe1ea; border-color: #b8005f; }
+.couple-page .couple-question .is-right { background: #c9f3ec; border-color: #00625e; }
+.couple-page .couple-question button:focus-visible { outline: 3px solid #b8005f; outline-offset: 2px; }
+.couple-question small { font-size: .95rem; font-weight: 500; }
+.couple-question p { margin-top: .8rem; }
+.couple-question p:empty { display: none; }
+.couple-question [role=alert] { color: #a3130b; font-weight: 800; }
 .couple-wall { --band: #b8005f; color: #fff; }
 .couple-wall p { margin-top: .7rem; }
 .couple-wall [tabindex="-1"]:focus { outline: none; }
@@ -90,9 +106,10 @@
 @keyframes couple-fly { to { transform: translate(var(--x), var(--y)) rotate(var(--turn)); opacity: 0; } }
 .couple-waiting { width: min(100% - 2rem, 40rem); min-height: 60vh; margin: 3rem auto; }
 @container (min-width: 620px) {
+  .couple-questions { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); align-items: start; }
   .couple-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .couple-page :is(h1, h2) { font-size: 3rem; }
-  .couple-hero, .couple-contest, .couple-bio, .couple-wall, .couple-reply { padding-inline: 5%; }
+  .couple-hero, .couple-contest, .couple-bio, .couple-quiz, .couple-wall, .couple-reply { padding-inline: 5%; }
   .couple-team strong { font-size: 2.3rem; }
   .couple-page .couple-wishes { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); align-items: start; }
 }
@@ -100,7 +117,7 @@
   .couple-hero .couple-in { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3.5rem; align-items: center; }
   .couple-road { height: 3.75rem; }
   .couple-say { padding: 1rem 0 5rem; }
-  .couple-bio, .couple-wall, .couple-reply { padding-block: 4.5rem 5rem; }
+  .couple-bio, .couple-quiz, .couple-wall, .couple-reply { padding-block: 4.5rem 5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .couple-truck.is-honking, .couple-petal { animation: none; } .couple-tug span:first-child { transition: none; } }
 /* The way in, on a household's RSVP page. */

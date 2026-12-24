@@ -60,28 +60,23 @@ func loadCoupleWishes(ctx context.Context, db workspaceRowsQueryer, wedding, lin
 		ORDER BY w.created_at DESC,w.id LIMIT $3`, wedding, link, coupleWall)
 }
 
-// coupleWallAction runs one guest's change to the wishes and answers with the
-// wall and the score as they are after it. The household's link is locked
+// coupleGuestAction runs one guest's change to the couple page, and answers
+// with what went wrong if it returns an error. The household's link is locked
 // meanwhile, so its limits hold for requests arriving together.
-func (a *workspaceHTTP) coupleWallAction(w http.ResponseWriter, r *http.Request, token string, act func(tx *sql.Tx, wedding, link string, page couplePage) error) {
+func (a *workspaceHTTP) coupleGuestAction(w http.ResponseWriter, r *http.Request, token string, act func(tx *sql.Tx, wedding, link string, page couplePage) error) error {
 	if !a.matchesHost(r) || r.Header.Get("Origin") != a.origin {
 		httpx.Fail(w, http.StatusForbidden, "Open the couple’s page from your invitation link.")
-		return
+		return errWorkspaceNotFound
 	}
 	if !rsvpToken.MatchString(token) {
 		workspaceFailure(w, errWorkspaceNotFound)
-		return
+		return errWorkspaceNotFound
 	}
 	ctx := r.Context()
-	var result struct {
-		Wishes  []coupleWish   `json:"wishes"`
-		Contest *coupleContest `json:"contest,omitempty"`
-	}
 	err := a.store.withRSVPLink(ctx, inviteHash(token), func(tx *sql.Tx, wedding, link string) error {
 		var raw []byte
 		var page couplePage
-		err := scanWorkspace(tx.QueryRowContext(ctx, `SELECT c.content FROM wedding_couple_pages c
-			WHERE c.wedding_id=$1 AND c.enabled AND c.content->>'wishes'='true'
+		err := scanWorkspace(tx.QueryRowContext(ctx, `SELECT c.content FROM wedding_couple_pages c WHERE c.wedding_id=$1 AND c.enabled
 			AND EXISTS (SELECT 1 FROM wedding_rsvp_invitations i JOIN wedding_functions f ON f.wedding_id=i.wedding_id AND f.id=i.function_id
 				WHERE i.wedding_id=c.wedding_id AND i.link_id=$2 AND `+rsvpFunctionVisible+`)`, wedding, link), &raw)
 		if err == nil {
@@ -90,6 +85,29 @@ func (a *workspaceHTTP) coupleWallAction(w http.ResponseWriter, r *http.Request,
 		if err == nil {
 			err = act(tx, wedding, link, page)
 		}
+		return err
+	})
+	if errors.Is(err, errCoupleWishLimit) {
+		httpx.Fail(w, http.StatusConflict, "Your family has written 10 wishes, which is all the wall can take from one family.")
+	} else if err != nil {
+		workspaceFailure(w, err)
+	}
+	return err
+}
+
+// coupleWallAction runs one guest's change to the wishes and answers with the
+// wall and the score as they are after it.
+func (a *workspaceHTTP) coupleWallAction(w http.ResponseWriter, r *http.Request, token string, act func(tx *sql.Tx, wedding, link string, page couplePage) error) {
+	ctx := r.Context()
+	var result struct {
+		Wishes  []coupleWish   `json:"wishes"`
+		Contest *coupleContest `json:"contest,omitempty"`
+	}
+	err := a.coupleGuestAction(w, r, token, func(tx *sql.Tx, wedding, link string, page couplePage) error {
+		if !page.Wishes {
+			return errWorkspaceNotFound
+		}
+		err := act(tx, wedding, link, page)
 		if err == nil {
 			result.Wishes, err = loadCoupleWishes(ctx, tx, wedding, link)
 		}
@@ -98,15 +116,9 @@ func (a *workspaceHTTP) coupleWallAction(w http.ResponseWriter, r *http.Request,
 		}
 		return err
 	})
-	if errors.Is(err, errCoupleWishLimit) {
-		httpx.Fail(w, http.StatusConflict, "Your family has written 10 wishes, which is all the wall can take from one family.")
-		return
+	if err == nil {
+		httpx.Reply(w, http.StatusOK, result)
 	}
-	if err != nil {
-		workspaceFailure(w, err)
-		return
-	}
-	httpx.Reply(w, http.StatusOK, result)
 }
 
 func (a *workspaceHTTP) guestCoupleWish(w http.ResponseWriter, r *http.Request) {

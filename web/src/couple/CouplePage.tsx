@@ -6,10 +6,11 @@ import { useFonts } from '../invitation/effects'
 import { Portrait, Truck } from './art'
 import { Contest } from './Contest'
 import { blowHorn } from './horn'
+import { Quiz } from './Quiz'
 import { coupleRequest } from './request'
 import { Wall } from './Wall'
 import { defaultHeadline, defaultWelcome, inOrder, publicWelcome } from './model'
-import type { CoupleContest, CouplePageContent, CouplePerson, CoupleScore, CoupleSide, CoupleWish } from './model'
+import type { CoupleContest, CouplePageContent, CouplePerson, CoupleScore, CoupleSide, CoupleWish, GuestQuestion } from './model'
 import './couple.css'
 
 const fonts = 'https://fonts.googleapis.com/css2?family=Modak&family=Baloo+2:wght@500;700;800&family=Kalam:wght@700&display=swap'
@@ -34,9 +35,9 @@ function Biodata({ person, heading: Heading }: { person: CouplePerson; heading: 
 }
 
 // preview is the couple's own view while they write: its headings sit below
-// the planner page's. contest, wall and reply are what a guest finds there.
-export function CouplePageView({ page, date, timeZone, contest, wall, reply, preview }: {
-  page: CouplePageContent; date: string; timeZone: string; contest?: ReactNode; wall?: ReactNode; reply?: ReactNode; preview?: boolean
+// the planner page's. contest, quiz, wall and reply are what a guest finds there.
+export function CouplePageView({ page, date, timeZone, contest, quiz, wall, reply, preview }: {
+  page: CouplePageContent; date: string; timeZone: string; contest?: ReactNode; quiz?: ReactNode; wall?: ReactNode; reply?: ReactNode; preview?: boolean
 }) {
   useFonts(fonts)
   const id = useId()
@@ -71,12 +72,13 @@ export function CouplePageView({ page, date, timeZone, contest, wall, reply, pre
       <Section>{written.some(person => person.facts.some(fact => fact.said)) ? 'The biodata, corrected' : 'Meet the two of us'}</Section>
       <div className="couple-pair">{written.map((person, index) => <Biodata key={index} person={person} heading={preview ? 'h4' : 'h3'} />)}</div>
     </div></section>
+    {quiz}
     {wall}
     {reply && <section className="couple-reply"><div className="couple-in">{reply}</div></section>}
   </div>
 }
 
-type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; contest?: CoupleContest; wishes?: CoupleWish[]; agency?: AgencyBrand }
+type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; contest?: CoupleContest; wishes?: CoupleWish[]; quiz?: GuestQuestion[]; agency?: AgencyBrand }
 
 // Loads the page, and names the browser tab after the couple.
 function useCouplePage<T extends { page: CouplePageContent }>(path: string, token: string, missing: string) {
@@ -115,7 +117,7 @@ function Waiting({ error, retry, children }: { error: string; retry: () => void;
 
 type SharedCouplePage = { page: CouplePageContent; date: string; timeZone: string; score?: CoupleScore; agency?: AgencyBrand }
 
-// What anyone sees at /c/{slug}, the couple's public link: no wishes, and nothing to fill in.
+// What anyone sees at /c/{slug}, the couple's public link: no wishes, no quiz, and nothing to fill in.
 export function PublicCouplePage({ slug }: { slug: string }) {
   const { data, error, retry } = useCouplePage<SharedCouplePage>('/api/public-couple-page/' + slug, '', 'This link is unavailable. Ask the couple for a new one.')
   if (!data) return <Waiting error={error} retry={retry} />
@@ -154,13 +156,15 @@ export function LiveCouplePage({ token }: { token: string }) {
     remove: (id: string) => send('guest-couple-wish/remove', { id }, wall),
     react: (id: string, emoji: string, on: boolean) => send('guest-couple-reaction', { id, emoji, on }, wall),
   }
+  const answer = (id: string, choice: number) => send('guest-couple-answer', { id, choice }, reply => reply as Pick<GuestCouplePage, 'quiz' | 'contest'>)
   if (!data) return <Waiting error={error} retry={retry}><p><a href={'/rsvp#' + token}>Open your invitation</a></p></Waiting>
   const invitation = <a className="couple-button" href={'/rsvp#' + token}>Open your invitation</a>
   const over = daysLeft(data.date, data.timeZone) < 0
   return <main>
     <CouplePageView page={data.page} date={data.date} timeZone={data.timeZone}
-      contest={data.contest && <Contest page={data.page} contest={data.contest} over={over} busy={joining} error={joinError} heading="h2"
+      contest={data.contest && <Contest page={data.page} contest={data.contest} questions={data.quiz?.length ?? 0} over={over} busy={joining} error={joinError} heading="h2"
         onJoin={side => void join(side)} reply={<a className="couple-button" href={'/rsvp#' + token}>Reply now</a>} />}
+      quiz={data.quiz && <Quiz questions={data.quiz} answer={answer} heading="h2" />}
       wall={data.page.wishes && <Wall page={data.page} wishes={data.wishes ?? []} heading="h2" actions={actions} />}
       reply={<><h2>{over ? 'Thank you for coming' : 'So, are you coming?'}</h2>
         <p>Your invitation has the functions, times and places for your family.</p>{invitation}</>} />

@@ -10,18 +10,26 @@ export type CouplePageContent = {
   bride: CouplePerson; groom: CouplePerson; brideFirst: boolean; headline: string; welcome: string; place: string
   contest: boolean; forfeit: string
   wishes: boolean; checkWishes: boolean
+  // Absent without questions, and never sent to guests.
+  quiz?: CoupleQuestion[]
 }
+// answer is the right option's position, or -1 when nobody knows yet.
+export type CoupleQuestion = { id: string; question: string; options: string[]; answer: number; note: string }
+// A question as one household sees it. It has a choice, and the rest, once the household has answered.
+export type GuestQuestion = { id: string; question: string; options: string[]; choice?: number; answer?: number; note?: string; families?: number[] }
 export type CoupleSide = 'bride' | 'groom'
 export type CoupleTeam = { families: number; points: number }
 export type CoupleScore = { bride: CoupleTeam; groom: CoupleTeam }
 // The score as one household sees it, with its own side and what it has done.
-export type CoupleContest = CoupleScore & { side?: CoupleSide; suggested?: CoupleSide; replied: boolean; wished: boolean }
+export type CoupleContest = CoupleScore & { side?: CoupleSide; suggested?: CoupleSide; replied: boolean; wished: boolean; answered: number }
 export type CoupleWish = {
   id: string; name: string; message: string; side?: CoupleSide; mine?: boolean; waiting?: boolean
   reactions: Record<string, number>; reacted: string[]
 }
 
 export const maxFacts = 6
+export const maxQuestions = 5
+export const maxOptions = 4
 export const looks: { value: CoupleLook; label: string }[] = [
   { value: 'bun', label: 'Bun with flowers and glasses' }, { value: 'long', label: 'Long open hair' },
   { value: 'beard', label: 'Beard and curly hair' }, { value: 'short', label: 'Short hair' }, { value: 'turban', label: 'Turban and beard' },
@@ -38,6 +46,7 @@ export const defaultForfeit = 'serves the first round of chai at the reception'
 export const joinPoints = 10
 export const replyPoints = 20
 export const wishPoints = 15
+export const answerPoints = 5
 // The reactions in internal/workspace/workspace_couple_wishes.go.
 export const coupleEmojis = ['❤️', '😂', '👏', '🔥']
 

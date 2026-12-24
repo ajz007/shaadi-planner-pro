@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -17,21 +18,43 @@ func sampleCouplePage() couplePage {
 		Groom: couplePerson{Name: "Parth", Look: "beard", Skin: 3}, BrideFirst: true}
 }
 
+func quizID(n int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", n) }
+
 func TestCouplePageContent(t *testing.T) {
 	page := sampleCouplePage()
 	if !page.clean() || page.Bride.Name != "Juhi" || len(page.Bride.Facts) != 1 || page.Groom.Facts == nil {
 		t.Fatalf("clean page: %+v", page)
 	}
 	for name, change := range map[string]func(*couplePage){
-		"long name":     func(p *couplePage) { p.Groom.Name = strings.Repeat("a", 31) },
-		"unknown look":  func(p *couplePage) { p.Bride.Look = "robot" },
-		"skin too low":  func(p *couplePage) { p.Bride.Skin = 0 },
-		"skin too high": func(p *couplePage) { p.Groom.Skin = 5 },
-		"too many":      func(p *couplePage) { p.Bride.Facts = make([]coupleFact, maxCoupleFacts+1) },
-		"long truth":    func(p *couplePage) { p.Bride.Facts[0].Truth = strings.Repeat("a", 161) },
-		"control":       func(p *couplePage) { p.Headline = "Two\x00families" },
-		"long forfeit":  func(p *couplePage) { p.Forfeit = strings.Repeat("a", 121) },
-		"line break":    func(p *couplePage) { p.Place = "Nashik\nIndia" },
+		"long name":               func(p *couplePage) { p.Groom.Name = strings.Repeat("a", 31) },
+		"unknown look":            func(p *couplePage) { p.Bride.Look = "robot" },
+		"skin too low":            func(p *couplePage) { p.Bride.Skin = 0 },
+		"skin too high":           func(p *couplePage) { p.Groom.Skin = 5 },
+		"too many":                func(p *couplePage) { p.Bride.Facts = make([]coupleFact, maxCoupleFacts+1) },
+		"long truth":              func(p *couplePage) { p.Bride.Facts[0].Truth = strings.Repeat("a", 161) },
+		"control":                 func(p *couplePage) { p.Headline = "Two\x00families" },
+		"long forfeit":            func(p *couplePage) { p.Forfeit = strings.Repeat("a", 121) },
+		"quiz without a question": func(p *couplePage) { p.Quiz = []coupleQuestion{{ID: quizID(1), Options: []string{"a", "b"}}} },
+		"quiz with one answer": func(p *couplePage) {
+			p.Quiz = []coupleQuestion{{ID: quizID(1), Question: "Who?", Options: []string{"a"}}}
+		},
+		"quiz with a blank": func(p *couplePage) {
+			p.Quiz = []coupleQuestion{{ID: quizID(1), Question: "Who?", Options: []string{"a", " "}}}
+		},
+		"quiz answer missing": func(p *couplePage) {
+			p.Quiz = []coupleQuestion{{ID: quizID(1), Question: "Who?", Options: []string{"a", "b"}, Answer: 2}}
+		},
+		"quiz without an id": func(p *couplePage) { p.Quiz = []coupleQuestion{{Question: "Who?", Options: []string{"a", "b"}}} },
+		"quiz with a double": func(p *couplePage) {
+			q := coupleQuestion{ID: quizID(1), Question: "Who?", Options: []string{"a", "b"}}
+			p.Quiz = []coupleQuestion{q, q}
+		},
+		"long quiz": func(p *couplePage) {
+			for i := range maxCoupleQuestions + 1 {
+				p.Quiz = append(p.Quiz, coupleQuestion{ID: quizID(i), Question: "Who?", Options: []string{"a", "b"}})
+			}
+		},
+		"line break": func(p *couplePage) { p.Place = "Nashik\nIndia" },
 	} {
 		page := sampleCouplePage()
 		change(&page)
@@ -475,6 +498,70 @@ func TestCouplePage(t *testing.T) {
 	leads("")
 	exec("UPDATE weddings SET plan='family' WHERE id=$1", wedding)
 	public(origin+"/c/NOT_A_LINK", 404)
+
+	save(owner, contested, true, 8, 200)
+	// The quiz: one answer for each household, with the right one kept back until then.
+	type quizView struct {
+		Quiz    []guestQuestion
+		Contest *coupleContest
+		Page    struct{ Quiz []coupleQuestion }
+	}
+	quizOf := func(token string) (view quizView) {
+		t.Helper()
+		send("POST", map[string]string{"token": token}, origin, app.guestCouplePage, 200, &view)
+		return view
+	}
+	answer := func(token, id string, choice, want int) (view quizView) {
+		t.Helper()
+		send("POST", map[string]any{"token": token, "id": id, "choice": choice}, origin, app.guestCoupleAnswer, want, &view)
+		return view
+	}
+	if quizOf(token).Quiz != nil {
+		t.Fatal("a quiz without questions was shown")
+	}
+	before := contestOf(token).Groom.Points
+	contested.Quiz = []coupleQuestion{{ID: quizID(1), Question: "Who said it first?", Options: []string{"Juhi", "Parth"}, Answer: 1, Note: "At a petrol pump"},
+		{ID: quizID(2), Question: "Who will cry first?", Options: []string{"Juhi", "Parth", "Papa"}, Answer: -1}}
+	save(owner, contested, true, 9, 200)
+	if quiz := quizOf(token); len(quiz.Quiz) != 2 || quiz.Page.Quiz != nil || quiz.Quiz[0].Answer != nil || quiz.Quiz[0].Note != "" || quiz.Quiz[0].Families != nil {
+		t.Fatalf("the quiz gives its answers away: %+v", quiz)
+	}
+	// Visitors from the public link get neither the questions nor the answers.
+	if data, _ := public(link2.URL, 200); strings.Contains(data, "quiz") || strings.Contains(data, "said it first") || strings.Contains(data, "petrol pump") {
+		t.Fatalf("the public link has the quiz: %s", data)
+	}
+	answer(token, quizID(3), 0, 404)
+	answer(token, quizID(1), 2, 422)
+	answer(token, quizID(1), -1, 422)
+	answer(newRSVPToken(), quizID(1), 0, 404)
+	// Wrong answers earn as much, and the first answer stands.
+	answer(token, quizID(1), 0, 200)
+	quiz := answer(token, quizID(1), 1, 200)
+	if q := quiz.Quiz[0]; q.Choice == nil || *q.Choice != 0 || *q.Answer != 1 || q.Note != "At a petrol pump" || q.Families[0] != 1 || q.Families[1] != 0 {
+		t.Fatalf("after answering: %+v", q)
+	}
+	if quiz.Quiz[1].Answer != nil || quiz.Contest.Answered != 1 {
+		t.Fatalf("the other question: %+v %+v", quiz.Quiz[1], quiz.Contest)
+	}
+	quiz = answer(secondToken, quizID(1), 1, 200)
+	if q := quiz.Quiz[0]; *q.Choice != 1 || q.Families[0] != 1 || quiz.Contest.Groom.Points != before+5 {
+		t.Fatalf("a second household: %+v %+v, before %d", q, quiz.Contest, before)
+	}
+	// What comes after the wedding day doesn't change the final score.
+	exec("UPDATE wedding_couple_answers SET created_at='2027-12-02T00:00:00+05:30' WHERE wedding_id=$1", wedding)
+	if got := contestOf(token); got.Answered != 0 || got.Groom.Points != before {
+		t.Fatalf("answers after the wedding: %+v", got)
+	}
+	exec("UPDATE wedding_couple_answers SET created_at='2027-12-01T23:59:00+05:30' WHERE wedding_id=$1", wedding)
+	if got := contestOf(token); got.Answered != 1 {
+		t.Fatalf("answers on the wedding day: %+v", got)
+	}
+	// A question taken out takes its points along.
+	contested.Quiz = contested.Quiz[1:]
+	save(owner, contested, true, 10, 200)
+	if quiz := quizOf(token); len(quiz.Quiz) != 1 || quiz.Contest.Answered != 0 || quiz.Contest.Groom.Points != before {
+		t.Fatalf("after taking a question out: %+v", quiz)
+	}
 
 	// The page ends with whatever ends the household's RSVP link.
 	for _, step := range []struct{ off, on string }{
