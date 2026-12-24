@@ -204,7 +204,7 @@ func TestProfessionalPhase2(t *testing.T) {
 		t.Fatalf("staff operations: %+v", d)
 	}
 	// Guest counts match the guest list, and only the owner sees who is assigned.
-	for i, rsvp := range []string{"Confirmed", "Confirmed", "Pending", "Maybe", "Declined"} {
+	for i, rsvp := range []string{"Confirmed", "Confirmed", "Pending", "Maybe", "Declined", ""} {
 		exec("INSERT INTO wedding_guests (wedding_id,workbook_id,name,wedding_rsvp) VALUES ($1,$2,'Counted guest',$3)", source, fmt.Sprintf("COUNT%d", i), rsvp)
 	}
 	for _, view := range []struct {
@@ -212,7 +212,7 @@ func TestProfessionalPhase2(t *testing.T) {
 		team bool
 	}{{owner, true}, {staff, false}} {
 		for _, p := range ops(path, view.who).Projects {
-			if p.ID == source && (p.Guests != 5 || p.Confirmed != 2 || p.Awaiting != 2 || (p.Team != "") != view.team) {
+			if p.ID == source && (p.Guests != 6 || p.Unknown != 1 || p.Confirmed != 2 || p.Awaiting != 2 || (p.Team != "") != view.team) {
 				t.Fatalf("guest counts or team: %+v", p)
 			}
 			if p.ID != source && (p.Guests != 0 || p.Team != "") {

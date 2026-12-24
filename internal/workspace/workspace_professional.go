@@ -194,7 +194,7 @@ func (a *workspaceHTTP) createProfessionalOrganization(w http.ResponseWriter, r 
 		return
 	}
 	if !allowed {
-		httpx.Fail(w, http.StatusForbidden, "Professional workspace creation is available to approved pilot accounts.")
+		httpx.Fail(w, http.StatusForbidden, "Creating an agency is available to approved pilot accounts.")
 		return
 	}
 	var input struct{ Name string }

@@ -173,7 +173,7 @@ function PlannerRoutes({ rsvpDemo }: { rsvpDemo: React.ReactNode }) {
     return <WorkspaceDemo section={workspaceSection(page.slice(5))} layout={layout} guestSearch={filter} awaitingReply={awaitingReply} />
   }
   if (page === 'client-portal') return <Suspense fallback={<main className="route-loading"><p role="status">Opening client portal…</p></main>}><ClientPortal /></Suspense>
-  if (page === 'professional') return <Suspense fallback={<main className="route-loading"><p role="status">Opening professional workspace…</p></main>}>
+  if (page === 'professional') return <Suspense fallback={<main className="route-loading"><p role="status">Opening your agency…</p></main>}>
     <ProfessionalWorkspace />
   </Suspense>
   const workspacePage = /^workspace(?:\/([0-9a-f-]{36})(?:\/([a-z-]+))?)?$/i.exec(page)

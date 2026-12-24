@@ -3,7 +3,7 @@ import { workspaceRequest } from './WorkspaceData'
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './Notices'
 import './professional-phase2.css'
 
-type Project = { id: string; name: string; date: string; open: number; overdue: number; dueSoon: number; unassigned: number; nextEvents: number; past: boolean; guests: number; confirmed: number; awaiting: number; team: string }
+type Project = { id: string; name: string; date: string; open: number; overdue: number; dueSoon: number; unassigned: number; nextEvents: number; past: boolean; guests: number; confirmed: number; awaiting: number; unknown: number; team: string }
 type Task = { id: string; weddingId: string; weddingName: string; title: string; due: string; overdue: boolean; dueToday: boolean; revision: number; assignee: string }
 type Event = { id: string; weddingId: string; weddingName: string; name: string; startsAt: string; localStart: string; timeZone: string }
 type Operations = { projects: Project[]; tasks: Task[]; events: Event[] }
@@ -73,7 +73,7 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
     <div className="professional-project-summary"><div><h4><a href={openWedding(project.id)}>{project.name}</a></h4><p>{displayDate(project.date)}</p></div>
       <a className="focus-secondary" href={openWedding(project.id)}>Open wedding</a></div>
     <p className="professional-workload">{project.open} open · {project.overdue > 0 ? <strong className="professional-deadline-late">{project.overdue} overdue</strong> : '0 overdue'} · {project.dueSoon} due soon · {project.nextEvents} upcoming events</p>
-    <p className="professional-workload">{project.guests === 0 ? <a href={openWedding(project.id) + '/guests'}>Add the guest list</a> : <>{project.guests} guests · {project.confirmed} confirmed · {project.awaiting > 0 ? <a href={openWedding(project.id) + '/guests?rsvp=awaiting'}>{project.awaiting} awaiting reply</a> : 'none awaiting reply'}</>}</p>
+    <p className="professional-workload">{project.guests === 0 ? <a href={openWedding(project.id) + '/guests'}>Add the guest list</a> : <>{project.guests} guests · {project.confirmed} confirmed · {project.awaiting > 0 ? <a href={openWedding(project.id) + '/guests?rsvp=awaiting'}>{project.awaiting} awaiting reply</a> : 'none awaiting reply'}{project.unknown > 0 && ' · ' + project.unknown + ' with no RSVP status'}</>}</p>
     {project.team && <p className="professional-workload">Team: {project.team}</p>}
   </li>)}</ul>
 

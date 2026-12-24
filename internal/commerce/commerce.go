@@ -389,7 +389,7 @@ func (s *Shop) download(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if p.Product == professionalCreditProductID {
-		httpx.Fail(w, 403, "Wedding credits are available in your Professional workspace, not as a download.")
+		httpx.Fail(w, 403, "Wedding credits are available on your agency page, not as a download.")
 		return
 	}
 	if p.Product == invitationPackID {

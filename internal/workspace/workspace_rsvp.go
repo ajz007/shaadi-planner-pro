@@ -298,13 +298,29 @@ func (a *workspaceHTTP) organizerRSVPReply(w http.ResponseWriter, r *http.Reques
 		workspaceFailure(w, errWorkspaceInput)
 		return
 	}
+	ctx, wedding := r.Context(), r.PathValue("wedding")
+	tx, err := a.store.db.BeginTx(ctx, nil)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	defer tx.Rollback()
 	var updated string
-	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `
+	err = lockRSVPGuests(ctx, tx, wedding, []string{id})
+	if err == nil {
+		err = scanWorkspace(tx.QueryRowContext(ctx, `
 		UPDATE wedding_rsvp_invitations SET status=$4, revision=revision+1, reply_source='organizer', replied_at=now()
 		WHERE wedding_id=$1 AND id=$3 AND revision=$5 AND `+planningOrganizer+` RETURNING id`,
-		r.PathValue("wedding"), actor, id, input.Status, input.Revision), &updated)
+			wedding, actor, id, input.Status, input.Revision), &updated)
+	}
 	if errors.Is(err, errWorkspaceNotFound) {
 		err = errWorkspaceConflict
+	}
+	if err == nil {
+		err = applyRSVPReplies(ctx, tx, wedding, []string{id})
+	}
+	if err == nil {
+		err = tx.Commit()
 	}
 	if err != nil {
 		workspaceFailure(w, err)
@@ -455,19 +471,23 @@ func (s *workspaceStore) saveGuestRSVP(ctx context.Context, hash []byte, replies
 	if len(replies) == 0 || len(replies) > 1000 {
 		return errWorkspaceInput
 	}
-	seen := make(map[string]bool, len(replies))
+	seen, ids := make(map[string]bool, len(replies)), make([]string, 0, len(replies))
 	for _, reply := range replies {
 		id := strings.ToLower(reply.ID)
 		if !workspaceUUID.MatchString(id) || !reply.valid(false) || seen[id] {
 			return errWorkspaceInput
 		}
 		seen[id] = true
+		ids = append(ids, id)
 	}
 	payload, err := json.Marshal(replies)
 	if err != nil {
 		return err
 	}
 	return s.withRSVPLink(ctx, hash, func(tx *sql.Tx, wedding, link string) error {
+		if err := lockRSVPGuests(ctx, tx, wedding, ids); err != nil {
+			return err
+		}
 		result, err := tx.ExecContext(ctx, `UPDATE wedding_rsvp_invitations i
 			SET status=r.status, revision=i.revision+1, reply_source='guest', replied_at=now()
 			FROM jsonb_to_recordset($3::jsonb) AS r(id uuid,status text,revision integer), wedding_functions f
@@ -479,10 +499,36 @@ func (s *workspaceStore) saveGuestRSVP(ctx context.Context, hash []byte, replies
 		if err := checkRSVPRows(result, int64(len(replies))); err != nil {
 			return err
 		}
+		if err := applyRSVPReplies(ctx, tx, wedding, ids); err != nil {
+			return err
+		}
 		// A reply shows the household has the link, even if nobody marked it as sent.
 		_, err = tx.ExecContext(ctx, "UPDATE wedding_rsvp_links SET sent_at=now() WHERE wedding_id=$1 AND id=$2 AND sent_at IS NULL", wedding, link)
 		return err
 	})
+}
+
+// lockRSVPGuests takes the guests these invitations are for, in one order, so replies
+// arriving together through two links are applied one after the other.
+func lockRSVPGuests(ctx context.Context, tx *sql.Tx, wedding string, invitations []string) error {
+	_, err := tx.ExecContext(ctx, `SELECT id FROM wedding_guests WHERE wedding_id=$1 AND id IN (
+		SELECT guest_id FROM wedding_rsvp_invitations WHERE wedding_id=$1 AND id=ANY($2::text[]::uuid[])) ORDER BY id FOR NO KEY UPDATE`, wedding, invitations)
+	return err
+}
+
+// applyRSVPReplies carries replies into the guest list, which the headcounts and the
+// agency dashboard read: attending any function confirms the guest, and declining all
+// of them declines. In between, the list keeps what it has. The latest answer wins,
+// and an organizer can still change the guest afterwards.
+func applyRSVPReplies(ctx context.Context, tx *sql.Tx, wedding string, invitations []string) error {
+	_, err := tx.ExecContext(ctx, `UPDATE wedding_guests g SET wedding_rsvp=r.answer,revision=g.revision+1 FROM (
+			SELECT i.guest_id,CASE WHEN bool_or(i.status='attending') THEN 'Confirmed' WHEN bool_and(i.status='declined') THEN 'Declined' END AS answer
+			FROM wedding_rsvp_invitations i JOIN wedding_functions f ON f.wedding_id=i.wedding_id AND f.id=i.function_id
+			WHERE i.wedding_id=$1 AND `+rsvpFunctionVisible+` AND i.guest_id IN (
+				SELECT guest_id FROM wedding_rsvp_invitations WHERE wedding_id=$1 AND id=ANY($2::text[]::uuid[]))
+			GROUP BY i.guest_id
+		) r WHERE g.wedding_id=$1 AND g.id=r.guest_id AND r.answer IS NOT NULL AND g.wedding_rsvp<>r.answer`, wedding, invitations)
+	return err
 }
 
 func checkRSVPRows(result sql.Result, expected int64) error {
