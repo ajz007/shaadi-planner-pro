@@ -1,0 +1,60 @@
+/* The page is painted in its own colours in light and dark. It measures its own
+   width, not the screen's, so the planner can show a phone-sized preview of it. */
+.couple-page { container-type: inline-size; color: #2a0a2c; background: #d1006c; font: 500 1.06rem/1.5 "Baloo 2", system-ui, sans-serif; overflow-wrap: anywhere; }
+.couple-page :is(h1, h2, h3, h4, p, dl, dd, dt) { margin: 0; color: inherit; }
+.couple-page :is(h1, h2, h3, h4) { font: 400 2.2rem/1.05 Modak, "Baloo 2", system-ui, sans-serif; letter-spacing: .01em; text-wrap: balance; }
+.couple-in { max-width: 72rem; margin: 0 auto; position: relative; }
+.couple-hero { position: relative; overflow: hidden; padding: 0 1rem; color: #fff; background: #d1006c; }
+.couple-rays { position: absolute; inset: -60%; background: repeating-conic-gradient(from 4deg at 40% 50%, #c00063 0 7deg, transparent 7deg 14deg); }
+.couple-road { position: absolute; inset: auto 0 0; height: 1.5rem; background: #2a0a2c; }
+.couple-truck { cursor: pointer; }
+.couple-truck svg { display: block; width: 100%; max-width: 42rem; height: auto; margin: 1rem auto .5rem; }
+.couple-truck.is-honking { animation: couple-shake .35s 2; }
+@keyframes couple-shake { 25% { transform: translate(-3px, 3px) rotate(-.6deg); } 75% { transform: translate(3px, -2px) rotate(.6deg); } }
+.couple-say { padding: .5rem 0 3.25rem; }
+.couple-say p { font-size: 1.15rem; margin-top: .7rem; max-width: 32rem; }
+.couple-welcome { white-space: pre-line; }
+.couple-page .couple-horn { display: inline-block; width: auto; min-height: 3.5rem; margin: 1.2rem 0 .5rem; padding: 1.05rem 1.6rem .9rem; border: 0; border-radius: 1rem; cursor: pointer;
+  background: #ffcf24; color: #2a0a2c; font: 400 1.75rem/1 Modak, "Baloo 2", system-ui, sans-serif; box-shadow: 0 7px 0 #a87b00; }
+.couple-page .couple-horn:active { transform: translateY(5px); box-shadow: 0 2px 0 #a87b00; }
+.couple-page :is(.couple-horn, .couple-button):focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+/* The scalloped edge is the cloth trim on a truck. */
+.couple-bio, .couple-reply { position: relative; padding: 3rem 1rem 3.5rem; background: var(--band); }
+.couple-bio::before, .couple-reply::before { content: ""; position: absolute; inset: -15px 0 auto; height: 16px; background: radial-gradient(circle at 16px 16px, var(--band) 15.5px, transparent 16px) 0 0 / 32px 16px repeat-x; }
+.couple-bio { --band: #ffcf24; }
+.couple-pair { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
+.couple-card { min-width: 0; padding: 1.1rem 1.2rem; border-radius: 1.25rem; background: #fff6e4; }
+.couple-card header { display: flex; align-items: center; gap: 1rem; }
+.couple-card header > div { min-width: 0; }
+.couple-card header svg { flex: none; width: 5.5rem; height: 5.5rem; border-radius: 50%; background: #d1006c; }
+.couple-card + .couple-card header svg { background: #00807b; }
+.couple-card :is(h3, h4) { font-size: 2.1rem; }
+.couple-card dl { margin-top: .9rem; }
+.couple-card dl > div { padding: .6rem 0; border-top: 2px dashed #d9b98a; }
+.couple-card dt { font-size: .95rem; font-weight: 800; }
+.couple-card s { color: #6d5760; text-decoration-color: #e5322b; text-decoration-thickness: 2px; }
+.couple-card .couple-truth { color: #8f0050; font: 700 1.2rem/1.35 Kalam, "Baloo 2", cursive; }
+.couple-reply { --band: #00807b; color: #fff; }
+.couple-reply p { margin: .6rem 0 1.4rem; font-size: 1.15rem; }
+.couple-page .couple-button { display: inline-block; padding: .85rem 1.4rem; border-radius: .9rem; background: #ffcf24; color: #2a0a2c; font-weight: 800; text-decoration: none; }
+.couple-petal { position: fixed; z-index: 20; pointer-events: none; font-size: 1.9rem; animation: couple-fly 1.5s cubic-bezier(.2, .7, .5, 1) forwards; }
+@keyframes couple-fly { to { transform: translate(var(--x), var(--y)) rotate(var(--turn)); opacity: 0; } }
+.couple-waiting { width: min(100% - 2rem, 40rem); min-height: 60vh; margin: 3rem auto; }
+@container (min-width: 620px) {
+  .couple-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .couple-page :is(h1, h2) { font-size: 3rem; }
+  .couple-hero, .couple-bio, .couple-reply { padding-inline: 5%; }
+}
+@container (min-width: 900px) {
+  .couple-hero .couple-in { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3.5rem; align-items: center; }
+  .couple-road { height: 3.75rem; }
+  .couple-say { padding: 1rem 0 5rem; }
+  .couple-bio, .couple-reply { padding-block: 4.5rem 5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .couple-truck.is-honking, .couple-petal { animation: none; } }
+/* The way in, on a household's RSVP page. */
+.couple-invite { display: flex; align-items: center; gap: 1rem; margin: 0 0 1rem; padding: .9rem 1.1rem; border-radius: 1rem; background: #d1006c; color: #fff; text-decoration: none; }
+.couple-invite:focus-visible { outline: 3px solid #2a0a2c; outline-offset: 3px; }
+.couple-invite > span:last-child { display: grid; line-height: 1.35; }
+.couple-invite strong { font-size: 1.1rem; }
+.couple-invite > span:first-child { font-size: 1.9rem; }

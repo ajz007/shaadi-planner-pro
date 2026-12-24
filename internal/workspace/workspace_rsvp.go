@@ -435,13 +435,19 @@ func (a *workspaceHTTP) guestRSVP(w http.ResponseWriter, r *http.Request) {
 		workspaceFailure(w, err)
 		return
 	}
+	couplePage, err := hasCouplePage(ctx, tx, wedding)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
 	httpx.Reply(w, http.StatusOK, struct {
 		guestPageDetails
 		Invitations []rsvpInvitation   `json:"invitations"`
 		Travel      []guestTravelReply `json:"travel"`
 		Stays       []guestStay        `json:"stays"`
 		Invitation  *publicInvitation  `json:"invitation,omitempty"`
-	}{page, invitations, travel, stays, invitation})
+		CouplePage  bool               `json:"couplePage,omitempty"`
+	}{page, invitations, travel, stays, invitation, couplePage})
 }
 
 type guestRSVPUpdate struct {

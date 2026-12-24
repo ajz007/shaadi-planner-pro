@@ -67,7 +67,7 @@ func TestPaidKitCannotBeServedAsStaticFile(t *testing.T) {
 	// The app page lists this deploy's script files, so browsers must check
 	// for a new copy each time; a stale copy loads files the deploy removed.
 	for path, want := range map[string]string{"/": "no-cache", "/invitations": "no-cache", "/for-wedding-planners": "no-cache", "/for-wedding-planners/demo": "no-cache", "/for-wedding-planners/pricing": "no-cache", "/shop": "no-cache",
-		"/shop/all-in-one": "no-cache", "/rsvp": "no-store", "/sample.csv": "",
+		"/shop/all-in-one": "no-cache", "/rsvp": "no-store", "/couple": "no-store", "/sample.csv": "",
 		// Built files are named by content, so they are kept for a year; a
 		// missing one is not cached, or a stale page could never recover.
 		"/assets/index-abc123.js": "public, max-age=31536000, immutable", "/assets/index-gone99.js": "", "/assets/": ""} {

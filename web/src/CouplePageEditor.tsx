@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { CouplePageView } from './couple/CouplePage'
+import { defaultHeadline, defaultWelcome, looks, maxFacts, skins, starterPage } from './couple/model'
+import type { CoupleFact, CouplePageContent, CouplePerson } from './couple/model'
+import { firstName } from './invitation/names'
+import type { InvitationContent } from './invitation/model'
+import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
+import type { Plan } from './Workspace'
+import { useWorkspaceData } from './WorkspaceData'
+import './couple-editor.css'
+
+type Settings = { page?: CouplePageContent; enabled: boolean; revision: number }
+const errorText = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Try again.'
+
+// What an answer could look like. These are only shown inside empty boxes and are never saved.
+const examples: Record<string, [string, string]> = {
+  Job: ['Sound engineer in films', 'Gets paid to say “one more take”.'],
+  Hobbies: ['Reading and classical music', 'Buying books. Then buying more books.'],
+  Cooking: ['Knows all traditional dishes', 'Knows all traditional restaurants.'],
+  'Looking for': ['Someone from a good family', 'Someone who shares the last modak.'],
+}
+const otherExample: [string, string] = ['Calm and responsible', 'Calm until someone touches the aux cable.']
+
+function PersonFields({ side, person, onChange }: { side: 'Bride' | 'Groom'; person: CouplePerson; onChange: (person: CouplePerson) => void }) {
+  const setFact = (index: number, change: Partial<CoupleFact>) =>
+    onChange({ ...person, facts: person.facts.map((fact, at) => at === index ? { ...fact, ...change } : fact) })
+  return <section className="focus-card couple-editor-person">
+    <h2>{side}</h2>
+    <div className="focus-form-grid">
+      <label className="focus-field">First name<input value={person.name} maxLength={30} onChange={event => onChange({ ...person, name: event.target.value })} /></label>
+      <label className="focus-field">City<input value={person.city} maxLength={60} onChange={event => onChange({ ...person, city: event.target.value })} /></label>
+      <label className="focus-field">Drawn with<select value={person.look} onChange={event => onChange({ ...person, look: event.target.value as CouplePerson['look'] })}>
+        {looks.map(look => <option key={look.value} value={look.value}>{look.label}</option>)}</select></label>
+      <label className="focus-field">Skin tone<select value={person.skin} onChange={event => onChange({ ...person, skin: Number(event.target.value) })}>
+        {skins.map((label, index) => <option key={label} value={index + 1}>{label}</option>)}</select></label>
+    </div>
+    <h3>The biodata</h3>
+    <p className="focus-note">Guests see what your parents would write, crossed out, with the honest version below it. Lines without an honest version are left out.</p>
+    {person.facts.map((fact, index) => {
+      const [said, truth] = examples[fact.label] ?? otherExample
+      const name = side + ' line ' + (index + 1)
+      return <fieldset className="couple-editor-fact" key={index}>
+        <legend className="focus-sr-only">{name}</legend>
+        <label className="focus-field">About<input value={fact.label} maxLength={30} onChange={event => setFact(index, { label: event.target.value })} /></label>
+        <label className="focus-field">What your parents would write<input value={fact.said} maxLength={100} placeholder={said} onChange={event => setFact(index, { said: event.target.value })} /></label>
+        <label className="focus-field">The honest version<textarea rows={2} value={fact.truth} maxLength={160} placeholder={truth}
+          onChange={event => setFact(index, { truth: event.target.value.replace(/\n/g, ' ') })} /></label>
+        <button type="button" className="focus-secondary" aria-label={'Remove ' + name.toLowerCase()}
+          onClick={() => onChange({ ...person, facts: person.facts.filter((_, at) => at !== index) })}>Remove line</button>
+      </fieldset>
+    })}
+    {person.facts.length < maxFacts && <button type="button" className="focus-secondary"
+      onClick={() => onChange({ ...person, facts: [...person.facts, { label: '', said: '', truth: '' }] })}>Add a line</button>}
+  </section>
+}
+
+export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding']; rsvpHref: string }) {
+  const { request } = useWorkspaceData()
+  const path = '/weddings/' + wedding.id
+  const [page, setPage] = useState<CouplePageContent>()
+  const [enabled, setEnabled] = useState(false)
+  // What guests have now, which the tick box may be about to change.
+  const [live, setLive] = useState(false)
+  const [revision, setRevision] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    async function load() {
+      const settings = await request<Settings>(path + '/couple-page', undefined, controller.signal)
+      let first = settings.page
+      if (!first) {
+        first = starterPage(wedding.name)
+        // The invitation knows who is the bride and who is the groom, if it was written.
+        const invitation = await request<{ content?: InvitationContent }>(path + '/guest-rsvp/invitation', undefined, controller.signal).catch(() => undefined)
+        const [bride, groom] = [invitation?.content?.bride, invitation?.content?.groom].map(person => person ? firstName(person).slice(0, 30) : '')
+        if (bride && groom) first = { ...first, bride: { ...first.bride, name: bride }, groom: { ...first.groom, name: groom }, brideFirst: !!invitation?.content?.brideFirst }
+      }
+      if (controller.signal.aborted) return
+      setPage(first)
+      setEnabled(settings.enabled)
+      setLive(settings.enabled)
+      setRevision(settings.revision)
+    }
+    load().catch(error => { if (!controller.signal.aborted) setError(errorText(error)) })
+    return () => controller.abort()
+  }, [path, request, wedding.name, attempt])
+
+  if (!page) return error ? <ErrorNotice onRetry={() => { setError(''); setAttempt(count => count + 1) }}>{error}</ErrorNotice>
+    : <LoadingNotice>Opening the couple’s page…</LoadingNotice>
+
+  const change = (update: Partial<CouplePageContent>) => { setPage({ ...page, ...update }); setSaved('') }
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (!page) return
+    setBusy(true)
+    setError('')
+    setSaved('')
+    try {
+      const result = await request<{ revision: number }>(path + '/couple-page', { page, enabled, revision })
+      setRevision(result.revision)
+      setLive(enabled)
+      setSaved(enabled ? 'Saved. Guests can open the page from their RSVP link.' : 'Saved. Guests can’t see the page yet.')
+    } catch (error) { setError(errorText(error)) }
+    finally { setBusy(false) }
+  }
+  return <div className="couple-editor">
+    <form onSubmit={event => void save(event)}>
+      <p>A playful page about the two of you, painted like the back of a truck. Guests open it from the RSVP link their family already has, so there is nothing new to send.</p>
+      <fieldset className="workspace-fields" disabled={busy}>
+        <PersonFields side="Bride" person={page.bride} onChange={bride => change({ bride })} />
+        <PersonFields side="Groom" person={page.groom} onChange={groom => change({ groom })} />
+        <section className="focus-card">
+          <h2>On the truck</h2>
+          <label className="focus-field">Whose name comes first?<select value={page.brideFirst ? 'bride' : 'groom'} onChange={event => change({ brideFirst: event.target.value === 'bride' })}>
+            <option value="bride">Bride’s name</option><option value="groom">Groom’s name</option></select></label>
+          <label className="focus-field">Headline<input value={page.headline} maxLength={80} placeholder={defaultHeadline} onChange={event => change({ headline: event.target.value })} /></label>
+          <label className="focus-field">City or place<input value={page.place} maxLength={80} placeholder="Nashik" onChange={event => change({ place: event.target.value })} />
+            <small>Just the city. The venue stays in the invitation.</small></label>
+          <label className="focus-field">Welcome line<textarea rows={2} value={page.welcome} maxLength={240} placeholder={defaultWelcome} onChange={event => change({ welcome: event.target.value })} /></label>
+        </section>
+        <section className="focus-card focus-compose">
+          <h2>{live ? 'Guests can see this page' : 'Guests can’t see this page yet'}</h2>
+          <label className="focus-field focus-check"><span><input type="checkbox" checked={enabled} onChange={event => { setEnabled(event.target.checked); setSaved('') }} /> Show the page to guests</span></label>
+          <p className="focus-note">When it’s on, a “Meet the couple” link appears where families reply on <a href={rsvpHref}>every RSVP link</a>, including links you have already sent.</p>
+          <ErrorNotice>{error}</ErrorNotice>
+          <SavedNotice>{saved}</SavedNotice>
+          <button>{busy ? 'Saving…' : 'Save'}</button>
+        </section>
+      </fieldset>
+    </form>
+    <section className="couple-editor-preview" aria-label="Preview">
+      <h2>What guests will see</h2>
+      <div tabIndex={0} role="region" aria-label="Page preview, scrollable"><CouplePageView page={page} date={wedding.date} timeZone={wedding.timeZone} preview /></div>
+    </section>
+  </div>
+}

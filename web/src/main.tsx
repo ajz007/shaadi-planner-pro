@@ -12,6 +12,7 @@ import { lazy, Suspense } from 'react'
 const Planner = lazy(() => import('./Planner').then(module => ({ default: module.Planner })))
 const DownloadProduct = lazy(() => import('./ExcelKit').then(module => ({ default: module.DownloadProduct })))
 const ShopPurchase = lazy(() => import('./ExcelKit').then(module => ({ default: module.ShopPurchase })))
+const LiveCouplePage = lazy(() => import('./couple/CouplePage').then(module => ({ default: module.LiveCouplePage })))
 const LiveGuestRSVP = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.LiveGuestRSVP })))
 const LiveWeddingSchedule = lazy(() => import('./GuestWeddingPage').then(module => ({ default: module.LiveWeddingSchedule })))
 const CallSheetPage = lazy(() => import('./CallSheetPage').then(module => ({ default: module.CallSheetPage })))
@@ -321,6 +322,9 @@ function App() {
       ? <LiveWeddingSchedule key={token} token={token} />
       : path === '/call-sheet' ? <CallSheetPage key={token} token={token} />
       : <LiveGuestRSVP key={hash} token={token} initialDay={filter.get('day') ?? ''} initialFunction={filter.get('function') ?? ''} />
+  } else if (path === '/couple') {
+    const token = /^#[A-Za-z0-9_-]{43}$/.test(hash) ? hash.slice(1) : ''
+    page = token ? <LiveCouplePage key={token} token={token} /> : <main className="couple-waiting"><h1>Couple’s page unavailable</h1><p>Open it from your invitation link.</p></main>
   } else if (path.startsWith('/i/')) {
     const slug = /^\/i\/([a-z0-9-]{9,48})$/.exec(path)?.[1]
     page = slug ? <SharedInvitation key={slug} slug={slug} /> : <main className="guest-wedding-page"><h1>Invitation link unavailable</h1></main>

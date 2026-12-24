@@ -9,6 +9,7 @@ import { whatsappNumber } from './invitation/effects'
 import { coverPhotoSrc, coverPhotoStyle } from './invitation/photos'
 import type { PhotoFocus } from './invitation/photos'
 import './guest-wedding.css'
+import './couple/couple.css'
 
 const LazyInvitation = lazy(() => import('./invitation/Invitation').then(module => ({ default: module.Invitation })))
 type InvitationProps = React.ComponentProps<typeof LazyInvitation>
@@ -29,7 +30,7 @@ type Invitation = {
 }
 // A confirmed room for someone in this household, from the organizers' room planner.
 type GuestStay = { hotel: string; address: string; mapUrl: string; checkIn: string; checkOut: string; number: string; guests: string[] }
-type GuestData = GuestPage & { invitations: Invitation[]; travel: GuestTravel[]; stays?: GuestStay[]; invitation?: PublicInvitation }
+type GuestData = GuestPage & { invitations: Invitation[]; travel: GuestTravel[]; stays?: GuestStay[]; invitation?: PublicInvitation; couplePage?: boolean }
 type Event = { name: string; startsAt: string; venue: string; mapUrl: string }
 type Schedule = GuestPage & { events: Event[]; invitation?: PublicInvitation }
 
@@ -175,6 +176,8 @@ export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: s
   const changes = Object.keys(draft).length
   const music = useCallback(() => loadMusic(token), [token])
   const panels = data && <>
+    {data.couplePage && <a className="couple-invite" href={'/couple#' + token}><span aria-hidden="true">🚚</span>
+      <span><strong>Meet the couple</strong>Their own page, with a horn you can blow</span></a>}
     {!data.invitation && <nav className="invite-page-nav" aria-label="Wedding invitation">
       <button type="button" onClick={() => document.getElementById('attendance')?.scrollIntoView()}>RSVP</button>
       <button type="button" onClick={() => document.getElementById('arrival')?.scrollIntoView()}>Arrival plans</button>

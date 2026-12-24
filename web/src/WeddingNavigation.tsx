@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 const groups = [
   { label: 'Wedding plan', pages: ['Wedding Day', 'Functions & Events', 'Wedding Timeline', 'Schedule Board', 'Family Responsibilities', 'Places'] },
-  { label: 'Guests & logistics', pages: ['Guest List', 'Guest RSVP', 'Digital Invitation', 'RSVP Follow-up', 'Accommodation', 'Transportation'] },
+  { label: 'Guests & logistics', pages: ['Guest List', 'Guest RSVP', 'Digital Invitation', 'Couple Page', 'RSVP Follow-up', 'Accommodation', 'Transportation'] },
   { label: 'Budget & vendors', pages: ['Budget vs Actual', 'Vendor Comparison', 'Vendor Contacts', 'Vendor Payments', 'Settle Up'] },
   { label: 'Final details', pages: ['Outfits & Jewellery', 'Gifts', 'Emergency Contacts'] },
   { label: 'Workspace', pages: ['Settings', 'Invitations', 'Import history'] },
