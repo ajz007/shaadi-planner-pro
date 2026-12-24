@@ -261,6 +261,7 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/invitation/share", a.protected(a.saveInvitationShare))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/invitation/photos", a.protected(a.uploadInvitationPhoto))
 	mux.HandleFunc("GET /media/photos/{file}", a.weddingPhotoFile)
+	mux.HandleFunc("GET /media/logos/{file}", a.logoFile)
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/invitation/preview-link", a.protected(a.saveInvitationPreview))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/invitation/reminder", a.protected(a.saveInvitationReminder))
 	mux.HandleFunc("GET /reminders/stop/{token}", a.stopReminders)
@@ -385,8 +386,8 @@ type weddingSummary struct {
 }
 
 type weddingOrganization struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID string `json:"id"`
+	agencyBrand
 }
 
 type workspacePerson struct {
@@ -484,6 +485,12 @@ func (a *workspaceHTTP) view(w http.ResponseWriter, r *http.Request, actor strin
 		return
 	}
 	if organization.ID != "" {
+		brand, err := a.readProfessionalBrand(ctx, organization.ID)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		organization.LogoURL, organization.Color = brand.LogoURL, brand.Color
 		summary.Organization = &organization
 	}
 	functions, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *workspaceFunction) error {

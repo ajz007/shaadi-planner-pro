@@ -58,6 +58,8 @@ type guestPageDetails struct {
 	Date     string          `json:"date"`
 	TimeZone string          `json:"timeZone"`
 	Design   guestPageDesign `json:"design"`
+	// Agency is the wedding planner to name on the page, if any.
+	Agency *agencyBrand `json:"agency,omitempty"`
 }
 
 // coverPhotoURL is the couple photo's address, or an empty string.
@@ -372,6 +374,10 @@ func (a *workspaceHTTP) guestSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	showInvitationPhoto(&page.Design, invitation, true)
+	if page.Agency, err = a.guestBrand(ctx, tx, wedding); err != nil {
+		workspaceFailure(w, err)
+		return
+	}
 	httpx.Reply(w, http.StatusOK, struct {
 		guestPageDetails
 		Events     []guestScheduleEvent `json:"events"`

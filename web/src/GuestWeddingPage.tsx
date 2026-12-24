@@ -1,3 +1,5 @@
+import { PlannedBy } from './AgencyBrand'
+import type { AgencyBrand } from './AgencyBrand'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { functionLocalTime } from './WorkspacePlanning'
@@ -14,7 +16,7 @@ const Invitation = (props: InvitationProps) =>
   <Suspense fallback={<p className="guest-wedding-page" role="status">Opening your invitation…</p>}><LazyInvitation {...props} /></Suspense>
 
 export type GuestPageDesign = { heading: string; welcome: string; theme: 'marigold' | 'rose'; coverPhoto?: string; coverPhotoUrl?: string; coverPhotoFocus?: PhotoFocus }
-export type GuestPage = { name: string; date: string; timeZone: string; design: GuestPageDesign }
+export type GuestPage = { name: string; date: string; timeZone: string; design: GuestPageDesign; agency?: AgencyBrand }
 export type GuestTravel = {
   guestId: string; guest: string; arrivalDate: string; arrivalTime: string; departureDate?: string; pickup: string; stay: string; revision: number; updatedAt?: string
   applied?: boolean
@@ -218,15 +220,16 @@ export function LiveGuestRSVP({ token, initialDay, initialFunction }: { token: s
     }}>Reload page</button></p>}
   </>
   if (data?.invitation) {
-    return <Invitation page={data} invitation={data.invitation} loadMusic={music}
+    return <><Invitation page={data} invitation={data.invitation} loadMusic={music}
       greeting={greetingFor([...new Map(data.invitations.map(row => [row.guestId, row.guest])).values()])}
-      rsvp={<div className="guest-wedding-page" data-theme={data.design.theme}>{panels}{feedback}</div>} />
+      rsvp={<div className="guest-wedding-page" data-theme={data.design.theme}>{panels}{feedback}</div>} /><PlannedBy brand={data.agency} /></>
   }
   return <main className="guest-wedding-page" data-theme={data?.design.theme}>
     {data ? <WeddingInvitationHeader page={data} label="You’re invited" /> : <h1>Wedding invitation</h1>}
     {!data && !error && <p role="status">Opening your invitation…</p>}
     {panels}
     {feedback}
+    <PlannedBy brand={data?.agency} />
   </main>
 }
 
@@ -330,7 +333,7 @@ export function LiveWeddingSchedule({ token }: { token: string }) {
   }, [token])
   const days = data ? [...new Set(data.events.map(row => weddingDay(row.startsAt, data.timeZone)))] : []
   const music = useCallback(() => loadMusic(token), [token])
-  if (data?.invitation) return <Invitation page={data} invitation={data.invitation} loadMusic={music} />
+  if (data?.invitation) return <><Invitation page={data} invitation={data.invitation} loadMusic={music} /><PlannedBy brand={data.agency} /></>
   return <main className="guest-wedding-page" data-theme={data?.design.theme}>
     {data ? <WeddingInvitationHeader page={data} label="Wedding schedule" /> : <h1>Wedding schedule</h1>}
     {!data && !error && <p role="status">Opening the schedule…</p>}
@@ -346,6 +349,7 @@ export function LiveWeddingSchedule({ token }: { token: string }) {
           </div>)}
       </section>)}
     </section>}
+    <PlannedBy brand={data?.agency} />
   </main>
 }
 
@@ -387,8 +391,8 @@ export function SharedInvitation({ slug }: { slug: string }) {
         Message {contact.name}{contact.role && ' (' + contact.role + ')'}</a>
     </li>)}</ul>
   </div>
-  return <Invitation page={data} invitation={data.invitation} loadMusic={music}
-    rsvp={reply || undefined} source="shared_invite" />
+  return <><Invitation page={data} invitation={data.invitation} loadMusic={music}
+    rsvp={reply || undefined} source="shared_invite" /><PlannedBy brand={data.agency} /></>
 }
 
 // A family preview link, /p/{slug}: the saved draft, marked as a preview, for
@@ -418,5 +422,6 @@ export function FamilyPreview({ slug }: { slug: string }) {
     <Invitation page={data} invitation={data.invitation} source="family_preview" rsvp={<div className="shared-reply">
       <p>This is a preview. Tell whoever sent you the link what to change, or that it’s ready to send.</p>
     </div>} />
+    <PlannedBy brand={data.agency} />
   </>
 }

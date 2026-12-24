@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 import type { ProfessionalWedding } from './ProfessionalProjects'
+import type { BrandSettings } from './ProfessionalBrand'
 import { ClientPortalDetail, savedLabel } from './ClientPortalDetail'
 import type { ClientContact, ClientView } from './ClientPortalDetail'
 import { InvitationShare, invitationExpired, invitationExpiry } from './ProfessionalInvitationShare'
@@ -20,7 +21,7 @@ type Settings = {
 type Saved = Pick<Settings, 'revision' | 'published' | 'updatedAt' | 'messageAt' | 'messageDone'>
 const message = (failure: unknown) => failure instanceof Error ? failure.message : 'The request could not be completed.'
 
-export function ProfessionalClientAdmin({ organizationId, organization, initial, weddings }: { organizationId: string; organization: string; initial: string; weddings: ProfessionalWedding[] }) {
+export function ProfessionalClientAdmin({ organizationId, organization, brand, initial, weddings }: { organizationId: string; organization: string; brand?: BrandSettings; initial: string; weddings: ProfessionalWedding[] }) {
   const [selected, setSelected] = useState(initial)
   const active = weddings.filter(wedding => !wedding.exportOnly)
   const project = active.find(wedding => wedding.id === selected) ?? (active.length === 1 ? active[0] : undefined)
@@ -34,13 +35,13 @@ export function ProfessionalClientAdmin({ organizationId, organization, initial,
       <label className="focus-field">Wedding project<select value={project?.id ?? ''} onChange={event => setSelected(event.target.value)}>
         <option value="">Select wedding</option>{active.map(wedding => <option key={wedding.id} value={wedding.id}>{wedding.name}</option>)}
       </select></label>
-      {project && <ClientPortalEditor key={project.id} organization={organization} wedding={project} path={'/professional/organizations/' + encodeURIComponent(organizationId) +
+      {project && <ClientPortalEditor key={project.id} organization={organization} brand={brand} wedding={project} path={'/professional/organizations/' + encodeURIComponent(organizationId) +
         '/weddings/' + encodeURIComponent(project.id) + '/client-portal'} />}
     </>}
   </section>
 }
 
-function ClientPortalEditor({ path, organization, wedding }: { path: string; organization: string; wedding: ProfessionalWedding }) {
+function ClientPortalEditor({ path, organization, brand, wedding }: { path: string; organization: string; brand?: BrandSettings; wedding: ProfessionalWedding }) {
   const [settings, setSettings] = useState<Settings>()
   // What clients have now: a milestone added but not saved yet can't make the message out of date.
   const [saved, setSaved] = useState<Settings>()
@@ -145,7 +146,7 @@ function ClientPortalEditor({ path, organization, wedding }: { path: string; org
   const changeContact = (patch: ClientContact) => edit({ contents: { ...settings.contents, contact: { ...contact, ...patch } } })
   const unlabelled = 'Add a client-facing name'
   const preview: ClientView = {
-    title: settings.title.trim() || 'Add a wedding title', organization, date: wedding.date, timeZone: wedding.timeZone, update: settings.update.trim(), contact,
+    title: settings.title.trim() || 'Add a wedding title', organization, logoUrl: brand?.logoUrl, color: brand?.color, date: wedding.date, timeZone: wedding.timeZone, update: settings.update.trim(), contact,
     updatedAt: !dirty && settings.updatedAt || new Date().toISOString(),
     messageAt: saved?.update === settings.update.trim() ? saved.messageAt ?? undefined : new Date().toISOString(),
     milestones: settings.contents.milestones.flatMap(item => {

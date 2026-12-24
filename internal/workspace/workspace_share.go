@@ -173,6 +173,10 @@ func (a *workspaceHTTP) publicInvitationPage(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	showInvitationPhoto(&page.Design, invitation, shared.Photo)
+	if page.Agency, err = a.guestBrand(ctx, tx, shared.Wedding); err != nil {
+		workspaceFailure(w, err)
+		return
+	}
 	if !shared.Contacts {
 		invitation.Content.Contacts = []invitationContact{}
 	}

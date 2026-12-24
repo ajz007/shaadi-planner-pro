@@ -1,10 +1,14 @@
 package workspace
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -300,13 +304,21 @@ func TestProfessionalPhase2(t *testing.T) {
 	quoted := func(value string) string { return `"` + value + `"` }
 	given := addTask(source, "Given", "null", quoted(person), owner)
 	addTask(source, "Own idea", quoted(today.AddDate(0, 0, 60).Format(time.DateOnly)), quoted(person), staff)
-	expectWork(staff, "late 1 new 1: Review checklist Own idea Given*")
+	expectWork(staff, "late 1 new 1: Given* Review checklist Own idea")
 	// Moving it away and back makes it new again; acknowledging leaves its version alone.
 	post(weddingRoot+source+"/reassign", fmt.Sprintf(`{"task":%q,"revision":1,"assignee":null}`, given), owner, 200)
 	expectWork(staff, "late 1 new 0: Review checklist Own idea")
 	post(weddingRoot+source+"/reassign", fmt.Sprintf(`{"task":%q,"revision":2,"assignee":%q}`, given, person), owner, 200)
+	// A long list keeps its new tasks, even one without a date.
+	exec("INSERT INTO wedding_tasks (wedding_id,title,due_date,assignee_id) SELECT $1,'Bulk',current_date+90,$2 FROM generate_series(1,$3)", source, person, professionalMyWorkLimit)
+	var long professionalMyWork
+	decode(get(path+"/my-work", staff, 200), &long)
+	if !long.More || len(long.Tasks) != professionalMyWorkLimit || long.Tasks[0].ID != given || !long.Tasks[0].New {
+		t.Fatalf("new task missing from a long list: %d %+v", len(long.Tasks), long.Tasks[0])
+	}
+	exec("DELETE FROM wedding_tasks WHERE wedding_id=$1 AND title='Bulk'", source)
 	post(path+"/my-work/seen", fmt.Sprintf(`{"tasks":[%q]}`, given), owner, 204)
-	expectWork(staff, "late 1 new 1: Review checklist Own idea Given*")
+	expectWork(staff, "late 1 new 1: Given* Review checklist Own idea")
 	post(path+"/my-work/seen", `{"tasks":["nonsense"]}`, staff, 422)
 	post(path+"/my-work/seen", fmt.Sprintf(`{"tasks":[%q]}`, given), outsider, 404)
 	post(path+"/my-work/seen", fmt.Sprintf(`{"tasks":[%q]}`, given), staff, 204)
@@ -412,7 +424,7 @@ func TestProfessionalPhase2(t *testing.T) {
 		t.Fatalf("saved call sheet: %+v", sheet)
 	}
 	page := openSheet(sheet[0].URL, 200)
-	for _, want := range []string{`"wedding":"Source client"`, `"vendor":"Saffron Table"`, `"agency":"Agency One"`, `"name":"Sangeet"`, `"arrive":"16:00"`, `"contactPhone":"98200 55509"`, "Use the service gate",
+	for _, want := range []string{`"wedding":"Source client"`, `"vendor":"Saffron Table"`, `"agency":{"name":"Agency One"}`, `"name":"Sangeet"`, `"arrive":"16:00"`, `"contactPhone":"98200 55509"`, "Use the service gate",
 		`"activities":[{"date":"2027-02-14","time":"09:00","location":"Kitchen","activity":"Unload","duration":""},{"date":"2027-02-14","time":"19:00","location":"Lawn","activity":"Second course","duration":"30 min"}]`} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("call sheet lacks %s: %s", want, page)
@@ -462,6 +474,75 @@ func TestProfessionalPhase2(t *testing.T) {
 	post(sheetPath, sheetBody(event, "15:00", 4), staff, 404)
 	exec("UPDATE wedding_memberships SET role='co-organizer' WHERE wedding_id=$1 AND account_id=$2", source, staff.id)
 	exec("DELETE FROM wedding_run_sheet WHERE wedding_id=$1", source)
+	// The agency's brand: the owner sets it, and guests see it only when the owner says so.
+	logo := func(side int, shade uint8) string {
+		t.Helper()
+		picture := image.NewNRGBA(image.Rect(0, 0, side, 40))
+		for i := range picture.Pix {
+			picture.Pix[i] = shade
+		}
+		var file bytes.Buffer
+		if err := png.Encode(&file, picture); err != nil {
+			t.Fatal(err)
+		}
+		return base64.StdEncoding.EncodeToString(file.Bytes())
+	}
+	exec(`UPDATE wedding_functions SET family_only=false WHERE id=$1`, event)
+	var schedule struct{ URL string }
+	decode(post(weddingRoot+source+"/guest-rsvp/schedule", `{}`, owner, 201), &schedule)
+	guestPage := func() string {
+		t.Helper()
+		_, token, _ := strings.Cut(schedule.URL, "/wedding-schedule#")
+		return post("/api/guest-schedule", fmt.Sprintf(`{"token":%q}`, token), outsider, 200).Body.String()
+	}
+	post(path+"/brand", `{"color":"#7B2346","revision":0}`, staff, 404)
+	post(path+"/brand", `{"color":"red","revision":0}`, owner, 422)
+	post(path+"/brand", fmt.Sprintf(`{"logo":%q,"revision":0}`, base64.StdEncoding.EncodeToString([]byte("<svg onload=alert(1)>"))), owner, 422)
+	post(path+"/brand", fmt.Sprintf(`{"logo":%q,"revision":0}`, logo(maxLogoSide+1, 9)), owner, 422)
+	var brand professionalBrand
+	decode(post(path+"/brand", fmt.Sprintf(`{"color":"#7B2346","logo":%q,"revision":0}`, logo(80, 200)), owner, 200), &brand)
+	if brand.Color != "#7b2346" || !strings.HasPrefix(brand.LogoURL, "/media/logos/") || brand.Revision != 1 || brand.GuestPages {
+		t.Fatalf("saved brand: %+v", brand)
+	}
+	if file := get(brand.LogoURL, outsider, 200); file.Header().Get("Content-Type") != "image/png" {
+		t.Fatalf("logo type: %v", file.Header())
+	}
+	if page := guestPage(); strings.Contains(page, "Agency One") || strings.Contains(page, brand.LogoURL) {
+		t.Fatalf("guests see an agency that didn't choose it: %s", page)
+	}
+	shown := fmt.Sprintf(`"name":"Agency One","logoUrl":%q,"color":"#7b2346"`, brand.LogoURL)
+	if page := openSheet(sheets(source, owner)[0].URL, 200); !strings.Contains(page, shown) {
+		t.Fatalf("call sheet without the brand: %s", page)
+	}
+	for _, who := range []user{owner, staff} {
+		if view := get(weddingRoot+source, who, 200).Body.String(); !strings.Contains(view, shown) {
+			t.Fatalf("wedding without the brand: %s", view)
+		}
+	}
+	post(path+"/brand", `{"color":"#7b2346","guestPages":true,"revision":0}`, owner, 409)
+	post(path+"/brand", `{"color":"#7b2346","guestPages":true,"revision":1}`, owner, 200)
+	if page := guestPage(); !strings.Contains(page, `"agency":{`+shown+`}`) {
+		t.Fatalf("guest page without the brand: %s", page)
+	}
+	previous := brand.LogoURL
+	decode(post(path+"/brand", fmt.Sprintf(`{"logo":%q,"guestPages":true,"revision":2}`, logo(80, 100)), owner, 200), &brand)
+	if brand.LogoURL == previous || brand.Color != "" {
+		t.Fatalf("replaced logo: %+v", brand)
+	}
+	get(previous, outsider, 404)
+	decode(post(path+"/brand", `{"removeLogo":true,"revision":3}`, owner, 200), &brand)
+	if brand.LogoURL != "" {
+		t.Fatalf("removed logo: %+v", brand)
+	}
+	var staffDetail, ownerDetail professionalDetail
+	decode(get(path, staff, 200), &staffDetail)
+	decode(get(path, owner, 200), &ownerDetail)
+	if staffDetail.Brand != nil || ownerDetail.Brand == nil || ownerDetail.Brand.Revision != 4 {
+		t.Fatalf("brand settings: %+v %+v", staffDetail.Brand, ownerDetail.Brand)
+	}
+	exec("DELETE FROM professional_brands WHERE organization_id=$1", org)
+	exec("DELETE FROM wedding_guest_schedule_links WHERE wedding_id=$1", source)
+	exec(`UPDATE wedding_functions SET family_only=true WHERE id=$1`, event)
 	exec("DELETE FROM wedding_contracts WHERE wedding_id=$1", source)
 	exec("DELETE FROM wedding_vendors WHERE wedding_id=ANY(ARRAY[$1,$2,$3]::uuid[])", source, unassigned, personal)
 	assignees := map[string]string{}

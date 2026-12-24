@@ -17,7 +17,8 @@ type professionalMyWork struct {
 }
 
 // professionalMyWork lists the account's own open tasks across the agency's active
-// weddings: every one of them, also those due later or without a date.
+// weddings: every one of them, also those due later or without a date. New ones come
+// first, so a long list never cuts off a task that still counts as new.
 func (a *workspaceHTTP) professionalMyWork(w http.ResponseWriter, r *http.Request, actor string) {
 	org := r.PathValue("organization")
 	if !workspaceUUID.MatchString(org) {
@@ -35,7 +36,7 @@ func (a *workspaceHTTP) professionalMyWork(w http.ResponseWriter, r *http.Reques
 	SELECT t.id,p.id,p.name,t.title,COALESCE(t.due_date::text,''),COALESCE(t.due_date<p.today,false),COALESCE(t.due_date=p.today,false),
 		COALESCE(t.due_date BETWEEN p.today AND p.today+7,false),t.revision,t.assignee_unseen
 	FROM active_projects p JOIN wedding_tasks t ON t.wedding_id=p.id AND t.assignee_id=p.person_id
-	WHERE NOT t.done ORDER BY t.due_date NULLS LAST,p.id,t.id LIMIT $3`, org, actor, professionalMyWorkLimit+1)
+	WHERE NOT t.done ORDER BY t.assignee_unseen DESC,t.due_date NULLS LAST,p.id,t.id LIMIT $3`, org, actor, professionalMyWorkLimit+1)
 	if err != nil {
 		workspaceFailure(w, err)
 		return

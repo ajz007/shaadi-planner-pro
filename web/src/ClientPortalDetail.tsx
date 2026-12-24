@@ -1,6 +1,8 @@
+import { AgencyMark } from './AgencyBrand'
+
 export type ClientContact = { phone?: string; email?: string }
 export type ClientView = {
-  title: string; organization: string; date: string; timeZone: string; update: string; updatedAt: string; messageAt?: string
+  title: string; organization: string; logoUrl?: string; color?: string; date: string; timeZone: string; update: string; updatedAt: string; messageAt?: string
   milestones: { label: string; done: boolean; due?: string }[]
   events: { label: string; localStart: string; duration?: number }[]
   contact?: ClientContact
@@ -33,7 +35,7 @@ export function ClientPortalDetail({ view }: { view: ClientView }) {
   const nextMilestone = waiting.filter(item => item.due).sort((a, b) => a.due!.localeCompare(b.due!))[0] ?? waiting[0]
   const completed = view.milestones.length - waiting.length
   return <article className="client-portal-detail">
-    <section className="focus-card client-portal-hero"><p className="client-agency">{view.organization}</p><h2>{view.title}</h2><p>{dateLabel(view.date)} · {view.timeZone}</p>
+    <section className="focus-card client-portal-hero">{view.logoUrl || view.color ? <AgencyMark brand={{ name: view.organization, logoUrl: view.logoUrl, color: view.color }} /> : <p className="client-agency">{view.organization}</p>}<h2>{view.title}</h2><p>{dateLabel(view.date)} · {view.timeZone}</p>
       {(next || nextMilestone) && <dl className="client-next">
         {next && <div><dt>{next.localStart <= now ? 'Happening now' : 'Next event'}</dt><dd><strong>{next.label}</strong>
           <span>{dateLabel(next.localStart.slice(0, 10))} · {next.localStart.slice(11)}</span></dd></div>}

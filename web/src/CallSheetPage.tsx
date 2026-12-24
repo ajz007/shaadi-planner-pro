@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import { AgencyMark } from './AgencyBrand'
+import type { AgencyBrand } from './AgencyBrand'
 import { arrivesDayBefore } from './callSheetDay'
 import { whatsappDigits } from './GuestSearch'
 import './call-sheet.css'
 
 type CallSheet = {
-  wedding: string; date: string; timeZone: string; vendor: string; category: string; agency: string
+  wedding: string; date: string; timeZone: string; vendor: string; category: string; agency: AgencyBrand
   contactName: string; contactPhone: string; notes: string; updatedAt: string
   events: { name: string; startsAt: string; arrive: string; venue: string; address: string; mapUrl: string }[]
   activities: { date: string; time: string; location: string; activity: string; duration: string }[]
@@ -48,10 +50,10 @@ export function CallSheetPage({ token }: { token: string }) {
   const digits = whatsappDigits(sheet.contactPhone)
   return <main className="call-sheet">
     <header>
+      {sheet.agency.name && <AgencyMark brand={sheet.agency} />}
       <p className="call-sheet-label">Call sheet</p>
       <h1>{sheet.vendor}</h1>
       <p>{sheet.category && sheet.category + ' · '}{sheet.wedding}</p>
-      {sheet.agency && <p>From {sheet.agency}</p>}
     </header>
     {(sheet.contactName || sheet.contactPhone) && <section aria-label="On the day, call"><h2>On the day, call</h2>
       <p>{sheet.contactName && <strong>{sheet.contactName}</strong>} {sheet.contactPhone && <a href={'tel:' + sheet.contactPhone.replace(/[^+\d]/g, '')} aria-label={'Call ' + (sheet.contactName || 'the organizer') + ' on ' + sheet.contactPhone}>{sheet.contactPhone}</a>}

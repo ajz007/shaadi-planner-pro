@@ -6,7 +6,7 @@ import { workspaceRequest } from './WorkspaceData'
 import './professional-phase2.css'
 
 // Everything one person has to do across the agency's weddings. New tasks come first until they say they've seen them.
-export function ProfessionalMyWork({ organizationId, onAlertsChange }: { organizationId: string; onAlertsChange: (alerts: { late: number; new: number }) => void }) {
+export function ProfessionalMyWork({ organizationId, onAlertsChange }: { organizationId: string; onAlertsChange: (alerts: { late?: number; new: number }) => void }) {
   const path = '/professional/organizations/' + encodeURIComponent(organizationId) + '/my-work'
   const [data, setData] = useState<{ tasks: AgencyTask[]; more: boolean }>()
   const [error, setError] = useState('')
@@ -17,8 +17,8 @@ export function ProfessionalMyWork({ organizationId, onAlertsChange }: { organiz
     void workspaceRequest<{ tasks: AgencyTask[]; more: boolean }>(path, undefined, controller.signal).then(result => {
       if (controller.signal.aborted) return
       setData(result); setError('')
-      // The first 200 by date hold every late task unless there are more than that.
-      if (!result.more) onAlertsChange({ late: result.tasks.filter(task => task.overdue).length, new: result.tasks.filter(task => task.new).length })
+      // New tasks come first, so the 200 listed hold them all. Late ones may be cut off, and then keep their count.
+      onAlertsChange({ new: result.tasks.filter(task => task.new).length, ...!result.more && { late: result.tasks.filter(task => task.overdue).length } })
     }).catch(failure => { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Could not load your tasks.') })
     const again = () => setRefresh(value => value + 1)
     window.addEventListener('focus', again)

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { AgencyMark, PrintBrand } from './AgencyBrand'
 import { usePlan } from './PlanData'
 
 export function AddPlanEntry({ section }: { section: string }) {
@@ -90,9 +91,11 @@ export function AddPlanEntry({ section }: { section: string }) {
 export function PrintSection({ title, columns, records, filters, buttonLabel, button = true, weddingName = 'Aarav & Meera Wedding' }: {
   title: string; columns: string[]; records: string[][]; filters?: string; buttonLabel?: string; button?: boolean; weddingName?: string
 }) {
+  const brand = useContext(PrintBrand)
   return <>
     {button && <button className="focus-secondary section-print-button" onClick={() => window.print()}>{buttonLabel ?? (title === 'Guest List' ? 'Print filtered guests' : 'Print this section')}</button>}
     <section className="section-print" aria-hidden="true">
+      {brand && <AgencyMark brand={brand} />}
       <h1>{title}</h1><p>{weddingName} · {records.length} {records.length === 1 ? 'entry' : 'entries'}</p>
       {filters && <p>{filters}</p>}
       <table><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}</tr></thead>
