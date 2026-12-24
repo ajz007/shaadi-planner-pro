@@ -387,6 +387,12 @@ try {
     await page.getByRole('searchbox', { name: 'Find a guest, driver or contact' }).fill('nita')
     await part('Who to call').getByRole('link', { name: 'Call Nita Daytime on +91 98200 55501' }).waitFor()
     assert.equal(await part('Who to call').getByText('Salim Day').count(), 0)
+    // A conflict and a failed read-back must never claim the latest ride is displayed.
+    await page.route('**/transportation/*/progress', route => route.fulfill({ status: 409, json: { error: 'Changed. Refresh and try again.' } }), { times: 1 })
+    await page.route('**/weddings/*/transportation', route => route.fulfill({ status: 503, json: {} }), { times: 1 })
+    await part('Pickups').getByRole('button', { name: /^Driver confirmed for Day station/ }).click()
+    await part('Pickups').getByText('Changed. Refresh and try again.', { exact: true }).waitFor()
+    await part('Pickups').getByText(/Could not update pickups/).waitFor()
     await part('Pickups').getByRole('button', { name: /^Driver confirmed for Day station/ }).click()
     await page.getByText('Driver confirmed for Day station → Day hotel.', { exact: true }).waitFor()
     await part('Pickups').getByText('1 guest without a pickup', { exact: true }).waitFor()

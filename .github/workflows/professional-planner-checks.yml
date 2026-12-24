@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
         working-directory: web
       - name: Wedding list filters and guest search
-        run: node --experimental-strip-types --test scripts/wedding-list-filters.test.mjs scripts/guest-search.test.mjs
+        run: node --experimental-strip-types --test scripts/wedding-list-filters.test.mjs scripts/guest-search.test.mjs scripts/wedding-logistics.test.mjs
         working-directory: web
       - name: Build production frontend
         run: npm run build
@@ -92,4 +92,4 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:8080/healthz >/dev/null
-          (cd web && node scripts/professional-public.test.mjs)
+          (cd web && node scripts/professional-public.test.mjs && node scripts/planner-session.test.mjs)

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { arrivalCoverage, weddingDays } from './WeddingLogistics'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { matchesGuestSearch } from './GuestSearch'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
@@ -64,13 +65,18 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
   // Tasks finished on this visit stay in place, so a slip is easy to undo.
   const [finished, setFinished] = useState<string[]>([])
 
+  const latestLoad = useRef(0)
   const load = useCallback(async (signal?: AbortSignal) => {
-    if (!organizer) return
+    if (!organizer) return []
+    const turn = ++latestLoad.current
     const results = await Promise.allSettled(parts.map(([, path]) => request<unknown>(base + path, undefined, signal)))
-    if (signal?.aborted) return
+    if (signal?.aborted || turn !== latestLoad.current) return undefined
     const fresh = Object.fromEntries(results.flatMap((result, index) => result.status === 'fulfilled' ? [[parts[index][0], result.value]] : []))
     setRecords(current => ({ ...current, ...fresh }))
-    setFailed(parts.filter((_, index) => results[index].status === 'rejected').map(([part]) => part))
+    const missing = parts.filter((_, index) => results[index].status === 'rejected').map(([part]) => part)
+    setFailed(missing)
+    if (missing.length) setChecked('')
+    return missing
   }, [base, organizer, request])
 
   // Several people work from this page at once, so it checks again on return and every two minutes.
@@ -84,11 +90,12 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
       setChecking(true)
       // The schedule and plan were loaded just before this page opened.
       const schedule = first ? true : await reload(controller.signal).then(() => true, () => false)
-      await load(controller.signal)
+      const missing = await load(controller.signal)
       running = false
       if (controller.signal.aborted) return
       setChecking(false)
-      if (schedule) setChecked(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: wedding.timeZone }).format(new Date()))
+      if (!schedule) setChecked('')
+      else if (missing?.length === 0) setChecked(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: wedding.timeZone }).format(new Date()))
       setError(schedule ? '' : 'Could not update the schedule. What you see may be out of date.')
     }
     void check(attempt === 0)
@@ -106,7 +113,7 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
   }, [load, attempt, wedding.timeZone])
 
   const { guests, pickups, rooms, contacts } = records
-  const days = [...new Set([today, wedding.date, ...entries.map(entry => entry.date), ...(pickups ?? []).map(pickup => pickup.date)].filter(Boolean))].sort()
+  const days = weddingDays(today, wedding.date, entries, pickups ?? [], guests ?? [], tasks)
   // Today, unless the functions haven't started yet: then the first day that has one.
   const eventDays = entries.map(entry => entry.date).sort()
   const upcoming = eventDays.find(day => day >= today) ?? (wedding.date > today ? wedding.date : today)
@@ -123,9 +130,10 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
   const dayPickups = (pickups ?? []).filter(pickup => (!pickup.date || pickup.date === day || (pickup.date === night && pickupOpen(pickup))) && pickup.status !== 'Cancelled')
     .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99'))
   const pickupProblems = dayPickups.filter(pickup => pickupOpen(pickup) && (pickup.driverConfirmed !== 'Yes' || pickup.needsReview || !pickup.date))
-  const collected = new Set((pickups ?? []).filter(pickup => pickup.status !== 'Cancelled').flatMap(pickup => pickup.passengers.map(guest => guest.id)))
-  const stranded = pickups ? (guests ?? []).filter(guest => (guest.arrivalDate === day || (night && guest.arrivalDate === night)) && guest.transportRequired === 'Yes' && guest.rsvp !== 'Declined' && !collected.has(guest.id))
-    .sort((a, b) => a.arrivalDate.localeCompare(b.arrivalDate) || (a.arrivalTime || '99').localeCompare(b.arrivalTime || '99')) : []
+  const { missing: stranded, review: uncertain } = arrivalCoverage((guests ?? [])
+    .filter(guest => guest.arrivalDate === day || (night && guest.arrivalDate === night))
+    .sort((a, b) => a.arrivalDate.localeCompare(b.arrivalDate) || (a.arrivalTime || '99').localeCompare(b.arrivalTime || '99')), pickups ?? [])
+  const attention = pickupProblems.length + stranded.length + uncertain.length
 
   // Rooms: guests sleeping there that night, and the rooms they are in.
   const staying = new Map((guests ?? []).filter(guest => needsRoom(guest as PlanGuest) && (!guest.arrivalDate || guest.arrivalDate <= day)
@@ -157,22 +165,25 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
 
   const locked = saving || preview
   // Each change is saved, then read back, also after a refusal: someone else may have changed the same record.
-  async function save(section: string, row: string, done: string, change: () => Promise<unknown>, readBack: () => Promise<unknown>) {
+  async function save(section: string, row: string, done: string, change: () => Promise<unknown>, readBack: () => Promise<boolean>) {
     setSaving(true); setNotice(undefined)
     let refused = ''
     try { await change() } catch (failure) { refused = failure instanceof Error ? failure.message : 'Could not save the change.' }
-    const fresh = await readBack().then(() => true, () => false)
+    const fresh = await readBack().catch(() => false)
     setNotice(refused ? { section, row, text: fresh ? refused.replace(/Refresh (and try again|the plan and review the latest details)\./, 'The latest is shown now. Try again if it still needs doing.') : refused, refused: true }
       : done || !fresh ? { section, row: '', text: (done || 'Saved.') + (fresh ? '' : ' Refresh to see the latest.'), refused: false } : undefined)
     setSaving(false)
     return !refused
   }
   const confirmDriver = (pickup: Pickup) => save('pickups', pickup.id, 'Driver confirmed for ' + pickupRoute(pickup) + '.',
-    () => request(base + '/transportation/' + pickup.id + '/progress', { driverConfirmed: 'Yes', revision: pickup.revision }), () => load())
+    () => request(base + '/transportation/' + pickup.id + '/progress', { driverConfirmed: 'Yes', revision: pickup.revision }), async () => {
+      const missing = await load()
+      return !!missing && !missing.includes('pickups')
+    })
   async function setDone(task: Task, done: boolean) {
     // Marked first, so the row doesn't drop out while the plan is read back.
     if (done) setFinished(ids => [...ids, task.id])
-    const kept = await save('tasks', task.id, '', () => request(base + '/complete', { task: task.id, revision: task.revision, done }), () => reload(new AbortController().signal))
+    const kept = await save('tasks', task.id, '', () => request(base + '/complete', { task: task.id, revision: task.revision, done }), () => reload(new AbortController().signal).then(() => true))
     if (kept !== done) setFinished(ids => ids.filter(id => id !== task.id))
   }
   const show = (shown: boolean) => notice && shown && (notice.refused ? <ErrorNotice>{notice.text}</ErrorNotice> : <SavedNotice>{notice.text}</SavedNotice>)
@@ -192,7 +203,7 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
   const position = days.indexOf(day)
 
   // On a phone the sections are a scroll apart, so each one's count takes you to it.
-  const jumps: [string, number | undefined][] = [['Pickups', ready('pickups', 'guests') ? pickupProblems.length + stranded.length : undefined],
+  const jumps: [string, number | undefined][] = [['Pickups', ready('pickups', 'guests') ? attention : undefined],
     ['Rooms', ready('rooms', 'guests') ? roomless.length + roomProblems.length : undefined], ['Tasks', dueOpen]]
   const jump = (label: string) => {
     const section = document.querySelector<HTMLElement>('.wedding-day section[aria-label="' + label + '"]')
@@ -223,8 +234,8 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
         {unavailable('pickups', 'guests')}
         {waiting('pickups', 'guests') && <LoadingNotice>Loading pickups…</LoadingNotice>}
         {ready('pickups', 'guests') && <>
-          <p className={pickupProblems.length + stranded.length ? 'wedding-day-count is-open' : 'wedding-day-count'}>{pickupProblems.length + stranded.length
-            ? [pickupProblems.length && plural(pickupProblems.length, 'pickup', 'pickups') + ' to sort out', stranded.length && plural(stranded.length, 'guest', 'guests') + ' without a pickup'].filter(Boolean).join(' · ')
+          <p className={attention ? 'wedding-day-count is-open' : 'wedding-day-count'}>{attention
+            ? [pickupProblems.length && plural(pickupProblems.length, 'pickup', 'pickups') + ' to sort out', stranded.length && plural(stranded.length, 'guest', 'guests') + ' without a pickup', uncertain.length && plural(uncertain.length, 'arrival', 'arrivals') + ' to verify'].filter(Boolean).join(' · ')
             : dayPickups.length ? 'All ' + plural(dayPickups.length, 'pickup', 'pickups') + ' ' + dayName + ' ready or done.' : 'No pickups ' + dayName + '.'}</p>
           {sectionNotice('pickups', pickupProblems.map(pickup => pickup.id))}
           <ShortList items={pickupProblems} label="Pickups to sort out">{pickup => <li key={pickup.id}>
@@ -234,6 +245,8 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
             {pickup.driver && pickup.driverConfirmed !== 'Yes' && <div className="task-actions"><button type="button" className="focus-secondary" disabled={locked} onClick={() => void confirmDriver(pickup)}>
               Driver confirmed<span className="focus-sr-only"> for {pickupRoute(pickup)}</span></button></div>}
           </li>}</ShortList>
+          <ShortList items={uncertain} label="Arrivals to verify">{guest => <li key={guest.id}>
+            <div><h3>{guest.name}</h3><p>Ride on departure day. Check whether it also covers arrival.</p></div></li>}</ShortList>
           <ShortList items={stranded} label="Guests without a pickup">{guest => <li key={guest.id}>
             <div><h3>{guest.name}</h3><p>{[(guest.arrivalDate === day ? 'Arrives ' : 'Yesterday, ') + (guest.arrivalTime || 'at a time not recorded'), guest.arrivalMode].filter(Boolean).join(' · ')} <CallLink name={guest.name} phone={guest.phone} /></p></div></li>}</ShortList>
         </>}
