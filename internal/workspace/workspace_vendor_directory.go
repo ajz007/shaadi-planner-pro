@@ -27,6 +27,15 @@ type professionalVendor struct {
 const professionalMember = `EXISTS (SELECT 1 FROM professional_organizations o WHERE o.id=$1 AND (o.owner_account_id=$2
 	OR EXISTS (SELECT 1 FROM professional_organization_staff s WHERE s.organization_id=o.id AND s.account_id=$2)))`
 
+func (a *workspaceHTTP) requireProfessionalMember(ctx context.Context, org, actor string) error {
+	var member bool
+	err := a.store.db.QueryRowContext(ctx, "SELECT "+professionalMember, org, actor).Scan(&member)
+	if err == nil && !member {
+		err = errWorkspaceNotFound
+	}
+	return err
+}
+
 // weddingAgency finds the agency of wedding $1 when account $2 works on that wedding for it.
 const weddingAgency = `SELECT o.id FROM professional_organization_weddings p
 	JOIN professional_organizations o ON o.id=p.organization_id
@@ -75,11 +84,7 @@ func (a *workspaceHTTP) listProfessionalVendors(w http.ResponseWriter, r *http.R
 		workspaceFailure(w, errWorkspaceNotFound)
 		return
 	}
-	var member bool
-	if err := a.store.db.QueryRowContext(r.Context(), "SELECT "+professionalMember, org, actor).Scan(&member); err != nil || !member {
-		if err == nil {
-			err = errWorkspaceNotFound
-		}
+	if err := a.requireProfessionalMember(r.Context(), org, actor); err != nil {
 		workspaceFailure(w, err)
 		return
 	}

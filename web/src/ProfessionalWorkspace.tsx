@@ -7,6 +7,7 @@ import type { TeamInvitation } from './ProfessionalInvitationShare'
 import { ProfessionalProjects } from './ProfessionalProjects'
 import { ProfessionalTemplates } from './ProfessionalTemplates'
 import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
+import { ProfessionalMyWork } from './ProfessionalMyWork'
 import { ProfessionalOperations } from './ProfessionalOperations'
 import { ProfessionalClientAdmin } from './ProfessionalClientAdmin'
 import { ProfessionalVendors } from './ProfessionalVendors'
@@ -19,9 +20,9 @@ import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import './focus.css'
 import './professional-workspace.css'
 
-type View = 'dashboard' | 'projects' | 'vendors' | 'templates' | 'clients' | 'team'
+type View = 'my-work' | 'dashboard' | 'projects' | 'vendors' | 'templates' | 'clients' | 'team'
 type Session = { accountId?: string; configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
-type Organization = { id: string; name: string; role: 'owner' | 'staff' }
+type Organization = { id: string; name: string; role: 'owner' | 'staff'; late?: number; new?: number }
 type Invitation = TeamInvitation
 type Staff = { accountId: string; name: string }
 type Home = { canCreate: boolean; organizations: Organization[]; invitations: Invitation[]; pilotRequest?: ProfessionalPilotRequest }
@@ -164,14 +165,21 @@ function AgencyWorkspace({ session }: { session?: Session }) {
   const opened = detail?.organization.id === selected ? detail : undefined
   const isOwner = opened?.organization.role === 'owner'
   // Work that needs attention comes first; an agency without a live wedding starts at its projects.
-  const start: View = opened?.weddings?.some(wedding => !wedding.exportOnly) ? 'dashboard' : 'projects'
+  // Staff start with their own tasks, the owner with everyone's.
+  const start: View = !opened?.weddings?.some(wedding => !wedding.exportOnly) ? 'projects' : isOwner ? 'dashboard' : 'my-work'
+  const alerts = [current?.new && current.new + ' new', current?.late && current.late + ' late'].filter(Boolean).join(', ')
+  // An unchanged count leaves the page alone, rather than have it read the organization again.
+  const setAlerts = (id: string, counts: { late: number; new: number }) => setHome(home => home?.organizations.some(org =>
+    org.id === id && ((org.late ?? 0) !== counts.late || (org.new ?? 0) !== counts.new))
+    ? { ...home, organizations: home.organizations.map(org => org.id === id ? { ...org, ...counts } : org) } : home)
   const openedId = opened?.organization.id
   // Settled once per organization, so creating the first wedding doesn't move someone off its next steps.
   useEffect(() => {
     setView(!openedId ? undefined : isOwner && link.get('client') && link.get('organization') === openedId ? 'clients' : start)
     setCreateRequest({ organization: '', count: 0 })
   }, [openedId]) // eslint-disable-line react-hooks/exhaustive-deps
-  const activeView = !view || (!isOwner && !['dashboard', 'projects', 'vendors'].includes(view)) ? start : view
+  const activeView = !view || (!isOwner && !['my-work', 'dashboard', 'projects', 'vendors'].includes(view)) ? start : view
+  const myWorkTab = <button type="button" className="focus-secondary" aria-pressed={activeView === 'my-work'} onClick={() => setView('my-work')}>My work{alerts && ' (' + alerts + ')'}</button>
   // The list is a menu that closes on choosing, so it is keyed to the choice.
   const switcher = home && <details className="wedding-tools professional-switcher" key={selected}>
     <summary className="focus-secondary">{home.organizations.length > 1 ? 'Switch organization' : 'Organizations'}</summary>
@@ -260,7 +268,9 @@ function AgencyWorkspace({ session }: { session?: Session }) {
               {isOwner && opened.credits && <p className="professional-credit-balance">{opened.credits.available} wedding {opened.credits.available === 1 ? 'credit' : 'credits'} available</p>}
             </section>
             <nav className="professional-tabs" aria-label="Organization sections">
+              {!isOwner && myWorkTab}
               <button type="button" className="focus-secondary" aria-pressed={activeView === 'dashboard'} onClick={() => setView('dashboard')}>Dashboard</button>
+              {isOwner && myWorkTab}
               <button type="button" className="focus-secondary" aria-pressed={activeView === 'projects'} onClick={() => setView('projects')}>Projects</button>
               <button type="button" className="focus-secondary" aria-pressed={activeView === 'vendors'} onClick={() => setView('vendors')}>Vendors</button>
               {isOwner && <button type="button" className="focus-secondary" aria-pressed={activeView === 'templates'} onClick={() => setView('templates')}>Templates</button>}
@@ -271,6 +281,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
               owner={opened.organization.role === 'owner'} staff={opened.staff} weddings={opened.weddings ?? []}
               passRequired={opened.passRequired} passAvailable={opened.passAvailable} credits={opened.credits} templates={opened.templates ?? []}
               onboarding={session.professionalOnboarding} activation={opened.activation} onNavigate={setView} createRequest={createRequest.organization === opened.organization.id ? createRequest.count : 0} busy={busy} mutate={mutate} /></div>
+            {activeView === 'my-work' && <ProfessionalMyWork key={opened.organization.id} organizationId={opened.organization.id} onAlertsChange={counts => setAlerts(opened.organization.id, counts)} />}
             {activeView === 'dashboard' && <ProfessionalOperations key={opened.organization.id} organizationId={opened.organization.id} revision={revision} />}
             {activeView === 'vendors' && <ProfessionalVendors key={opened.organization.id} organizationId={opened.organization.id} owner={isOwner} />}
             {isOwner && <div hidden={activeView !== 'templates'}><ProfessionalTemplates key={opened.organization.id} organizationId={opened.organization.id}

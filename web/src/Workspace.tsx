@@ -37,7 +37,7 @@ const InvitationStudio = lazy(() => import('./studio/InvitationStudio').then(mod
 const FamilyPass = lazy(() => import('./FamilyPass').then(module => ({ default: module.FamilyPass })))
 const WorkspaceWeddingPreview = lazy(() => import('./WeddingInvitationPreview').then(module => ({ default: module.WorkspaceWeddingPreview })))
 
-type Session = { professionalPilot?: boolean; agencies?: { id: string; name: string; role: string }[]; accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
+type Session = { professionalPilot?: boolean; agencies?: { id: string; name: string; role: string; late?: number; new?: number }[]; accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
 // plan is 'invitation' for an invitation-only wedding; paid is false until it has an invitation pass.
 type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string; organization?: { id: string; name: string } }
 type Person = { id: string; name: string; joined?: boolean }
@@ -758,7 +758,8 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
       ) : weddingList ? <>
         {!!session.agencies?.length && <ul className="wedding-list" aria-label="Your agencies">
           {session.agencies.map(agency => <li className="focus-card wedding-list-item" key={agency.id}>
-            <div><h2>{agency.name}</h2><p>{agency.role === 'owner' ? 'Your agency' : 'Staff member'} · Deadlines and weddings in one place</p></div>
+            <div><h2>{agency.name}</h2><p>{agency.role === 'owner' ? 'Your agency' : 'Staff member'} · Deadlines and weddings in one place</p>
+              {!!(agency.new || agency.late) && <p><strong>For you: {[agency.new && agency.new + (agency.new === 1 ? ' new task' : ' new tasks'), agency.late && agency.late + ' late'].filter(Boolean).join(' · ')}</strong></p>}</div>
             <a className="package-button" href={'#professional?organization=' + encodeURIComponent(agency.id)} aria-label={'Open dashboard for ' + agency.name}>Open dashboard <span aria-hidden="true">→</span></a>
           </li>)}
         </ul>}

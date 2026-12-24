@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './Notices'
 import { displayDay as displayDate, dueSoonDays } from './financeLinks'
+import { useAgencyTasks } from './ProfessionalTasks'
+import type { AgencyTask as Task } from './ProfessionalTasks'
 import './professional-phase2.css'
 
 type Project = { id: string; name: string; date: string; open: number; overdue: number; dueSoon: number; unassigned: number; nextEvents: number; past: boolean; guests: number; confirmed: number; awaiting: number; unknown: number; team: string; money: boolean; duesLate: number; duesSoon: number; duesUndated: number }
-type Task = { id: string; weddingId: string; weddingName: string; title: string; due: string; overdue: boolean; dueToday: boolean; revision: number; assignee: string }
 type Event = { id: string; weddingId: string; weddingName: string; name: string; startsAt: string; localStart: string; timeZone: string }
 type Due = { id: string; weddingId: string; weddingName: string; vendor: string; category: string; label: string; due: string; left: number; late: boolean; dueToday: boolean }
 type Operations = { projects: Project[]; tasks: Task[]; events: Event[]; dues: Due[] }
@@ -19,10 +20,6 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
   const [refresh, setRefresh] = useState(0)
   const [projectFilter, setProjectFilter] = useState('')
   const [search, setSearch] = useState('')
-  const [busy, setBusy] = useState('')
-  const [taskError, setTaskError] = useState({ id: '', text: '' })
-  // Tasks finished on this visit stay where they were, so a slip is easy to undo.
-  const [finished, setFinished] = useState<Task[]>([])
   useEffect(() => {
     const controller = new AbortController()
     void workspaceRequest<Operations>('/professional/organizations/' + encodeURIComponent(organizationId) + '/operations' + (projectFilter ? '?project=' + encodeURIComponent(projectFilter) : ''), undefined, controller.signal)
@@ -34,10 +31,11 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
     return () => { controller.abort(); window.removeEventListener('focus', focused) }
   }, [organizationId, revision, refresh, projectFilter])
   const projects = (data?.projects ?? []).filter(project => !projectFilter || project.id === projectFilter)
-  const isFinished = (task: Task) => finished.some(done => done.id === task.id)
-  const open = data?.tasks.filter(task => !isFinished(task)) ?? []
-  const tasks = [...open, ...finished].filter(task => !projectFilter || task.weddingId === projectFilter)
-    .sort((a, b) => a.due.localeCompare(b.due) || a.weddingId.localeCompare(b.weddingId) || a.id.localeCompare(b.id))
+  const { all, rows: taskRows, reset } = useAgencyTasks(data?.tasks ?? [], {
+    restore: task => setData(current => current && { ...current, tasks: [...current.tasks.filter(item => item.id !== task.id), task] }),
+    reload: () => setRefresh(value => value + 1), showAssignee: true,
+  })
+  const tasks = all.filter(task => !projectFilter || task.weddingId === projectFilter)
   const events = (data?.events ?? []).filter(event => !projectFilter || event.weddingId === projectFilter)
   const dues = data?.dues ?? []
   const seesMoney = projects.some(project => project.money)
@@ -49,32 +47,8 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
   const query = search.trim().toLocaleLowerCase()
   const weddings = projects.filter(project => project.name.toLocaleLowerCase().includes(query))
   const current = weddings.filter(project => !project.past), past = weddings.filter(project => project.past)
-  const reload = () => { setError(''); setTaskError({ id: '', text: '' }); setFinished([]); setRefresh(value => value + 1) }
+  const reload = () => { setError(''); reset(); setRefresh(value => value + 1) }
 
-  async function setDone(task: Task, done: boolean) {
-    setBusy(task.id); setTaskError({ id: '', text: '' })
-    try {
-      const { revision } = await workspaceRequest<{ revision: number }>('/weddings/' + encodeURIComponent(task.weddingId) + '/complete', { task: task.id, revision: task.revision, done })
-      setFinished(items => [...items.filter(item => item.id !== task.id), ...(done ? [{ ...task, revision }] : [])])
-      // Until the list is read again, an undone task keeps the version it now has.
-      if (!done) setData(current => current && { ...current, tasks: [...current.tasks.filter(item => item.id !== task.id), { ...task, revision }] })
-    } catch (failure) {
-      setTaskError({ id: task.id, text: failure instanceof Error ? failure.message : 'Could not save this change.' })
-    }
-    setBusy('')
-    setRefresh(value => value + 1)
-  }
-
-  const taskRows = (items: Task[]) => <ul className="professional-project-list">{items.map(task => <li className="professional-project-item professional-deadline" key={task.id}>
-    <div><strong>{task.title}</strong><p><a href={openWedding(task.weddingId) + '/family-responsibilities'}>{task.weddingName}</a> · {task.assignee || 'No owner'}</p></div>
-    <div className="professional-deadline-actions">
-      <span className={task.overdue && !isFinished(task) ? 'professional-deadline-late' : ''}>{isFinished(task) ? 'Done · ' : task.overdue ? 'Overdue · ' : task.dueToday ? 'Today · ' : ''}{displayDate(task.due)}</span>
-      <button type="button" className="focus-secondary" disabled={busy !== ''} onClick={() => void setDone(task, !isFinished(task))}>
-        {isFinished(task) ? 'Undo' : 'Mark done'}<span className="focus-sr-only"> {task.title}</span></button>
-    </div>
-    {/* Beside the task: the top of the list can be far off a phone's screen. */}
-    {taskError.id === task.id && <div className="professional-deadline-error"><ErrorNotice>{taskError.text}</ErrorNotice></div>}
-  </li>)}</ul>
   const weddingRows = (items: Project[]) => items.length > 0 && <ul className="professional-project-list">{items.map(project => <li className="professional-project-item" key={project.id}>
     <div className="professional-project-summary"><div><h4><a href={openWedding(project.id)}>{project.name}</a></h4><p>{displayDate(project.date)}</p></div>
       <a className="focus-secondary" href={openWedding(project.id)}>Open wedding</a></div>

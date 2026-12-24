@@ -14,7 +14,7 @@ import (
 const professionalActiveProjects = `WITH active_projects AS (
 	SELECT w.id,w.name,w.wedding_date,w.time_zone,
 		(m.role='owner' OR m.finance_access IN ('view','edit')) AS money,
-		(now() AT TIME ZONE w.time_zone)::date AS today
+		m.person_id,(now() AT TIME ZONE w.time_zone)::date AS today
 	FROM professional_organization_weddings p
 	JOIN professional_organizations o ON o.id=p.organization_id
 	JOIN weddings w ON w.id=p.wedding_id
@@ -77,7 +77,10 @@ type professionalOperationsTask struct {
 	Due         string `json:"due"`
 	Overdue     bool   `json:"overdue"`
 	DueToday    bool   `json:"dueToday"`
-	Revision    int    `json:"revision"`
+	// Soon is due within a week. Only the account's own list sets it and New.
+	Soon     bool `json:"soon,omitempty"`
+	New      bool `json:"new,omitempty"`
+	Revision int  `json:"revision"`
 	// Assignee is empty unless that person currently belongs to the wedding.
 	Assignee string `json:"assignee"`
 }

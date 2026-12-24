@@ -194,6 +194,9 @@ var paymentStagesMigration string
 //go:embed migrations/059_vendor_directory.sql
 var vendorDirectoryMigration string
 
+//go:embed migrations/060_task_alerts.sql
+var taskAlertsMigration string
+
 var (
 	errWorkspaceNotFound    = errors.New("record not found or access denied")
 	errWorkspaceConflict    = errors.New("record changed or no longer available")
@@ -246,7 +249,7 @@ func (s *workspaceStore) migrate(ctx context.Context) error {
 		workspaceGuestLabelsMigration, workspaceBudgetMigration, workspaceInvitationMigration, workspaceInvitationPublishingMigration, familyPassMigration, familyPassAccessMigration,
 		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration, weddingTeamAccessMigration, delegatedFamilyInvitesMigration,
 		paymentPayersMigration, invitationFunnelMigration, invitationPlanMigration, invitationShareMigration, invitationUpgradeMigration, saveTheDateDesignMigration, coupleNamesMigration, accountSigninsMigration, roomPlannerMigration, roomHotelsMigration, roomBookingDetailsMigration, stayDatesMigration, guestPhoneMigration, travelDepartureMigration,
-		weddingPhotosMigration, guestPagePhotoNameMigration, invitationCouplePhotoMigration, invitationPreviewLinkMigration, professionalOrganizationsMigration, professionalWeddingsMigration, professionalTemplatesMigration, invitationRemindersMigration, professionalClientPortalsMigration, professionalCreditsMigration, professionalOnboardingMigration, professionalCampaignsMigration, professionalPilotReviewMigration, rsvpLinkSentMigration, pickupDriverPhoneMigration, rsvpLinkAddressesMigration, rsvpGuestListMigration, paymentStagesMigration, vendorDirectoryMigration,
+		weddingPhotosMigration, guestPagePhotoNameMigration, invitationCouplePhotoMigration, invitationPreviewLinkMigration, professionalOrganizationsMigration, professionalWeddingsMigration, professionalTemplatesMigration, invitationRemindersMigration, professionalClientPortalsMigration, professionalCreditsMigration, professionalOnboardingMigration, professionalCampaignsMigration, professionalPilotReviewMigration, rsvpLinkSentMigration, pickupDriverPhoneMigration, rsvpLinkAddressesMigration, rsvpGuestListMigration, paymentStagesMigration, vendorDirectoryMigration, taskAlertsMigration,
 	}
 	for i, migration := range migrations {
 		version := i + 1
@@ -613,8 +616,8 @@ func (s *workspaceStore) addTask(ctx context.Context, wedding, actor string, tas
 	}
 	var id string
 	err := scanWorkspace(s.db.QueryRowContext(ctx, `
-		INSERT INTO wedding_tasks (wedding_id, title, function_id, assignee_id, due_date, claimable)
-		SELECT wedding_id, $3, $4, $5, $6, $7 FROM wedding_memberships
+		INSERT INTO wedding_tasks (wedding_id, title, function_id, assignee_id, due_date, claimable, assignee_unseen)
+		SELECT wedding_id, $3, $4, $5, $6, $7, COALESCE($5::uuid <> person_id, false) FROM wedding_memberships
 		WHERE wedding_id = $1 AND account_id = $2 AND role IN ('owner', 'co-organizer')
 		RETURNING id`, wedding, actor, strings.TrimSpace(task.Title), task.Function, task.Assignee, task.Due, task.Claimable), &id)
 	return id, err
@@ -644,7 +647,7 @@ func (s *workspaceStore) listTasks(ctx context.Context, wedding, actor string) (
 
 func (s *workspaceStore) claimTask(ctx context.Context, wedding, actor, task string) (assignee string, err error) {
 	err = scanWorkspace(s.db.QueryRowContext(ctx, `
-		UPDATE wedding_tasks t SET assignee_id = m.person_id, claimed_by = m.account_id, claimed_at = now(), revision = t.revision + 1
+		UPDATE wedding_tasks t SET assignee_id = m.person_id, claimed_by = m.account_id, claimed_at = now(), assignee_unseen = false, revision = t.revision + 1
 		FROM wedding_memberships m
 		WHERE t.wedding_id = $1 AND t.id = $3 AND t.claimable AND t.assignee_id IS NULL AND NOT t.done
 		AND m.wedding_id = t.wedding_id AND m.account_id = $2
@@ -684,7 +687,8 @@ func (s *workspaceStore) setTaskDone(ctx context.Context, wedding, actor, task s
 func (s *workspaceStore) reassignTask(ctx context.Context, wedding, actor, task string, revision int, assignee *string) (int, error) {
 	var next int
 	err := scanWorkspace(s.db.QueryRowContext(ctx, `
-		UPDATE wedding_tasks t SET assignee_id = $5, claimed_by = NULL, claimed_at = NULL, revision = t.revision + 1
+		UPDATE wedding_tasks t SET assignee_id = $5, claimed_by = NULL, claimed_at = NULL,
+			assignee_unseen = COALESCE($5::uuid <> m.person_id AND ($5::uuid IS DISTINCT FROM t.assignee_id OR t.assignee_unseen), false), revision = t.revision + 1
 		FROM wedding_memberships m
 		WHERE t.wedding_id = $1 AND t.id = $3 AND t.revision = $4 AND m.wedding_id = t.wedding_id
 		AND m.account_id = $2 AND m.role IN ('owner', 'co-organizer')

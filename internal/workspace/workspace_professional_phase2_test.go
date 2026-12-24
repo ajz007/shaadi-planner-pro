@@ -260,6 +260,62 @@ func TestProfessionalPhase2(t *testing.T) {
 	}
 	exec("UPDATE wedding_memberships SET finance_access='none' WHERE wedding_id=$1 AND account_id=$2", source, staff.id)
 	exec("DELETE FROM wedding_contracts WHERE wedding_id=ANY(ARRAY[$1,$2,$3]::uuid[])", source, unassigned, other)
+	// Everyone has one list of their own tasks across weddings, and hears about those others gave them.
+	work := func(who user) string {
+		t.Helper()
+		var data professionalMyWork
+		decode(get(path+"/my-work", who, 200), &data)
+		var home struct {
+			Organizations []professionalOrganization
+		}
+		decode(get(strings.TrimSuffix(root, "/organizations/"), who, 200), &home)
+		result := ""
+		for _, o := range home.Organizations {
+			if o.ID == org {
+				result = fmt.Sprintf("late %d new %d:", o.Late, o.New)
+			}
+		}
+		for _, task := range data.Tasks {
+			result += " " + task.Title
+			if task.New {
+				result += "*"
+			}
+		}
+		return result
+	}
+	expectWork := func(who user, want string) {
+		t.Helper()
+		if got := work(who); got != want {
+			t.Fatalf("my work\n got %s\nwant %s", got, want)
+		}
+	}
+	expectWork(staff, "late 1 new 0: Review checklist")
+	expectWork(owner, "late 0 new 0:")
+	addTask := func(w, title, due, assignee string, who user) string {
+		t.Helper()
+		var created struct{ ID string }
+		decode(post(weddingRoot+w+"/tasks", fmt.Sprintf(`{"title":%q,"due":%s,"assignee":%s}`, title, due, assignee), who, 201), &created)
+		return created.ID
+	}
+	quoted := func(value string) string { return `"` + value + `"` }
+	given := addTask(source, "Given", "null", quoted(person), owner)
+	addTask(source, "Own idea", quoted(today.AddDate(0, 0, 60).Format(time.DateOnly)), quoted(person), staff)
+	expectWork(staff, "late 1 new 1: Review checklist Own idea Given*")
+	// Moving it away and back makes it new again; acknowledging leaves its version alone.
+	post(weddingRoot+source+"/reassign", fmt.Sprintf(`{"task":%q,"revision":1,"assignee":null}`, given), owner, 200)
+	expectWork(staff, "late 1 new 0: Review checklist Own idea")
+	post(weddingRoot+source+"/reassign", fmt.Sprintf(`{"task":%q,"revision":2,"assignee":%q}`, given, person), owner, 200)
+	post(path+"/my-work/seen", fmt.Sprintf(`{"tasks":[%q]}`, given), owner, 204)
+	expectWork(staff, "late 1 new 1: Review checklist Own idea Given*")
+	post(path+"/my-work/seen", `{"tasks":["nonsense"]}`, staff, 422)
+	post(path+"/my-work/seen", fmt.Sprintf(`{"tasks":[%q]}`, given), outsider, 404)
+	post(path+"/my-work/seen", fmt.Sprintf(`{"tasks":[%q]}`, given), staff, 204)
+	expectWork(staff, "late 1 new 0: Review checklist Own idea Given")
+	post(weddingRoot+source+"/complete", fmt.Sprintf(`{"task":%q,"revision":3,"done":true}`, given), staff, 200)
+	expectWork(staff, "late 1 new 0: Review checklist Own idea")
+	get(path+"/my-work", outsider, 404)
+	get(otherPath+"/my-work", staff, 404)
+	exec("DELETE FROM wedding_tasks WHERE wedding_id=$1 AND title IN ('Given','Own idea')", source)
 	// The agency's vendor list: the whole team reads and edits it, and only the owner removes.
 	list := func(who user) []professionalVendor {
 		t.Helper()
