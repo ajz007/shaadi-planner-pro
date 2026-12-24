@@ -14,3 +14,6 @@
 .couple-editor-wishes li { padding: .8rem 0; border-top: 1px solid #dadfd2; }
 .couple-editor-wishes li > div { display: flex; flex-wrap: wrap; gap: .5rem; }
 .couple-editor-wish { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.couple-editor-option { display: flex; align-items: end; gap: .5rem; }
+.couple-editor-option > label { flex: 1; min-width: 0; }
+.couple-editor-option > button { margin-bottom: .65rem; }

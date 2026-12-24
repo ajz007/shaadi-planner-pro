@@ -49,12 +49,14 @@ type couplePage struct {
 	// Wishes turns on the wall; CheckWishes holds each wish until an organizer shows it.
 	Wishes      bool `json:"wishes"`
 	CheckWishes bool `json:"checkWishes"`
+	// Quiz is empty for guests, who get their own view of it.
+	Quiz []coupleQuestion `json:"quiz,omitempty"`
 }
 
 // clean tidies the page's text and reports whether it can be saved. Lines
 // without the honest version are left out.
 func (p *couplePage) clean() bool {
-	ok := cleanText(&p.Headline, 80, false) && cleanText(&p.Welcome, 240, true) && cleanText(&p.Place, 80, false) && cleanText(&p.Forfeit, 120, false)
+	ok := cleanText(&p.Headline, 80, false) && cleanText(&p.Welcome, 240, true) && cleanText(&p.Place, 80, false) && cleanText(&p.Forfeit, 120, false) && cleanCoupleQuiz(p.Quiz)
 	for _, person := range []*couplePerson{&p.Bride, &p.Groom} {
 		ok = ok && cleanText(&person.Name, 30, false) && cleanText(&person.City, 60, false) &&
 			slices.Contains(coupleLooks, person.Look) && person.Skin >= 1 && person.Skin <= 4 && len(person.Facts) <= maxCoupleFacts
@@ -207,12 +209,13 @@ func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) 
 	var wedding, link string
 	var raw []byte
 	var result struct {
-		Date     string         `json:"date"`
-		TimeZone string         `json:"timeZone"`
-		Page     couplePage     `json:"page"`
-		Contest  *coupleContest `json:"contest,omitempty"`
-		Wishes   []coupleWish   `json:"wishes,omitempty"`
-		Agency   *agencyBrand   `json:"agency,omitempty"`
+		Date     string          `json:"date"`
+		TimeZone string          `json:"timeZone"`
+		Page     couplePage      `json:"page"`
+		Contest  *coupleContest  `json:"contest,omitempty"`
+		Wishes   []coupleWish    `json:"wishes,omitempty"`
+		Quiz     []guestQuestion `json:"quiz,omitempty"`
+		Agency   *agencyBrand    `json:"agency,omitempty"`
 	}
 	// The same rules as the household's RSVP page, which has to show at least one function.
 	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT w.id,l.id,w.wedding_date::text,w.time_zone,c.content
@@ -229,6 +232,11 @@ func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) 
 	}
 	if err == nil && result.Page.Wishes {
 		result.Wishes, err = loadCoupleWishes(ctx, tx, wedding, link)
+	}
+	if err == nil {
+		result.Quiz, err = loadCoupleQuiz(ctx, tx, wedding, link, result.Page.Quiz)
+		// The page's own copy has the right answers in it.
+		result.Page.Quiz = nil
 	}
 	if err == nil {
 		result.Agency, err = a.guestBrand(ctx, tx, wedding)

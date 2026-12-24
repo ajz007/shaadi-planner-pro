@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { coupleSides, defaultForfeit, joinPoints, replyPoints, wishPoints } from './model'
+import { answerPoints, coupleSides, defaultForfeit, joinPoints, replyPoints, wishPoints } from './model'
 import type { CoupleContest, CouplePageContent, CoupleScore, CoupleSide } from './model'
 
 const families = (count: number) => count === 0 ? 'Nobody here yet' : count === 1 ? '1 family' : count + ' families'
@@ -8,11 +8,11 @@ const families = (count: number) => count === 0 ? 'Nobody here yet' : count === 
 // preview, the sides can't be picked. While a pick is saving the buttons only
 // ignore presses, because switching them off would lose the keyboard's place.
 // A visitor from the public link has no part in it, and only sees the score.
-export function Contest({ page, contest: given, visitor, over, onJoin, busy, error, reply, heading: Heading }: {
-  page: CouplePageContent; contest: CoupleContest | CoupleScore; visitor?: boolean; over: boolean; onJoin?: (side: CoupleSide) => void
+export function Contest({ page, contest: given, questions = 0, visitor, over, onJoin, busy, error, reply, heading: Heading }: {
+  page: CouplePageContent; contest: CoupleContest | CoupleScore; questions?: number; visitor?: boolean; over: boolean; onJoin?: (side: CoupleSide) => void
   busy?: boolean; error?: string; reply?: ReactNode; heading: 'h2' | 'h4'
 }) {
-  const contest: CoupleContest = { replied: false, wished: false, ...given }
+  const contest: CoupleContest = { replied: false, wished: false, answered: 0, ...given }
   const teams = coupleSides(page).map(side => ({ side, ...contest[side], name: 'Team ' + (page[side].name.trim() || 'Name') }))
   const [first, second] = teams
   const joined = teams.find(team => team.side === contest.side)
@@ -41,6 +41,8 @@ export function Contest({ page, contest: given, visitor, over, onJoin, busy, err
       <li className={joined ? 'is-done' : undefined}><b>{joinPoints}</b><span>{joined ? 'You joined a side' : 'Join a side'}</span></li>
       <li className={contest.replied ? 'is-done' : undefined}><b>{replyPoints}</b><span>{contest.replied ? 'You replied to your invitation' : 'Reply to your invitation, whether or not you can come'}</span></li>
       {page.wishes && <li className={contest.wished ? 'is-done' : undefined}><b>{wishPoints}</b><span>{contest.wished ? 'You wrote a wish' : 'Write a wish further down'}</span></li>}
+      {questions > 0 && <li className={contest.answered >= questions ? 'is-done' : undefined}><b>{answerPoints}</b><span>{contest.answered >= questions ? 'You answered the quiz, ' + answerPoints + ' for each question'
+        : 'Each quiz answer, right or wrong' + (contest.answered ? '. You’ve answered ' + contest.answered + ' of ' + questions : '')}</span></li>}
     </ul>}
     {!over && joined && !contest.replied && reply}
   </div></section>

@@ -26,7 +26,8 @@ export function WishStep({ token, ask, name, onSkip }: { token: string; ask: Cou
   if (sent) return <section className="couple-ask">
     <h2 ref={title} tabIndex={-1}>Your wish is on its way to {names}</h2>
     <p>{ask.checkWishes ? 'They read each wish before other invited families can see it.' : 'Other invited families can read it on the couple’s page.'}
-      {side ? ' It earned points for Team ' + ask[side] + '.' : sent.contest && ' Pick a side there to make your family’s points count.'}</p>
+      {/* After the wedding day the score is final, and a wish no longer counts. */}
+      {sent.contest?.wished && (side ? ' It earned points for Team ' + ask[side] + '.' : ' Pick a side there to make your family’s points count.')}</p>
     <a className="couple-ask-button" href={'/couple#' + token}>See the couple’s page</a>
   </section>
   return <section className="couple-ask">
