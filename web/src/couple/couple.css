@@ -42,8 +42,8 @@
 .couple-earn .is-done b { border-style: solid; background: #ffcf24; color: #2a0a2c; }
 .couple-contest .couple-button { margin-top: 1.2rem; }
 :is(.couple-contest, .couple-wall) .couple-alert { color: #ffcf24; font-weight: 800; }
-.couple-bio, .couple-quiz, .couple-shoes, .couple-wall, .couple-reply { position: relative; padding: 3rem 1rem 3.5rem; background: var(--band); }
-.couple-bio::before, .couple-quiz::before, .couple-shoes::before, .couple-wall::before, .couple-reply::before { content: ""; position: absolute; inset: -15px 0 auto; height: 16px; background: radial-gradient(circle at 16px 16px, var(--band) 15.5px, transparent 16px) 0 0 / 32px 16px repeat-x; }
+.couple-bio, .couple-quiz, .couple-shoes, .couple-wall, .couple-functions, .couple-reply { position: relative; padding: 3rem 1rem 3.5rem; background: var(--band); }
+.couple-bio::before, .couple-quiz::before, .couple-shoes::before, .couple-wall::before, .couple-functions::before, .couple-reply::before { content: ""; position: absolute; inset: -15px 0 auto; height: 16px; background: radial-gradient(circle at 16px 16px, var(--band) 15.5px, transparent 16px) 0 0 / 32px 16px repeat-x; }
 .couple-bio { --band: #ffcf24; }
 .couple-pair { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
 .couple-card { min-width: 0; padding: 1.1rem 1.2rem; border-radius: 1.25rem; background: #fff6e4; }
@@ -115,6 +115,13 @@
 .couple-page .couple-remove button { width: auto; min-height: 2.75rem; margin: 0 .8rem 0 0; padding: .3rem 0; border: 0; background: none; color: #8f0050; font: 700 1rem/1.2 "Baloo 2", system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
 .couple-page :is(.couple-reactions, .couple-remove) button:focus-visible { outline: 3px solid #b8005f; outline-offset: 2px; }
 .couple-page button.couple-button { width: auto; min-height: 3rem; margin: 1.4rem 0 0; border: 0; font: 800 1.06rem/1.2 "Baloo 2", system-ui, sans-serif; cursor: pointer; }
+.couple-functions { --band: #ffcf24; }
+.couple-page .couple-functions ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 1.3rem 0 0; padding: 0; list-style: none; }
+.couple-functions li { min-width: 0; padding: 1.1rem 1.2rem; border-radius: 1.25rem; background: #fff6e4; overflow-wrap: anywhere; }
+.couple-functions li :is(h3, h4) { font-size: 1.7rem; }
+.couple-functions li p { margin-top: .3rem; font-size: 1.06rem; }
+.couple-functions li .couple-truth { margin-top: .7rem; color: #8f0050; font: 700 1.2rem/1.35 Kalam, "Baloo 2", cursive; }
+.couple-page .couple-functions a { display: inline-flex; align-items: center; min-height: 2.75rem; color: #8f0050; font-weight: 800; }
 .couple-reply { --band: #00807b; color: #fff; }
 .couple-reply p { margin: .6rem 0 1.4rem; font-size: 1.15rem; }
 .couple-page .couple-button { display: inline-block; padding: .85rem 1.4rem; border-radius: .9rem; background: #ffcf24; color: #2a0a2c; font-weight: 800; text-decoration: none; }
@@ -126,7 +133,7 @@
   .couple-questions { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); align-items: start; }
   .couple-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .couple-page :is(h1, h2) { font-size: 3rem; }
-  .couple-hero, .couple-contest, .couple-bio, .couple-quiz, .couple-shoes, .couple-wall, .couple-reply { padding-inline: 5%; }
+  .couple-hero, .couple-contest, .couple-bio, .couple-quiz, .couple-shoes, .couple-wall, .couple-functions, .couple-reply { padding-inline: 5%; }
   .couple-team strong { font-size: 2.3rem; }
   .couple-page .couple-wishes { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); align-items: start; }
 }
@@ -134,7 +141,7 @@
   .couple-hero .couple-in { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 3.5rem; align-items: center; }
   .couple-road { height: 3.75rem; }
   .couple-say { padding: 1rem 0 5rem; }
-  .couple-bio, .couple-quiz, .couple-shoes, .couple-wall, .couple-reply { padding-block: 4.5rem 5rem; }
+  .couple-bio, .couple-quiz, .couple-shoes, .couple-wall, .couple-functions, .couple-reply { padding-block: 4.5rem 5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .couple-truck.is-honking, .couple-petal { animation: none; } .couple-tug span:first-child { transition: none; } }
 /* The way in, on a household's RSVP page. */

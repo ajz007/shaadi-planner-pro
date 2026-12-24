@@ -105,6 +105,8 @@ func findSharedCouplePage(ctx context.Context, db workspaceQueryer, slug string)
 	// Settings that aren't for visitors: the page doesn't show them, so its data doesn't have them either.
 	// The quiz has the right answers in it, and only invited families can play.
 	shared.Page.CheckWishes, shared.Page.Quiz = false, nil
+	// Functions are only for the families invited to them.
+	shared.Page.Functions, shared.Page.Wear = false, nil
 	if !shared.Page.Contest {
 		shared.Page.Forfeit = ""
 	}

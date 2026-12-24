@@ -54,7 +54,9 @@ func TestCouplePageContent(t *testing.T) {
 				p.Quiz = append(p.Quiz, coupleQuestion{ID: quizID(i), Question: "Who?", Options: []string{"a", "b"}})
 			}
 		},
-		"line break": func(p *couplePage) { p.Place = "Nashik\nIndia" },
+		"long wear line":          func(p *couplePage) { p.Wear = map[string]string{quizID(1): strings.Repeat("a", 121)} },
+		"wear without a function": func(p *couplePage) { p.Wear = map[string]string{"sangeet": "Red"} },
+		"line break":              func(p *couplePage) { p.Place = "Nashik\nIndia" },
 	} {
 		page := sampleCouplePage()
 		change(&page)
@@ -594,6 +596,51 @@ func TestCouplePage(t *testing.T) {
 	if quiz := quizOf(token); len(quiz.Quiz) != 1 || quiz.Contest.Answered != 0 || quiz.Contest.Groom.Points != before {
 		t.Fatalf("after taking a question out: %+v", quiz)
 	}
+
+	// A household sees the functions it is invited to, with what to wear, and
+	// nothing about the others: not their lines either.
+	var secret, other string
+	for name, id := range map[string]*string{"Pithi": &secret, "Cocktails": &other} {
+		if err := store.db.QueryRowContext(ctx, `INSERT INTO wedding_functions (wedding_id, name, venue, starts_at, family_only)
+			VALUES ($1, $2, 'Terrace', '2027-11-30T10:00:00+05:30', $3) RETURNING id`, wedding, name, name == "Pithi").Scan(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`INSERT INTO wedding_rsvp_invitations (wedding_id, link_id, guest_id, function_id) VALUES ($1, $2, $3, $4)`, wedding, link, guest, secret)
+	contested.Wear = map[string]string{function: " Your best ", secret: "Old yellow", other: ""}
+	save(owner, contested, true, 12, 200)
+	functionsOf := func() (functions []coupleFunction) {
+		t.Helper()
+		var raw json.RawMessage
+		send("POST", map[string]string{"token": token}, origin, app.guestCouplePage, 200, &raw)
+		var view struct{ Functions []coupleFunction }
+		if err := json.Unmarshal(raw, &view); err != nil {
+			t.Fatal(err)
+		}
+		if len(view.Functions) < 2 && (strings.Contains(string(raw), "yellow") || strings.Contains(string(raw), secret)) {
+			t.Fatalf("a hidden function was sent: %s", raw)
+		}
+		return view.Functions
+	}
+	if got := functionsOf(); len(got) != 0 {
+		t.Fatalf("functions that are off: %+v", got)
+	}
+	contested.Functions = true
+	save(owner, contested, true, 13, 200)
+	if got := functionsOf(); len(got) != 1 || got[0].Name != "Wedding" || got[0].Wear != "Your best" {
+		t.Fatalf("functions: %+v", got)
+	}
+	exec("UPDATE wedding_rsvp_invitations SET allow_family_only=true WHERE function_id=$1", secret)
+	if got := functionsOf(); len(got) != 2 || got[0].Name != "Pithi" || got[0].Wear != "Old yellow" || got[0].Venue != "Terrace" {
+		t.Fatalf("functions with a family-only one: %+v", got)
+	}
+	body, _ := public(share(owner, map[string]bool{"enabled": true}, 200).URL, 200)
+	for _, private := range []string{function, "Your best", "yellow", "Terrace", `"functions":true`} {
+		if strings.Contains(body, private) {
+			t.Fatalf("the public link sent %q: %s", private, body)
+		}
+	}
+	exec("DELETE FROM wedding_functions WHERE wedding_id=$1 AND id<>$2", wedding, function)
 
 	// The page ends with whatever ends the household's RSVP link.
 	for _, step := range []struct{ off, on string }{

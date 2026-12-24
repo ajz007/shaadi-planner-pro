@@ -318,7 +318,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <InvitationStudio key={wedding.id} wedding={wedding} rsvpHref={invitationOnly ? undefined : href('Guest RSVP')}
           upgradable={invitationOnly && wedding.paid && organizer && !preview} onDateChanged={refresh} /></Suspense>
       : section === 'Couple Page' ? <Suspense fallback={<LoadingNotice>Opening the couple’s page…</LoadingNotice>}>
-        <CouplePageEditor key={wedding.id} wedding={wedding} rsvpHref={href('Guest RSVP')} /></Suspense>
+        <CouplePageEditor key={wedding.id} wedding={wedding} functions={functions} rsvpHref={href('Guest RSVP')} /></Suspense>
       : section === 'Guest RSVP' ? <WorkspaceRSVP key={rsvpHousehold} wedding={wedding} functions={functions} people={people}
         invitationHref={href('Digital Invitation')} guestsHref={href('Guest List')} functionsHref={href('Functions & Events')} followUpHref={href('RSVP Follow-up')} initialHousehold={rsvpHousehold} />
       : section === 'Transportation' ? <WorkspaceTransport wedding={wedding} people={people} workbookView={workbookView}

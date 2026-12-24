@@ -4,8 +4,10 @@ import { Contest } from './couple/Contest'
 import { CouplePageView } from './couple/CouplePage'
 import { defaultForfeit, defaultHeadline, defaultWelcome, inOrder, looks, maxFacts, skins, starterPage } from './couple/model'
 import type { CoupleFact, CouplePageContent, CouplePerson, CoupleScore } from './couple/model'
+import { Functions } from './couple/Functions'
 import { Quiz } from './couple/Quiz'
 import { Wall } from './couple/Wall'
+import { CoupleFunctionFields } from './CoupleFunctionFields'
 import { CoupleQuizFields } from './CoupleQuizFields'
 import { CouplePublicLink } from './CouplePublicLink'
 import type { CoupleShare } from './CouplePublicLink'
@@ -62,7 +64,7 @@ function PersonFields({ side, person, onChange }: { side: 'Bride' | 'Groom'; per
   </section>
 }
 
-export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding']; rsvpHref: string }) {
+export function CouplePageEditor({ wedding, functions, rsvpHref }: { wedding: Plan['wedding']; functions: Plan['functions']; rsvpHref: string }) {
   const { request } = useWorkspaceData()
   const path = '/weddings/' + wedding.id
   const [page, setPage] = useState<CouplePageContent>()
@@ -158,6 +160,7 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
             {page.wishes && <label className="focus-field focus-check"><span><input type="checkbox" checked={page.checkWishes} onChange={event => change({ checkWishes: event.target.checked })} /> Check each wish before other guests see it</span></label>}
             <p className="focus-note">Once guests write, their wishes appear at the top of this page. You can hide any of them, and each family can write up to 10.</p>
           </section>
+          <CoupleFunctionFields page={page} functions={functions} timeZone={wedding.timeZone} onChange={change} />
           <section className="focus-card focus-compose">
             <h2>{live ? 'Guests can see this page' : 'Guests can’t see this page yet'}</h2>
             <label className="focus-field focus-check"><span><input type="checkbox" checked={enabled} onChange={event => { setEnabled(event.target.checked); setSaved('') }} /> Show the page to guests</span></label>
@@ -174,7 +177,9 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
       <div tabIndex={0} role="region" aria-label="Page preview, scrollable"><CouplePageView page={page} date={wedding.date} timeZone={wedding.timeZone} preview
         contest={page.contest && <Contest page={page} contest={{ ...score, replied: false, wished: false, answered: 0, found: false }} questions={preview.length} over={false} heading="h4" />}
         quiz={preview.length > 0 && <Quiz questions={preview} heading="h4" />}
-        wall={page.wishes && <Wall page={page} wishes={[]} heading="h4" />} /></div>
+        wall={page.wishes && <Wall page={page} wishes={[]} heading="h4" />}
+        functions={page.functions && functions.length > 0 && <Functions functions={functions.map(fn => ({ name: fn.name, startsAt: fn.startsAt, venue: fn.venue, mapUrl: '', wear: page.wear?.[fn.id]?.trim() ?? '' }))}
+          timeZone={wedding.timeZone} heading="h4" />} /></div>
     </section>
   </div>
 }

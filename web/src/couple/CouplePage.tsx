@@ -5,6 +5,8 @@ import type { AgencyBrand } from '../AgencyBrand'
 import { useFonts } from '../invitation/effects'
 import { Portrait, Truck } from './art'
 import { Contest } from './Contest'
+import { Functions } from './Functions'
+import type { CoupleFunction } from './Functions'
 import { blowHorn } from './horn'
 import { Quiz } from './Quiz'
 import { coupleRequest } from './request'
@@ -36,10 +38,10 @@ function Biodata({ person, heading: Heading }: { person: CouplePerson; heading: 
 }
 
 // preview is the couple's own view while they write: its headings sit below
-// the planner page's. contest, quiz, wall and reply are
-// what a guest finds there. onFindShoes saves that a family found the shoes.
-export function CouplePageView({ page, date, timeZone, contest, quiz, wall, reply, onFindShoes, preview }: {
-  page: CouplePageContent; date: string; timeZone: string; contest?: ReactNode; quiz?: ReactNode; wall?: ReactNode; reply?: ReactNode; onFindShoes?: () => Promise<string>; preview?: boolean
+// the planner page's. contest, quiz, wall, functions and
+// reply are what a guest finds there. onFindShoes saves that a family found the shoes.
+export function CouplePageView({ page, date, timeZone, contest, quiz, wall, functions, reply, onFindShoes, preview }: {
+  page: CouplePageContent; date: string; timeZone: string; contest?: ReactNode; quiz?: ReactNode; wall?: ReactNode; functions?: ReactNode; reply?: ReactNode; onFindShoes?: () => Promise<string>; preview?: boolean
 }) {
   useFonts(fonts)
   const id = useId()
@@ -77,11 +79,12 @@ export function CouplePageView({ page, date, timeZone, contest, quiz, wall, repl
     {quiz}
     {page.shoes && <Shoes bride={page.bride.name.trim() || 'The bride'} groom={page.groom.name.trim() || 'the groom'} onFind={onFindShoes} heading={Section} />}
     {wall}
+    {functions}
     {reply && <section className="couple-reply"><div className="couple-in">{reply}</div></section>}
   </div>
 }
 
-type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; contest?: CoupleContest; wishes?: CoupleWish[]; quiz?: GuestQuestion[]; agency?: AgencyBrand }
+type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; contest?: CoupleContest; wishes?: CoupleWish[]; quiz?: GuestQuestion[]; functions?: CoupleFunction[]; agency?: AgencyBrand }
 
 // Loads the page, and names the browser tab after the couple.
 function useCouplePage<T extends { page: CouplePageContent }>(path: string, token: string, missing: string) {
@@ -171,8 +174,9 @@ export function LiveCouplePage({ token }: { token: string }) {
       quiz={data.quiz && <Quiz questions={data.quiz} answer={answer} heading="h2" />}
       onFindShoes={data.contest && !data.contest.found ? findShoes : undefined}
       wall={data.page.wishes && <Wall page={data.page} wishes={data.wishes ?? []} heading="h2" actions={actions} />}
+      functions={data.functions && <Functions functions={data.functions} timeZone={data.timeZone} heading="h2" />}
       reply={<><h2>{over ? 'Thank you for coming' : 'So, are you coming?'}</h2>
-        <p>Your invitation has the functions, times and places for your family.</p>{invitation}</>} />
+        <p>{data.functions ? 'Your invitation is where you reply for each person and function.' : 'Your invitation has the functions, times and places for your family.'}</p>{invitation}</>} />
     <PlannedBy brand={data.agency} />
   </main>
 }
