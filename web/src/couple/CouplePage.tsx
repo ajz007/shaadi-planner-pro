@@ -1,0 +1,113 @@
+import { useEffect, useId, useState } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import { PlannedBy } from '../AgencyBrand'
+import type { AgencyBrand } from '../AgencyBrand'
+import { useFonts } from '../invitation/effects'
+import { Portrait, Truck } from './art'
+import { blowHorn } from './horn'
+import { defaultHeadline, defaultWelcome, inOrder } from './model'
+import type { CouplePageContent, CouplePerson } from './model'
+import './couple.css'
+
+const fonts = 'https://fonts.googleapis.com/css2?family=Modak&family=Baloo+2:wght@500;700;800&family=Kalam:wght@700&display=swap'
+const longDate = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+// Whole days from today, where the wedding is, to its date.
+function daysLeft(date: string, zone: string) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  return Math.round((Date.parse(date) - Date.parse(today)) / 864e5)
+}
+const countdown = (days: number) => days > 1 ? days + ' days to go!' : days === 1 ? 'It’s tomorrow!' : days === 0 ? 'It’s today!' : 'They did it!'
+
+function Biodata({ person, heading: Heading }: { person: CouplePerson; heading: 'h3' | 'h4' }) {
+  return <article className="couple-card">
+    <header><Portrait person={person} /><div><Heading>{person.name}</Heading>{person.city && <p>{person.city}</p>}</div></header>
+    {person.facts.length > 0 && <dl>{person.facts.map((fact, index) => <div key={index}>
+      {fact.label && <dt>{fact.label}</dt>}
+      {fact.said && <dd><s>{fact.said}</s></dd>}
+      <dd className="couple-truth">{fact.truth}</dd>
+    </div>)}</dl>}
+  </article>
+}
+
+// preview is the couple's own view while they write: its headings sit below
+// the planner page's, and reply is what a guest would find there.
+export function CouplePageView({ page, date, timeZone, reply, preview }: {
+  page: CouplePageContent; date: string; timeZone: string; reply?: ReactNode; preview?: boolean
+}) {
+  useFonts(fonts)
+  const id = useId()
+  const [honking, setHonking] = useState(0)
+  const people = inOrder(page)
+  const [first, second] = people.map(person => person.name.trim() || 'Name')
+  const [, month, day] = date.split('-')
+  const plate = [...first][0].toUpperCase() + [...second][0].toUpperCase() + ' ' + day + ' ' + month
+  const Title = preview ? 'h3' : 'h1', Section = preview ? 'h4' : 'h2'
+  // Lines still being written, without the honest version, wait until it is there.
+  const written = people.map(person => ({ ...person, name: person.name.trim() || 'Name', facts: person.facts.filter(fact => fact.truth.trim()) }))
+  const honk = (event: MouseEvent<HTMLElement>) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    // A press from the keyboard has no position, so the flowers start from the button.
+    blowHorn(event.clientX || box.x + box.width / 2, event.clientY || box.y)
+    setHonking(count => count + 1)
+  }
+  return <div className="couple-page">
+    <section className="couple-hero"><div className="couple-rays" /><div className="couple-road" /><div className="couple-in">
+      {/* The key restarts the shake on every press. */}
+      <div key={honking} className={'couple-truck' + (honking ? ' is-honking' : '')} onClick={honk}>
+        <Truck people={people} names={first + ' weds ' + second} plate={plate} id={id} /></div>
+      <div className="couple-say">
+        <Title>{page.headline.trim() || defaultHeadline}</Title>
+        <p>{longDate.format(new Date(date + 'T00:00:00Z'))}{page.place.trim() && ', ' + page.place.trim()}. <strong>{countdown(daysLeft(date, timeZone))}</strong></p>
+        <p className="couple-welcome">{page.welcome.trim() || defaultWelcome}</p>
+        <button type="button" className="couple-horn" onClick={honk}>Horn OK please!</button>
+      </div>
+    </div></section>
+    <section className="couple-bio"><div className="couple-in">
+      <Section>{written.some(person => person.facts.some(fact => fact.said)) ? 'The biodata, corrected' : 'Meet the two of us'}</Section>
+      <div className="couple-pair">{written.map((person, index) => <Biodata key={index} person={person} heading={preview ? 'h4' : 'h3'} />)}</div>
+    </div></section>
+    {reply && <section className="couple-reply"><div className="couple-in">{reply}</div></section>}
+  </div>
+}
+
+type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; agency?: AgencyBrand }
+
+// What guests see at /couple, with their household's own RSVP link token.
+export function LiveCouplePage({ token }: { token: string }) {
+  const [data, setData] = useState<GuestCouplePage>()
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/guest-couple-page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
+      body: JSON.stringify({ token }), signal: controller.signal })
+      .then(response => {
+        if (response.status === 404) throw new Error('This page isn’t available right now. Your invitation may still open.')
+        if (!response.ok) throw new Error('This page can’t be opened right now. Try again in a minute.')
+        return response.json() as Promise<GuestCouplePage>
+      })
+      .then(result => { if (!controller.signal.aborted) setData(result) })
+      .catch(error => { if (!controller.signal.aborted) setError(error instanceof TypeError ? 'Could not open the page. Check your connection and try again.' : error.message) })
+    return () => controller.abort()
+  }, [token, attempt])
+  const names = data && inOrder(data.page).map(person => person.name).join(' weds ')
+  useEffect(() => {
+    if (!names) return
+    const title = document.title
+    document.title = names
+    return () => { document.title = title }
+  }, [names])
+  const invitation = <a className="couple-button" href={'/rsvp#' + token}>Open your invitation</a>
+  if (!data) return <main className="couple-waiting">
+    <h1>The couple’s page</h1>
+    {error ? <><p role="alert">{error}</p><p><button type="button" onClick={() => { setError(''); setAttempt(count => count + 1) }}>Try again</button></p>
+      <p><a href={'/rsvp#' + token}>Open your invitation</a></p></> : <p role="status">Bringing the truck around…</p>}
+  </main>
+  return <main>
+    <CouplePageView page={data.page} date={data.date} timeZone={data.timeZone}
+      reply={<><h2>{daysLeft(data.date, data.timeZone) < 0 ? 'Thank you for coming' : 'So, are you coming?'}</h2>
+        <p>Your invitation has the functions, times and places for your family.</p>{invitation}</>} />
+    <PlannedBy brand={data.agency} />
+  </main>
+}

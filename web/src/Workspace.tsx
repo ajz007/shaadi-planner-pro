@@ -36,6 +36,7 @@ import type { FinanceAccess } from './WeddingTeamAccess'
 import { EmptyNotice, ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
 
 const InvitationStudio = lazy(() => import('./studio/InvitationStudio').then(module => ({ default: module.InvitationStudio })))
+const CouplePageEditor = lazy(() => import('./CouplePageEditor').then(module => ({ default: module.CouplePageEditor })))
 const FamilyPass = lazy(() => import('./FamilyPass').then(module => ({ default: module.FamilyPass })))
 const WorkspaceWeddingPreview = lazy(() => import('./WeddingInvitationPreview').then(module => ({ default: module.WorkspaceWeddingPreview })))
 
@@ -188,7 +189,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const awaitingCount = guests?.filter(needsReply).length ?? 0
   // Agency staff without finance access still need to know who the vendors are, and send them their call sheets.
   const canSee = (page: string) => invitationOnly ? organizer && !preview && ['Digital Invitation', 'Functions & Events', 'Places'].includes(page)
-    : page === 'Guest RSVP' || page === 'Digital Invitation' ? organizer && !preview
+    : page === 'Guest RSVP' || page === 'Digital Invitation' || page === 'Couple Page' ? organizer && !preview
     : page === 'Invitations' ? canInviteFamily
     : page === 'Vendor Contacts' ? organizer && !preview && (canViewFinance || !!wedding.organization)
     : ['Budget vs Actual', 'Vendor Comparison', 'Vendor Payments', 'Settle Up'].includes(page) ? canViewFinance
@@ -316,6 +317,8 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         {/* A paid Invitation Pack wedding's organizers are offered the Family Pass upgrade in the publish step. */}
         <InvitationStudio key={wedding.id} wedding={wedding} rsvpHref={invitationOnly ? undefined : href('Guest RSVP')}
           upgradable={invitationOnly && wedding.paid && organizer && !preview} onDateChanged={refresh} /></Suspense>
+      : section === 'Couple Page' ? <Suspense fallback={<LoadingNotice>Opening the couple’s page…</LoadingNotice>}>
+        <CouplePageEditor key={wedding.id} wedding={wedding} rsvpHref={href('Guest RSVP')} /></Suspense>
       : section === 'Guest RSVP' ? <WorkspaceRSVP key={rsvpHousehold} wedding={wedding} functions={functions} people={people}
         invitationHref={href('Digital Invitation')} guestsHref={href('Guest List')} functionsHref={href('Functions & Events')} followUpHref={href('RSVP Follow-up')} initialHousehold={rsvpHousehold} />
       : section === 'Transportation' ? <WorkspaceTransport wedding={wedding} people={people} workbookView={workbookView}

@@ -1,0 +1,192 @@
+package workspace
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+
+	"github.com/ajz007/shaadi-planner-pro/internal/httpx"
+)
+
+// The couple page is a playful page about the couple, painted like the back of
+// a truck. Guests open it from their household's RSVP link, so it needs no
+// address of its own and stops working when that link does.
+
+const maxCoupleFacts = 6
+
+// coupleLooks are the drawn characters in web/src/couple/art.tsx.
+var coupleLooks = []string{"bun", "long", "beard", "short", "turban"}
+
+// coupleFact is one line of the biodata: what the parents wrote, crossed out,
+// and the honest version. Said is optional.
+type coupleFact struct {
+	Label string `json:"label"`
+	Said  string `json:"said"`
+	Truth string `json:"truth"`
+}
+
+type couplePerson struct {
+	Name  string       `json:"name"`
+	City  string       `json:"city"`
+	Look  string       `json:"look"`
+	Skin  int          `json:"skin"`
+	Facts []coupleFact `json:"facts"`
+}
+
+type couplePage struct {
+	Bride      couplePerson `json:"bride"`
+	Groom      couplePerson `json:"groom"`
+	BrideFirst bool         `json:"brideFirst"`
+	Headline   string       `json:"headline"`
+	Welcome    string       `json:"welcome"`
+	Place      string       `json:"place"`
+}
+
+// clean tidies the page's text and reports whether it can be saved. Lines
+// without the honest version are left out.
+func (p *couplePage) clean() bool {
+	ok := cleanText(&p.Headline, 80, false) && cleanText(&p.Welcome, 240, true) && cleanText(&p.Place, 80, false)
+	for _, person := range []*couplePerson{&p.Bride, &p.Groom} {
+		ok = ok && cleanText(&person.Name, 30, false) && cleanText(&person.City, 60, false) &&
+			slices.Contains(coupleLooks, person.Look) && person.Skin >= 1 && person.Skin <= 4 && len(person.Facts) <= maxCoupleFacts
+		if !ok {
+			return false
+		}
+		facts := []coupleFact{}
+		for _, fact := range person.Facts {
+			if !cleanText(&fact.Label, 30, false) || !cleanText(&fact.Said, 100, false) || !cleanText(&fact.Truth, 160, false) {
+				return false
+			}
+			if fact.Truth != "" {
+				facts = append(facts, fact)
+			}
+		}
+		person.Facts = facts
+	}
+	return ok
+}
+
+func (a *workspaceHTTP) couplePageSettings(w http.ResponseWriter, r *http.Request, actor string) {
+	if !a.rsvpOrganizer(w, r, actor) {
+		return
+	}
+	// Page is absent until the couple first saves it.
+	var result struct {
+		Page     *couplePage `json:"page,omitempty"`
+		Enabled  bool        `json:"enabled"`
+		Revision int         `json:"revision"`
+	}
+	var raw []byte
+	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT content,enabled,revision FROM wedding_couple_pages
+		WHERE wedding_id=$1 AND `+planningOrganizer, r.PathValue("wedding"), actor), &raw, &result.Enabled, &result.Revision)
+	if err == nil {
+		err = json.Unmarshal(raw, &result.Page)
+	} else if errors.Is(err, errWorkspaceNotFound) {
+		err = nil
+	}
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	httpx.Reply(w, http.StatusOK, result)
+}
+
+func (a *workspaceHTTP) saveCouplePage(w http.ResponseWriter, r *http.Request, actor string) {
+	if !a.rsvpOrganizer(w, r, actor) {
+		return
+	}
+	var input struct {
+		Page     couplePage
+		Enabled  bool
+		Revision int
+	}
+	if !httpx.ReadJSON(w, r, &input) {
+		return
+	}
+	if input.Revision < 0 || !input.Page.clean() {
+		workspaceFailure(w, errWorkspaceInput)
+		return
+	}
+	if input.Enabled && (input.Page.Bride.Name == "" || input.Page.Groom.Name == "") {
+		httpx.Fail(w, http.StatusUnprocessableEntity, "Add both names before showing the page to guests.")
+		return
+	}
+	content, err := json.Marshal(input.Page)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	// Revision 0 is a page never saved before; two first saves at once, or a
+	// save over a newer version, are refused.
+	query := `INSERT INTO wedding_couple_pages (wedding_id,content,enabled) SELECT id,$3,$4 FROM weddings
+		WHERE id=$1 AND $5=0 AND ` + planningOrganizer + ` ON CONFLICT (wedding_id) DO NOTHING RETURNING revision`
+	if input.Revision > 0 {
+		query = `UPDATE wedding_couple_pages SET content=$3,enabled=$4,revision=revision+1,updated_at=now()
+			WHERE wedding_id=$1 AND revision=$5 AND ` + planningOrganizer + ` RETURNING revision`
+	}
+	var revision int
+	err = scanWorkspace(a.store.db.QueryRowContext(r.Context(), query, r.PathValue("wedding"), actor, content, input.Enabled, input.Revision), &revision)
+	if err != nil {
+		workspaceFailure(w, runSheetConflict(err))
+		return
+	}
+	httpx.Reply(w, http.StatusOK, map[string]int{"revision": revision})
+}
+
+// hasCouplePage says whether a household's RSVP page should lead to it.
+func hasCouplePage(ctx context.Context, db workspaceQueryer, wedding string) (shown bool, err error) {
+	err = db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM wedding_couple_pages WHERE wedding_id=$1 AND enabled)", wedding).Scan(&shown)
+	return shown, err
+}
+
+// guestCouplePage answers a guest with the address of a working RSVP link.
+func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) {
+	if !a.matchesHost(r) || r.Header.Get("Origin") != a.origin {
+		httpx.Fail(w, http.StatusForbidden, "Open the couple’s page from your invitation link.")
+		return
+	}
+	var input struct{ Token string }
+	if !httpx.ReadJSON(w, r, &input) {
+		return
+	}
+	if !rsvpToken.MatchString(input.Token) {
+		workspaceFailure(w, errWorkspaceNotFound)
+		return
+	}
+	ctx := r.Context()
+	tx, err := a.store.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	defer tx.Rollback()
+	var wedding string
+	var raw []byte
+	var result struct {
+		Date     string       `json:"date"`
+		TimeZone string       `json:"timeZone"`
+		Page     couplePage   `json:"page"`
+		Agency   *agencyBrand `json:"agency,omitempty"`
+	}
+	// The same rules as the household's RSVP page, which has to show at least one function.
+	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT w.id,w.wedding_date::text,w.time_zone,c.content
+		FROM wedding_rsvp_links l JOIN weddings w ON w.id=l.wedding_id JOIN wedding_couple_pages c ON c.wedding_id=w.id AND c.enabled
+		WHERE `+rsvpAddress+` AND l.revoked_at IS NULL AND l.expires_at>now() AND `+activeGuestWedding+`
+		AND EXISTS (SELECT 1 FROM wedding_rsvp_invitations i JOIN wedding_functions f ON f.wedding_id=i.wedding_id AND f.id=i.function_id
+			WHERE i.wedding_id=l.wedding_id AND i.link_id=l.id AND `+rsvpFunctionVisible+`)`, inviteHash(input.Token)),
+		&wedding, &result.Date, &result.TimeZone, &raw)
+	if err == nil {
+		err = json.Unmarshal(raw, &result.Page)
+	}
+	if err == nil {
+		result.Agency, err = a.guestBrand(ctx, tx, wedding)
+	}
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	httpx.Reply(w, http.StatusOK, result)
+}
