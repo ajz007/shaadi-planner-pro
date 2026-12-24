@@ -97,8 +97,26 @@ export function functionLocalTime(date: string, zone: string) {
   return parts.year + '-' + parts.month + '-' + parts.day + 'T' + parts.hour + ':' + parts.minute
 }
 
+const functionDay = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+// Functions by the wedding's own calendar day. One that runs past midnight stays on the day it starts.
+export function useFunctionDay<T extends { startsAt: string }>(functions: T[], zone: string) {
+  const [chosen, setDay] = useState('')
+  const dayOf = (entry: T) => functionLocalTime(entry.startsAt, zone).slice(0, 10)
+  const days = [...new Set(functions.map(dayOf))].sort()
+  // A day whose last function moved or went away has nothing left to show.
+  const day = days.length > 1 && days.includes(chosen) ? chosen : ''
+  const shown = day ? functions.filter(entry => dayOf(entry) === day) : functions
+  const label = day && functionDay.format(new Date(day + 'T00:00:00Z'))
+  const filter = days.length > 1 && <label className="focus-field">Date<select aria-label="Date" value={day} onChange={event => setDay(event.target.value)}>
+    <option value="">All dates</option>{days.map(value => <option key={value} value={value}>{functionDay.format(new Date(value + 'T00:00:00Z'))}</option>)}
+  </select></label>
+  const count = days.length > 1 && <span className="focus-note" role="status">{day ? `${shown.length} of ${functions.length}` : functions.length} functions</span>
+  return { day, setDay, shown, label, filter, count }
+}
+
 function FunctionEditor({ current, data, people, wedding, save, close }: Props & {
-  current?: FunctionReadiness; close: () => void
+  current?: FunctionReadiness; close: (savedStart?: string) => void
 }) {
   const [required, setRequired] = useState<RequiredPerson[] | null>(current?.people ?? null)
   const [items, setItems] = useState(current?.items ?? [])
@@ -120,7 +138,7 @@ function FunctionEditor({ current, data, people, wedding, save, close }: Props &
         duration: Number(text(form, 'duration')) || null, people: required, items, revision: current?.revision ?? 0,
         familyOnly: text(form, 'audience') === 'family',
       })
-      close()
+      close(text(form, 'start'))
     } catch (error) { setError(error instanceof Error ? error.message : 'Could not save the function.') }
     finally { setBusy(false) }
   }
@@ -193,7 +211,7 @@ function FunctionEditor({ current, data, people, wedding, save, close }: Props &
       </div>
       <VoiceNotice />
       <div className="focus-actions"><button>{busy ? 'Saving…' : 'Save function'}</button>
-        <button type="button" className="focus-secondary" onClick={close}>Cancel</button></div>
+        <button type="button" className="focus-secondary" onClick={() => close()}>Cancel</button></div>
     </fieldset>
   </form>
 }
@@ -203,35 +221,42 @@ export function WorkspaceFunctionReadiness(props: Props & { workbookView: boolea
   const { data, people, wedding, workbookView, placesHref } = props
   const [editor, setEditor] = useState<FunctionReadiness | 'new'>()
   const [assigned, setAssigned] = useState('')
-  const [printFunction, setPrintFunction] = useState('')
+  const [printChoice, setPrintFunction] = useState('')
+  const { day, setDay, shown, label: dayLabel, filter: dayFilter, count: dayCount } = useFunctionDay(data.functions, wedding.timeZone)
+  const printFunction = shown.some(entry => entry.id === printChoice) ? printChoice : ''
   const personName = (id: string) => people.find(person => person.id === id)?.name ?? 'Unassigned'
   const itemColumns = ['Item', 'Category', 'Quantity', 'Responsible person', 'For', 'Ready by', 'Handoff', 'Status']
   const itemCells = (item: RequiredItem) => [item.name, item.category, [item.quantity, item.unit].filter(Boolean).join(' '),
     personName(item.personId), item.for, item.neededBy.replace('T', ' '), item.handoff, item.status]
-  const printRows = data.functions.filter(entry => !printFunction || entry.id === printFunction)
+  const printRows = shown.filter(entry => !printFunction || entry.id === printFunction)
     .flatMap(entry => entry.items.filter(item => !assigned || item.personId === assigned)
       .map(item => [entry.name, ...itemCells(item)]))
   return <section>
     <div className="focus-heading"><div><h2 className="workspace-section-title">Functions &amp; Events</h2><p>See who and what each function needs.</p></div>
       <div className="focus-actions"><button disabled={preview} onClick={() => setEditor('new')}>Add function</button><a href={placesHref}>Manage places</a></div></div>
     {editor && <FunctionEditor key={editor === 'new' ? 'new' : editor.id} {...props}
-      current={editor === 'new' ? undefined : editor} close={() => setEditor(undefined)} />}
+      current={editor === 'new' ? undefined : editor} close={savedStart => {
+        setEditor(undefined)
+        // Never hide the function that was just saved.
+        if (savedStart && day && !savedStart.startsWith(day)) setDay('')
+      }} />}
+    <div className="focus-card focus-filters">{dayFilter}
     <label className="focus-field">Filter checklist by responsible person<select value={assigned} onChange={event => setAssigned(event.target.value)}>
       <option value="">Everyone</option>{people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-    </select></label>
+    </select></label>{dayCount}</div>
     {!!data.functions.length && <div className="focus-actions">
       <label className="focus-field">Function to print<select value={printFunction} onChange={event => setPrintFunction(event.target.value)}>
-        <option value="">All functions</option>{data.functions.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+        <option value="">All functions</option>{shown.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
       </select></label>
       {!!printRows.length && <PrintSection title="Function checklist" columns={['Function', ...itemColumns]} records={printRows}
-        buttonLabel="Print checklist" weddingName={wedding.name} filters={assigned ? 'Responsible person: ' + personName(assigned) : undefined} />}
+        buttonLabel="Print checklist" weddingName={wedding.name} filters={[dayLabel, assigned && 'Responsible person: ' + personName(assigned)].filter(Boolean).join(' · ') || undefined} />}
     </div>}
     {!data.functions.length && <EmptyNotice>No functions scheduled yet.</EmptyNotice>}
     {workbookView && !!data.functions.length && <div className="table-scroll" tabIndex={0} role="region" aria-label="Functions table">
       <table className="imported-records">
         <thead><tr>{['Function', 'Starts', 'Venue', 'Duration', 'Attendance', 'Items at venue', 'Action'].map(column =>
           <th key={column}>{column}</th>)}</tr></thead>
-        <tbody>{data.functions.map(entry => <tr key={entry.id}>
+        <tbody>{shown.map(entry => <tr key={entry.id}>
           <th scope="row">{entry.name}{entry.familyOnly && <small>Family only</small>}</th><td>{functionLocalTime(entry.startsAt, wedding.timeZone).replace('T', ' ')}</td>
           <td>{[data.places.find(place => place.id === entry.placeId)?.name, entry.venue].filter(Boolean).join(' · ')}</td>
           <td>{entry.duration ? entry.duration + ' min' : ''}</td>
@@ -241,7 +266,7 @@ export function WorkspaceFunctionReadiness(props: Props & { workbookView: boolea
         </tr>)}</tbody>
       </table>
     </div>}
-    {data.functions.map(entry => {
+    {shown.map(entry => {
       const place = data.places.find(place => place.id === entry.placeId)
       const items = entry.items.filter(item => !assigned || item.personId === assigned)
       return <article key={entry.id} className="focus-card">

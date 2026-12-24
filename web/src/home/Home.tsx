@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useInstall } from '../InstallApp'
 import { SiteNav, useAccountLink } from '../SiteNav'
 import { rupees } from '../Shop'
 import { templates } from '../invitation/model'
@@ -75,6 +76,34 @@ function Phone({ id, label, video }: { id: string; label: string; video?: Sample
   </figure>
 }
 
+// A link here would need a hash, and a hash on this page opens the planner.
+function AppLink() {
+  const { inApp, done, install } = useInstall()
+  if (inApp || done) return null
+  return <p className="home-hero-account">On the go? <button type="button" className="home-text-button" onClick={install ?? (() => {
+    const title = document.getElementById('home-app-title')
+    title?.scrollIntoView({ block: 'center' })
+    title?.focus({ preventScroll: true })
+  })}>Get the app <span aria-hidden="true">→</span></button></p>
+}
+
+function GetTheApp() {
+  const { inApp, done, install, device } = useInstall()
+  if (inApp) return null
+  return <section className="home-app home-reveal" aria-labelledby="home-app-title">
+    <img src="/icon-192.png" alt="" width="72" height="72" loading="lazy" />
+    <div>
+      <h2 id="home-app-title" tabIndex={-1}>Keep your wedding on your home screen</h2>
+      {done ? <p role="status">Installed. Open Shaadi Planner from your home screen or apps.</p>
+        : install ? <p>Install Shaadi Planner as an app. It’s free to install, opens straight to your weddings and always stays up to date.</p>
+        : device === 'apple' ? <p>Shaadi Planner also works as an app, free to install. In your browser’s Share menu, choose <strong>Add to Home Screen</strong>. The first time you open it from there, you’ll sign in again.</p>
+        : device === 'android' ? <p>Shaadi Planner also works as an app, free to install. Open this page in Chrome, then choose <strong>Add to Home screen</strong> or <strong>Install app</strong> in the browser’s menu.</p>
+        : <p>Shaadi Planner also works as an app, free to install. On your phone, open this site and choose <strong>Add to Home Screen</strong> in the browser’s menu. On a computer, use Chrome or Edge and choose <strong>Install</strong> in the address bar or menu.</p>}
+    </div>
+    {install && !done && <button type="button" className="home-button" onClick={install}>Install the app</button>}
+  </section>
+}
+
 const regions = ['all', 'north', 'south', 'east', 'west'] as const
 
 function Showcase() {
@@ -132,6 +161,7 @@ export function PublicHome() {
           <p className="home-hero-account">{account.signedIn
             ? <>Welcome back. <a href={account.href}>Open my weddings <span aria-hidden="true">→</span></a></>
             : <>Already planning with us? <a href={account.href}>Sign in</a></>}</p>
+          <AppLink />
         </div>
         <HeroCard />
       </div>
@@ -229,6 +259,8 @@ export function PublicHome() {
         <li><span>3</span><h3>Send it</h3><p>Share one link and the videos on WhatsApp. Update it any time; the link stays the same.</p></li>
       </ol>
     </section>
+
+    <GetTheApp />
 
     <Pricing prices={prices} />
 
