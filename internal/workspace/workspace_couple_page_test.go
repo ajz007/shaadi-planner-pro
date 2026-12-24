@@ -175,6 +175,7 @@ func TestCouplePage(t *testing.T) {
 		Enabled  bool
 		Revision int
 		Score    coupleScore
+		Share    coupleShare
 	}
 	send("GET", nil, "", as(owner, app.couplePageSettings), 200, &settings)
 	if settings.Page == nil || !settings.Enabled || settings.Revision != 3 {
@@ -361,6 +362,69 @@ func TestCouplePage(t *testing.T) {
 	}
 	write(token, "Rajiv", "Too many", 409)
 	write(secondToken, "Meena", "Still room for us", 200)
+
+	// The public link: nothing until an organizer makes it, and never the wishes.
+	app.indexFile = writeTestIndex(t)
+	share := func(actor string, body map[string]bool, want int) (share coupleShare) {
+		t.Helper()
+		send("POST", body, origin, as(actor, app.saveCoupleShare), want, &share)
+		return share
+	}
+	public := func(url string, want int) (string, string) {
+		t.Helper()
+		var bodies []string
+		for _, handle := range []http.HandlerFunc{app.publicCouplePage, app.coupleSharePage} {
+			r := httptest.NewRequest("GET", url, nil).WithContext(ctx)
+			r.SetPathValue("slug", strings.TrimPrefix(url, origin+"/c/"))
+			w := httptest.NewRecorder()
+			handle(w, r)
+			if w.Code != want || w.Header().Get("Cache-Control") != "no-store" {
+				t.Fatalf("%s: got %d, want %d: %s", url, w.Code, want, w.Body)
+			}
+			bodies = append(bodies, w.Body.String())
+		}
+		return bodies[0], bodies[1]
+	}
+	send("GET", nil, "", as(owner, app.couplePageSettings), 200, &settings)
+	if settings.Share != (coupleShare{}) {
+		t.Fatalf("a link nobody made: %+v", settings.Share)
+	}
+	share(stranger, map[string]bool{"enabled": true}, 404)
+	link1 := share(owner, map[string]bool{"enabled": true}, 200)
+	if !link1.Enabled || !strings.HasPrefix(link1.URL, origin+"/c/juhi-parth-") {
+		t.Fatalf("public link: %+v", link1)
+	}
+	data, head := public(link1.URL, 200)
+	if !strings.Contains(data, `"score":{"bride"`) || !strings.Contains(data, "Bitten by 41 patients") {
+		t.Fatalf("public page: %s", data)
+	}
+	for _, private := range []string{"Again", "Asha", "Rajiv", "Household", link, token} {
+		if strings.Contains(data, private) || strings.Contains(head, private) {
+			t.Fatalf("the public link shows %q: %s", private, data)
+		}
+	}
+	if !strings.Contains(head, "<title>Juhi weds Parth</title>") || !strings.Contains(head, "/share-cards/couple.jpg") || !strings.Contains(head, "noindex") {
+		t.Fatalf("link preview: %s", head)
+	}
+	// Turning it off and on keeps the address; a new one ends the old.
+	share(owner, map[string]bool{"enabled": false}, 200)
+	public(link1.URL, 404)
+	if again := share(owner, map[string]bool{"enabled": true}, 200); again != link1 {
+		t.Fatalf("turned on again: %+v, want %+v", again, link1)
+	}
+	link2 := share(owner, map[string]bool{"enabled": true, "renew": true}, 200)
+	public(link1.URL, 404)
+	public(link2.URL, 200)
+	open(token, 200)
+	// It needs the page to be on, and the wedding's access.
+	save(owner, contested, false, 6, 200)
+	public(link2.URL, 404)
+	save(owner, contested, true, 7, 200)
+	public(link2.URL, 200)
+	exec("UPDATE weddings SET plan='invitation' WHERE id=$1", wedding)
+	public(link2.URL, 404)
+	exec("UPDATE weddings SET plan='family' WHERE id=$1", wedding)
+	public(origin+"/c/NOT_A_LINK", 404)
 
 	// The page ends with whatever ends the household's RSVP link.
 	for _, step := range []struct{ off, on string }{

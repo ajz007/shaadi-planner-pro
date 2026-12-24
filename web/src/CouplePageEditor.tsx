@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Contest } from './couple/Contest'
 import { CouplePageView } from './couple/CouplePage'
-import { defaultForfeit, defaultHeadline, defaultWelcome, looks, maxFacts, skins, starterPage } from './couple/model'
+import { defaultForfeit, defaultHeadline, defaultWelcome, inOrder, looks, maxFacts, skins, starterPage } from './couple/model'
 import type { CoupleFact, CouplePageContent, CouplePerson, CoupleScore } from './couple/model'
 import { Wall } from './couple/Wall'
+import { CouplePublicLink } from './CouplePublicLink'
+import type { CoupleShare } from './CouplePublicLink'
 import { CoupleWishes } from './CoupleWishes'
 import { firstName } from './invitation/names'
 import type { InvitationContent } from './invitation/model'
@@ -13,7 +15,7 @@ import type { Plan } from './Workspace'
 import { useWorkspaceData } from './WorkspaceData'
 import './couple-editor.css'
 
-type Settings = { page?: CouplePageContent; enabled: boolean; revision: number; score: CoupleScore }
+type Settings = { page?: CouplePageContent; enabled: boolean; revision: number; score: CoupleScore; share: CoupleShare }
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Try again.'
 
 // What an answer could look like. These are only shown inside empty boxes and are never saved.
@@ -67,6 +69,7 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
   const [live, setLive] = useState(false)
   const [revision, setRevision] = useState(0)
   const [score, setScore] = useState<CoupleScore>()
+  const [share, setShare] = useState<CoupleShare>({ enabled: false })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState('')
@@ -89,6 +92,7 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
       setLive(settings.enabled)
       setRevision(settings.revision)
       setScore(settings.score)
+      setShare(settings.share)
     }
     load().catch(error => { if (!controller.signal.aborted) setError(errorText(error)) })
     return () => controller.abort()
@@ -108,15 +112,16 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
       const result = await request<{ revision: number }>(path + '/couple-page', { page, enabled, revision })
       setRevision(result.revision)
       setLive(enabled)
-      setSaved(enabled ? 'Saved. Guests can open the page from their RSVP link.' : 'Saved. Guests can’t see the page yet.')
+      setSaved(enabled ? 'Saved. Guests can open the page from their RSVP link' + (share.url && share.enabled ? ' or your public link.' : '. For one link anyone can open, create the public link at the top.') : 'Saved. Guests can’t see the page yet.')
     } catch (error) { setError(errorText(error)) }
     finally { setBusy(false) }
   }
   return <div className="couple-editor">
     <div>
+      <CouplePublicLink path={path + '/couple-page/share'} share={share} live={live} names={inOrder(page).map(person => person.name.trim()).join(' weds ')} rsvpHref={rsvpHref} onChange={setShare} />
       <CoupleWishes path={path + '/couple-page/wishes'} />
       <form onSubmit={event => void save(event)}>
-        <p>A playful page about the two of you, painted like the back of a truck. Guests open it from the RSVP link their family already has, so there is nothing new to send.</p>
+        <p>A playful page about the two of you, painted like the back of a truck. Families open it from the RSVP link they already have. Your public link shows it to everyone else.</p>
         <fieldset className="workspace-fields" disabled={busy}>
           {revision === 0 && <HintNotice>We filled in the names from your wedding. Check who is the bride and who is the groom.</HintNotice>}
           <PersonFields side="Bride" person={page.bride} onChange={bride => change({ bride })} />

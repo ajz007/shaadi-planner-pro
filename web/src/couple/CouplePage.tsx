@@ -7,8 +7,8 @@ import { Portrait, Truck } from './art'
 import { Contest } from './Contest'
 import { blowHorn } from './horn'
 import { Wall } from './Wall'
-import { defaultHeadline, defaultWelcome, inOrder } from './model'
-import type { CoupleContest, CouplePageContent, CouplePerson, CoupleSide, CoupleWish } from './model'
+import { defaultHeadline, defaultWelcome, inOrder, publicWelcome } from './model'
+import type { CoupleContest, CouplePageContent, CouplePerson, CoupleScore, CoupleSide, CoupleWish } from './model'
 import './couple.css'
 
 const fonts = 'https://fonts.googleapis.com/css2?family=Modak&family=Baloo+2:wght@500;700;800&family=Kalam:wght@700&display=swap'
@@ -77,24 +77,60 @@ export function CouplePageView({ page, date, timeZone, contest, wall, reply, pre
 
 type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; contest?: CoupleContest; wishes?: CoupleWish[]; agency?: AgencyBrand }
 
-// What guests see at /couple, with their household's own RSVP link token.
-export function LiveCouplePage({ token }: { token: string }) {
-  const [data, setData] = useState<GuestCouplePage>()
+// Loads the page, and names the browser tab after the couple.
+function useCouplePage<T extends { page: CouplePageContent }>(path: string, token: string, missing: string) {
+  const [data, setData] = useState<T>()
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/guest-couple-page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
-      body: JSON.stringify({ token }), signal: controller.signal })
+    fetch(path, { credentials: 'omit', signal: controller.signal,
+      ...(token && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }) })
       .then(response => {
-        if (response.status === 404) throw new Error('This page isn’t available right now. Your invitation may still open.')
+        if (response.status === 404) throw new Error(missing)
         if (!response.ok) throw new Error('This page can’t be opened right now. Try again in a minute.')
-        return response.json() as Promise<GuestCouplePage>
+        return response.json() as Promise<T>
       })
       .then(result => { if (!controller.signal.aborted) setData(result) })
       .catch(error => { if (!controller.signal.aborted) setError(error instanceof TypeError ? 'Could not open the page. Check your connection and try again.' : error.message) })
     return () => controller.abort()
-  }, [token, attempt])
+  }, [path, token, missing, attempt])
+  const names = data && inOrder(data.page).map(person => person.name).join(' weds ')
+  useEffect(() => {
+    if (!names) return
+    const title = document.title
+    document.title = names
+    return () => { document.title = title }
+  }, [names])
+  return { data, setData, error, retry: () => { setError(''); setAttempt(count => count + 1) } }
+}
+
+function Waiting({ error, retry, children }: { error: string; retry: () => void; children?: ReactNode }) {
+  return <main className="couple-waiting">
+    <h1>The couple’s page</h1>
+    {error ? <><p role="alert">{error}</p><p><button type="button" onClick={retry}>Try again</button></p>{children}</> : <p role="status">Bringing the truck around…</p>}
+  </main>
+}
+
+type SharedCouplePage = { page: CouplePageContent; date: string; timeZone: string; score?: CoupleScore; agency?: AgencyBrand }
+
+// What anyone sees at /c/{slug}, the couple's public link: no wishes, and nothing to fill in.
+export function PublicCouplePage({ slug }: { slug: string }) {
+  const { data, error, retry } = useCouplePage<SharedCouplePage>('/api/public-couple-page/' + slug, '', 'This link is unavailable. Ask the couple for a new one.')
+  if (!data) return <Waiting error={error} retry={retry} />
+  const over = daysLeft(data.date, data.timeZone) < 0
+  return <main>
+    <CouplePageView page={{ ...data.page, welcome: data.page.welcome.trim() || publicWelcome }} date={data.date} timeZone={data.timeZone}
+      contest={data.score && <Contest page={data.page} contest={data.score} visitor over={over} heading="h2" />}
+      reply={!over && <><h2>Are you invited?</h2>
+        <p>Your family has its own link from the couple. Open that one to reply{data.page.wishes && ' and to leave them a wish'}.</p></>} />
+    <PlannedBy brand={data.agency} />
+  </main>
+}
+
+// What guests see at /couple, with their household's own RSVP link token.
+export function LiveCouplePage({ token }: { token: string }) {
+  const { data, setData, error, retry } = useCouplePage<GuestCouplePage>('/api/guest-couple-page', token, 'This page isn’t available right now. Your invitation may still open.')
   const [joining, setJoining] = useState(false)
   const [joinError, setJoinError] = useState('')
   // Sends one change, shows the page as it is after it, and says what went wrong, if anything did.
@@ -123,19 +159,8 @@ export function LiveCouplePage({ token }: { token: string }) {
     remove: (id: string) => send('guest-couple-wish/remove', { id }, wall),
     react: (id: string, emoji: string, on: boolean) => send('guest-couple-reaction', { id, emoji, on }, wall),
   }
-  const names = data && inOrder(data.page).map(person => person.name).join(' weds ')
-  useEffect(() => {
-    if (!names) return
-    const title = document.title
-    document.title = names
-    return () => { document.title = title }
-  }, [names])
+  if (!data) return <Waiting error={error} retry={retry}><p><a href={'/rsvp#' + token}>Open your invitation</a></p></Waiting>
   const invitation = <a className="couple-button" href={'/rsvp#' + token}>Open your invitation</a>
-  if (!data) return <main className="couple-waiting">
-    <h1>The couple’s page</h1>
-    {error ? <><p role="alert">{error}</p><p><button type="button" onClick={() => { setError(''); setAttempt(count => count + 1) }}>Try again</button></p>
-      <p><a href={'/rsvp#' + token}>Open your invitation</a></p></> : <p role="status">Bringing the truck around…</p>}
-  </main>
   const over = daysLeft(data.date, data.timeZone) < 0
   return <main>
     <CouplePageView page={data.page} date={data.date} timeZone={data.timeZone}

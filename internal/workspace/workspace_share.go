@@ -306,10 +306,16 @@ func (a *workspaceHTTP) writeLinkPage(w http.ResponseWriter, status int, title, 
 	w.Write([]byte(page))
 }
 
+// coupleCard names the couple page's link card among the designs'.
+const coupleCard = "couple"
+
 var shareCardName = regexp.MustCompile(`^([a-z0-9-]{1,40})\.jpg$`)
 
 // shareCard is a design's link card, or nil if the design has none.
 func shareCard(design string) []byte {
+	if design == coupleCard {
+		return web.CoupleCard
+	}
 	if !shareCardName.MatchString(design + ".jpg") {
 		return nil
 	}
