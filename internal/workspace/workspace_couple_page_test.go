@@ -569,9 +569,28 @@ func TestCouplePage(t *testing.T) {
 		}
 	}
 	exec("UPDATE wedding_rsvp_invitations SET replied_at=NULL WHERE wedding_id=$1", wedding)
+	// Finding the shoes earns its points once, while the game is on.
+	find := func(token string, want int) (contest coupleContest) {
+		t.Helper()
+		send("POST", map[string]string{"token": token}, origin, app.guestCoupleShoes, want, &contest)
+		return contest
+	}
+	find(token, 404)
+	shoeless := contestOf(token).Groom.Points
+	contested.Shoes = true
+	save(owner, contested, true, 10, 200)
+	find(newRSVPToken(), 404)
+	find(token, 200)
+	if got := find(token, 200); !got.Found || got.Groom.Points != shoeless+5 || contestOf(secondToken).Found {
+		t.Fatalf("after finding the shoes: %+v, before %d", got, shoeless)
+	}
+	exec("UPDATE wedding_couple_finds SET created_at='2027-12-02T00:00:00+05:30' WHERE wedding_id=$1", wedding)
+	if got := contestOf(token); got.Found || got.Groom.Points != shoeless {
+		t.Fatalf("shoes found after the wedding: %+v", got)
+	}
 	// A question taken out takes its points along.
 	contested.Quiz = contested.Quiz[1:]
-	save(owner, contested, true, 10, 200)
+	save(owner, contested, true, 11, 200)
 	if quiz := quizOf(token); len(quiz.Quiz) != 1 || quiz.Contest.Answered != 0 || quiz.Contest.Groom.Points != before {
 		t.Fatalf("after taking a question out: %+v", quiz)
 	}

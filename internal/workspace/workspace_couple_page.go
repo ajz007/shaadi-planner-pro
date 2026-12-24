@@ -49,6 +49,8 @@ type couplePage struct {
 	// Wishes turns on the wall; CheckWishes holds each wish until an organizer shows it.
 	Wishes      bool `json:"wishes"`
 	CheckWishes bool `json:"checkWishes"`
+	// Shoes turns on the game of finding the groom's shoes.
+	Shoes bool `json:"shoes"`
 	// Quiz is empty for guests, who get their own view of it.
 	Quiz []coupleQuestion `json:"quiz,omitempty"`
 }

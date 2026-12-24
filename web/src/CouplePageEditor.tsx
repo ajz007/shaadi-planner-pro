@@ -142,11 +142,16 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
           <section className="focus-card">
             <h2>Bride’s side vs groom’s side</h2>
             <label className="focus-field focus-check"><span><input type="checkbox" checked={page.contest} onChange={event => change({ contest: event.target.checked })} /> Let families pick a side</span></label>
-            <p className="focus-note">Each family joins one side and earns its points once: 10 for joining, 20 for replying to the invitation, 15 for a first wish and 5 for each quiz answer. The score is the average for each family.</p>
+            <p className="focus-note">Each family joins one side and earns its points once: 10 for joining, 20 for replying to the invitation, 15 for a first wish, 5 for each quiz answer and 10 for finding the shoes. The score is the average for each family.</p>
             {page.contest && <label className="focus-field">The losing side…<input value={page.forfeit} maxLength={120} placeholder={defaultForfeit} onChange={event => change({ forfeit: event.target.value })} />
               <small>Finish the sentence. Guests see it above the score.</small></label>}
           </section>
           <CoupleQuizFields quiz={page.quiz ?? []} onChange={quiz => change({ quiz })} />
+          <section className="focus-card">
+            <h2>Joota chupai</h2>
+            <label className="focus-field focus-check"><span><input type="checkbox" checked={!!page.shoes} onChange={event => change({ shoes: event.target.checked })} /> Let guests look for the groom’s shoes</span></label>
+            <p className="focus-note">The bride’s side has hidden them in one of six places, and guests get three tries. Anyone can play, also from your public link. Only invited families earn points.</p>
+          </section>
           <section className="focus-card">
             <h2>Wishes</h2>
             <label className="focus-field focus-check"><span><input type="checkbox" checked={page.wishes} onChange={event => change({ wishes: event.target.checked })} /> Let guests write wishes and react to them</span></label>
@@ -167,7 +172,7 @@ export function CouplePageEditor({ wedding, rsvpHref }: { wedding: Plan['wedding
     <section className="couple-editor-preview" aria-label="Preview">
       <h2>What guests will see</h2>
       <div tabIndex={0} role="region" aria-label="Page preview, scrollable"><CouplePageView page={page} date={wedding.date} timeZone={wedding.timeZone} preview
-        contest={page.contest && <Contest page={page} contest={{ ...score, replied: false, wished: false, answered: 0 }} questions={preview.length} over={false} heading="h4" />}
+        contest={page.contest && <Contest page={page} contest={{ ...score, replied: false, wished: false, answered: 0, found: false }} questions={preview.length} over={false} heading="h4" />}
         quiz={preview.length > 0 && <Quiz questions={preview} heading="h4" />}
         wall={page.wishes && <Wall page={page} wishes={[]} heading="h4" />} /></div>
     </section>

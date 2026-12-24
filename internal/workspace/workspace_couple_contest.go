@@ -19,6 +19,7 @@ const (
 	coupleWishPoints  = 15
 	// For each quiz answer, right or wrong.
 	coupleAnswerPoints = 5
+	coupleShoesPoints  = 10
 )
 
 type coupleTeam struct {
@@ -48,6 +49,7 @@ type coupleContest struct {
 	Replied   bool   `json:"replied"`
 	Wished    bool   `json:"wished"`
 	Answered  int    `json:"answered"`
+	Found     bool   `json:"found"`
 }
 
 // coupleReplied says whether link l has answered for anyone, coming or not. A
@@ -71,14 +73,18 @@ const coupleWished = `EXISTS (SELECT 1 FROM wedding_couple_wishes cw WHERE cw.we
 const coupleAnswered = `(SELECT count(*) FROM wedding_couple_answers ca WHERE ca.wedding_id=l.wedding_id AND ca.link_id=l.id AND ca.` + coupleInTime + `
 	AND ca.question_id::text IN (SELECT q->>'id' FROM wedding_couple_pages cp, jsonb_array_elements(cp.content->'quiz') q WHERE cp.wedding_id=l.wedding_id))`
 
+// coupleFound says whether link l found the groom's shoes, while that game is on.
+const coupleFound = `EXISTS (SELECT 1 FROM wedding_couple_finds cf JOIN wedding_couple_pages cp ON cp.wedding_id=cf.wedding_id AND cp.content->>'shoes'='true'
+	WHERE cf.wedding_id=l.wedding_id AND cf.link_id=l.id AND cf.` + coupleInTime + `)`
+
 func loadCoupleScore(ctx context.Context, db workspaceQueryer, wedding string) (score coupleScore, err error) {
 	var bride, brideEarned, groom, groomEarned int
 	err = db.QueryRowContext(ctx, `SELECT count(*) FILTER (WHERE side='bride'),COALESCE(sum(earned) FILTER (WHERE side='bride'),0),
 			count(*) FILTER (WHERE side='groom'),COALESCE(sum(earned) FILTER (WHERE side='groom'),0)
-		FROM (SELECT s.side,$2::int+CASE WHEN `+coupleReplied+` THEN $3::int ELSE 0 END+CASE WHEN `+coupleWished+` THEN $4::int ELSE 0 END+$5::int*`+coupleAnswered+` AS earned
+		FROM (SELECT s.side,$2::int+CASE WHEN `+coupleReplied+` THEN $3::int ELSE 0 END+CASE WHEN `+coupleWished+` THEN $4::int ELSE 0 END+$5::int*`+coupleAnswered+`+CASE WHEN `+coupleFound+` THEN $6::int ELSE 0 END AS earned
 			FROM wedding_couple_sides s JOIN wedding_rsvp_links l ON l.wedding_id=s.wedding_id AND l.id=s.link_id
 			WHERE s.wedding_id=$1 AND l.revoked_at IS NULL) joined`,
-		wedding, coupleJoinPoints, coupleReplyPoints, coupleWishPoints, coupleAnswerPoints).Scan(&bride, &brideEarned, &groom, &groomEarned)
+		wedding, coupleJoinPoints, coupleReplyPoints, coupleWishPoints, coupleAnswerPoints, coupleShoesPoints).Scan(&bride, &brideEarned, &groom, &groomEarned)
 	score.Bride.share(bride, brideEarned)
 	score.Groom.share(groom, groomEarned)
 	return score, err
@@ -93,8 +99,8 @@ func loadCoupleContest(ctx context.Context, db workspaceQueryer, wedding, link s
 	err = scanWorkspace(db.QueryRowContext(ctx, `SELECT COALESCE((SELECT side FROM wedding_couple_sides WHERE wedding_id=l.wedding_id AND link_id=l.id),''),
 			COALESCE((SELECT CASE WHEN bool_and(g.side='Bride') THEN 'bride' WHEN bool_and(g.side='Groom') THEN 'groom' END
 				FROM wedding_guests g WHERE g.wedding_id=l.wedding_id AND g.side<>''
-				AND g.id IN (SELECT guest_id FROM wedding_rsvp_invitations WHERE wedding_id=l.wedding_id AND link_id=l.id)),''),`+coupleReplied+`,`+coupleWished+`,`+coupleAnswered+`
-		FROM wedding_rsvp_links l WHERE l.wedding_id=$1 AND l.id=$2`, wedding, link), &contest.Side, &contest.Suggested, &contest.Replied, &contest.Wished, &contest.Answered)
+				AND g.id IN (SELECT guest_id FROM wedding_rsvp_invitations WHERE wedding_id=l.wedding_id AND link_id=l.id)),''),`+coupleReplied+`,`+coupleWished+`,`+coupleAnswered+`,`+coupleFound+`
+		FROM wedding_rsvp_links l WHERE l.wedding_id=$1 AND l.id=$2`, wedding, link), &contest.Side, &contest.Suggested, &contest.Replied, &contest.Wished, &contest.Answered, &contest.Found)
 	if err != nil {
 		return nil, err
 	}
@@ -140,4 +146,28 @@ func (a *workspaceHTTP) guestCoupleSide(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	httpx.Reply(w, http.StatusOK, contest)
+}
+
+// guestCoupleShoes saves that a guest's household found the groom's shoes. The
+// game is played in the browser, so the server takes its word for it.
+func (a *workspaceHTTP) guestCoupleShoes(w http.ResponseWriter, r *http.Request) {
+	var input struct{ Token string }
+	if !httpx.ReadJSON(w, r, &input) {
+		return
+	}
+	ctx := r.Context()
+	var contest *coupleContest
+	err := a.coupleGuestAction(w, r, input.Token, func(tx *sql.Tx, wedding, link string, page couplePage) error {
+		if !page.Shoes || !page.Contest {
+			return errWorkspaceNotFound
+		}
+		_, err := tx.ExecContext(ctx, "INSERT INTO wedding_couple_finds (wedding_id,link_id) VALUES ($1,$2) ON CONFLICT DO NOTHING", wedding, link)
+		if err == nil {
+			contest, err = loadCoupleContest(ctx, tx, wedding, link)
+		}
+		return err
+	})
+	if err == nil {
+		httpx.Reply(w, http.StatusOK, contest)
+	}
 }
