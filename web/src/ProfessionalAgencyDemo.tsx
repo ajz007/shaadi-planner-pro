@@ -9,7 +9,7 @@ const projects = [
   { name: 'Rohan & Nisha', venue: 'Jaipur · Palace wedding', date: '8–10 March', guests: 240, confirmed: 166, rooms: 63, pending: 74, lead: 'Kabir', task: 'Review vendor schedule', status: 'Vendor planning', functions: ['Welcome dinner', 'Haldi', 'Wedding', 'Reception'] },
   { name: 'Ishaan & Kavya', venue: 'Mumbai · City wedding', date: '22 April', guests: 120, confirmed: 55, rooms: 12, pending: 65, lead: 'Ananya', task: 'Send RSVP reminders', status: 'RSVP collection', functions: ['Wedding', 'Reception'] },
 ] as const
-const sections = ['Projects', 'Operations', 'Templates', 'Clients', 'Team'] as const
+const sections = ['Projects', 'Dashboard', 'Templates', 'Clients', 'Team'] as const
 type Section = typeof sections[number]
 
 export function ProfessionalAgencyDemo() {
@@ -32,7 +32,7 @@ export function ProfessionalAgencyDemo() {
     </section>
     <section className="agency-demo" aria-label="Interactive sample agency">
       <header className="agency-demo-header">
-        <div><span className="agency-demo-label">Read-only sample · fictional data</span><h2>Jasmine Events</h2><p>Professional workspace</p></div>
+        <div><span className="agency-demo-label">Read-only sample · fictional data</span><h2>Jasmine Events</h2><p>Your agency</p></div>
         <span className="agency-demo-label">Owner view</span>
       </header>
       <nav className="agency-demo-tabs" aria-label="Sample agency sections">{sections.map(section =>
@@ -52,12 +52,12 @@ export function ProfessionalAgencyDemo() {
           <div><h3>{wedding.name}</h3><p>{wedding.venue} · {wedding.date}</p></div>
           <div className="agency-demo-metrics"><div><strong>{wedding.guests}</strong>Guests</div><div><strong>{wedding.confirmed}</strong>Confirmed</div><div><strong>{wedding.pending}</strong>Pending</div><div><strong>{wedding.rooms}</strong>Rooms</div></div>
           <div className="agency-demo-progress"><span style={{ width: `${wedding.confirmed / wedding.guests * 100}%` }} /></div>
-          <p>{wedding.functions.join(' · ')}<br />Project lead: {wedding.lead}</p>
+          <p>{wedding.functions.join(' · ')}<br />Team: {wedding.lead}</p>
           <a href="/#demo/guest-list" onClick={() => measureProfessional('planner_demo_click', 'agency_guest_list')}>Explore the full sample wedding guest list →</a>
           <p className="agency-demo-note">The full wedding sample is a separate fictional wedding.</p>
         </article>
       </>}
-      {view === 'Operations' && <><h3>Across upcoming weddings</h3><p>See deadlines and project leads without opening every wedding separately.</p>
+      {view === 'Dashboard' && <><h3>Across upcoming weddings</h3><p>See deadlines and who has them without opening every wedding separately.</p>
         <ul className="agency-demo-list">{projects.map(project => <li key={project.name}><div><strong>{project.task}</strong><span>{project.name} · {project.venue}</span></div><div>{project.lead}<small>{project.date}</small></div></li>)}</ul>
         <h3>Upcoming functions</h3><ul className="agency-demo-list">{projects.map(project => <li key={project.name}><div><strong>{project.name}</strong><span>{project.functions.join(' · ')}</span></div><span>{project.date}</span></li>)}</ul></>}
       {view === 'Templates' && <><h3>Reusable planning templates</h3><p>Start new client weddings with reusable planning structure instead of copying guest lists or personal data.</p>

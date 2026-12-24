@@ -22,3 +22,15 @@
 .professional-operations h4 { margin: 0; font-size: 1.1rem; }
 .professional-deadline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
 .professional-operations > .focus-completed { margin: .9rem 0; }
+.professional-deadline-error { flex: 1 0 100%; }
+.professional-operation-stats { grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); }
+@media(max-width: 540px) { .professional-operation-stats { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; } .professional-operation-stats strong { font-size: 1.4rem; } .professional-operation-stats span { font-size: .78rem; } }
+@media(max-width: 740px) {
+  .professional-header .professional-account { display: none; }
+  .professional-workspace .professional-header h1 { font-size: 1.5rem; }
+  .professional-header .wedding-entry-brand { display: none; }
+  .professional-header { align-items: center; }
+  .professional-workspace .professional-org-heading { padding-block: .7rem; }
+  .professional-tabs { flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
+  .professional-tabs button { flex: none; }
+}

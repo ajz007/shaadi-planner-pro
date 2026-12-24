@@ -115,7 +115,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
   return <section className="focus-card professional-projects" aria-labelledby="professional-projects-title">
     <div className="professional-projects-header">
       <div><h2 id="professional-projects-title">Wedding projects</h2>
-        <p>{owner ? 'Your organization’s weddings' : 'Weddings explicitly assigned to you'}</p></div>
+        <p>{owner ? 'Your organization’s weddings' : 'Weddings assigned to you'}</p></div>
       {owner && <button type="button" className="focus-secondary" disabled={busy} aria-expanded={creating}
         onClick={() => setCreating(value => !value)}>{creating ? 'Close setup' : 'Create wedding'}</button>}
     </div>
@@ -124,7 +124,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
         <summary>Get your first client wedding running · {finished.length} of {setup.length} done</summary>
         <p className="professional-help">Done: {finished.map(step => step.label.toLocaleLowerCase()).join(', ')}.</p>
         <ul className="professional-setup-list">
-          {!activeWedding && <li><div><strong>Wedding access</strong><span>{fundingReady ? 'An available entitlement can be used.' : 'Request a pilot credit or use an available personal Family Pass.'}</span></div>
+          {!activeWedding && <li><div><strong>Wedding access</strong><span>{fundingReady ? 'You have a wedding credit or Family Pass to use.' : 'Request a pilot credit or use an available personal Family Pass.'}</span></div>
             {fundingReady ? <span className="professional-setup-state">Ready</span> : <a href={trialLink}>Ask about pilot credit</a>}</li>}
           {!activeWedding && <li><div><strong>Create your first wedding</strong><span>Start from a blank plan or a reusable template.</span></div>
             <button type="button" className="focus-secondary" disabled={busy} onClick={openCreate}>Set up wedding</button></li>}
@@ -139,7 +139,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
     {owner && creating && <div className="professional-project-create" id="professional-project-create-form">
       <h3>Create a new organization wedding</h3>
       <p>This opens the existing full wedding planner for a new client project. Personal weddings are not moved or duplicated.</p>
-      {credits ? <p>Choose which entitlement to use. A wedding credit is spent only when the project is successfully created.</p> :
+      {credits ? <p>Choose what to use for this wedding. A wedding credit is spent only when the project is successfully created.</p> :
         passRequired && <p>{passAvailable ? 'One unused Family Pass on your account is available. Creating this project consumes it and uses its usual access period.' :
         <>No unused Family Pass is available. <a href={'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Professional pilot wedding pass')}>Contact pilot support</a> about a pass before creating a wedding.</>}</p>}
       <form onSubmit={create}>
@@ -171,7 +171,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
       </form>
     </div>}
     <div className="professional-project-stats" aria-label="Project counts">
-      <div><strong>{weddings.length}</strong><span>Visible projects</span></div>
+      <div><strong>{weddings.length}</strong><span>Weddings</span></div>
       <div><strong>{upcoming}</strong><span>Today &amp; upcoming</span></div>
       <div><strong>{weddings.length - upcoming}</strong><span>Past wedding dates</span></div>
     </div>

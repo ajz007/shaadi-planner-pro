@@ -258,8 +258,8 @@ export function ShopPurchase({ code }: { code: string }) {
       {purchase?.state === 'refunded' ? <>
         <h2>Payment refunded</h2>
         {purchase.product === 'professional-credit-pack' ? <>
-          <p>The credits in this pack have been revoked. If a credit was redeemed, check the professional workspace for any remaining export access.</p>
-          <a className="shop-primary" href="/#professional">Professional workspace</a>
+          <p>The credits in this pack have been revoked. If a credit was redeemed, check your agency page for any remaining export access.</p>
+          <a className="shop-primary" href="/#professional">Your agency</a>
         </> : <>
           <p>If you already created a wedding, check My weddings for any remaining time to export your plan.</p>
           <a className="shop-primary" href="/#workspace">My weddings</a>
@@ -268,7 +268,7 @@ export function ShopPurchase({ code }: { code: string }) {
         <h2>Payment confirmed</h2>
         {purchase.product === 'professional-credit-pack' ? <>
           <p>Your {purchase.creditQuantity} wedding {purchase.creditQuantity === 1 ? 'credit has' : 'credits have'} been added to your organization. Sign in with the same Google account.</p>
-          <a className="shop-primary" href="/#professional">Open Professional workspace</a>
+          <a className="shop-primary" href="/#professional">Open your agency</a>
         </> : purchase.product === 'invitation-pack' ? <>
           <p>Your Invitation Pack is ready. Open your invitation with the Google account you bought it with, then publish it and send its WhatsApp videos.</p>
           {returning && <p role="status">Taking you back to your invitation…</p>}

@@ -70,7 +70,7 @@ export function ProfessionalPlannerLanding() {
         <p>We’re inviting wedding planning firms to try the professional workspace on a real project.</p>
         <ol>
           <li>Request pilot access with your business details.</li>
-          <li>Once approved, create your organization and set up a wedding using an available entitlement.</li>
+          <li>Once approved, create your organization and set up a wedding using a wedding credit or Family Pass.</li>
           <li>Add guests, invite staff and share a private client progress portal.</li>
         </ol>
       </div>

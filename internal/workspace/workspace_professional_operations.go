@@ -38,6 +38,11 @@ type professionalOperationsProject struct {
 	DueSoon    int    `json:"dueSoon"`
 	Unassigned int    `json:"unassigned"`
 	NextEvents int    `json:"nextEvents"`
+	Guests     int    `json:"guests"`
+	Confirmed  int    `json:"confirmed"`
+	Awaiting   int    `json:"awaiting"`
+	// Team names the assigned staff. Only the organization owner sees it.
+	Team string `json:"team"`
 	// Past means the wedding date has gone by at the venue and nothing else is scheduled.
 	Past bool `json:"past"`
 }
@@ -97,9 +102,11 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 	}
 	var data professionalOperationsData
 	data.Projects, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, p *professionalOperationsProject) error {
-		return rows.Scan(&p.ID, &p.Name, &p.Date, &p.Open, &p.Overdue, &p.DueSoon, &p.Unassigned, &p.NextEvents, &p.Past)
+		return rows.Scan(&p.ID, &p.Name, &p.Date, &p.Open, &p.Overdue, &p.DueSoon, &p.Unassigned, &p.NextEvents, &p.Past,
+			&p.Guests, &p.Confirmed, &p.Awaiting, &p.Team)
 	}, professionalActiveProjects+`
-	SELECT p.id,p.name,p.wedding_date::text,t.open,t.overdue,t.due_soon,t.unassigned,e.next_events,p.wedding_date<p.today AND NOT e.later
+	SELECT p.id,p.name,p.wedding_date::text,t.open,t.overdue,t.due_soon,t.unassigned,e.next_events,p.wedding_date<p.today AND NOT e.later,
+		g.guests,g.confirmed,g.awaiting,s.team
 	FROM active_projects p
 	CROSS JOIN LATERAL (
 		SELECT count(*) AS open,
@@ -114,6 +121,17 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 		SELECT count(*) FILTER (WHERE e.starts_at<now()+interval '14 days') AS next_events,count(*)>0 AS later
 		FROM wedding_functions e WHERE e.wedding_id=p.id AND e.starts_at>=now()
 	) e
+	CROSS JOIN LATERAL (
+		SELECT count(*) AS guests,count(*) FILTER (WHERE wedding_rsvp='Confirmed') AS confirmed,
+			count(*) FILTER (WHERE wedding_rsvp IN ('Pending','Maybe')) AS awaiting
+		FROM wedding_guests g WHERE g.wedding_id=p.id
+	) g
+	CROSS JOIN LATERAL (
+		SELECT COALESCE(string_agg(a.display_name,', ' ORDER BY a.display_name),'') AS team
+		FROM professional_wedding_assignments x JOIN workspace_accounts a ON a.id=x.account_id
+		WHERE x.organization_id=$1 AND x.wedding_id=p.id
+			AND EXISTS (SELECT 1 FROM professional_organizations o WHERE o.id=$1 AND o.owner_account_id=$2)
+	) s
 	ORDER BY t.overdue DESC,t.due_soon DESC,p.wedding_date,p.id`, org, actor)
 	if err != nil {
 		workspaceFailure(w, err)

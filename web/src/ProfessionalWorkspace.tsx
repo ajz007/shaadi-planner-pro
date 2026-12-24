@@ -185,10 +185,10 @@ function AgencyWorkspace({ session }: { session?: Session }) {
     </div>
   </details>
   return <main className="focus professional-workspace">
-    <header className="wedding-entry-header">
+    <header className="wedding-entry-header professional-header">
       <div>
         <a className="wedding-entry-brand" href="/">Shaadi Planner Pro</a>
-        <h1>Professional workspace</h1>
+        <h1>Your agency</h1>
         {session?.name && <p className="professional-account">Signed in as {session.name}</p>}
       </div>
       <a className="focus-secondary" href="#workspace">← My weddings</a>
@@ -204,7 +204,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
         <a className="package-button" href={session.professionalURL || '/auth/google/start?professional=1'}>Continue with Google</a>
         <p><a href="/for-wedding-planners">See how the professional planner works</a></p>
       </> : <>
-        <p>Sign in with your Google account, then return to Professional workspace from My weddings.</p>
+        <p>Sign in with your Google account, then come back here from My weddings.</p>
         <a className="package-button" href={session.workspaceURL || '#workspace'}>Open My weddings</a>
       </>}
     </section>}
@@ -251,7 +251,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
             {home.organizations.length > 1 && switcher}</section>}
           {opened && home.organizations.some(org => org.id === opened.organization.id) && <>
             <section className="focus-card professional-org-heading">
-              <div><h2>{opened.organization.name}</h2><p>{isOwner ? 'Organization owner' : 'Staff member'} · Pilot workspace</p></div>
+              <div><h2>{opened.organization.name}</h2><p>{isOwner ? 'Owner' : 'Staff member'}</p></div>
               <div className="focus-actions">
                 {(home.organizations.length > 1 || home.canCreate) && switcher}
                 {isOwner && <button type="button" disabled={busy} onClick={() => { setView('projects'); setCreateRequest(request => ({ organization: opened.organization.id, count: request.count + 1 })) }}>New wedding</button>}

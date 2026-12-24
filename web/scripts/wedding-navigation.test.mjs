@@ -696,7 +696,14 @@ try {
     const deadlines = page.locator('.professional-deadline')
     await deadlines.nth(1).waitFor()
     assert.match(await deadlines.nth(0).innerText(), /Freeze hotel rooms[^]*Client [^]*Test owner[^]*Overdue/)
-    assert.match(await deadlines.nth(1).innerText(), /Send reminders[^]*No active assignee/)
+    assert.match(await deadlines.nth(1).innerText(), /Send reminders[^]*No owner/)
+    await page.getByRole('link', { name: 'Add the guest list' }).waitFor()
+    // A change that can't be saved says so beside its task, and leaves it open.
+    await context.route('**/weddings/*/complete', route => route.fulfill({ status: 503, json: { error: 'Try again shortly.' } }))
+    await deadlines.nth(1).getByRole('button', { name: 'Mark done' }).click()
+    await deadlines.nth(1).getByRole('alert').filter({ hasText: 'Try again shortly.' }).waitFor()
+    await deadlines.nth(1).getByRole('button', { name: 'Mark done' }).waitFor()
+    await context.unroute('**/weddings/*/complete')
     // Finishing a task here keeps it in place until the list is refreshed, so a slip can be undone.
     const lateCount = page.locator('.professional-overdue strong')
     await deadlines.nth(0).getByRole('button', { name: 'Mark done' }).click()
