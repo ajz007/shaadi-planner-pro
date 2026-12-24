@@ -44,3 +44,4 @@ export class WorkspaceRefused extends Error {
 }
 
 export const workspaceRequest = createWorkspaceRequest(liveFetch)
+export type Request = typeof workspaceRequest

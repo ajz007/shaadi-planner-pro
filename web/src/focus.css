@@ -313,3 +313,9 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .money-details dd { white-space: nowrap; }
 .wedding-content .focus-summary :is(dt, dd) { min-width: auto; overflow-wrap: break-word; }
 .wedding-list[aria-label="Your agencies"] { margin-bottom: .85rem; }
+.rsvp-queue { margin-bottom: .85rem; }
+.rsvp-queue h3:focus { outline: none; }
+.rsvp-queue-functions { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.rsvp-queue-functions legend { font-weight: 650; padding: 0; }
+.rsvp-queue-functions label { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; }
+.rsvp-queue-functions input { width: 1.25rem; height: 1.25rem; }
