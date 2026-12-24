@@ -41,6 +41,8 @@ type professionalOperationsProject struct {
 	Guests     int    `json:"guests"`
 	Confirmed  int    `json:"confirmed"`
 	Awaiting   int    `json:"awaiting"`
+	// Unknown counts guests whose RSVP is blank in the guest list.
+	Unknown int `json:"unknown"`
 	// Team names the assigned staff. Only the organization owner sees it.
 	Team string `json:"team"`
 	// Past means the wedding date has gone by at the venue and nothing else is scheduled.
@@ -103,10 +105,10 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 	var data professionalOperationsData
 	data.Projects, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, p *professionalOperationsProject) error {
 		return rows.Scan(&p.ID, &p.Name, &p.Date, &p.Open, &p.Overdue, &p.DueSoon, &p.Unassigned, &p.NextEvents, &p.Past,
-			&p.Guests, &p.Confirmed, &p.Awaiting, &p.Team)
+			&p.Guests, &p.Confirmed, &p.Awaiting, &p.Unknown, &p.Team)
 	}, professionalActiveProjects+`
 	SELECT p.id,p.name,p.wedding_date::text,t.open,t.overdue,t.due_soon,t.unassigned,e.next_events,p.wedding_date<p.today AND NOT e.later,
-		g.guests,g.confirmed,g.awaiting,s.team
+		g.guests,g.confirmed,g.awaiting,g.unknown,s.team
 	FROM active_projects p
 	CROSS JOIN LATERAL (
 		SELECT count(*) AS open,
@@ -123,7 +125,8 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 	) e
 	CROSS JOIN LATERAL (
 		SELECT count(*) AS guests,count(*) FILTER (WHERE wedding_rsvp='Confirmed') AS confirmed,
-			count(*) FILTER (WHERE wedding_rsvp IN ('Pending','Maybe')) AS awaiting
+			count(*) FILTER (WHERE wedding_rsvp IN ('Pending','Maybe')) AS awaiting,
+			count(*) FILTER (WHERE wedding_rsvp='') AS unknown
 		FROM wedding_guests g WHERE g.wedding_id=p.id
 	) g
 	CROSS JOIN LATERAL (

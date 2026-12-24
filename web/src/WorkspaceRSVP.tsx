@@ -160,7 +160,7 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
   const noticeOnCard = visible.slice(0, limit).some(household => household.key === noticeAt)
 
   return <div className="workspace-rsvp">
-    <p>Invite each household to its functions, send the link, then follow replies in one place.</p>
+    <p>Invite each household to its functions, send the link, then follow replies in one place. Replies also update each guest’s RSVP in the Guest List.</p>
     {!data && !error && <LoadingNotice>Loading guest RSVPs…</LoadingNotice>}
     {!noticeOnCard && notices}
     <details className="focus-card guest-page-editor">

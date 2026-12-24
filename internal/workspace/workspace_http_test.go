@@ -305,11 +305,39 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	}
 	request("POST", publicPath, guestReply(otherSecret, replyID), origin, nil, 409)
 	request("POST", publicPath, guestReply(secret, replyID), "https://other.example", nil, 403)
+	// A reply sets the guest's own RSVP in the guest list; a refused one doesn't.
+	guestAnswer := func(want string) {
+		t.Helper()
+		var got string
+		if err := store.db.QueryRowContext(ctx, `SELECT g.wedding_rsvp FROM wedding_guests g
+			JOIN wedding_rsvp_invitations i ON i.wedding_id=g.wedding_id AND i.guest_id=g.id WHERE i.id=$1`, replyID).Scan(&got); err != nil || got != want {
+			t.Fatalf("guest list RSVP %q, want %q: %v", got, want, err)
+		}
+	}
+	setAnswer := func(answer string) {
+		t.Helper()
+		if _, err := store.db.ExecContext(ctx, `UPDATE wedding_guests g SET wedding_rsvp=$2 FROM wedding_rsvp_invitations i
+			WHERE i.id=$1 AND g.wedding_id=i.wedding_id AND g.id=i.guest_id`, replyID, answer); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setAnswer("Pending")
 	request("POST", publicPath, guestReply(secret, replyID), origin, nil, 200)
+	guestAnswer("Confirmed")
 	request("POST", publicPath, guestReply(secret, replyID), origin, nil, 409)
 	replyPath := rsvpPath + "/replies/" + replyID
 	request("POST", replyPath, `{"status":"declined","revision":1}`, origin, owner, 409)
+	guestAnswer("Confirmed")
 	request("POST", replyPath, `{"status":"declined","revision":2}`, origin, owner, 204)
+	guestAnswer("Declined")
+	// Replies from before this was linked are brought across, but never over an organizer's own answer.
+	for before, after := range map[string]string{"Maybe": "Declined", "": "Declined", "Confirmed": "Confirmed"} {
+		setAnswer(before)
+		if _, err := store.db.ExecContext(ctx, rsvpGuestListMigration); err != nil {
+			t.Fatal(err)
+		}
+		guestAnswer(after)
+	}
 	if rows := request("GET", rsvpPath, "", "", owner, 200).Body.String(); !strings.Contains(rows, `"replySource":"organizer"`) ||
 		!strings.Contains(rows, `"status":"declined"`) || strings.Contains(rows, secret) {
 		t.Fatalf("organizer should see the recorded reply, with no plaintext link: %s", rows)

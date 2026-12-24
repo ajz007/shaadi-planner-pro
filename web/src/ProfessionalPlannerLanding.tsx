@@ -67,7 +67,7 @@ export function ProfessionalPlannerLanding() {
     <section className="professional-section professional-pilot" aria-labelledby="professional-pilot-title">
       <div>
         <h2 id="professional-pilot-title">Start with your first client wedding</h2>
-        <p>We’re inviting wedding planning firms to try the professional workspace on a real project.</p>
+        <p>We’re inviting wedding planning firms to try the agency tools on a real project.</p>
         <ol>
           <li>Request pilot access with your business details.</li>
           <li>Once approved, create your organization and set up a wedding using a wedding credit or Family Pass.</li>
@@ -82,7 +82,7 @@ export function ProfessionalPlannerLanding() {
         <p>No payment is required to request pilot access. Ask us about a complimentary pilot credit.</p>
         <p><a href="/for-wedding-planners/pricing" onClick={() => measure('planner_pricing_click', 'pilot_details')}>View professional pricing →</a></p>
         {pilot?.professionalOnboarding ?
-          <a className="professional-contact" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'pilot_details')}>Open professional workspace</a> :
+          <a className="professional-contact" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'pilot_details')}>Open your agency</a> :
           <a className="professional-contact" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'pilot_details')}>Email us about the pilot</a>}
         <p className="professional-email">Or contact <a href={'mailto:' + supportEmail} onClick={() => measure('planner_pilot_contact_click', 'email')}>{supportEmail}</a>.</p>
       </div>
