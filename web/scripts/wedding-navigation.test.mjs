@@ -1027,6 +1027,22 @@ try {
     }
     await open('/guests'); await title('Guest List').waitFor()
 
+    // Money totals stay on one line at every width that gives them a box of their own.
+    const demoPage = await context.newPage()
+    for (const [path, size] of [['budget-vs-actual', 390], ['vendor-payments', 390], ['budget-vs-actual', 768], ['vendor-payments', 768]]) {
+      await demoPage.setViewportSize({ width: size, height: 844 })
+      await demoPage.goto('about:blank')
+      await demoPage.goto(base + '/#demo/' + path)
+      await demoPage.locator('.focus-summary dd').first().waitFor()
+      const split = await demoPage.locator('.focus-summary dd').evaluateAll(totals => totals.filter(total => {
+        const range = document.createRange()
+        range.selectNodeContents(total)
+        return /^₹\S+$/.test(total.textContent.trim()) && new Set([...range.getClientRects()].map(line => Math.round(line.top))).size > 1
+      }).map(total => total.textContent))
+      assert.deepEqual(split, [], name + ': totals split across lines on ' + path + ' at ' + size)
+    }
+    await demoPage.close()
+
     // The session can't be checked: offer a retry, not sign-in.
     const session = '**/api/workspace/session'
     await context.route(session, route => route.abort())
