@@ -4,6 +4,7 @@ COPY web/package*.json ./
 RUN npm ci
 COPY web/index.html web/tsconfig.json web/vite.config.ts ./
 COPY web/src/ ./src/
+COPY web/blog/ ./blog/
 ARG VITE_SELLER_NAME
 ARG VITE_SUPPORT_EMAIL
 RUN npm run build:hosted

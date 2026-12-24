@@ -186,7 +186,7 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 			http.NotFound(w, r)
 			return
 		}
-		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
+		if r.URL.Path == "/" || r.URL.Path == "/index.html" || r.URL.Path == "/sitemap.xml" || strings.HasPrefix(r.URL.Path, "/blog/") {
 			w.Header().Set("Cache-Control", "no-cache")
 		}
 		// These keep their names between deploys, so browsers check for a new copy.
@@ -206,7 +206,11 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 				file.Close()
 			}
 		} else {
-			setContentTag(w, assets, r.URL.Path)
+			name := r.URL.Path
+			if strings.HasPrefix(name, "/blog/") && strings.HasSuffix(name, "/") {
+				name += "index.html"
+			}
+			setContentTag(w, assets, name)
 		}
 		files.ServeHTTP(w, r)
 	})

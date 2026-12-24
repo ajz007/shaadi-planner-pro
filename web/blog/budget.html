@@ -1,0 +1,18 @@
+<form id="calculator" hidden>
+<label>Total budget (₹)<input name="budget" type="number" min="1" max="1000000000" required value="1000000"></label>
+<label>Reserve (%)<input name="reserve" type="number" min="0" max="100" required value="10"></label>
+<fieldset><legend>Planned costs in rupees</legend>
+<label>Venue<input type="number" name="Venue" min="0" max="1000000000" required value="200000"></label>
+<label>Room nights<input type="number" name="nights" min="0" max="100000" required value="40"></label>
+<label>Rate per room night including tax<input type="number" name="rate" min="0" max="1000000000" required value="3000"></label>
+<label>Décor<input type="number" name="Decor" min="0" max="1000000000" required value="80000"></label>
+<label>Photography<input type="number" name="Photography" min="0" max="1000000000" required value="60000"></label>
+<label>Other costs<input type="number" name="Other" min="0" max="1000000000" required value="80000"></label>
+</fieldset>
+<label>Total guaranteed plates across meals<input name="plates" type="number" min="1" max="1000000" required value="450"></label>
+<button>Calculate my limit</button>
+<output aria-live="polite"></output>
+<a hidden download="wedding-budget.csv">Download for Excel (CSV)</a>
+<small>Calculated on this device</small>
+</form>
+<noscript>Enable JavaScript to change the figures or use the worked example below.</noscript>

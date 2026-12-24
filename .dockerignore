@@ -14,3 +14,5 @@
 !web/vite.config.ts
 !web/src/
 !web/src/**
+!web/blog/
+!web/blog/**

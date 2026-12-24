@@ -1,3 +1,4 @@
+import { guideSource, trackStorefrontEvent } from '../shopAnalytics'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { ReactNode } from 'react'
@@ -113,6 +114,7 @@ export function InvitationsLanding() {
   function choose(item: TemplateManifest, palette = '') {
     setDesign({ id: item.id, palette })
     trackFunnel('design_preview')
+    if (guideSource().first_guide) trackStorefrontEvent('blog_invitation_preview', {})
     preview.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
