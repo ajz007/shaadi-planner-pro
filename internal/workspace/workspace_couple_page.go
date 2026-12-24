@@ -43,12 +43,15 @@ type couplePage struct {
 	Headline   string       `json:"headline"`
 	Welcome    string       `json:"welcome"`
 	Place      string       `json:"place"`
+	// Contest turns on the two sides; Forfeit is what the losing side does.
+	Contest bool   `json:"contest"`
+	Forfeit string `json:"forfeit"`
 }
 
 // clean tidies the page's text and reports whether it can be saved. Lines
 // without the honest version are left out.
 func (p *couplePage) clean() bool {
-	ok := cleanText(&p.Headline, 80, false) && cleanText(&p.Welcome, 240, true) && cleanText(&p.Place, 80, false)
+	ok := cleanText(&p.Headline, 80, false) && cleanText(&p.Welcome, 240, true) && cleanText(&p.Place, 80, false) && cleanText(&p.Forfeit, 120, false)
 	for _, person := range []*couplePerson{&p.Bride, &p.Groom} {
 		ok = ok && cleanText(&person.Name, 30, false) && cleanText(&person.City, 60, false) &&
 			slices.Contains(coupleLooks, person.Look) && person.Skin >= 1 && person.Skin <= 4 && len(person.Facts) <= maxCoupleFacts
@@ -78,6 +81,7 @@ func (a *workspaceHTTP) couplePageSettings(w http.ResponseWriter, r *http.Reques
 		Page     *couplePage `json:"page,omitempty"`
 		Enabled  bool        `json:"enabled"`
 		Revision int         `json:"revision"`
+		Score    coupleScore `json:"score"`
 	}
 	var raw []byte
 	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT content,enabled,revision FROM wedding_couple_pages
@@ -86,6 +90,9 @@ func (a *workspaceHTTP) couplePageSettings(w http.ResponseWriter, r *http.Reques
 		err = json.Unmarshal(raw, &result.Page)
 	} else if errors.Is(err, errWorkspaceNotFound) {
 		err = nil
+	}
+	if err == nil {
+		result.Score, err = loadCoupleScore(r.Context(), a.store.db, r.PathValue("wedding"))
 	}
 	if err != nil {
 		workspaceFailure(w, err)
@@ -163,23 +170,27 @@ func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	defer tx.Rollback()
-	var wedding string
+	var wedding, link string
 	var raw []byte
 	var result struct {
-		Date     string       `json:"date"`
-		TimeZone string       `json:"timeZone"`
-		Page     couplePage   `json:"page"`
-		Agency   *agencyBrand `json:"agency,omitempty"`
+		Date     string         `json:"date"`
+		TimeZone string         `json:"timeZone"`
+		Page     couplePage     `json:"page"`
+		Contest  *coupleContest `json:"contest,omitempty"`
+		Agency   *agencyBrand   `json:"agency,omitempty"`
 	}
 	// The same rules as the household's RSVP page, which has to show at least one function.
-	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT w.id,w.wedding_date::text,w.time_zone,c.content
+	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT w.id,l.id,w.wedding_date::text,w.time_zone,c.content
 		FROM wedding_rsvp_links l JOIN weddings w ON w.id=l.wedding_id JOIN wedding_couple_pages c ON c.wedding_id=w.id AND c.enabled
 		WHERE `+rsvpAddress+` AND l.revoked_at IS NULL AND l.expires_at>now() AND `+activeGuestWedding+`
 		AND EXISTS (SELECT 1 FROM wedding_rsvp_invitations i JOIN wedding_functions f ON f.wedding_id=i.wedding_id AND f.id=i.function_id
 			WHERE i.wedding_id=l.wedding_id AND i.link_id=l.id AND `+rsvpFunctionVisible+`)`, inviteHash(input.Token)),
-		&wedding, &result.Date, &result.TimeZone, &raw)
+		&wedding, &link, &result.Date, &result.TimeZone, &raw)
 	if err == nil {
 		err = json.Unmarshal(raw, &result.Page)
+	}
+	if err == nil && result.Page.Contest {
+		result.Contest, err = loadCoupleContest(ctx, tx, wedding, link)
 	}
 	if err == nil {
 		result.Agency, err = a.guestBrand(ctx, tx, wedding)

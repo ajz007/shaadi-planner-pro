@@ -1,0 +1,44 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { coupleSides, defaultForfeit, joinPoints, replyPoints } from './model'
+import type { CoupleContest, CouplePageContent, CoupleSide } from './model'
+
+const families = (count: number) => count === 0 ? 'Nobody here yet' : count === 1 ? '1 family' : count + ' families'
+
+// Bride's side against groom's side. Without onJoin, as in the planner's
+// preview, the sides can't be picked. While a pick is saving the buttons only
+// ignore presses, because switching them off would lose the keyboard's place.
+export function Contest({ page, contest, over, onJoin, busy, error, reply, heading: Heading }: {
+  page: CouplePageContent; contest: CoupleContest; over: boolean; onJoin?: (side: CoupleSide) => void
+  busy?: boolean; error?: string; reply?: ReactNode; heading: 'h2' | 'h4'
+}) {
+  const teams = coupleSides(page).map(side => ({ side, ...contest[side], name: 'Team ' + (page[side].name.trim() || 'Name') }))
+  const [first, second] = teams
+  const joined = teams.find(team => team.side === contest.side)
+  const total = first.points + second.points
+  // Neither end gets too narrow to hold its number.
+  const share = total ? Math.min(82, Math.max(18, first.points / total * 100)) : 50
+  const leader = first.points === second.points ? undefined : first.points > second.points ? first : second
+  const standing = !total ? 'No points yet. Someone has to go first.'
+    : !leader ? (over ? 'It’s a tie. Everybody pays.' : 'Neck and neck.')
+      : over ? leader.name + ' won!' : leader.name + ' is ahead.'
+  return <section className="couple-contest"><div className="couple-in">
+    <Heading>{over ? 'The final score' : joined ? 'You’re ' + joined.name : 'Pick your side'}</Heading>
+    <p>The losing side {page.forfeit.trim().replace(/[.\s]+$/, '') || defaultForfeit}.</p>
+    <div className="couple-teams" role="group" aria-label="Sides">{teams.map(team => {
+      const label = <><strong>{team.name}</strong><span>{families(team.families)}</span>
+        {!over && (team.side === contest.side ? <em>✓ Your side</em> : !joined && team.side === contest.suggested && <em>Looks like yours</em>)}</>
+      return over ? <div key={team.side} className={'couple-team is-' + team.side}>{label}</div>
+        : <button key={team.side} type="button" className={'couple-team is-' + team.side} aria-pressed={team.side === contest.side} disabled={!onJoin} aria-disabled={busy || undefined}
+          onClick={() => { if (!busy && team.side !== contest.side) onJoin?.(team.side) }}>{label}</button>
+    })}</div>
+    {error && <p role="alert" className="couple-alert">{error}</p>}
+    <div className="couple-tug" role="img" aria-label={teams.map(team => team.name + ': ' + team.points + ' points').join(', ')} style={{ '--share': share + '%' } as CSSProperties}>
+      {teams.map(team => <span key={team.side} className={'is-' + team.side}>{team.points}</span>)}</div>
+    <p role="status"><strong>{standing}</strong> The score is the average for each family, so a bigger side has no head start.</p>
+    {!over && <ul className="couple-earn">
+      <li className={joined ? 'is-done' : undefined}><b>{joinPoints}</b><span>{joined ? 'You joined a side' : 'Join a side'}</span></li>
+      <li className={contest.replied ? 'is-done' : undefined}><b>{replyPoints}</b><span>{contest.replied ? 'You replied to your invitation' : 'Reply to your invitation, whether or not you can come'}</span></li>
+    </ul>}
+    {!over && joined && !contest.replied && reply}
+  </div></section>
+}

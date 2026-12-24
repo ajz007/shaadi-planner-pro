@@ -250,6 +250,7 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/couple-page", a.protected(a.couplePageSettings))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/couple-page", a.protected(a.saveCouplePage))
 	mux.HandleFunc("POST /api/guest-couple-page", a.guestCouplePage)
+	mux.HandleFunc("POST /api/guest-couple-side", a.guestCoupleSide)
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/guest-rsvp/page", a.protected(a.guestPageSettings))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/page", a.protected(a.saveGuestPageSettings))
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/guest-rsvp/schedule", a.protected(a.guestScheduleLinks))

@@ -8,7 +8,13 @@ export type CoupleFact = { label: string; said: string; truth: string }
 export type CouplePerson = { name: string; city: string; look: CoupleLook; skin: number; facts: CoupleFact[] }
 export type CouplePageContent = {
   bride: CouplePerson; groom: CouplePerson; brideFirst: boolean; headline: string; welcome: string; place: string
+  contest: boolean; forfeit: string
 }
+export type CoupleSide = 'bride' | 'groom'
+export type CoupleTeam = { families: number; points: number }
+export type CoupleScore = { bride: CoupleTeam; groom: CoupleTeam }
+// The score as one household sees it, with its own side and what it has done.
+export type CoupleContest = CoupleScore & { side?: CoupleSide; suggested?: CoupleSide; replied: boolean }
 
 export const maxFacts = 6
 export const looks: { value: CoupleLook; label: string }[] = [
@@ -19,6 +25,11 @@ export const skins = ['Light', 'Medium', 'Tan', 'Deep']
 
 export const defaultHeadline = 'Two families, one truck, zero chill'
 export const defaultWelcome = 'You’re invited. Go on, blow the horn.'
+// Follows "The losing side".
+export const defaultForfeit = 'serves the first round of chai at the reception'
+// The points in internal/workspace/workspace_couple_contest.go.
+export const joinPoints = 10
+export const replyPoints = 20
 
 const starterLabels = ['Job', 'Hobbies', 'Cooking', 'Looking for']
 const starter = (name: string, look: CoupleLook): CouplePerson =>
@@ -31,7 +42,8 @@ export function starterPage(weddingName: string): CouplePageContent {
   const [first, second] = coupleNames(blank, weddingName)
   // Without two names in it, the wedding's name is something else ("Priya's wedding").
   const [groom, bride] = second ? [first, second].map(name => name.trim().split(/\s+/)[0].slice(0, 30)) : ['', '']
-  return { bride: starter(bride, 'bun'), groom: starter(groom, 'beard'), brideFirst: true, headline: '', welcome: '', place: '' }
+  return { bride: starter(bride, 'bun'), groom: starter(groom, 'beard'), brideFirst: true, headline: '', welcome: '', place: '', contest: true, forfeit: '' }
 }
 
-export const inOrder = (page: CouplePageContent) => page.brideFirst ? [page.bride, page.groom] : [page.groom, page.bride]
+export const coupleSides = (page: CouplePageContent): CoupleSide[] => page.brideFirst ? ['bride', 'groom'] : ['groom', 'bride']
+export const inOrder = (page: CouplePageContent) => coupleSides(page).map(side => page[side])

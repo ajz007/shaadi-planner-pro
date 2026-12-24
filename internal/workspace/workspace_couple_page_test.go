@@ -30,6 +30,7 @@ func TestCouplePageContent(t *testing.T) {
 		"too many":      func(p *couplePage) { p.Bride.Facts = make([]coupleFact, maxCoupleFacts+1) },
 		"long truth":    func(p *couplePage) { p.Bride.Facts[0].Truth = strings.Repeat("a", 161) },
 		"control":       func(p *couplePage) { p.Headline = "Two\x00families" },
+		"long forfeit":  func(p *couplePage) { p.Forfeit = strings.Repeat("a", 121) },
 		"line break":    func(p *couplePage) { p.Place = "Nashik\nIndia" },
 	} {
 		page := sampleCouplePage()
@@ -173,6 +174,7 @@ func TestCouplePage(t *testing.T) {
 		Page     *couplePage
 		Enabled  bool
 		Revision int
+		Score    coupleScore
 	}
 	send("GET", nil, "", as(owner, app.couplePageSettings), 200, &settings)
 	if settings.Page == nil || !settings.Enabled || settings.Revision != 3 {
@@ -182,6 +184,76 @@ func TestCouplePage(t *testing.T) {
 	send("POST", map[string]string{"token": token}, "https://elsewhere.example", app.guestCouplePage, 403, nil)
 	open(newRSVPToken(), 404)
 	open("short", 404)
+
+	// The contest is off until the couple turns it on.
+	join := func(token, side string, want int) (contest coupleContest) {
+		t.Helper()
+		send("POST", map[string]string{"token": token, "side": side}, origin, app.guestCoupleSide, want, &contest)
+		return contest
+	}
+	contestOf := func(token string) *coupleContest {
+		t.Helper()
+		var view struct{ Contest *coupleContest }
+		send("POST", map[string]string{"token": token}, origin, app.guestCouplePage, 200, &view)
+		return view.Contest
+	}
+	join(token, "bride", 404)
+	if contestOf(token) != nil {
+		t.Fatal("a contest that is off was shown")
+	}
+	contested := sampleCouplePage()
+	contested.Contest, contested.Forfeit = true, "sings first"
+	save(owner, contested, true, 3, 200)
+	exec("UPDATE wedding_guests SET side='Groom' WHERE wedding_id=$1", wedding)
+	if got := contestOf(token); got == nil || got.Side != "" || got.Suggested != "groom" || got.Replied {
+		t.Fatalf("contest before joining: %+v", got)
+	}
+	exec("UPDATE wedding_guests SET side='Both' WHERE wedding_id=$1", wedding)
+	if got := contestOf(token); got.Suggested != "" {
+		t.Fatalf("suggested %q for a family on both sides", got.Suggested)
+	}
+	join(token, "both", 422)
+	join(newRSVPToken(), "bride", 404)
+	send("POST", map[string]string{"token": token, "side": "bride"}, "https://elsewhere.example", app.guestCoupleSide, 403, nil)
+	join(token, "bride", 200)
+	// Joining twice counts once, and a household that moves takes its points along.
+	if got := join(token, "bride", 200); got.Side != "bride" || got.Bride != (coupleTeam{1, 10}) || got.Groom != (coupleTeam{}) {
+		t.Fatalf("after joining: %+v", got)
+	}
+	if got := join(token, "groom", 200); got.Side != "groom" || got.Groom != (coupleTeam{1, 10}) || got.Bride != (coupleTeam{}) {
+		t.Fatalf("after moving: %+v", got)
+	}
+	// Any answer earns the points, and the score is the average for each household.
+	exec("UPDATE wedding_rsvp_invitations SET status='declined' WHERE wedding_id=$1", wedding)
+	if got := contestOf(token); !got.Replied || got.Groom != (coupleTeam{1, 30}) {
+		t.Fatalf("after declining: %+v", got)
+	}
+	var second, secondLink string
+	if err := store.db.QueryRowContext(ctx, `INSERT INTO wedding_guests (wedding_id, workbook_id, name, household)
+		VALUES ($1, 'G2', 'Meena', '') RETURNING id`, wedding).Scan(&second); err != nil {
+		t.Fatal(err)
+	}
+	secondToken := newRSVPToken()
+	if err := store.db.QueryRowContext(ctx, `INSERT INTO wedding_rsvp_links (wedding_id, label, token_hash, expires_at)
+		VALUES ($1, 'Second', $2, now() + interval '1 day') RETURNING id`, wedding, inviteHash(secondToken)).Scan(&secondLink); err != nil {
+		t.Fatal(err)
+	}
+	exec(`INSERT INTO wedding_rsvp_invitations (wedding_id, link_id, guest_id, function_id) VALUES ($1, $2, $3, $4)`, wedding, secondLink, second, function)
+	if got := join(secondToken, "groom", 200); got.Groom != (coupleTeam{2, 20}) {
+		t.Fatalf("average of two households: %+v", got)
+	}
+	send("GET", nil, "", as(owner, app.couplePageSettings), 200, &settings)
+	if settings.Score.Groom != (coupleTeam{2, 20}) || settings.Page.Forfeit != "sings first" {
+		t.Fatalf("settings with a score: %+v", settings)
+	}
+	// A household whose link was taken away no longer counts.
+	exec("UPDATE wedding_rsvp_links SET revoked_at=now() WHERE id=$1", secondLink)
+	if got := contestOf(token); got.Groom != (coupleTeam{1, 30}) {
+		t.Fatalf("after revoking a link: %+v", got)
+	}
+	exec("UPDATE weddings SET wedding_date=current_date-2 WHERE id=$1", wedding)
+	join(token, "bride", 404)
+	exec("UPDATE weddings SET wedding_date='2027-12-01' WHERE id=$1", wedding)
 
 	// The page ends with whatever ends the household's RSVP link.
 	for _, step := range []struct{ off, on string }{
