@@ -11,8 +11,9 @@ type PageSettings = GuestPage & { revision: number }
 type ScheduleLink = { id: string; date: string; functionId: string; familyFunctionIds: string[]; expiresAt: string; url: string }
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Try again.'
 
-export function whatsappShare(message: string, url: string) {
-  return 'https://wa.me/?text=' + encodeURIComponent(message + '\n\n' + url)
+// With a number, WhatsApp opens that chat; without one it asks who to send to.
+export function whatsappShare(message: string, url: string, number = '') {
+  return 'https://wa.me/' + number + '?text=' + encodeURIComponent(message + '\n\n' + url)
 }
 
 async function prepareCover(file: File): Promise<string> {

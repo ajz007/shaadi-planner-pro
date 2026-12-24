@@ -120,6 +120,8 @@ func (a *workspaceHTTP) startLogin(w http.ResponseWriter, r *http.Request) {
 		flow += ".client"
 	} else if a.professionalPilot && a.professionalOnboarding && r.URL.Query().Get("professional") == "1" {
 		flow += ".professional"
+	} else if a.professionalPilot && r.URL.Query().Get("home") == "1" {
+		flow += ".home"
 	}
 	a.cookie(w, workspaceFlowCookie, flow, "/auth/google/callback", 300)
 	http.Redirect(w, r, a.login.authorizationURL(state, verifier), http.StatusSeeOther)
@@ -137,6 +139,7 @@ func (a *workspaceHTTP) finishLogin(w http.ResponseWriter, r *http.Request) {
 	flow, setup := strings.CutSuffix(flow, ".setup")
 	flow, clientPortal := strings.CutSuffix(flow, ".client")
 	flow, professional := strings.CutSuffix(flow, ".professional")
+	flow, home := strings.CutSuffix(flow, ".home")
 	state, verifier, valid := strings.Cut(flow, ".")
 	code := r.URL.Query().Get("code")
 	if !valid || len(state) != 43 || len(verifier) != 43 || code == "" ||
@@ -161,6 +164,15 @@ func (a *workspaceHTTP) finishLogin(w http.ResponseWriter, r *http.Request) {
 		destination = "/#client-portal"
 	} else if professional && a.professionalPilot && a.professionalOnboarding {
 		destination = "/#professional"
+	} else if home && a.professionalPilot {
+		// Someone who runs or works for an agency starts at its dashboard. If this
+		// can't be read, My weddings still opens and links to the agency.
+		var member bool
+		if err := a.store.db.QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM workspace_accounts a WHERE a.identity_subject = $1 AND (
+			EXISTS (SELECT 1 FROM professional_organizations o WHERE o.owner_account_id = a.id) OR
+			EXISTS (SELECT 1 FROM professional_organization_staff s WHERE s.account_id = a.id)))`, identity.subject).Scan(&member); err == nil && member {
+			destination = "/#professional"
+		}
 	}
 	http.Redirect(w, r, destination, http.StatusSeeOther)
 }

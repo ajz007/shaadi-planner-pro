@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import type { Plan } from './Workspace'
 import type { Guest } from './WorkspaceGuests'
 import { shownDate } from './WorkspaceGuests'
+import { whatsappDigits } from './GuestSearch'
 import { whatsappShare } from './WorkspaceGuestPage'
 import { formatDay, weddingDay } from './GuestWeddingPage'
 import type { GuestPage } from './GuestWeddingPage'
@@ -15,7 +16,7 @@ export type OrganizerInvitation = {
 }
 export type RSVPLink = { id: string; label: string; expiresAt: string; revokedAt: string | null; sentAt: string | null; revision: number }
 export type FollowUp = { id: string; revision: number; values: string[]; guestLinks?: Record<number, string> }
-export type LinkAction = 'revoke' | 'replace' | 'sent' | 'unsent'
+export type LinkAction = 'revoke' | 'replace' | 'sent' | 'unsent' | 'resend'
 // What a household is waiting on. The app cannot see a message leave WhatsApp,
 // so the server records a link as sent once an organizer says so or a guest replies through it.
 export type Stage = 'none' | 'unsent' | 'stopped' | 'waiting' | 'replied'
@@ -97,8 +98,8 @@ function InvitationPicker({ guests, functions, timeZone, existing }: {
   </div>
 }
 
-function LinkPanel({ link, invitations, address, wedding, design, busy, notice, onChange, onCopied, onCopyFailed }: {
-  link: RSVPLink; invitations: OrganizerInvitation[]; address: string; wedding: Plan['wedding']; design?: GuestPage; busy: boolean; notice: ReactNode
+function LinkPanel({ link, invitations, guests, address, wedding, design, busy, notice, onChange, onCopied, onCopyFailed }: {
+  link: RSVPLink; invitations: OrganizerInvitation[]; guests: Guest[]; address: string; wedding: Plan['wedding']; design?: GuestPage; busy: boolean; notice: ReactNode
   onChange: (action: LinkAction) => void; onCopied: () => void; onCopyFailed: () => void
 }) {
   const [scope, setScope] = useState('')
@@ -109,6 +110,17 @@ function LinkPanel({ link, invitations, address, wedding, design, busy, notice, 
   const events = [...new Map(shared.map(row => [row.functionId, row.function])).entries()]
   const when = dateTime(wedding.timeZone)
   const replied = shared.filter(row => row.replySource === 'guest').length
+  // One entry for each number, so a family sharing a phone is offered it once.
+  const contacts = [...new Map(guests.flatMap(guest => {
+    const number = whatsappDigits(guest.phone)
+    return number ? [[number, guest.name] as const] : []
+  }).reverse()).entries()].reverse()
+  const [chosen, setChosen] = useState('')
+  const number = contacts.some(([digits]) => digits === chosen) ? chosen : contacts[0]?.[0] ?? ''
+  const waiting = shared.some(row => row.status === 'pending')
+  const reminder = !!link.sentAt && waiting
+  const greeting = reminder ? 'Hi ' + link.label + '! A gentle reminder to reply to your invitation to ' + wedding.name + ' and share your arrival plans.'
+    : 'Hi ' + link.label + '! Please RSVP and share your arrival plans for ' + wedding.name + '.'
   return <div className="rsvp-link">
     <ol className="rsvp-steps" aria-label="Link progress">
       <li data-done={!ended || undefined}><strong>Link created</strong><small>{ended || 'Works until ' + when.format(new Date(link.expiresAt))}</small></li>
@@ -124,26 +136,32 @@ function LinkPanel({ link, invitations, address, wedding, design, busy, notice, 
         {events.map(([id, name]) => <option key={id} value={'function=' + id}>{name}</option>)}
       </select></label>
       <label className="focus-field">Private link<input readOnly value={url} onFocus={event => event.target.select()} /></label>
-      <p className="focus-note">Copy or send this address before you leave the page. It is not shown again.</p>
-    </> : !ended && shared.length > 0 && <p className="focus-note">The address was shown when this link was made. To send it again, replace the link. Replies are kept and the old address stops working.</p>}
+      {contacts.length > 1 ? <label className="focus-field">Send on WhatsApp to<select value={number} onChange={event => setChosen(event.target.value)}>
+        {contacts.map(([digits, name]) => <option key={digits} value={digits}>{name} · +{digits}</option>)}
+      </select></label>
+        : <p className="focus-note">{number ? 'WhatsApp opens the chat with ' + contacts[0][1] + ' on +' + number + '.'
+          : 'No mobile number with a clear country code is saved for this household, so WhatsApp asks who to send to.'}</p>}
+    </> : !ended && shared.length > 0 && <p className="focus-note">Replacing the link stops the address they already have. Replies are kept.</p>}
     <div className="focus-actions">
       {url && <>
-        {!design && <a className="focus-secondary" href={whatsappShare('Hi ' + link.label + '! Please RSVP and share your arrival plans for ' + wedding.name + '.', url)}
-          target="_blank" rel="noreferrer">Open message in WhatsApp</a>}
+        <a className={waiting ? 'package-button' : 'focus-secondary'} href={whatsappShare(greeting, url, number)}
+          target="_blank" rel="noreferrer">{reminder ? 'Send reminder on WhatsApp' : 'Send on WhatsApp'}</a>
         <button type="button" className="focus-secondary" onClick={() => {
           if (navigator.clipboard) void navigator.clipboard.writeText(url).then(onCopied).catch(onCopyFailed)
           else onCopyFailed()
         }}>Copy link</button>
         <a className="focus-secondary" href={url} target="_blank" rel="noreferrer">Preview as guest</a>
       </>}
+      {!url && !ended && shared.length > 0 && <button type="button" className={waiting ? undefined : 'focus-secondary'} disabled={busy} onClick={() => onChange('resend')}>
+        {link.sentAt ? 'Send again' : 'Get the link to send'}</button>}
       {!ended && shared.length > 0 && (link.sentAt
         ? <button type="button" className="focus-secondary" disabled={busy} onClick={() => onChange('unsent')}>Mark as not sent</button>
-        : <button type="button" className={shared.every(row => row.status !== 'pending') ? 'focus-secondary' : undefined} disabled={busy} onClick={() => onChange('sent')}>Mark as sent</button>)}
+        : <button type="button" className="focus-secondary" disabled={busy} onClick={() => onChange('sent')}>Mark as sent</button>)}
       {shared.length > 0 && <button type="button" className="focus-secondary" disabled={busy} onClick={() => onChange('replace')}>Replace link</button>}
       {!ended && <button type="button" className="focus-secondary" disabled={busy} onClick={() => onChange('revoke')}>Revoke link</button>}
     </div>
     {notice}
-    {url && design && <RSVPShare page={design} household={link.label} address={url} />}
+    {url && design && <RSVPShare page={design} household={link.label} address={url} number={number} />}
   </div>
 }
 
@@ -226,7 +244,7 @@ export function RSVPHousehold({ household, wedding, functions, people, design, a
           </div>)}
         </section>}
         {links.length > 0 && <section><h4>{links.length > 1 ? 'RSVP links' : 'RSVP link'}</h4>
-          {links.map(link => <LinkPanel key={link.id} link={link} invitations={invitations.filter(row => row.linkId === link.id)} address={addresses[link.id] ?? ''}
+          {links.map(link => <LinkPanel key={link.id} link={link} invitations={invitations.filter(row => row.linkId === link.id)} guests={guests} address={addresses[link.id] ?? ''}
             wedding={wedding} design={design} busy={busy} notice={link.id === noticeLink && notice} onChange={action => onLink(link, action)} onCopied={() => onCopy(link, true)} onCopyFailed={() => onCopy(link, false)} />)}
         </section>}
         {!functions.length && <p><a href={functionsHref}>Add a wedding function</a> to collect replies.</p>}

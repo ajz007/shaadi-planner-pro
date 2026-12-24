@@ -158,6 +158,14 @@ try {
     await family.getByRole('button', { name: 'Mark as sent' }).click()
     await family.getByText('Marked as sent.', { exact: true }).waitFor()
     await stages.getByRole('button', { name: '1 Waiting for reply' }).waitFor()
+    // After leaving the page the link can be sent again, and the first address still works.
+    await page.reload()
+    await page.getByLabel('Find household or guest').fill('priya')
+    await family.getByText('Replies, link and follow-up').click()
+    await family.getByRole('button', { name: 'Send again' }).click()
+    await family.getByText('Ready to send again. The link they already have still works.').waitFor()
+    assert.notEqual(await family.getByLabel('Private link').inputValue(), guestLink)
+    assert.match(await family.getByRole('link', { name: 'Send reminder on WhatsApp' }).getAttribute('href'), /^https:\/\/wa\.me\/\d*\?text=/)
     // A guest's own reply counts for the address it came through, not for the one that replaces it.
     const { invitations } = await api(page, '/api/guest-rsvp', { token: guestLink.split('#')[1] })
     await family.getByRole('button', { name: 'Mark as not sent' }).click()
@@ -689,6 +697,18 @@ try {
     await deadlines.nth(1).waitFor()
     assert.match(await deadlines.nth(0).innerText(), /Freeze hotel rooms[^]*Client [^]*Test owner[^]*Overdue/)
     assert.match(await deadlines.nth(1).innerText(), /Send reminders[^]*No active assignee/)
+    // Finishing a task here keeps it in place until the list is refreshed, so a slip can be undone.
+    const lateCount = page.locator('.professional-overdue strong')
+    await deadlines.nth(0).getByRole('button', { name: 'Mark done' }).click()
+    await deadlines.nth(0).getByText('Done · ').waitFor()
+    await lateCount.waitFor({ state: 'detached' })
+    await deadlines.nth(0).getByRole('button', { name: 'Undo' }).click()
+    await lateCount.waitFor()
+    await deadlines.nth(0).getByRole('button', { name: 'Mark done Freeze hotel rooms' }).waitFor()
+    // My weddings leads with the agencies.
+    await page.goto(base + '/#workspace'); await page.reload()
+    await page.getByRole('link', { name: 'Open dashboard for ' + agency.name }).click()
+    await agencyName(agency.name).waitFor()
     // Tasks: the reader's own come first, and finishing one updates the open count and the client's shared milestone.
     const root = '/api/workspace/professional/organizations/' + agency.id + '/weddings/' + project.id + '/client-portal'
     const portal = () => page.evaluate(root => fetch(root).then(response => response.json()), root)

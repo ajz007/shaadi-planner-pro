@@ -36,7 +36,7 @@ const InvitationStudio = lazy(() => import('./studio/InvitationStudio').then(mod
 const FamilyPass = lazy(() => import('./FamilyPass').then(module => ({ default: module.FamilyPass })))
 const WorkspaceWeddingPreview = lazy(() => import('./WeddingInvitationPreview').then(module => ({ default: module.WorkspaceWeddingPreview })))
 
-type Session = { professionalPilot?: boolean; accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
+type Session = { professionalPilot?: boolean; agencies?: { id: string; name: string; role: string }[]; accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
 // plan is 'invitation' for an invitation-only wedding; paid is false until it has an invitation pass.
 type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string; organization?: { id: string; name: string } }
 type Person = { id: string; name: string; joined?: boolean }
@@ -404,6 +404,21 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       </div>
     </>}
     {(!overview || !organizer) && <div className="focus-record-grid">
+      {organizer && !preview && section === 'Family Responsibilities' && <details className="task-add">
+        <summary className="focus-secondary">Add a task</summary>
+        <WorkspaceForm title="Add a task" label="Add task" voice onSave={data => mutate('tasks', {
+          title: field(data, 'title'), assignee: field(data, 'assignee') || null, function: field(data, 'function') || null,
+          due: field(data, 'due') || null, claimable: data.has('claimable'),
+        })}>
+          <TextField name="title" label="Task name" maxLength={240} />
+          <label className="focus-field">Assign to<select name="assignee"><option value="">Unassigned</option>
+            {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
+          <label className="focus-field">Related function<select name="function"><option value="">None</option>
+            {functions.map(event => <option key={event.id} value={event.id}>{event.name}</option>)}</select></label>
+          <TextField name="due" label="Due date" type="date" required={false} />
+          <label><input name="claimable" type="checkbox" /> Let {agency ? 'anyone in this wedding' : 'a family member'} claim this unassigned task</label>
+        </WorkspaceForm>
+      </details>}
       {showTasks && <WorkspaceTasks plan={plan} busy={busy} preview={preview} workbookView={workbookView} update={update}
         inviteHref={canInviteFamily ? href('Invitations') : undefined} />}
       {showFunctions && <section className="focus-card">
@@ -427,19 +442,6 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <WorkspaceForm title="Add a planning person" label="Add person" voice onSave={data => mutate('people', { name: field(data, 'name') })}>
           <p>Add a name now and invite the person when you’re ready.</p>
           <TextField name="name" label="Planning name" />
-        </WorkspaceForm>}
-      {organizer && !preview && section === 'Family Responsibilities' &&
-        <WorkspaceForm title="Add a task" label="Add task" voice onSave={data => mutate('tasks', {
-          title: field(data, 'title'), assignee: field(data, 'assignee') || null, function: field(data, 'function') || null,
-          due: field(data, 'due') || null, claimable: data.has('claimable'),
-        })}>
-          <TextField name="title" label="Task name" maxLength={240} />
-          <label className="focus-field">Assign to<select name="assignee"><option value="">Unassigned</option>
-            {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>
-          <label className="focus-field">Related function<select name="function"><option value="">None</option>
-            {functions.map(event => <option key={event.id} value={event.id}>{event.name}</option>)}</select></label>
-          <TextField name="due" label="Due date" type="date" required={false} />
-          <label><input name="claimable" type="checkbox" /> Let {agency ? 'anyone in this wedding' : 'a family member'} claim this unassigned task</label>
         </WorkspaceForm>}
       {preview && section === 'Invitations' && <section className="focus-card">
         <h2>Invite your planning team</h2><p>Wedding owners can invite family members and co-organizers to plan together.</p>
@@ -717,7 +719,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
             + (invitation.edited ? 'Everything you’ve written comes with you.' : 'Then add your details and watch them in a free preview video.')
             + (session.invitationPack ? ' Designing is free: you pay only when you’re ready to send it.' : '')
         : 'After signing in, you can create a wedding, import your workbook, or open a wedding you’ve joined.'}</p>
-        <a className="package-button" href={setup || invitation ? "/auth/google/start?setup=1" : "/auth/google/start"} onClick={rememberInvite}>{pendingInvite ? 'Sign in and join wedding' : 'Continue with Google'}</a></>)}
+        <a className="package-button" href={'/auth/google/start' + (pendingInvite ? '' : setup || invitation ? '?setup=1' : '?home=1')} onClick={rememberInvite}>{pendingInvite ? 'Sign in and join wedding' : 'Continue with Google'}</a></>)}
       <p className="wedding-sample-link">{invitation ? <a href={invitation.edited ? '/invitations/design' : '/invitations#invitations-designs'}>{invitation.edited ? 'Keep editing first' : 'Back to the designs'}</a>
         : <><a href="#demo">Explore the wedding demo</a> <span>· No sign-in needed</span></>}</p>
     </section>
@@ -750,6 +752,12 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
       </section> : weddingID ? (
         <ErrorNotice onRetry={() => void loadPlan(weddingID)}>{planError}</ErrorNotice>
       ) : weddingList ? <>
+        {!!session.agencies?.length && <ul className="wedding-list" aria-label="Your agencies">
+          {session.agencies.map(agency => <li className="focus-card wedding-list-item" key={agency.id}>
+            <div><h2>{agency.name}</h2><p>{agency.role === 'owner' ? 'Your agency' : 'Staff member'} · Deadlines and weddings in one place</p></div>
+            <a className="package-button" href={'#professional?organization=' + encodeURIComponent(agency.id)} aria-label={'Open dashboard for ' + agency.name}>Open dashboard <span aria-hidden="true">→</span></a>
+          </li>)}
+        </ul>}
         {!weddings && !error && <LoadingNotice>Loading your weddings…</LoadingNotice>}
         {weddings?.length === 0 && <section className="focus-card">
           <h2>Plan your first wedding</h2>
@@ -799,7 +807,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
         <div className="focus-actions wedding-list-actions">
           <a className={weddings?.length ? 'focus-secondary' : 'package-button'} href="#workspace/setup">Create a wedding</a>
           <a className="focus-secondary" href="#workspace/join">Join a wedding</a>
-          {session.professionalPilot && <><a className="focus-secondary" href="#professional">Professional workspace</a><a className="focus-secondary" href="#client-portal">Client portal</a></>}
+          {session.professionalPilot && <>{!session.agencies?.length && <a className="focus-secondary" href="#professional">For wedding planners</a>}<a className="focus-secondary" href="#client-portal">Client portal</a></>}
           {session.accountId && <button type="button" className="focus-secondary" aria-expanded={previewOpen}
             aria-controls="wedding-list-preview" onClick={() => setPreviewOpen(open => !open)}>
             {previewOpen ? 'Hide wedding preview' : 'Preview a wedding'}

@@ -38,6 +38,8 @@ type professionalOperationsProject struct {
 	DueSoon    int    `json:"dueSoon"`
 	Unassigned int    `json:"unassigned"`
 	NextEvents int    `json:"nextEvents"`
+	// Past means the wedding date has gone by at the venue and nothing else is scheduled.
+	Past bool `json:"past"`
 }
 type professionalOperationsTask struct {
 	ID          string `json:"id"`
@@ -47,6 +49,7 @@ type professionalOperationsTask struct {
 	Due         string `json:"due"`
 	Overdue     bool   `json:"overdue"`
 	DueToday    bool   `json:"dueToday"`
+	Revision    int    `json:"revision"`
 	// Assignee is empty unless that person currently belongs to the wedding.
 	Assignee string `json:"assignee"`
 }
@@ -94,9 +97,9 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 	}
 	var data professionalOperationsData
 	data.Projects, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, p *professionalOperationsProject) error {
-		return rows.Scan(&p.ID, &p.Name, &p.Date, &p.Open, &p.Overdue, &p.DueSoon, &p.Unassigned, &p.NextEvents)
+		return rows.Scan(&p.ID, &p.Name, &p.Date, &p.Open, &p.Overdue, &p.DueSoon, &p.Unassigned, &p.NextEvents, &p.Past)
 	}, professionalActiveProjects+`
-	SELECT p.id,p.name,p.wedding_date::text,t.open,t.overdue,t.due_soon,t.unassigned,e.next_events
+	SELECT p.id,p.name,p.wedding_date::text,t.open,t.overdue,t.due_soon,t.unassigned,e.next_events,p.wedding_date<p.today AND NOT e.later
 	FROM active_projects p
 	CROSS JOIN LATERAL (
 		SELECT count(*) AS open,
@@ -108,8 +111,8 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 		FROM wedding_tasks t WHERE t.wedding_id=p.id AND NOT t.done
 	) t
 	CROSS JOIN LATERAL (
-		SELECT count(*) AS next_events FROM wedding_functions e
-		WHERE e.wedding_id=p.id AND e.starts_at>=now() AND e.starts_at<now()+interval '14 days'
+		SELECT count(*) FILTER (WHERE e.starts_at<now()+interval '14 days') AS next_events,count(*)>0 AS later
+		FROM wedding_functions e WHERE e.wedding_id=p.id AND e.starts_at>=now()
 	) e
 	ORDER BY t.overdue DESC,t.due_soon DESC,p.wedding_date,p.id`, org, actor)
 	if err != nil {
@@ -117,9 +120,9 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 		return
 	}
 	data.Tasks, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, t *professionalOperationsTask) error {
-		return rows.Scan(&t.ID, &t.WeddingID, &t.WeddingName, &t.Title, &t.Due, &t.Overdue, &t.DueToday, &t.Assignee)
+		return rows.Scan(&t.ID, &t.WeddingID, &t.WeddingName, &t.Title, &t.Due, &t.Overdue, &t.DueToday, &t.Revision, &t.Assignee)
 	}, professionalActiveProjects+`
-	SELECT t.id,p.id,p.name,t.title,t.due_date::text,t.due_date<p.today,t.due_date=p.today,COALESCE(person.name,'')
+	SELECT t.id,p.id,p.name,t.title,t.due_date::text,t.due_date<p.today,t.due_date=p.today,t.revision,COALESCE(person.name,'')
 	FROM active_projects p JOIN wedding_tasks t ON t.wedding_id=p.id
 	LEFT JOIN wedding_people person ON person.wedding_id=p.id AND person.id=t.assignee_id
 		AND EXISTS (SELECT 1 FROM wedding_memberships m WHERE m.wedding_id=p.id AND m.person_id=person.id)

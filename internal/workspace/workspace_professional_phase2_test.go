@@ -206,6 +206,9 @@ func TestProfessionalPhase2(t *testing.T) {
 	assignees := map[string]string{}
 	for _, task := range ops(path, staff).Tasks {
 		assignees[task.Title] = task.Assignee
+		if task.Revision < 1 {
+			t.Fatalf("task cannot be marked done without its revision: %+v", task)
+		}
 		if task.DueToday {
 			t.Fatalf("task is not due today: %+v", task)
 		}
@@ -218,6 +221,25 @@ func TestProfessionalPhase2(t *testing.T) {
 		t.Fatalf("task due today: %+v", d.Tasks)
 	}
 	exec("UPDATE wedding_tasks SET due_date=$2::date WHERE wedding_id=$1 AND title='Upcoming task'", source, future)
+	// A wedding is past once its date and everything scheduled are over; its overdue work stays listed.
+	pastDate := func(date string) {
+		t.Helper()
+		exec("UPDATE weddings SET wedding_date=$2::date WHERE id=$1", source, date)
+	}
+	weddingDate := ops(path, staff).Projects[0].Date
+	if ops(path, staff).Projects[0].Past {
+		t.Fatal("upcoming wedding listed as past")
+	}
+	pastDate(today.AddDate(0, 0, -5).Format(time.DateOnly))
+	if d := ops(path, staff); d.Projects[0].Past || len(d.Tasks) != 2 {
+		t.Fatalf("wedding with an event still to come: %+v", d)
+	}
+	exec("UPDATE wedding_functions SET starts_at=starts_at-interval '60 days' WHERE wedding_id=$1", source)
+	if d := ops(path, staff); !d.Projects[0].Past || len(d.Tasks) != 2 {
+		t.Fatalf("past wedding: %+v", d)
+	}
+	exec("UPDATE wedding_functions SET starts_at=starts_at+interval '60 days' WHERE wedding_id=$1", source)
+	pastDate(weddingDate)
 	if d := ops(otherPath, owner); len(d.Projects) != 1 || d.Projects[0].ID != other {
 		t.Fatalf("cross org operations: %+v", d)
 	}

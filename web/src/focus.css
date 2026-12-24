@@ -19,6 +19,9 @@
 .focus-item small { display: block; color: #485e53; font-size: .8rem; }
 .focus-item span { min-width: 0; overflow-wrap: anywhere; }
 a.focus-item { text-decoration: none; }
+.focus-record-grid > .task-add { grid-column: 1 / -1; }
+.task-add summary { cursor: pointer; width: max-content; }
+.task-add[open] summary { margin-bottom: .6rem; }
 .focus-record-grid > .task-sections { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; }
 .task-sections .guest-summary { margin: 0; }
 .task-list { list-style: none; margin: 0; padding: 0; }
@@ -309,3 +312,4 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 /* Amounts keep their box wide enough to stay on one line. */
 .money-details dd { white-space: nowrap; }
 .wedding-content .focus-summary :is(dt, dd) { min-width: auto; overflow-wrap: break-word; }
+.wedding-list[aria-label="Your agencies"] { margin-bottom: .85rem; }

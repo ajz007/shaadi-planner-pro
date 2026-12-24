@@ -82,7 +82,7 @@ func TestProfessionalOnboarding(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if count("SELECT max(version) FROM workspace_migrations") != 55 {
+	if count("SELECT max(version) FROM workspace_migrations") != 56 {
 		t.Fatal("expected v55")
 	}
 	if err := store.migrate(ctx); err != nil {
@@ -178,6 +178,18 @@ func TestProfessionalOnboarding(t *testing.T) {
 		t.Fatal("missing onboarding availability")
 	}
 	loginReturn(enabled, "?professional=1", "/#professional")
+	loginReturn(enabled, "?home=1", "/#workspace")
+	// An ordinary sign-in opens the agency for its owner and its staff, but never replaces another destination.
+	signedIn := id("SELECT id FROM workspace_accounts WHERE identity_subject LIKE $1", googleSubjectPrefix+"onboarding-login-%")
+	agency := id("INSERT INTO professional_organizations (name,owner_account_id) VALUES ('Sign-in agency',$1) RETURNING id", signedIn)
+	loginReturn(enabled, "?home=1", "/#professional")
+	loginReturn(enabled, "", "/#workspace")
+	loginReturn(enabled, "?setup=1&home=1", "/#workspace/setup")
+	exec("UPDATE professional_organizations SET owner_account_id=$2 WHERE id=$1", agency, other.id)
+	loginReturn(enabled, "?home=1", "/#workspace")
+	exec("INSERT INTO professional_organization_staff (organization_id,account_id) VALUES ($1,$2)", agency, signedIn)
+	loginReturn(enabled, "?home=1", "/#professional")
+	exec("DELETE FROM professional_organizations WHERE id=$1", agency)
 	loginReturn(enabled, "?setup=1&professional=1", "/#workspace/setup")
 	loginReturn(enabled, "?clientPortal=1&professional=1", "/#client-portal")
 	do(enabled, "POST", path, request, origin, nil, 401)
