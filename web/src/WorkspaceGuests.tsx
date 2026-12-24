@@ -509,7 +509,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       <GuestLabels guest={guest} onFilter={filterByLabel} />
       <p>{[shownDate(guest.arrivalDate), guest.arrivalTime, guest.arrivalMode].filter(Boolean).join(' · ') || 'Arrival not recorded'}</p>
       <GuestArrangements guest={guest} />
-      <button className="focus-secondary guest-edit" aria-label={'Edit ' + guest.name} disabled={busy || preview || importOpen}
+      <button className="focus-secondary guest-edit" aria-label={'Edit guest ' + guest.name} disabled={busy || preview || importOpen}
         onClick={event => editGuest(guest, event.currentTarget)}>Edit guest</button>
     </article>)}</div>}
   </section>

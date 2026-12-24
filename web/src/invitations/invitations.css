@@ -40,7 +40,7 @@
 
 .inv-steps { counter-reset: step; }
 .inv-steps li { counter-increment: step; }
-.inv-steps li::before { content: counter(step) '  '; color: var(--gold-deep); font-weight: 800; }
+.inv-steps li::before { content: counter(step) '  '; color: var(--gold-text); font-weight: 800; }
 .inv-steps strong { margin-right: .25rem; }
 
 /* Your invitation: details beside the live preview. Desktop takes the

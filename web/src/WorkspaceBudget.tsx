@@ -76,8 +76,8 @@ export function WorkspaceBudget({ wedding, workbookView, links, canEdit }: {
 
   function contractsLink(row: CategoryBudget) {
     const contracts = totals?.contractsIn.get(categoryKey(row.category)) ?? 0
-    return contracts > 0 && <a href={withQuery(paymentsHref, 'category', categoryKey(row.category))} aria-label={'Contracts for ' + row.category}>
-      {contracts === 1 ? 'See 1 contract' : 'See ' + contracts + ' contracts'}</a>
+    return contracts > 0 && <a href={withQuery(paymentsHref, 'category', categoryKey(row.category))} >
+      {contracts === 1 ? 'See 1 contract' : 'See ' + contracts + ' contracts'}<span className="focus-sr-only"> for {row.category}</span></a>
   }
 
   return <section aria-label="Budget vs Actual">

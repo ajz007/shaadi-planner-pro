@@ -21,6 +21,9 @@ function createWorkspaceRequest(fetchWorkspace: WorkspaceFetch) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+    }).catch((failure: unknown) => {
+      // The browser's own words for this ("Failed to fetch") don't say what to do.
+      throw failure instanceof TypeError ? new Error('Could not reach the planner. Check your connection and try again.') : failure
     })
     if (result.status === 204) return undefined as T
     // A proxy in front of the app can answer with an HTML error page.

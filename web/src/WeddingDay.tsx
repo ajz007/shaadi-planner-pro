@@ -162,7 +162,7 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
     let refused = ''
     try { await change() } catch (failure) { refused = failure instanceof Error ? failure.message : 'Could not save the change.' }
     const fresh = await readBack().then(() => true, () => false)
-    setNotice(refused ? { section, row, text: refused.replace('Refresh and try again.', fresh ? 'The latest is shown now. Try again if it still needs doing.' : 'Refresh and try again.'), refused: true }
+    setNotice(refused ? { section, row, text: fresh ? refused.replace(/Refresh (and try again|the plan and review the latest details)\./, 'The latest is shown now. Try again if it still needs doing.') : refused, refused: true }
       : done || !fresh ? { section, row: '', text: (done || 'Saved.') + (fresh ? '' : ' Refresh to see the latest.'), refused: false } : undefined)
     setSaving(false)
     return !refused

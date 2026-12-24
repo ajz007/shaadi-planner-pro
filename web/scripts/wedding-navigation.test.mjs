@@ -417,6 +417,21 @@ try {
     await payRow.getByRole('button', { name: 'Mark done Pay the band' }).click()
     await payRow.getByRole('button', { name: 'Undo Pay the band' }).waitFor()
     assert.equal(await payRow.getByRole('alert').count(), 0)
+    // The same for a pickup, and a lost connection says what to do in our words.
+    const rides = await page.evaluate(id => fetch('/api/workspace/weddings/' + id + '/transportation').then(response => response.json()), id)
+    const dayRide = rides.find(pickup => pickup.pickupPoint === 'Day station')
+    await api(page, '/api/workspace/weddings/' + id + '/transportation/' + dayRide.id + '/progress', { driverConfirmed: 'No', revision: dayRide.revision })
+    await page.getByRole('button', { name: 'Refresh' }).click()
+    await part('Pickups').getByRole('button', { name: /^Driver confirmed for Day/ }).waitFor()
+    await api(page, '/api/workspace/weddings/' + id + '/transportation/' + dayRide.id + '/progress', { driverConfirmed: 'No', revision: dayRide.revision + 1 })
+    await part('Pickups').getByRole('button', { name: /^Driver confirmed for Day/ }).click()
+    await part('Pickups').getByText('guest record changed. The latest is shown now. Try again if it still needs doing.').waitFor()
+    await context.route('**/progress', route => route.abort())
+    await part('Pickups').getByRole('button', { name: /^Driver confirmed for Day/ }).click()
+    await part('Pickups').getByText('Could not reach the planner. Check your connection and try again.').waitFor()
+    await context.unroute('**/progress')
+    await part('Pickups').getByRole('button', { name: /^Driver confirmed for Day/ }).click()
+    await page.getByText('Driver confirmed for Day station → Day hotel.', { exact: true }).waitFor()
     // After midnight, last night's function, pickup and arrivals are still in hand.
     await event('Sangeet', '2027-02-10T21:00', 300, null)
     await guestAt({ name: 'Late Lata', arrivalTime: '23:40', transportRequired: 'Yes', stayRequired: 'Yes' })
@@ -609,7 +624,7 @@ try {
     await page.getByRole('button', { name: 'Clear filters' }).click()
     await page.getByText('2 of 2 contracts').waitFor()
     await openTotal('Budget remaining', 'Budget vs Actual', ['Decor'])
-    await page.getByRole('link', { name: 'Contracts for Decor' }).click()
+    await page.getByRole('link', { name: /^See \d+ contracts? for Decor$/ }).click()
     await title('Vendor Payments').waitFor()
     await page.getByText('1 of 2 contracts').waitFor()
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'finance is wider than the screen')
@@ -996,6 +1011,21 @@ try {
     await other.close()
     await open('/guests'); await page.getByText('Signed in as ' + owner).waitFor({ state: 'attached' })
     await title('Guest List').waitFor()
+
+    // One very long word in a name or place breaks, rather than widen the page and lose the phone's bottom bar.
+    const long = 'Venkatanarasimharajuvaripetalakshminarayanasubramaniamhousehold'
+    await guestAt({ name: long + ' Rao', household: long, transportRequired: 'Yes', stayRequired: 'Yes' })
+    const longGuest = (await page.evaluate(id => fetch('/api/workspace/weddings/' + id + '/guests').then(response => response.json()), id)).find(guest => guest.household === long)
+    await api(page, '/api/workspace/weddings/' + id + '/transportation', { ...ride, passengers: [{ id: longGuest.id, revision: longGuest.revision }], date: '2027-02-10', time: '14:00', pickupPoint: long, dropPoint: long, driver: long, driverPhone: '' })
+    await event(long, '2027-02-10T12:00', 60, null)
+    await dayTask(long, '2027-02-10')
+    for (const [path, heading] of [['/wedding-day', 'Wedding Day'], ['/guests', 'Guest List'], ['/functions-events', 'Functions & Events'], ['/schedule-board', 'Schedule Board'],
+      ['/family-responsibilities', 'Family Responsibilities'], ['/transportation', 'Transportation'], ['/accommodation', 'Accommodation'], ['/guest-rsvp', 'Guest RSVP']]) {
+      await open(path + '?layout=cards'); await title(heading).waitFor()
+      await page.locator('main').getByText(long).first().waitFor({ state: 'attached' })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), name + ': a long name widens ' + heading)
+    }
+    await open('/guests'); await title('Guest List').waitFor()
 
     // The session can't be checked: offer a retry, not sign-in.
     const session = '**/api/workspace/session'
