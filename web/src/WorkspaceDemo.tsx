@@ -104,7 +104,8 @@ const vendors = rows('Vendor Comparison').map((values, index) => ({ id: 'vendor-
 const contracts = rows('Vendor Payments').map((values, index) => ({
   id: 'contract-' + index, revision: 1, values,
   vendorId: vendors.find(vendor => vendor.values[0] === values[0] && vendor.values[1] === values[1])?.id ?? '',
-  value: paise(values[3]), openingPaid: paise(values[4]), openingPaidBy: people[0].id, paid: paise(values[4]), payments: [],
+  value: paise(values[3]), openingPaid: paise(values[4]), openingPaidBy: people[0].id, paid: paise(values[4]), payments: [], stages: [],
+  schedule: [{ label: '', amount: paise(values[3]), left: Math.max(0, paise(values[3]) - paise(values[4])), due: values[6] || null }],
 }))
 // The sample organizer paid every vendor so far, and three people share the costs equally.
 const sharing = people.slice(0, 3)

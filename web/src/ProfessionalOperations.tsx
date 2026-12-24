@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './Notices'
+import { displayDay as displayDate, dueSoonDays } from './financeLinks'
 import './professional-phase2.css'
 
-type Project = { id: string; name: string; date: string; open: number; overdue: number; dueSoon: number; unassigned: number; nextEvents: number; past: boolean; guests: number; confirmed: number; awaiting: number; unknown: number; team: string }
+type Project = { id: string; name: string; date: string; open: number; overdue: number; dueSoon: number; unassigned: number; nextEvents: number; past: boolean; guests: number; confirmed: number; awaiting: number; unknown: number; team: string; money: boolean; duesLate: number; duesSoon: number; duesUndated: number }
 type Task = { id: string; weddingId: string; weddingName: string; title: string; due: string; overdue: boolean; dueToday: boolean; revision: number; assignee: string }
 type Event = { id: string; weddingId: string; weddingName: string; name: string; startsAt: string; localStart: string; timeZone: string }
-type Operations = { projects: Project[]; tasks: Task[]; events: Event[] }
+type Due = { id: string; weddingId: string; weddingName: string; vendor: string; category: string; label: string; due: string; left: number; late: boolean; dueToday: boolean }
+type Operations = { projects: Project[]; tasks: Task[]; events: Event[]; dues: Due[] }
+const inr = (paise: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: paise % 100 ? 2 : 0 }).format(paise / 100)
 const openWedding = (id: string) => '/#workspace/' + encodeURIComponent(id)
-const displayDate = (value: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value + 'T00:00:00Z'))
+const vendorPayments = (id: string, show: string) => openWedding(id) + '/vendor-payments?show=' + show
 
 export function ProfessionalOperations({ organizationId, revision }: { organizationId: string; revision: number }) {
   const [data, setData] = useState<Operations>()
@@ -36,6 +39,9 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
   const tasks = [...open, ...finished].filter(task => !projectFilter || task.weddingId === projectFilter)
     .sort((a, b) => a.due.localeCompare(b.due) || a.weddingId.localeCompare(b.weddingId) || a.id.localeCompare(b.id))
   const events = (data?.events ?? []).filter(event => !projectFilter || event.weddingId === projectFilter)
+  const dues = data?.dues ?? []
+  const seesMoney = projects.some(project => project.money)
+  const owed = (field: 'duesLate' | 'duesSoon' | 'duesUndated') => projects.reduce((total, project) => total + project[field], 0)
   const sum = (field: 'overdue' | 'dueSoon' | 'unassigned' | 'nextEvents' | 'guests' | 'awaiting') => projects.filter(project => !(project.past && (field === 'guests' || field === 'awaiting'))).reduce((count, project) => count + project[field], 0)
 
   const overdue = tasks.filter(task => task.overdue)
@@ -74,6 +80,7 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
       <a className="focus-secondary" href={openWedding(project.id)}>Open wedding</a></div>
     <p className="professional-workload">{project.open} open · {project.overdue > 0 ? <strong className="professional-deadline-late">{project.overdue} overdue</strong> : '0 overdue'} · {project.dueSoon} due soon · {project.nextEvents} upcoming events</p>
     <p className="professional-workload">{project.guests === 0 ? <a href={openWedding(project.id) + '/guests'}>Add the guest list</a> : <>{project.guests} guests · {project.confirmed} confirmed · {project.awaiting > 0 ? <a href={openWedding(project.id) + '/guests?rsvp=awaiting'}>{project.awaiting} awaiting reply</a> : 'none awaiting reply'}{project.unknown > 0 && ' · ' + project.unknown + ' with no RSVP status'}</>}</p>
+    {project.duesLate + project.duesSoon > 0 && <p className="professional-workload"><a href={vendorPayments(project.id, 'due')}>Vendor payments</a>: {project.duesLate > 0 && <strong className="professional-deadline-late">{inr(project.duesLate)} late</strong>}{project.duesLate > 0 && project.duesSoon > 0 && ' · '}{project.duesSoon > 0 && inr(project.duesSoon) + ' due in ' + dueSoonDays + ' days'}</p>}
     {project.team && <p className="professional-workload">Team: {project.team}</p>}
   </li>)}</ul>
 
@@ -101,6 +108,17 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
       <h3>Due today and in the next 7 days</h3>
       {soon.length ? taskRows(soon) : <EmptyNotice>{data.tasks.length === 50 ? 'Only the first 50 deadlines are listed, and all of them are overdue.' : 'No tasks are due in the next 7 days.'}</EmptyNotice>}
       {data.tasks.length === 50 && <p className="professional-help">Showing the first 50 deadlines. Open individual weddings for all tasks.</p>}
+      {seesMoney && <>
+        <h3>Vendor payments due</h3>
+        {owed('duesLate') + owed('duesSoon') > 0 ? <p className="professional-workload">{owed('duesLate') > 0 && <><strong className="professional-deadline-late">{inr(owed('duesLate'))} late</strong> · </>}{inr(owed('duesSoon'))} due in the next {dueSoonDays} days</p>
+          : <EmptyNotice>No vendor payments are late or due in the next {dueSoonDays} days.</EmptyNotice>}
+        {dues.length > 0 && <ul className="professional-project-list">{dues.map(due => <li className="professional-project-item professional-deadline" key={due.id}>
+          <div><strong>{due.vendor || due.category || 'Vendor'} · {inr(due.left)}</strong><p><a href={vendorPayments(due.weddingId, 'due')}>{due.weddingName}</a>{due.label && ' · ' + due.label}</p></div>
+          <span className={due.late ? 'professional-deadline-late' : ''}>{due.late ? 'Late · ' : due.dueToday ? 'Today · ' : ''}{displayDate(due.due)}</span>
+        </li>)}</ul>}
+        {dues.length === 50 && <p className="professional-help">Showing the first 50 payments. The totals include all of them.</p>}
+        {owed('duesUndated') > 0 && <p className="professional-help">{inr(owed('duesUndated'))} more is owed with no due date. Add a final due date or payment stages to the contract to see it here.</p>}
+      </>}
       <h3>Active weddings</h3>
       {projects.length > 1 && <label className="focus-field">Find a wedding<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Wedding name" /></label>}
       {weddings.length === 0 && <EmptyNotice>No weddings match this search.</EmptyNotice>}

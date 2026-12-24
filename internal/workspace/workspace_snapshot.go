@@ -387,6 +387,28 @@ func (a *workspaceHTTP) weddingSnapshot(w http.ResponseWriter, r *http.Request, 
 			}
 		}
 		sheets = append(sheets, ledger)
+		schedule := workbook.Sheet{Name: "Payment Schedule", Rows: [][]any{
+			{"Vendor", "Category", "Contract ID", "Stage", "Due", "Amount (INR)", "Left to pay (INR)"},
+		}}
+		for _, contract := range finance.Contracts {
+			if len(contract.Stages) == 0 {
+				continue
+			}
+			for _, item := range contract.Schedule {
+				label, due := item.Label, ""
+				if label == "" {
+					label = "Balance"
+				}
+				if item.Due != nil {
+					due = *item.Due
+				}
+				schedule.Rows = append(schedule.Rows, []any{contract.Values[1], contract.Values[0], contract.ID, label, due,
+					float64(item.Amount) / 100, float64(item.Left) / 100})
+			}
+		}
+		if len(schedule.Rows) > 1 {
+			sheets = append(sheets, schedule)
+		}
 	}
 	sheets = append(sheets, planningSheets(planning, people)...)
 	if len(documentRows) > 0 {

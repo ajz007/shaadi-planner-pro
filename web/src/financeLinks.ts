@@ -8,6 +8,12 @@ export const categoryKey = (category: string) => category.trim().toLowerCase()
 export const withQuery = (href: string, name: string, value: string) =>
   href + (href.includes('?') ? '&' : '?') + name + '=' + encodeURIComponent(value)
 
+export const displayDay = (value: string) =>
+  new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value + 'T00:00:00Z'))
+// Vendor payments count as coming up this many days before they are due, here and on the agency dashboard.
+export const dueSoonDays = 30
+export const addDays = (day: string, days: number) => new Date(Date.parse(day + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10)
+
 // The same figures on every finance page. What is owed is counted contract by contract, so it matches the contracts it links to.
 export function financeTotals({ budgets, contracts }: Finance) {
   const owedIn = new Map<string, number>()

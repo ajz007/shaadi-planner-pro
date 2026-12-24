@@ -8,20 +8,22 @@ import { VendorDocuments } from './VendorDocuments'
 import { useEditorFocus } from './useEditorFocus'
 import { useWorkspaceData } from './WorkspaceData'
 import { FinanceTotals } from './FinanceTotals'
-import { categoryKey, financeTotals, useLinkedFilters, withQuery } from './financeLinks'
+import { addDays, categoryKey, dueSoonDays, financeTotals, useLinkedFilters, withQuery } from './financeLinks'
+import { NextDue, PaymentSchedule, StageFields, stageInputs, stagesExceed } from './PaymentStages'
+import type { Due, Stage, StageInput } from './PaymentStages'
 import type { FinanceLinks } from './financeLinks'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 
 type RecordRow = { id: string; values: string[]; revision: number }
 type Payment = { id: string; amount: number; date: string; method: string; notes: string; voided: boolean; paidBy: string | null }
-type Contract = RecordRow & { vendorId: string; value: number; openingPaid: number; openingPaidBy: string | null; paid: number; payments: Payment[] }
+type Contract = RecordRow & { vendorId: string; value: number; openingPaid: number; openingPaidBy: string | null; paid: number; payments: Payment[]; stages: Stage[]; schedule: Due[] }
 type Person = { id: string; name: string }
 export type CategoryBudget = { id: string; category: string; budget: number; committed: number; paid: number; revision: number }
 export type Finance = { vendors: RecordRow[]; contracts: Contract[]; budgets: CategoryBudget[] }
 type Request = <T>(path: string, body?: object, signal?: AbortSignal) => Promise<T>
 type Section = 'Vendor Comparison' | 'Vendor Payments'
 
-const views = { paid: 'With payments', unpaid: 'Still owing' }
+const views = { paid: 'With payments', unpaid: 'Still owing', due: 'Late or due in ' + dueSoonDays + ' days' }
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 const inr = (paise: number) => money.format(paise / 100)
 const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
@@ -41,6 +43,9 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
   const [paying, setPaying] = useState<Contract>()
   const [documentVendor, setDocumentVendor] = useState<RecordRow>()
   const [selectedVendor, setSelectedVendor] = useState('')
+  const [stages, setStages] = useState<StageInput[]>([])
+  // Undefined until typed, while the field still shows the saved or quoted price.
+  const [typedValue, setTypedValue] = useState<string>()
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -66,6 +71,10 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
   const current = editing === 'new' ? undefined : editing
   const chosenVendor = finance?.vendors.find(vendor => vendor.id === selectedVendor)
   const contract = finance?.contracts.find(record => record.id === current?.id)
+  const suggestedValue = current?.values[3] || chosenVendor?.values[8] || chosenVendor?.values[2] || ''
+  const contractValue = typedValue ?? suggestedValue
+  const today = localDay(wedding.timeZone)
+  const dueBy = addDays(today, dueSoonDays)
   const records = (comparison ? finance?.vendors : finance?.contracts) ?? []
   const categories = new Map<string, string>()
   for (const record of records) {
@@ -75,7 +84,8 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
   }
   const activeCategory = categories.has(category) ? category : ''
   const activeView = !comparison && Object.hasOwn(views, show) ? show as keyof typeof views : ''
-  const inView = new Set(finance?.contracts.filter(item => activeView === 'paid' ? item.paid > 0 : item.value > item.paid).map(item => item.id))
+  const inView = new Set(finance?.contracts.filter(item => activeView === 'paid' ? item.paid > 0
+    : activeView === 'due' ? item.schedule.some(due => due.left > 0 && due.due !== null && due.due <= dueBy) : item.value > item.paid).map(item => item.id))
   const importedPaid = finance && !comparison ? financeTotals(finance).importedPaid : 0
   const visible = records.filter(row =>
     (!activeCategory || categoryKey(row.values[0]) === activeCategory) && (!activeView || inView.has(row.id)) &&
@@ -89,7 +99,10 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     setPaying(undefined)
     setDocumentVendor(undefined)
     setEditing(record)
-    setSelectedVendor(record === 'new' ? '' : finance?.contracts.find(item => item.id === record.id)?.vendorId ?? '')
+    const item = record === 'new' ? undefined : finance?.contracts.find(item => item.id === record.id)
+    setSelectedVendor(item?.vendorId ?? '')
+    setStages(stageInputs(item?.stages ?? []))
+    setTypedValue(undefined)
   }
 
   async function save(path: string, body: object, message: string) {
@@ -116,7 +129,8 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     const values = columns.map((_, i) => text(form, String(i)))
     const id = current?.id ?? 'new'
     void save((comparison ? 'vendors/' : 'contracts/') + id,
-      { values, vendorId: selectedVendor, revision: current?.revision ?? 0 },
+      { values, vendorId: selectedVendor, revision: current?.revision ?? 0,
+        stages: comparison ? undefined : stages },
       comparison ? 'Vendor saved.' : 'Contract saved.')
   }
 
@@ -198,14 +212,17 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
             </label>)}
           </> : <>
             <label className="focus-field">Vendor
-              <select required={!current || !!contract?.vendorId} value={selectedVendor} onChange={event => setSelectedVendor(event.target.value)}>
+              <select required={!current || !!contract?.vendorId} value={selectedVendor} onChange={event => {
+                setSelectedVendor(event.target.value)
+                if (!current) setTypedValue(undefined)
+              }}>
                 <option value="">{current && !contract?.vendorId ? 'Keep imported vendor: ' + current.values[1] : 'Choose a vendor'}</option>
                 {finance?.vendors.map(vendor => <option key={vendor.id} value={vendor.id}>{vendor.values[1]} · {vendor.values[0]}</option>)}
               </select>
             </label>
             <label className="focus-field">Contract value (INR)
-              <input key={current?.id ?? selectedVendor} name="3" type="number" required min={(contract?.paid ?? 0) / 100}
-                step="0.01" defaultValue={current?.values[3] || chosenVendor?.values[8] || chosenVendor?.values[2]} />
+              <input name="3" type="number" required min={(contract?.paid ?? 0) / 100}
+                step="0.01" value={contractValue} onChange={event => setTypedValue(event.target.value)} />
             </label>
             <label className="focus-field">Final due<input name="6" type="date" defaultValue={current?.values[6]} /></label>
             <VoiceField label="Owner" name="7" defaultValue={current?.values[7]} />
@@ -213,8 +230,9 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
             <VoiceField label="Notes" name="9" multiline defaultValue={current?.values[9]} />
           </>}
         </div>
+        {!comparison && <StageFields stages={stages} value={contractValue} onChange={setStages} />}
         <VoiceNotice />
-        <div className="focus-actions"><button>{busy ? 'Saving…' : comparison ? 'Save vendor' : 'Save contract'}</button>
+        <div className="focus-actions"><button disabled={!comparison && stagesExceed(stages, contractValue)}>{busy ? 'Saving…' : comparison ? 'Save vendor' : 'Save contract'}</button>
           <button type="button" className="focus-secondary" onClick={() => setEditing(undefined)}>Cancel</button></div>
       </fieldset>
     </form>}
@@ -223,7 +241,8 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
       <p>{inr(paying.value - paying.paid)} remaining</p>
       <fieldset className="workspace-fields" disabled={busy}>
         <div className="focus-form-grid">
-          <label className="focus-field">Amount (INR)<input name="amount" type="number" required min="0.01" max={(paying.value - paying.paid) / 100} step="0.01" /></label>
+          <label className="focus-field">Amount (INR)<input name="amount" type="number" required min="0.01" max={(paying.value - paying.paid) / 100} step="0.01"
+            defaultValue={paying.stages.length ? (paying.schedule.find(due => due.left > 0)?.left ?? 0) / 100 || undefined : undefined} /></label>
           <label className="focus-field">Payment date<input name="date" type="date" required defaultValue={localDay(wedding.timeZone)} /></label>
           <label className="focus-field">Paid by<select name="paidBy" required
             defaultValue={people.some(person => person.id === wedding.personId) ? wedding.personId : ''}>
@@ -265,7 +284,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
           </button>
         </div>
       </div>
-      {importedPaid > 0 && !activeCategory && activeView !== 'unpaid' && <p className="focus-note">{inr(importedPaid)} of the paid total was imported for categories without a contract,
+      {importedPaid > 0 && !activeCategory && (!activeView || activeView === 'paid') && <p className="focus-note">{inr(importedPaid)} of the paid total was imported for categories without a contract,
         so it isn’t in this list. <a href={withQuery(links.budget, 'show', 'imported')}>See those categories</a></p>}
       {!visible.length && <EmptyNotice>{records.length ? 'No records match these filters.' : comparison ? 'No vendors yet.' : 'No contracts yet.'}</EmptyNotice>}
       {workbookView && !!visible.length && <div className="table-scroll" tabIndex={0} role="region" aria-label={section + ' table'}>
@@ -278,10 +297,13 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
         <dl className="focus-record-details">{record.values.map((value, i) => i > 1 && value && <div key={i}>
           <dt>{columns[i]}</dt><dd>{(comparison ? [2, 8] : [3, 4, 5]).includes(i) && Number.isFinite(Number(value)) ? inr(Number(value) * 100) : value}</dd>
         </div>)}</dl>
+        {!comparison && finance.contracts.filter(item => item.id === record.id).map(item =>
+          <NextDue key={item.id} schedule={item.schedule} staged={item.stages.length > 0} today={today} />)}
         {recordActions(record)}
       </article>)}</div>}
       {!comparison && finance.contracts.filter(item => visible.includes(item)).map(item => <details className="focus-card" key={item.id}>
         <summary>Payment history · {item.values[1]}</summary>
+        {item.stages.length > 0 && <PaymentSchedule schedule={item.schedule} today={today} />}
         {item.paid > 0 && <p>{[...payerBreakdown(item), inr(item.value - item.paid) + ' left'].join(' · ')} · <a href={settleHref}>Who owes whom</a></p>}
         {!!item.openingPaid && <div className="focus-item">
           <span><strong>Imported opening balance · {inr(item.openingPaid)}</strong></span>

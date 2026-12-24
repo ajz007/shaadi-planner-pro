@@ -319,3 +319,9 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .rsvp-queue-functions legend { font-weight: 650; padding: 0; }
 .rsvp-queue-functions label { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; }
 .rsvp-queue-functions input { width: 1.25rem; height: 1.25rem; }
+.payment-stages { min-width: 0; margin: 1rem 0; padding: .85rem; border: 1px solid #d5ddce; border-radius: .7rem; }
+.payment-stage { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: .55rem; align-items: end; margin-bottom: .75rem; }
+.payment-stage > * { min-width: 0; margin-block: 0; }
+.payment-late { color: #973d32; font-weight: 700; }
+.payment-schedule { margin: .5rem 0; padding-left: 1.1rem; }
+@media(max-width: 740px) { .payment-stage { grid-template-columns: repeat(2,minmax(0,1fr)); } .payment-stage > :first-child { grid-column: 1 / -1; } .payment-stage > button { justify-self: start; } }

@@ -13,6 +13,7 @@ import (
 // not an organization assignment. Every query uses this scope.
 const professionalActiveProjects = `WITH active_projects AS (
 	SELECT w.id,w.name,w.wedding_date,w.time_zone,
+		(m.role='owner' OR m.finance_access IN ('view','edit')) AS money,
 		(now() AT TIME ZONE w.time_zone)::date AS today
 	FROM professional_organization_weddings p
 	JOIN professional_organizations o ON o.id=p.organization_id
@@ -47,6 +48,26 @@ type professionalOperationsProject struct {
 	Team string `json:"team"`
 	// Past means the wedding date has gone by at the venue and nothing else is scheduled.
 	Past bool `json:"past"`
+	// Money is whether the viewer may see this wedding's finances. Without it the
+	// amounts below, in paise, stay zero and none of its dues are listed.
+	Money       bool  `json:"money"`
+	DuesLate    int64 `json:"duesLate"`
+	DuesSoon    int64 `json:"duesSoon"`
+	DuesUndated int64 `json:"duesUndated"`
+}
+
+// professionalOperationsDue is a vendor payment that is late or due in the next 30 days.
+type professionalOperationsDue struct {
+	ID          string `json:"id"`
+	WeddingID   string `json:"weddingId"`
+	WeddingName string `json:"weddingName"`
+	Vendor      string `json:"vendor"`
+	Category    string `json:"category"`
+	Label       string `json:"label"`
+	Due         string `json:"due"`
+	Left        int64  `json:"left"`
+	Late        bool   `json:"late"`
+	DueToday    bool   `json:"dueToday"`
 }
 type professionalOperationsTask struct {
 	ID          string `json:"id"`
@@ -73,6 +94,7 @@ type professionalOperationsData struct {
 	Projects []professionalOperationsProject `json:"projects"`
 	Tasks    []professionalOperationsTask    `json:"tasks"`
 	Events   []professionalOperationsEvent   `json:"events"`
+	Dues     []professionalOperationsDue     `json:"dues"`
 }
 
 func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Request, actor string) {
@@ -105,10 +127,12 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 	var data professionalOperationsData
 	data.Projects, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, p *professionalOperationsProject) error {
 		return rows.Scan(&p.ID, &p.Name, &p.Date, &p.Open, &p.Overdue, &p.DueSoon, &p.Unassigned, &p.NextEvents, &p.Past,
-			&p.Guests, &p.Confirmed, &p.Awaiting, &p.Unknown, &p.Team)
+			&p.Guests, &p.Confirmed, &p.Awaiting, &p.Unknown, &p.Team,
+			&p.Money, &p.DuesLate, &p.DuesSoon, &p.DuesUndated)
 	}, professionalActiveProjects+`
 	SELECT p.id,p.name,p.wedding_date::text,t.open,t.overdue,t.due_soon,t.unassigned,e.next_events,p.wedding_date<p.today AND NOT e.later,
-		g.guests,g.confirmed,g.awaiting,g.unknown,s.team
+		g.guests,g.confirmed,g.awaiting,g.unknown,s.team,
+		p.money,d.late,d.soon,d.undated
 	FROM active_projects p
 	CROSS JOIN LATERAL (
 		SELECT count(*) AS open,
@@ -135,6 +159,12 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 		WHERE x.organization_id=$1 AND x.wedding_id=p.id
 			AND EXISTS (SELECT 1 FROM professional_organizations o WHERE o.id=$1 AND o.owner_account_id=$2)
 	) s
+	CROSS JOIN LATERAL (
+		SELECT COALESCE(sum(left_paise) FILTER (WHERE due_on<p.today),0)::bigint AS late,
+			COALESCE(sum(left_paise) FILTER (WHERE due_on>=p.today AND due_on<=p.today+30),0)::bigint AS soon,
+			COALESCE(sum(left_paise) FILTER (WHERE due_on IS NULL),0)::bigint AS undated
+		FROM wedding_contract_dues(p.id) WHERE p.money
+	) d
 	ORDER BY t.overdue DESC,t.due_soon DESC,p.wedding_date,p.id`, org, actor)
 	if err != nil {
 		workspaceFailure(w, err)
@@ -160,6 +190,20 @@ func (a *workspaceHTTP) professionalOperations(w http.ResponseWriter, r *http.Re
 	FROM active_projects p JOIN wedding_functions e ON e.wedding_id=p.id
 	WHERE e.starts_at>=now() AND e.starts_at<now()+interval '14 days' AND ($3='' OR p.id::text=$3)
 	ORDER BY e.starts_at,p.id,e.id LIMIT 50`, org, actor, project)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	data.Dues, err = queryWorkspace(ctx, tx, func(rows *sql.Rows, d *professionalOperationsDue) error {
+		return rows.Scan(&d.ID, &d.WeddingID, &d.WeddingName, &d.Vendor, &d.Category, &d.Label, &d.Due, &d.Left, &d.Late, &d.DueToday)
+	}, professionalActiveProjects+`
+	SELECT c.id::text||':'||d.step,p.id,p.name,COALESCE(v.fields->>1,c.fields->>1,''),COALESCE(v.fields->>0,c.fields->>0,''),
+		d.label,d.due_on::text,d.left_paise,d.due_on<p.today,d.due_on=p.today
+	FROM active_projects p CROSS JOIN LATERAL wedding_contract_dues(p.id) d
+	JOIN wedding_contracts c ON c.id=d.contract_id
+	LEFT JOIN wedding_vendors v ON v.wedding_id=c.wedding_id AND v.id=c.vendor_id
+	WHERE p.money AND d.left_paise>0 AND d.due_on<=p.today+30 AND ($3='' OR p.id::text=$3)
+	ORDER BY d.due_on,p.id,c.id,d.step LIMIT 50`, org, actor, project)
 	if err != nil {
 		workspaceFailure(w, err)
 		return

@@ -701,6 +701,35 @@ try {
     await title('Vendor Payments').waitFor()
     await page.getByText('1 of 2 contracts').waitFor()
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'finance is wider than the screen')
+    // A contract splits into stages; what they leave is due last, and payments settle the earliest first.
+    const inDays = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10)
+    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await page.getByRole('button', { name: 'Edit Sample Caterer' }).click()
+    const stage = number => page.getByRole('group', { name: 'Stage ' + number, exact: true })
+    for (const [number, amount, offset] of [[1, '3000', -3], [2, '2500', 20]]) {
+      await page.getByRole('button', { name: 'Add a stage' }).click()
+      await stage(number).getByLabel('Amount (INR)').fill(amount)
+      await stage(number).getByLabel('Due date').fill(inDays(offset))
+    }
+    await page.getByText('The stages add up to ₹500.00 more than the contract value.').waitFor()
+    assert.ok(await page.getByRole('button', { name: 'Save contract' }).isDisabled())
+    await stage(2).getByLabel('Amount (INR)').fill('1500')
+    await page.getByText('₹500.00 is left for the final due date.').waitFor()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'stages are wider than the screen')
+    await page.getByRole('button', { name: 'Save contract' }).click()
+    await page.getByText('Contract saved.').waitFor()
+    const caterer = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Sample Caterer' }) })
+    await caterer.getByText(/^Late: ₹1,000.00 · Advance · /).waitFor()
+    await page.locator('.finance-list select').last().selectOption({ label: 'Late or due in 30 days' })
+    await page.getByText('1 of 2 contracts').waitFor()
+    await caterer.getByRole('button', { name: 'Record payment' }).click()
+    assert.equal(await page.getByLabel('Amount (INR)').inputValue(), '1000')
+    await page.getByRole('button', { name: 'Save payment' }).click()
+    await caterer.getByText(/^Next due: ₹1,500.00 · Instalment 2 · /).waitFor()
+    await page.getByText('Payment history · Sample Caterer').click()
+    assert.deepEqual((await page.locator('.payment-schedule li').allInnerTexts()).map(text => text.replace(/ · [^·]*\d{4} · /, ' · ')),
+      ['Advance · ₹3,000.00 · Paid', 'Instalment 2 · ₹1,500.00 · Not paid', 'Balance · ₹500.00 · No due date · Not paid'])
+    await page.getByRole('button', { name: 'Clear filters' }).click()
 
     // Someone with view-only finance sees the totals but no way to change them; without access there is nothing to see.
     const weddingRecord = '**/api/workspace/weddings/' + id
@@ -771,6 +800,22 @@ try {
     await deadlines.nth(0).getByRole('button', { name: 'Undo' }).click()
     await lateCount.waitFor()
     await deadlines.nth(0).getByRole('button', { name: 'Mark done Freeze hotel rooms' }).waitFor()
+    // Vendor payments that are late or coming up are listed across weddings, and open the contracts behind them.
+    await page.getByText('No vendor payments are late or due in the next 30 days.').waitFor()
+    const money = '/api/workspace/weddings/' + project.id + '/finance/'
+    const vendor = (await api(page, money + 'vendors/new', { values: ['Decor', 'Dashboard Decor', '', '', '', '', '', '', '', ''], vendorId: '', revision: 0 })).id
+    await api(page, money + 'contracts/new', { values: ['', '', '', '250000', '', '', '', '', '', ''], vendorId: vendor, revision: 0,
+      stages: [{ label: 'Advance', amount: '100000', due: day(-3) }, { label: 'Second', amount: '50000', due: day(10) }] })
+    await page.getByRole('button', { name: 'Refresh' }).click()
+    await page.getByText('₹1,00,000 late · ₹50,000 due in the next 30 days').waitFor()
+    await page.getByText('₹1,00,000 more is owed with no due date.').waitFor()
+    const dues = page.locator('.professional-deadline').filter({ hasText: 'Dashboard Decor' })
+    assert.match(await dues.nth(0).innerText(), /Dashboard Decor · ₹1,00,000[^]*Client [^]*Advance[^]*Late · /)
+    assert.match(await dues.nth(1).innerText(), /Dashboard Decor · ₹50,000[^]*Second/)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'vendor payments are wider than the dashboard')
+    await dues.nth(0).getByRole('link').click()
+    await title('Vendor Payments').waitFor()
+    await page.getByText('1 of 1 contracts').waitFor()
     // My weddings leads with the agencies.
     await page.goto(base + '/#workspace'); await page.reload()
     await page.getByRole('link', { name: 'Open dashboard for ' + agency.name }).click()

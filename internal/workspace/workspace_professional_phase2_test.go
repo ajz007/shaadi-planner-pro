@@ -221,6 +221,45 @@ func TestProfessionalPhase2(t *testing.T) {
 		}
 	}
 	exec("DELETE FROM wedding_guests WHERE wedding_id=$1 AND workbook_id LIKE 'COUNT%'", source)
+	// Vendor dues follow finance access wedding by wedding: staff with none see no amounts.
+	contractDue := func(w, vendor, final string, paise int) string {
+		return id(`INSERT INTO wedding_contracts (wedding_id,fields,value_paise)
+			VALUES ($1,jsonb_build_array('Decor',$2::text,'','','','',$3::text,'','',''),$4) RETURNING id`, w, vendor, final, paise)
+	}
+	staged := contractDue(source, "Staged decorator", today.AddDate(0, 0, 31).Format(time.DateOnly), 100000)
+	exec(`INSERT INTO wedding_contract_stages (contract_id,step,label,amount_paise,due_on) VALUES
+		($1,0,'Advance',30000,$2::date),($1,1,'Second',40000,$3::date)`, staged, overdue, today.AddDate(0, 0, 30).Format(time.DateOnly))
+	exec("INSERT INTO wedding_vendor_payments (contract_id,amount_paise,paid_on,method,notes) VALUES ($1,10000,$2::date,'','')", staged, overdue)
+	contractDue(source, "Undated caterer", "after the wedding", 5000)
+	contractDue(unassigned, "Unassigned vendor", today.Format(time.DateOnly), 700)
+	contractDue(other, "Other agency vendor", overdue, 900)
+	dues := func(who user) string {
+		t.Helper()
+		var result []string
+		d := ops(path, who)
+		for _, p := range d.Projects {
+			if p.ID == source {
+				result = append(result, fmt.Sprint(p.Money, p.DuesLate, p.DuesSoon, p.DuesUndated))
+			}
+		}
+		for _, due := range d.Dues {
+			result = append(result, fmt.Sprint(due.Vendor, " ", due.Label, " ", due.Left, due.Late, due.DueToday))
+		}
+		return strings.Join(result, "; ")
+	}
+	const sourceDues = "true 20000 40000 5000; Staged decorator Advance 20000 true false; "
+	if got, want := dues(owner), sourceDues+"Unassigned vendor  700 false true; Staged decorator Second 40000 false false"; got != want {
+		t.Fatalf("owner dues\n got %s\nwant %s", got, want)
+	}
+	if got := dues(staff); got != "false 0 0 0" {
+		t.Fatalf("staff without finance access see amounts: %s", got)
+	}
+	exec("UPDATE wedding_memberships SET finance_access='view' WHERE wedding_id=$1 AND account_id=$2", source, staff.id)
+	if got, want := dues(staff), sourceDues+"Staged decorator Second 40000 false false"; got != want {
+		t.Fatalf("staff dues\n got %s\nwant %s", got, want)
+	}
+	exec("UPDATE wedding_memberships SET finance_access='none' WHERE wedding_id=$1 AND account_id=$2", source, staff.id)
+	exec("DELETE FROM wedding_contracts WHERE wedding_id=ANY(ARRAY[$1,$2,$3]::uuid[])", source, unassigned, other)
 	assignees := map[string]string{}
 	for _, task := range ops(path, staff).Tasks {
 		assignees[task.Title] = task.Assignee
