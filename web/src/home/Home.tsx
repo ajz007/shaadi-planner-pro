@@ -54,13 +54,13 @@ function Chapter({ number, title, kicker, children, art, link }: {
 }) {
   return <article className="home-chapter home-reveal">
     <div className="home-chapter-copy">
-      <p className="home-chapter-number">{number}</p>
+      <p className="home-chapter-number" aria-hidden="true">{number}</p>
       <p className="home-eyebrow">{kicker}</p>
       <h3>{title}</h3>
       {children}
       <a className="home-link" href={link.href}>{link.label} <span aria-hidden="true">→</span></a>
     </div>
-    <div className="home-chapter-art" aria-hidden="true">{art}</div>
+    <div className="home-chapter-art" aria-hidden="true" inert>{art}</div>
   </article>
 }
 

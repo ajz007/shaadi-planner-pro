@@ -76,8 +76,8 @@ export function WorkspaceBudget({ wedding, workbookView, links, canEdit }: {
 
   function contractsLink(row: CategoryBudget) {
     const contracts = totals?.contractsIn.get(categoryKey(row.category)) ?? 0
-    return contracts > 0 && <a href={withQuery(paymentsHref, 'category', categoryKey(row.category))} aria-label={'Contracts for ' + row.category}>
-      {contracts === 1 ? 'See 1 contract' : 'See ' + contracts + ' contracts'}</a>
+    return contracts > 0 && <a href={withQuery(paymentsHref, 'category', categoryKey(row.category))} >
+      {contracts === 1 ? 'See 1 contract' : 'See ' + contracts + ' contracts'}<span className="focus-sr-only"> for {row.category}</span></a>
   }
 
   return <section aria-label="Budget vs Actual">
@@ -120,7 +120,7 @@ export function WorkspaceBudget({ wedding, workbookView, links, canEdit }: {
           <tbody>{visible.map(row => <tr key={row.category}>{cells(row).map((value, index) => <td key={index}>{value}</td>)}<td>{contractsLink(row) || 'None'}</td>{canEdit && <td>{action(row)}</td>}</tr>)}</tbody></table>
       </div> : <div className="focus-record-grid">{visible.map(row => <article className="focus-card" key={row.category}>
         <h3>{row.category}</h3>{!row.id && row.budget === 0 && <p>Budget not set</p>}
-        <dl className="focus-record-details">{cells(row).slice(1).map((value, i) => <div key={i}><dt>{columns[i + 1]}</dt><dd>{value}</dd></div>)}</dl>
+        <dl className="focus-record-details money-details">{cells(row).slice(1).map((value, i) => <div key={i}><dt>{columns[i + 1]}</dt><dd>{value}</dd></div>)}</dl>
         {row.committed > row.budget && <p>Over budget by {inr(row.committed - row.budget)}</p>}
         <div className="focus-actions">{canEdit && action(row)}{contractsLink(row)}</div>
       </article>)}</div>}

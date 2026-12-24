@@ -1,4 +1,4 @@
-import { missingArrivals } from './WeddingLogistics'
+import { arrivalCoverage } from './WeddingLogistics'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { PrintSection } from './PlanActions'
@@ -78,7 +78,7 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
   const guests = data?.guests ?? []
   const pickups = data?.pickups ?? []
   const dates = [...new Set([...guests.map(guest => guest.arrivalDate), ...pickups.map(pickup => pickup.date)].filter(Boolean))].sort()
-  const needsPickup = missingArrivals(guests, pickups)
+  const { missing: needsPickup, review } = arrivalCoverage(guests, pickups)
   const date = chosenDate ?? (needsPickup.some(guest => guest.arrivalDate === today) || pickups.some(pickup => pickup.date === today) ? today : '')
   const onDate = pickups.filter(pickup => !date || (pickup.date || 'missing') === date)
   const unconfirmed = (pickup: Pickup) => pickupOpen(pickup) && pickup.driverConfirmed !== 'Yes'
@@ -88,6 +88,7 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
       if (sortBy === 'route') return pickupRoute(a).localeCompare(pickupRoute(b)) || byPickupTime(a, b)
       return byPickupTime(a, b)
     })
+  const uncertain = review.filter(guest => !date || guest.arrivalDate === date)
   const pending = needsPickup.filter(guest => !date || (guest.arrivalDate || 'missing') === date)
   const summary = ([['', 'Pickups', onDate.length], ['unassigned', pending.length === 1 ? 'Guest needs a pickup' : 'Guests need a pickup', pending.length],
     ['unconfirmed', 'Driver not confirmed', onDate.filter(unconfirmed).length], ['review', 'Arrival changed', onDate.filter(pickup => pickup.needsReview).length]] as const)
@@ -284,9 +285,14 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
       </fieldset>
       <ErrorNotice>{error}</ErrorNotice>
     </form>}
+    {!!uncertain.length && <section className="focus-card transport-panel">
+      <h2>Arrivals to verify</h2>
+      <p>These guests have a ride on their departure day. Check whether it also covers arrival.</p>
+      <ul>{uncertain.map(guest => <li key={guest.id}>{guest.name} {groupArrival(guest)}</li>)}</ul>
+    </section>}
     {data && (view === 'unassigned' || (!view && waiting.length > 0)) && <section className="focus-card transport-panel">
       <h2>Guests who need a pickup</h2>
-      {!waiting.length ? <EmptyNotice>Everyone in this selection who needs transport has a pickup.</EmptyNotice> : <div className="focus-record-grid">
+      {!waiting.length ? <EmptyNotice>{uncertain.length ? 'Check the arrivals listed above.' : 'Everyone in this selection who needs transport has a pickup.'}</EmptyNotice> : <div className="focus-record-grid">
         {waiting.map(group => <article className="focus-card" key={group[0].id}>
           <h3>{group[0].household || group[0].name}</h3><p>{shownDate(group[0].arrivalDate) || 'Arrival date not recorded'}</p>
           <ul>{group.map(guest => <li key={guest.id}>{guest.name} · {groupArrival(guest)}</li>)}</ul>

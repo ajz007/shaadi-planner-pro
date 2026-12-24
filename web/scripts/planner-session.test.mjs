@@ -8,9 +8,13 @@ try {
     page.setDefaultTimeout(5000)
     let account = ''
     let reads = 0
-    await page.route('**/api/workspace/session', route => account
+    let hold
+    await page.route('**/api/workspace/session', async route => {
+      await hold
+      return account
       ? route.fulfill({ json: { accountId: account, name: 'Same name', professionalPilot: true } })
-      : route.fulfill({ status: 503, json: { error: 'Session unavailable' } }))
+      : route.fulfill({ status: 503, json: { error: 'Session unavailable' } })
+    })
     await page.route('**/api/workspace/professional', route => {
       reads++
       return route.fulfill({ json: { canCreate: true, organizations: [], invitations: [] } })
@@ -24,8 +28,17 @@ try {
     const focus = async () => {
       const before = reads
       const response = page.waitForResponse(r => r.url().endsWith('/api/workspace/professional'))
+      let release
+      hold = new Promise(resolve => { release = resolve })
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      try {
+        await page.getByText(/Checking account/).waitFor()
+        assert.equal(await field.isVisible(), false)
+        assert.equal(await page.getByRole('button', { name: 'Create organization' }).count(), 0)
+        assert.equal(await page.locator('form').evaluate(form => !!form.closest('[inert]')), true)
+      } finally { release() }
       await response
+      await field.waitFor()
       assert.equal(reads, before + 1)
     }
     await focus()

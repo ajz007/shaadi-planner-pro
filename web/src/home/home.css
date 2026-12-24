@@ -8,6 +8,8 @@ main.home { width: auto; margin: 0; }
   --vermilion: #9f1d2c;
   --gold: #e9b949;
   --gold-deep: #b7791f;
+  /* The same gold, dark enough to read as small text on the cream backgrounds. */
+  --gold-text: #8a5a12;
   --ivory: #fff8ec;
   --ink: #2b1a14;
   --muted: #6e5a4e;
@@ -97,7 +99,7 @@ main.home { width: auto; margin: 0; }
 
 /* Section heads */
 .home-section-head { text-align: center; max-width: 42rem; margin: 0 auto clamp(1.6rem, 4vw, 2.6rem); }
-.home-eyebrow { margin: 0 0 .4rem; color: var(--gold-deep); text-transform: uppercase; letter-spacing: .14em; font-size: .76rem; font-weight: 800; }
+.home-eyebrow { margin: 0 0 .4rem; color: var(--gold-text); text-transform: uppercase; letter-spacing: .14em; font-size: .76rem; font-weight: 800; }
 .home h2 { font: 700 clamp(2rem, 4.2vw, 3rem)/1.08 var(--display); color: var(--maroon); margin: 0; text-wrap: balance; }
 .home-section-head > p:last-child:not(.home-eyebrow) { color: var(--muted); line-height: 1.6; margin: .8rem 0 0; }
 
@@ -134,7 +136,7 @@ main.home { width: auto; margin: 0; }
 
 .home-panel { width: min(100%, 21rem); background: #fffdf8; border: 1px solid var(--line); border-radius: 1.1rem; padding: 1rem; box-shadow: 0 18px 36px rgb(60 20 10 / .1); display: grid; gap: .55rem; }
 .home-panel-title { font: 700 1.25rem var(--display); color: var(--maroon); margin: 0 0 .2rem; display: flex; justify-content: space-between; align-items: center; }
-.home-panel-title span { font: 700 .68rem system-ui; letter-spacing: .1em; text-transform: uppercase; background: #fdf0d5; color: var(--gold-deep); padding: .2rem .5rem; border-radius: 999px; }
+.home-panel-title span { font: 700 .68rem system-ui; letter-spacing: .1em; text-transform: uppercase; background: #fdf0d5; color: var(--gold-text); padding: .2rem .5rem; border-radius: 999px; }
 .home .home-panel a { display: block; padding: .65rem .75rem; border-radius: .7rem; background: #fbf3e4; color: var(--ink); text-decoration: none; }
 .home .home-panel a:hover { background: #f6e7cc; }
 .home-panel a strong { color: var(--vermilion); }

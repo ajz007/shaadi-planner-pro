@@ -38,6 +38,9 @@
 .room-guests { display: flex; flex-wrap: wrap; gap: .35rem; }
 .room-planner .room-guest { display: inline-flex; align-items: baseline; gap: .3rem; min-height: 2.4rem; padding: .3rem .65rem; border-radius: 999px;
   border: 1px solid #c8d2c5; background: #f3f6ef; color: #20372e; font-weight: 600; }
+/* A chip's name and note wrap inside it when they are longer than the card. */
+.room-planner .room-guest { max-width: 100%; overflow-wrap: anywhere; text-align: start; }
+.room-guest > * { min-width: 0; }
 .room-guest small { font-weight: 400; color: #5b6d63; }
 .room-planner .room-guest[aria-pressed="true"] { background: #294c3c; border-color: #294c3c; color: #fff; }
 .room-guest[aria-pressed="true"] small { color: #dfe8e2; }

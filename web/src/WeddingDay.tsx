@@ -1,4 +1,4 @@
-import { missingArrivals, weddingDays } from './WeddingLogistics'
+import { arrivalCoverage, weddingDays } from './WeddingLogistics'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { matchesGuestSearch } from './GuestSearch'
@@ -130,9 +130,10 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
   const dayPickups = (pickups ?? []).filter(pickup => (!pickup.date || pickup.date === day || (pickup.date === night && pickupOpen(pickup))) && pickup.status !== 'Cancelled')
     .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '99').localeCompare(b.time || '99'))
   const pickupProblems = dayPickups.filter(pickup => pickupOpen(pickup) && (pickup.driverConfirmed !== 'Yes' || pickup.needsReview || !pickup.date))
-  const stranded = pickups ? missingArrivals(guests ?? [], pickups)
+  const { missing: stranded, review: uncertain } = arrivalCoverage((guests ?? [])
     .filter(guest => guest.arrivalDate === day || (night && guest.arrivalDate === night))
-    .sort((a, b) => a.arrivalDate.localeCompare(b.arrivalDate) || (a.arrivalTime || '99').localeCompare(b.arrivalTime || '99')) : []
+    .sort((a, b) => a.arrivalDate.localeCompare(b.arrivalDate) || (a.arrivalTime || '99').localeCompare(b.arrivalTime || '99')), pickups ?? [])
+  const attention = pickupProblems.length + stranded.length + uncertain.length
 
   // Rooms: guests sleeping there that night, and the rooms they are in.
   const staying = new Map((guests ?? []).filter(guest => needsRoom(guest as PlanGuest) && (!guest.arrivalDate || guest.arrivalDate <= day)
@@ -169,7 +170,7 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
     let refused = ''
     try { await change() } catch (failure) { refused = failure instanceof Error ? failure.message : 'Could not save the change.' }
     const fresh = await readBack().catch(() => false)
-    setNotice(refused ? { section, row, text: refused.replace('Refresh and try again.', fresh ? 'The latest is shown now. Try again if it still needs doing.' : 'Refresh and try again.'), refused: true }
+    setNotice(refused ? { section, row, text: fresh ? refused.replace(/Refresh (and try again|the plan and review the latest details)\./, 'The latest is shown now. Try again if it still needs doing.') : refused, refused: true }
       : done || !fresh ? { section, row: '', text: (done || 'Saved.') + (fresh ? '' : ' Refresh to see the latest.'), refused: false } : undefined)
     setSaving(false)
     return !refused
@@ -202,7 +203,7 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
   const position = days.indexOf(day)
 
   // On a phone the sections are a scroll apart, so each one's count takes you to it.
-  const jumps: [string, number | undefined][] = [['Pickups', ready('pickups', 'guests') ? pickupProblems.length + stranded.length : undefined],
+  const jumps: [string, number | undefined][] = [['Pickups', ready('pickups', 'guests') ? attention : undefined],
     ['Rooms', ready('rooms', 'guests') ? roomless.length + roomProblems.length : undefined], ['Tasks', dueOpen]]
   const jump = (label: string) => {
     const section = document.querySelector<HTMLElement>('.wedding-day section[aria-label="' + label + '"]')
@@ -233,8 +234,8 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
         {unavailable('pickups', 'guests')}
         {waiting('pickups', 'guests') && <LoadingNotice>Loading pickups…</LoadingNotice>}
         {ready('pickups', 'guests') && <>
-          <p className={pickupProblems.length + stranded.length ? 'wedding-day-count is-open' : 'wedding-day-count'}>{pickupProblems.length + stranded.length
-            ? [pickupProblems.length && plural(pickupProblems.length, 'pickup', 'pickups') + ' to sort out', stranded.length && plural(stranded.length, 'guest', 'guests') + ' without a pickup'].filter(Boolean).join(' · ')
+          <p className={attention ? 'wedding-day-count is-open' : 'wedding-day-count'}>{attention
+            ? [pickupProblems.length && plural(pickupProblems.length, 'pickup', 'pickups') + ' to sort out', stranded.length && plural(stranded.length, 'guest', 'guests') + ' without a pickup', uncertain.length && plural(uncertain.length, 'arrival', 'arrivals') + ' to verify'].filter(Boolean).join(' · ')
             : dayPickups.length ? 'All ' + plural(dayPickups.length, 'pickup', 'pickups') + ' ' + dayName + ' ready or done.' : 'No pickups ' + dayName + '.'}</p>
           {sectionNotice('pickups', pickupProblems.map(pickup => pickup.id))}
           <ShortList items={pickupProblems} label="Pickups to sort out">{pickup => <li key={pickup.id}>
@@ -244,6 +245,8 @@ export function WeddingDay({ plan, entries, now, preview, canViewVendors, href, 
             {pickup.driver && pickup.driverConfirmed !== 'Yes' && <div className="task-actions"><button type="button" className="focus-secondary" disabled={locked} onClick={() => void confirmDriver(pickup)}>
               Driver confirmed<span className="focus-sr-only"> for {pickupRoute(pickup)}</span></button></div>}
           </li>}</ShortList>
+          <ShortList items={uncertain} label="Arrivals to verify">{guest => <li key={guest.id}>
+            <div><h3>{guest.name}</h3><p>Ride on departure day. Check whether it also covers arrival.</p></div></li>}</ShortList>
           <ShortList items={stranded} label="Guests without a pickup">{guest => <li key={guest.id}>
             <div><h3>{guest.name}</h3><p>{[(guest.arrivalDate === day ? 'Arrives ' : 'Yesterday, ') + (guest.arrivalTime || 'at a time not recorded'), guest.arrivalMode].filter(Boolean).join(' · ')} <CallLink name={guest.name} phone={guest.phone} /></p></div></li>}</ShortList>
         </>}

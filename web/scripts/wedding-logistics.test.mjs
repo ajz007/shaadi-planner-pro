@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { missingArrivals, weddingDays } from '../src/WeddingLogistics.ts'
+import { arrivalCoverage, weddingDays } from '../src/WeddingLogistics.ts'
 
+const missingArrivals = (guests, rides) => arrivalCoverage(guests, rides).missing
 const day = '2027-02-14'
 const leaving = '2027-02-16'
 const guest = { id: 'a', arrivalDate: day, departureDate: leaving, transportRequired: 'Yes', rsvp: 'Confirmed' }
@@ -28,4 +29,23 @@ test('undated legacy arrivals retain assignments except a known departure', () =
 test('days include guest stays and deadlines without events, sorted and unique', () => {
   assert.deepEqual(weddingDays('2027-02-10', '2027-02-15', [{ date: '2027-02-15' }], [{ date: '' }],
     [guest], [{ due: null }, { due: '2027-02-17' }]), ['2027-02-10', day, '2027-02-15', leaving, '2027-02-17'])
+})
+
+test('overnight rides cover a late arrival up to six hours later, even after completion', () => {
+  const late = { ...guest, arrivalTime: '23:55' }
+  const next = { ...ride, date: '2027-02-15', time: '00:15' }
+  for (const change of [{}, { status: 'Completed' }, { time: '05:55' }])
+    assert.deepEqual(arrivalCoverage([late], [{ ...next, ...change }]), { missing: [], review: [] })
+  for (const change of [{ time: '05:56' }, { time: '' }, { status: 'Cancelled' }, { date: leaving }])
+    assert.deepEqual(missingArrivals([late], [{ ...next, ...change }]), [late])
+})
+
+test('same-day arrival and departure need review, not another automatic assignment', () => {
+  const shortStay = { ...guest, departureDate: day }
+  assert.deepEqual(arrivalCoverage([shortStay], [ride]), { missing: [], review: [shortStay] })
+  assert.deepEqual(missingArrivals([shortStay], []), [shortStay])
+  const late = { ...guest, arrivalTime: '23:55', departureDate: '2027-02-15' }
+  const early = { ...ride, date: late.departureDate, time: '00:15' }
+  assert.deepEqual(arrivalCoverage([late], [early]).review, [late])
+  assert.deepEqual(arrivalCoverage([late], [early, ride]).review, [])
 })

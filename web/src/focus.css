@@ -301,3 +301,11 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .wedding-day > .guest-summary { margin: 0; }
 .wedding-day .focus-record-grid { align-items: start; }
 .wedding-day .focus-record-grid > section { scroll-margin-top: 8rem; outline: none; }
+
+/* A name or place written as one very long word breaks, rather than widen the page and push the phone's bottom bar off screen. */
+.wedding-content :is(h1, h2, h3, h4, p, dd, li, legend, summary, label, small, strong) { min-width: 0; overflow-wrap: anywhere; }
+.wedding-content :is(.table-scroll, .schedule-scroll) :is(p, li, label, small, strong) { overflow-wrap: normal; }
+.wedding-content :is(label, select, fieldset) { min-width: 0; max-width: 100%; }
+/* Amounts keep their box wide enough to stay on one line. */
+.money-details dd { white-space: nowrap; }
+.wedding-content .focus-summary :is(dt, dd) { min-width: auto; overflow-wrap: break-word; }

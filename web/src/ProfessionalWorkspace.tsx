@@ -32,21 +32,24 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : '
 
 export function ProfessionalWorkspace() {
   const [session, setSession] = useState<Session>()
+  const [checking, setChecking] = useState(true)
   const [failure, setFailure] = useState('')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let controller: AbortController | undefined
     const refresh = () => {
+      setChecking(true)
       controller?.abort()
       controller = new AbortController()
       const { signal } = controller
       void workspaceRequest<Session>('/session', undefined, signal).then(next => {
         if (signal.aborted) return
+        setChecking(false)
         setFailure('')
         setSession(next)
       }).catch(error => {
-        if (!signal.aborted) setFailure(errorText(error))
+        if (!signal.aborted) { setChecking(false); setFailure(errorText(error)) }
       })
     }
     refresh()
@@ -56,8 +59,9 @@ export function ProfessionalWorkspace() {
 
   // Preserve drafts on ordinary focus. A different account must get a fresh component tree.
   return <>
-    {failure && <main className="focus"><ErrorNotice onRetry={() => setAttempt(n => n + 1)}>{failure}</ErrorNotice></main>}
-    <div hidden={!!failure}>
+    {checking && <LoadingNotice>Checking account…</LoadingNotice>}
+    {!checking && failure && <main className="focus"><ErrorNotice onRetry={() => setAttempt(n => n + 1)}>{failure}</ErrorNotice></main>}
+    <div hidden={checking || !!failure} inert={checking || !!failure}>
       <AgencyWorkspace key={session?.accountId || session?.name || 'anonymous'} session={session} />
     </div>
   </>
