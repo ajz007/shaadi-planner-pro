@@ -209,6 +209,9 @@ var couplePagesMigration string
 //go:embed migrations/064_couple_sides.sql
 var coupleSidesMigration string
 
+//go:embed migrations/065_couple_wishes.sql
+var coupleWishesMigration string
+
 var (
 	errWorkspaceNotFound    = errors.New("record not found or access denied")
 	errWorkspaceConflict    = errors.New("record changed or no longer available")
@@ -261,7 +264,7 @@ func (s *workspaceStore) migrate(ctx context.Context) error {
 		workspaceGuestLabelsMigration, workspaceBudgetMigration, workspaceInvitationMigration, workspaceInvitationPublishingMigration, familyPassMigration, familyPassAccessMigration,
 		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration, weddingTeamAccessMigration, delegatedFamilyInvitesMigration,
 		paymentPayersMigration, invitationFunnelMigration, invitationPlanMigration, invitationShareMigration, invitationUpgradeMigration, saveTheDateDesignMigration, coupleNamesMigration, accountSigninsMigration, roomPlannerMigration, roomHotelsMigration, roomBookingDetailsMigration, stayDatesMigration, guestPhoneMigration, travelDepartureMigration,
-		weddingPhotosMigration, guestPagePhotoNameMigration, invitationCouplePhotoMigration, invitationPreviewLinkMigration, professionalOrganizationsMigration, professionalWeddingsMigration, professionalTemplatesMigration, invitationRemindersMigration, professionalClientPortalsMigration, professionalCreditsMigration, professionalOnboardingMigration, professionalCampaignsMigration, professionalPilotReviewMigration, rsvpLinkSentMigration, pickupDriverPhoneMigration, rsvpLinkAddressesMigration, rsvpGuestListMigration, paymentStagesMigration, vendorDirectoryMigration, taskAlertsMigration, vendorCallSheetsMigration, agencyBrandMigration, couplePagesMigration, coupleSidesMigration,
+		weddingPhotosMigration, guestPagePhotoNameMigration, invitationCouplePhotoMigration, invitationPreviewLinkMigration, professionalOrganizationsMigration, professionalWeddingsMigration, professionalTemplatesMigration, invitationRemindersMigration, professionalClientPortalsMigration, professionalCreditsMigration, professionalOnboardingMigration, professionalCampaignsMigration, professionalPilotReviewMigration, rsvpLinkSentMigration, pickupDriverPhoneMigration, rsvpLinkAddressesMigration, rsvpGuestListMigration, paymentStagesMigration, vendorDirectoryMigration, taskAlertsMigration, vendorCallSheetsMigration, agencyBrandMigration, couplePagesMigration, coupleSidesMigration, coupleWishesMigration,
 	}
 	for i, migration := range migrations {
 		version := i + 1

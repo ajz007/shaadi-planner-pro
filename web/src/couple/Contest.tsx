@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { coupleSides, defaultForfeit, joinPoints, replyPoints } from './model'
+import { coupleSides, defaultForfeit, joinPoints, replyPoints, wishPoints } from './model'
 import type { CoupleContest, CouplePageContent, CoupleSide } from './model'
 
 const families = (count: number) => count === 0 ? 'Nobody here yet' : count === 1 ? '1 family' : count + ' families'
@@ -38,6 +38,7 @@ export function Contest({ page, contest, over, onJoin, busy, error, reply, headi
     {!over && <ul className="couple-earn">
       <li className={joined ? 'is-done' : undefined}><b>{joinPoints}</b><span>{joined ? 'You joined a side' : 'Join a side'}</span></li>
       <li className={contest.replied ? 'is-done' : undefined}><b>{replyPoints}</b><span>{contest.replied ? 'You replied to your invitation' : 'Reply to your invitation, whether or not you can come'}</span></li>
+      {page.wishes && <li className={contest.wished ? 'is-done' : undefined}><b>{wishPoints}</b><span>{contest.wished ? 'You wrote a wish' : 'Write a wish further down'}</span></li>}
     </ul>}
     {!over && joined && !contest.replied && reply}
   </div></section>

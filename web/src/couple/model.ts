@@ -9,12 +9,17 @@ export type CouplePerson = { name: string; city: string; look: CoupleLook; skin:
 export type CouplePageContent = {
   bride: CouplePerson; groom: CouplePerson; brideFirst: boolean; headline: string; welcome: string; place: string
   contest: boolean; forfeit: string
+  wishes: boolean; checkWishes: boolean
 }
 export type CoupleSide = 'bride' | 'groom'
 export type CoupleTeam = { families: number; points: number }
 export type CoupleScore = { bride: CoupleTeam; groom: CoupleTeam }
 // The score as one household sees it, with its own side and what it has done.
-export type CoupleContest = CoupleScore & { side?: CoupleSide; suggested?: CoupleSide; replied: boolean }
+export type CoupleContest = CoupleScore & { side?: CoupleSide; suggested?: CoupleSide; replied: boolean; wished: boolean }
+export type CoupleWish = {
+  id: string; name: string; message: string; side?: CoupleSide; mine?: boolean; waiting?: boolean
+  reactions: Record<string, number>; reacted: string[]
+}
 
 export const maxFacts = 6
 export const looks: { value: CoupleLook; label: string }[] = [
@@ -30,6 +35,9 @@ export const defaultForfeit = 'serves the first round of chai at the reception'
 // The points in internal/workspace/workspace_couple_contest.go.
 export const joinPoints = 10
 export const replyPoints = 20
+export const wishPoints = 15
+// The reactions in internal/workspace/workspace_couple_wishes.go.
+export const coupleEmojis = ['❤️', '😂', '👏', '🔥']
 
 const starterLabels = ['Job', 'Hobbies', 'Cooking', 'Looking for']
 const starter = (name: string, look: CoupleLook): CouplePerson =>
@@ -42,7 +50,7 @@ export function starterPage(weddingName: string): CouplePageContent {
   const [first, second] = coupleNames(blank, weddingName)
   // Without two names in it, the wedding's name is something else ("Priya's wedding").
   const [groom, bride] = second ? [first, second].map(name => name.trim().split(/\s+/)[0].slice(0, 30)) : ['', '']
-  return { bride: starter(bride, 'bun'), groom: starter(groom, 'beard'), brideFirst: true, headline: '', welcome: '', place: '', contest: true, forfeit: '' }
+  return { bride: starter(bride, 'bun'), groom: starter(groom, 'beard'), brideFirst: true, headline: '', welcome: '', place: '', contest: true, forfeit: '', wishes: true, checkWishes: false }
 }
 
 export const coupleSides = (page: CouplePageContent): CoupleSide[] => page.brideFirst ? ['bride', 'groom'] : ['groom', 'bride']

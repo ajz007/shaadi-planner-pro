@@ -6,8 +6,9 @@ import { useFonts } from '../invitation/effects'
 import { Portrait, Truck } from './art'
 import { Contest } from './Contest'
 import { blowHorn } from './horn'
+import { Wall } from './Wall'
 import { defaultHeadline, defaultWelcome, inOrder } from './model'
-import type { CoupleContest, CouplePageContent, CouplePerson, CoupleSide } from './model'
+import type { CoupleContest, CouplePageContent, CouplePerson, CoupleSide, CoupleWish } from './model'
 import './couple.css'
 
 const fonts = 'https://fonts.googleapis.com/css2?family=Modak&family=Baloo+2:wght@500;700;800&family=Kalam:wght@700&display=swap'
@@ -32,9 +33,9 @@ function Biodata({ person, heading: Heading }: { person: CouplePerson; heading: 
 }
 
 // preview is the couple's own view while they write: its headings sit below
-// the planner page's. contest and reply are what a guest finds there.
-export function CouplePageView({ page, date, timeZone, contest, reply, preview }: {
-  page: CouplePageContent; date: string; timeZone: string; contest?: ReactNode; reply?: ReactNode; preview?: boolean
+// the planner page's. contest, wall and reply are what a guest finds there.
+export function CouplePageView({ page, date, timeZone, contest, wall, reply, preview }: {
+  page: CouplePageContent; date: string; timeZone: string; contest?: ReactNode; wall?: ReactNode; reply?: ReactNode; preview?: boolean
 }) {
   useFonts(fonts)
   const id = useId()
@@ -69,11 +70,12 @@ export function CouplePageView({ page, date, timeZone, contest, reply, preview }
       <Section>{written.some(person => person.facts.some(fact => fact.said)) ? 'The biodata, corrected' : 'Meet the two of us'}</Section>
       <div className="couple-pair">{written.map((person, index) => <Biodata key={index} person={person} heading={preview ? 'h4' : 'h3'} />)}</div>
     </div></section>
+    {wall}
     {reply && <section className="couple-reply"><div className="couple-in">{reply}</div></section>}
   </div>
 }
 
-type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; contest?: CoupleContest; agency?: AgencyBrand }
+type GuestCouplePage = { page: CouplePageContent; date: string; timeZone: string; contest?: CoupleContest; wishes?: CoupleWish[]; agency?: AgencyBrand }
 
 // What guests see at /couple, with their household's own RSVP link token.
 export function LiveCouplePage({ token }: { token: string }) {
@@ -95,17 +97,31 @@ export function LiveCouplePage({ token }: { token: string }) {
   }, [token, attempt])
   const [joining, setJoining] = useState(false)
   const [joinError, setJoinError] = useState('')
+  // Sends one change, shows the page as it is after it, and says what went wrong, if anything did.
+  async function send(path: string, body: object, read: (reply: unknown) => Partial<GuestCouplePage>) {
+    try {
+      const response = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
+        body: JSON.stringify({ token, ...body }) })
+      // A refusal such as too many wishes explains itself.
+      if (response.status === 409) return (await response.json() as { error: string }).error
+      if (response.status === 404) return 'The page has changed. Open it again from your invitation.'
+      if (!response.ok) return 'That didn’t go through. Try again in a minute.'
+      const update = read(await response.json())
+      setData(data => data && { ...data, ...update })
+      return ''
+    } catch { return 'That didn’t go through. Check your connection and try again.' }
+  }
   async function join(side: CoupleSide) {
     setJoining(true)
     setJoinError('')
-    try {
-      const response = await fetch('/api/guest-couple-side', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
-        body: JSON.stringify({ token, side }) })
-      if (!response.ok) throw new Error()
-      const contest = await response.json() as CoupleContest
-      setData(data => data && { ...data, contest })
-    } catch { setJoinError('That didn’t go through. Check your connection and try again.') }
-    finally { setJoining(false) }
+    setJoinError(await send('guest-couple-side', { side }, contest => ({ contest: contest as CoupleContest })))
+    setJoining(false)
+  }
+  const wall = (reply: unknown) => reply as Pick<GuestCouplePage, 'wishes' | 'contest'>
+  const actions = {
+    post: (name: string, message: string) => send('guest-couple-wish', { name, message }, wall),
+    remove: (id: string) => send('guest-couple-wish/remove', { id }, wall),
+    react: (id: string, emoji: string, on: boolean) => send('guest-couple-reaction', { id, emoji, on }, wall),
   }
   const names = data && inOrder(data.page).map(person => person.name).join(' weds ')
   useEffect(() => {
@@ -125,6 +141,7 @@ export function LiveCouplePage({ token }: { token: string }) {
     <CouplePageView page={data.page} date={data.date} timeZone={data.timeZone}
       contest={data.contest && <Contest page={data.page} contest={data.contest} over={over} busy={joining} error={joinError} heading="h2"
         onJoin={side => void join(side)} reply={<a className="couple-button" href={'/rsvp#' + token}>Reply now</a>} />}
+      wall={data.page.wishes && <Wall page={data.page} wishes={data.wishes ?? []} heading="h2" actions={actions} />}
       reply={<><h2>{over ? 'Thank you for coming' : 'So, are you coming?'}</h2>
         <p>Your invitation has the functions, times and places for your family.</p>{invitation}</>} />
     <PlannedBy brand={data.agency} />
