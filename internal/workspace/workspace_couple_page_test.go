@@ -534,6 +534,7 @@ func TestCouplePage(t *testing.T) {
 	answer(token, quizID(1), 2, 422)
 	answer(token, quizID(1), -1, 422)
 	answer(newRSVPToken(), quizID(1), 0, 404)
+	send("POST", map[string]string{"token": token, "id": quizID(1)}, origin, app.guestCoupleAnswer, 422, nil)
 	// Wrong answers earn as much, and the first answer stands.
 	answer(token, quizID(1), 0, 200)
 	quiz := answer(token, quizID(1), 1, 200)
@@ -556,6 +557,18 @@ func TestCouplePage(t *testing.T) {
 	if got := contestOf(token); got.Answered != 1 {
 		t.Fatalf("answers on the wedding day: %+v", got)
 	}
+	// Nor does a first reply to the invitation, but changing an earlier one late keeps its points.
+	for _, reply := range []struct {
+		at       string
+		revision int
+		want     bool
+	}{{"2027-12-01T23:59:00+05:30", 2, true}, {"2027-12-02T00:00:00+05:30", 2, false}, {"2027-12-02T00:00:00+05:30", 3, true}} {
+		exec("UPDATE wedding_rsvp_invitations SET replied_at=$2,revision=$3 WHERE wedding_id=$1 AND status<>'pending'", wedding, reply.at, reply.revision)
+		if got := contestOf(token); got.Replied != reply.want {
+			t.Fatalf("a reply at %s, revision %d: %+v", reply.at, reply.revision, got)
+		}
+	}
+	exec("UPDATE wedding_rsvp_invitations SET replied_at=NULL WHERE wedding_id=$1", wedding)
 	// A question taken out takes its points along.
 	contested.Quiz = contested.Quiz[1:]
 	save(owner, contested, true, 10, 200)
