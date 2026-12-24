@@ -12,6 +12,10 @@ export type CouplePageContent = {
   wishes: boolean; checkWishes: boolean
   // Absent on a page last saved before the game was added.
   shoes?: boolean
+  // Absent on a page last saved before functions were added. wear is what to
+  // wear, by function id, and is never sent to guests.
+  functions?: boolean
+  wear?: Record<string, string>
   // Absent without questions, and never sent to guests.
   quiz?: CoupleQuestion[]
 }
@@ -64,7 +68,7 @@ export function starterPage(weddingName: string): CouplePageContent {
   const [first, second] = coupleNames(blank, weddingName)
   // Without two names in it, the wedding's name is something else ("Priya's wedding").
   const [groom, bride] = second ? [first, second].map(name => name.trim().split(/\s+/)[0].slice(0, 30)) : ['', '']
-  return { bride: starter(bride, 'bun'), groom: starter(groom, 'beard'), brideFirst: true, headline: '', welcome: '', place: '', contest: true, forfeit: '', wishes: true, checkWishes: false, shoes: true }
+  return { bride: starter(bride, 'bun'), groom: starter(groom, 'beard'), brideFirst: true, headline: '', welcome: '', place: '', contest: true, forfeit: '', wishes: true, checkWishes: false, shoes: true, functions: true }
 }
 
 export const coupleSides = (page: { brideFirst: boolean }): CoupleSide[] => page.brideFirst ? ['bride', 'groom'] : ['groom', 'bride']

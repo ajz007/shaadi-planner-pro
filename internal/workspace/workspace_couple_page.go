@@ -15,7 +15,10 @@ import (
 // a truck. Guests open it from their household's RSVP link, so it needs no
 // address of its own and stops working when that link does.
 
-const maxCoupleFacts = 6
+const (
+	maxCoupleFacts = 6
+	maxCoupleWear  = 100
+)
 
 // coupleLooks are the drawn characters in web/src/couple/art.tsx.
 var coupleLooks = []string{"bun", "long", "beard", "short", "turban"}
@@ -51,6 +54,10 @@ type couplePage struct {
 	CheckWishes bool `json:"checkWishes"`
 	// Shoes turns on the game of finding the groom's shoes.
 	Shoes bool `json:"shoes"`
+	// Functions shows each household the functions it is invited to. Wear is what
+	// to wear, by function; guests get only the lines of their own functions.
+	Functions bool              `json:"functions"`
+	Wear      map[string]string `json:"wear,omitempty"`
 	// Quiz is empty for guests, who get their own view of it.
 	Quiz []coupleQuestion `json:"quiz,omitempty"`
 }
@@ -58,7 +65,15 @@ type couplePage struct {
 // clean tidies the page's text and reports whether it can be saved. Lines
 // without the honest version are left out.
 func (p *couplePage) clean() bool {
-	ok := cleanText(&p.Headline, 80, false) && cleanText(&p.Welcome, 240, true) && cleanText(&p.Place, 80, false) && cleanText(&p.Forfeit, 120, false) && cleanCoupleQuiz(p.Quiz)
+	ok := cleanText(&p.Headline, 80, false) && cleanText(&p.Welcome, 240, true) && cleanText(&p.Place, 80, false) && cleanText(&p.Forfeit, 120, false) && cleanCoupleQuiz(p.Quiz) && len(p.Wear) <= maxCoupleWear
+	for id, line := range p.Wear {
+		if !ok || !workspaceUUID.MatchString(id) || !cleanText(&line, 120, false) {
+			return false
+		}
+		if p.Wear[id] = line; line == "" {
+			delete(p.Wear, id)
+		}
+	}
 	for _, person := range []*couplePerson{&p.Bride, &p.Groom} {
 		ok = ok && cleanText(&person.Name, 30, false) && cleanText(&person.City, 60, false) &&
 			slices.Contains(coupleLooks, person.Look) && person.Skin >= 1 && person.Skin <= 4 && len(person.Facts) <= maxCoupleFacts
@@ -187,6 +202,24 @@ func coupleOnRSVP(ctx context.Context, db workspaceQueryer, wedding, link string
 	return true, ask, nil
 }
 
+// coupleFunction is a function as an invited household sees it on the couple page.
+type coupleFunction struct {
+	guestScheduleEvent
+	Wear string `json:"wear"`
+}
+
+// loadCoupleFunctions lists the functions that link's household is invited to, as its RSVP page does.
+func loadCoupleFunctions(ctx context.Context, db workspaceRowsQueryer, wedding, link string, wear map[string]string) ([]coupleFunction, error) {
+	return queryWorkspace(ctx, db, func(row *sql.Rows, f *coupleFunction) error {
+		err := row.Scan(&f.ID, &f.Name, &f.StartsAt, &f.Venue, &f.MapURL)
+		f.Wear = wear[f.ID]
+		return err
+	}, `SELECT f.id,f.name,f.starts_at,`+guestVenue+`,COALESCE(p.map_url,'') FROM wedding_functions f `+guestPlaceJoin+`
+		WHERE f.wedding_id=$1 AND EXISTS (SELECT 1 FROM wedding_rsvp_invitations i
+			WHERE i.wedding_id=f.wedding_id AND i.function_id=f.id AND i.link_id=$2 AND `+rsvpFunctionVisible+`)
+		ORDER BY f.starts_at,f.id`, wedding, link)
+}
+
 // guestCouplePage answers a guest with the address of a working RSVP link.
 func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) {
 	if !a.matchesHost(r) || r.Header.Get("Origin") != a.origin {
@@ -211,13 +244,14 @@ func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) 
 	var wedding, link string
 	var raw []byte
 	var result struct {
-		Date     string          `json:"date"`
-		TimeZone string          `json:"timeZone"`
-		Page     couplePage      `json:"page"`
-		Contest  *coupleContest  `json:"contest,omitempty"`
-		Wishes   []coupleWish    `json:"wishes,omitempty"`
-		Quiz     []guestQuestion `json:"quiz,omitempty"`
-		Agency   *agencyBrand    `json:"agency,omitempty"`
+		Date      string           `json:"date"`
+		TimeZone  string           `json:"timeZone"`
+		Page      couplePage       `json:"page"`
+		Contest   *coupleContest   `json:"contest,omitempty"`
+		Wishes    []coupleWish     `json:"wishes,omitempty"`
+		Quiz      []guestQuestion  `json:"quiz,omitempty"`
+		Functions []coupleFunction `json:"functions,omitempty"`
+		Agency    *agencyBrand     `json:"agency,omitempty"`
 	}
 	// The same rules as the household's RSVP page, which has to show at least one function.
 	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT w.id,l.id,w.wedding_date::text,w.time_zone,c.content
@@ -240,6 +274,11 @@ func (a *workspaceHTTP) guestCouplePage(w http.ResponseWriter, r *http.Request) 
 		// The page's own copy has the right answers in it.
 		result.Page.Quiz = nil
 	}
+	if err == nil && result.Page.Functions {
+		result.Functions, err = loadCoupleFunctions(ctx, tx, wedding, link, result.Page.Wear)
+	}
+	// All lines together would name functions this household isn't invited to.
+	result.Page.Wear = nil
 	if err == nil {
 		result.Agency, err = a.guestBrand(ctx, tx, wedding)
 	}
