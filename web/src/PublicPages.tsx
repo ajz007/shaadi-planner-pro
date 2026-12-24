@@ -19,6 +19,7 @@ export function PublicFooter() {
     <nav aria-label="Product information">
       <a href={account.href}>{account.label}</a>
       <a href="/shop">Shop</a>
+      <a href="/blog/">Wedding guides</a>
       <a href="/for-wedding-planners">For wedding planners</a>
       <a href="/shop/purchase">Find a purchase</a>
       <a href="/privacy">Privacy</a>
