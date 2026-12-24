@@ -50,12 +50,19 @@ type coupleContest struct {
 	Answered  int    `json:"answered"`
 }
 
-// coupleReplied says whether link l has answered for anyone, coming or not.
+// coupleReplied says whether link l has answered for anyone, coming or not. A
+// first answer after the wedding day doesn't count. replied_at is the latest
+// answer's time, so an invitation answered more than once, which its revision
+// shows, keeps counting when it is changed late.
 const coupleReplied = `EXISTS (SELECT 1 FROM wedding_rsvp_invitations i JOIN wedding_functions f ON f.wedding_id=i.wedding_id AND f.id=i.function_id
-	WHERE i.wedding_id=l.wedding_id AND i.link_id=l.id AND i.status<>'pending' AND ` + rsvpFunctionVisible + `)`
+	WHERE i.wedding_id=l.wedding_id AND i.link_id=l.id AND i.status<>'pending' AND ` + rsvpFunctionVisible + `
+	AND (i.revision>2 OR (i.replied_at<` + coupleScoreEnd + `) IS NOT FALSE))`
 
-// coupleInTime leaves out what was added after the wedding day, when the score is final.
-const coupleInTime = `created_at<(SELECT (cd.wedding_date+1)::timestamp AT TIME ZONE cd.time_zone FROM weddings cd WHERE cd.id=l.wedding_id)`
+// coupleScoreEnd is the end of the wedding day, when link l's score is final.
+const coupleScoreEnd = `(SELECT (cd.wedding_date+1)::timestamp AT TIME ZONE cd.time_zone FROM weddings cd WHERE cd.id=l.wedding_id)`
+
+// coupleInTime leaves out what was added after the score was final.
+const coupleInTime = `created_at<` + coupleScoreEnd
 
 // coupleWished says whether link l has a wish the organizers haven't hidden.
 const coupleWished = `EXISTS (SELECT 1 FROM wedding_couple_wishes cw WHERE cw.wedding_id=l.wedding_id AND cw.link_id=l.id AND cw.status<>'hidden' AND cw.` + coupleInTime + `)`

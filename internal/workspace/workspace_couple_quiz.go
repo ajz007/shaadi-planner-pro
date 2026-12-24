@@ -103,7 +103,8 @@ func loadCoupleQuiz(ctx context.Context, db workspaceRowsQueryer, wedding, link 
 func (a *workspaceHTTP) guestCoupleAnswer(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Token, ID string
-		Choice    int
+		// Absent is an error, not the first option.
+		Choice *int
 	}
 	if !httpx.ReadJSON(w, r, &input) {
 		return
@@ -118,12 +119,12 @@ func (a *workspaceHTTP) guestCoupleAnswer(w http.ResponseWriter, r *http.Request
 		if at < 0 {
 			return errWorkspaceNotFound
 		}
-		if input.Choice < 0 || input.Choice >= len(page.Quiz[at].Options) {
+		if input.Choice == nil || *input.Choice < 0 || *input.Choice >= len(page.Quiz[at].Options) {
 			return errWorkspaceInput
 		}
 		// The first answer stands, whoever in the household gave it.
 		_, err := tx.ExecContext(ctx, `INSERT INTO wedding_couple_answers (wedding_id,link_id,question_id,choice)
-			VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, wedding, link, input.ID, input.Choice)
+			VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, wedding, link, input.ID, *input.Choice)
 		if err == nil {
 			result.Quiz, err = loadCoupleQuiz(ctx, tx, wedding, link, page.Quiz)
 		}
