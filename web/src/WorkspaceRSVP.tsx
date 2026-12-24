@@ -110,8 +110,9 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
     await perform(at, async () => {
       setNoticeLink(link.id)
       const result = await request<{ id: string; url: string } | undefined>(path + '/links/' + link.id, { action, revision: link.revision })
-      if (action === 'revoke' || action === 'replace') setLinks(current => ({ ...current, [link.id]: result?.url ?? '' }))
-      return { revoke: 'RSVP link revoked.', replace: 'New RSVP link created. It has not been sent yet.', sent: 'Marked as sent.', unsent: 'Marked as not sent.' }[action]
+      if (action === 'revoke' || action === 'replace' || action === 'resend') setLinks(current => ({ ...current, [link.id]: result?.url ?? '' }))
+      return { revoke: 'RSVP link revoked.', replace: 'New RSVP link created. It has not been sent yet.', sent: 'Marked as sent.', unsent: 'Marked as not sent.',
+        resend: link.sentAt ? 'Ready to send again. The link they already have still works.' : 'Ready to send.' }[action]
     })
   }
 

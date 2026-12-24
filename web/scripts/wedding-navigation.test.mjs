@@ -158,6 +158,14 @@ try {
     await family.getByRole('button', { name: 'Mark as sent' }).click()
     await family.getByText('Marked as sent.', { exact: true }).waitFor()
     await stages.getByRole('button', { name: '1 Waiting for reply' }).waitFor()
+    // After leaving the page the link can be sent again, and the first address still works.
+    await page.reload()
+    await page.getByLabel('Find household or guest').fill('priya')
+    await family.getByText('Replies, link and follow-up').click()
+    await family.getByRole('button', { name: 'Send again' }).click()
+    await family.getByText('Ready to send again. The link they already have still works.').waitFor()
+    assert.notEqual(await family.getByLabel('Private link').inputValue(), guestLink)
+    assert.match(await family.getByRole('link', { name: 'Send reminder on WhatsApp' }).getAttribute('href'), /^https:\/\/wa\.me\/\d*\?text=/)
     // A guest's own reply counts for the address it came through, not for the one that replaces it.
     const { invitations } = await api(page, '/api/guest-rsvp', { token: guestLink.split('#')[1] })
     await family.getByRole('button', { name: 'Mark as not sent' }).click()

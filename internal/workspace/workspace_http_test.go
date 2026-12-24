@@ -335,8 +335,21 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	linkSent(false)
 	request("POST", linkPath, `{"action":"sent","revision":3}`, origin, owner, 204)
 	readRSVP(secret, 200)
+	// Sending a link again gives a second address for it. Both work, neither is listed, and nothing else changes.
+	request("POST", linkPath, `{"action":"resend","revision":4}`, origin, brother, 404)
+	request("POST", linkPath, `{"action":"resend","revision":3}`, origin, owner, 409)
+	_, againSecret, _ := strings.Cut(stringValue(request("POST", linkPath, `{"action":"resend","revision":4}`, origin, owner, 200), "url"), "/rsvp#")
+	linkSent(true)
+	if first, again := readRSVP(secret, 200).Body.String(), readRSVP(againSecret, 200).Body.String(); againSecret == secret || first != again {
+		t.Fatalf("both addresses should open the same invitation: %s %s", first, again)
+	}
+	request("POST", publicPath, `{"token":"`+againSecret+`","id":"`+replyID+`","reply":{"status":"declined","revision":3}}`, origin, nil, 200)
+	if rows := request("GET", rsvpPath, "", "", owner, 200).Body.String(); strings.Contains(rows, againSecret) {
+		t.Fatalf("a further address should not be listed: %s", rows)
+	}
 	replaced := request("POST", linkPath, `{"action":"replace","revision":4}`, origin, owner, 200)
-	linkSent(false) // a new address has not been sent to anyone
+	readRSVP(againSecret, 404) // replacing ends every earlier address
+	linkSent(false)            // a new address has not been sent to anyone
 	_, newSecret, _ := strings.Cut(stringValue(replaced, "url"), "/rsvp#")
 	readRSVP(secret, 404)
 	if body := readRSVP(newSecret, 200).Body.String(); !strings.Contains(body, `"status":"declined"`) {
@@ -344,6 +357,7 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	}
 	request("POST", linkPath, `{"action":"revoke","revision":5}`, origin, owner, 204)
 	request("POST", linkPath, `{"action":"sent","revision":6}`, origin, owner, 409)
+	request("POST", linkPath, `{"action":"resend","revision":6}`, origin, owner, 409)
 	readRSVP(newSecret, 404)
 	request("POST", publicPath, guestReply(newSecret, replyID), origin, nil, 404)
 	if _, err := store.db.ExecContext(ctx, "UPDATE wedding_rsvp_links SET expires_at=now() WHERE token_hash=$1", inviteHash(otherSecret)); err != nil {

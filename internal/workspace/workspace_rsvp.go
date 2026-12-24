@@ -72,6 +72,11 @@ func (a *workspaceHTTP) rsvpOrganizer(w http.ResponseWriter, r *http.Request, ac
 	return true
 }
 
+// rsvpAddress finds a link by the address in $1: its own, or a further one made
+// to send the same link again. The table is always wedding_rsvp_links l.
+const rsvpAddress = `(l.token_hash=$1 OR EXISTS (SELECT 1 FROM wedding_rsvp_link_addresses a
+	WHERE a.token_hash=$1 AND a.wedding_id=l.wedding_id AND a.link_id=l.id AND a.link_hash=l.token_hash))`
+
 const rsvpInvitationDetails = `JOIN wedding_guests g ON g.wedding_id=i.wedding_id AND g.id=i.guest_id
 	JOIN wedding_functions f ON f.wedding_id=i.wedding_id AND f.id=i.function_id`
 
@@ -211,7 +216,7 @@ func (a *workspaceHTTP) changeRSVPLink(w http.ResponseWriter, r *http.Request, a
 	if !httpx.ReadJSON(w, r, &input) {
 		return
 	}
-	if input.Revision < 1 || !slices.Contains([]string{"revoke", "replace", "sent", "unsent"}, input.Action) {
+	if input.Revision < 1 || !slices.Contains([]string{"revoke", "replace", "sent", "unsent", "resend"}, input.Action) {
 		workspaceFailure(w, errWorkspaceInput)
 		return
 	}
@@ -233,6 +238,23 @@ func (a *workspaceHTTP) changeRSVPLink(w http.ResponseWriter, r *http.Request, a
 		return
 	}
 	token := newRSVPToken()
+	if input.Action == "resend" {
+		// Another address for the same link. The one already shared keeps working.
+		err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `
+			INSERT INTO wedding_rsvp_link_addresses(token_hash,wedding_id,link_id,link_hash)
+			SELECT $5,wedding_id,id,token_hash FROM wedding_rsvp_links
+			WHERE wedding_id=$1 AND id=$3 AND revision=$4 AND revoked_at IS NULL AND expires_at>now() AND `+planningOrganizer+`
+			RETURNING link_id`, wedding, actor, id, input.Revision, inviteHash(token)), &updated)
+		if errors.Is(err, errWorkspaceNotFound) {
+			err = errWorkspaceConflict
+		}
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		a.sendRSVPLink(w, http.StatusOK, updated, token)
+		return
+	}
 	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `
 		UPDATE wedding_rsvp_links SET revision=revision+1,
 			revoked_at=CASE WHEN $5 THEN now() ELSE NULL END,
@@ -340,7 +362,7 @@ func (a *workspaceHTTP) guestRSVP(w http.ResponseWriter, r *http.Request) {
 	var page guestPageDetails
 	err = scanGuestPage(tx.QueryRowContext(ctx, `SELECT `+guestPageColumns+`
 		FROM weddings w JOIN wedding_rsvp_links l ON l.wedding_id=w.id
-		WHERE l.token_hash=$1 AND l.revoked_at IS NULL AND l.expires_at>now()
+		WHERE `+rsvpAddress+` AND l.revoked_at IS NULL AND l.expires_at>now()
 		AND w.plan='family'
 		AND NOT EXISTS (SELECT 1 FROM family_wedding_access a WHERE a.wedding_id=l.wedding_id
 			AND (a.revoked_at IS NOT NULL OR a.delete_at <= now()))`, hash), &page)
@@ -349,7 +371,7 @@ func (a *workspaceHTTP) guestRSVP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var wedding, link string
-	err = scanWorkspace(tx.QueryRowContext(ctx, "SELECT wedding_id,id FROM wedding_rsvp_links WHERE token_hash=$1", hash), &wedding, &link)
+	err = scanWorkspace(tx.QueryRowContext(ctx, "SELECT l.wedding_id,l.id FROM wedding_rsvp_links l WHERE "+rsvpAddress, hash), &wedding, &link)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
@@ -410,12 +432,12 @@ func (s *workspaceStore) withRSVPLink(ctx context.Context, hash []byte, work fun
 	}
 	defer tx.Rollback()
 	var wedding, link string
-	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT wedding_id,id FROM wedding_rsvp_links
-		WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>now()
-		AND NOT EXISTS (SELECT 1 FROM family_wedding_access a WHERE a.wedding_id=wedding_rsvp_links.wedding_id
+	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT l.wedding_id,l.id FROM wedding_rsvp_links l
+		WHERE `+rsvpAddress+` AND l.revoked_at IS NULL AND l.expires_at>now()
+		AND NOT EXISTS (SELECT 1 FROM family_wedding_access a WHERE a.wedding_id=l.wedding_id
 			AND (a.revoked_at IS NOT NULL OR a.delete_at <= now()))
-		AND EXISTS (SELECT 1 FROM weddings pw WHERE pw.id=wedding_rsvp_links.wedding_id AND pw.plan='family')
-		FOR UPDATE`, hash), &wedding, &link)
+		AND EXISTS (SELECT 1 FROM weddings pw WHERE pw.id=l.wedding_id AND pw.plan='family')
+		FOR UPDATE OF l`, hash), &wedding, &link)
 	if err != nil {
 		return err
 	}

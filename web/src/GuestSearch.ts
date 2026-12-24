@@ -20,3 +20,14 @@ export function matchesGuestSearch(guest: SearchableGuest, search: string) {
   return [[guest.phone, digitsOf(query)], [localNumber(guest.phone), local]]
     .some(([phone, digits]) => digits.length >= 3 && digitsOf(phone).includes(digits))
 }
+
+// The digits WhatsApp needs to open someone's chat, country code first. Empty when the
+// country isn't clear, because a guess could send a private link to a stranger.
+export function whatsappDigits(phone = '') {
+  const value = phone.replace('(0)', '').trim(), digits = digitsOf(value)
+  const abroad = value.startsWith('+') ? digits : digits.startsWith('00') ? digits.slice(2) : ''
+  if (abroad) return abroad.length >= 8 && abroad.length <= 15 ? abroad : ''
+  // Indian mobile numbers are ten digits starting with 6 to 9.
+  const local = localNumber(value)
+  return /^[6-9]\d{9}$/.test(local) ? '91' + local : ''
+}

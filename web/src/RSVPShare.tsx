@@ -96,15 +96,15 @@ async function invitationCard(page: GuestPage) {
   }, 'image/png'))
 }
 
-export function RSVPShare({ page, household, address }: { page: GuestPage; household: string; address: string }) {
+export function RSVPShare({ page, household, address, number }: { page: GuestPage; household: string; address: string; number: string }) {
   const [open, setOpen] = useState(false)
   return <details className="rsvp-share" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Share wedding invitation</summary>
-    {open && <InviteComposer page={page} household={household} address={address} />}
+    <summary>Share with an invitation card</summary>
+    {open && <InviteComposer page={page} household={household} address={address} number={number} />}
   </details>
 }
 
-function InviteComposer({ page, household, address }: { page: GuestPage; household: string; address: string }) {
+function InviteComposer({ page, household, address, number }: { page: GuestPage; household: string; address: string; number: string }) {
   const [message, setMessage] = useState(
     `You’re invited!\n\nDear ${household},\nWe’d love for you to celebrate with us at ${page.design.heading || page.name}. Please use your invitation link to see your events, RSVP and share your arrival plans.`,
   )
@@ -162,7 +162,7 @@ function InviteComposer({ page, household, address }: { page: GuestPage; househo
       </label>
       <div className="focus-actions">
         {canShareImage && <button type="button" onClick={() => void shareCard()}>Share card and message</button>}
-        <a href={whatsappShare(message.trim(), address)} target="_blank" rel="noreferrer">Open message in WhatsApp</a>
+        <a href={whatsappShare(message.trim(), address, number)} target="_blank" rel="noreferrer">Open message in WhatsApp</a>
         <button type="button" className="focus-secondary" onClick={() => void copyMessage()}>Copy message and link</button>
       </div>
       <p className="focus-note">{canShareImage ? 'Choose WhatsApp in the share menu. Check that the RSVP link appears before sending.'
