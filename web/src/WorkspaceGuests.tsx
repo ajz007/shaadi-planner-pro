@@ -412,7 +412,6 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
         }} />}
       onRuleChange={(field, mode, values) => setFilters(current => setGuestRule(current, field, mode, values))}
       onSortChange={setSortBy}>
-      <VoiceNotice />
       <div className="filter-summary">
         <p role="status">{guests ? filtered.length + ' of ' + guests.length + ' guests' : error ? 'Guest list unavailable' : 'Loading guests…'}</p>
         {filterLabel && <ul className="filter-chips" aria-label="Active filters">

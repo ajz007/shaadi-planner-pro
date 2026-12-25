@@ -63,7 +63,7 @@ export function GuestFilters({ fields, rules, sort, onRuleChange, onSortChange, 
           const included = rules[field]?.include ?? []
           const awaiting = field === 'rsvp' && included.length === awaitingReply.length && awaitingReply.every(value => included.includes(value))
           const selection = awaiting ? 'awaiting' : included.length > 1 ? 'multiple' : included.length ? 'value:' + included[0] : ''
-          return <label className="focus-field" key={field}>{label}<select value={selection} disabled={disabled} onChange={event => {
+          return <label className={'focus-field' + (field === 'side' || field === 'rsvp' ? '' : ' guest-filter-more')} key={field}>{label}<select value={selection} disabled={disabled} onChange={event => {
             const value = event.target.value
             onRuleChange(field, 'include', value === 'awaiting' ? awaitingReply : value ? [value.slice('value:'.length)] : [])
           }}>

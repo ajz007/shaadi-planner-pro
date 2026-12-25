@@ -187,7 +187,6 @@ export function WorkspaceLogistics({ section, wedding, people, workbookView, req
         {visible.length > 0 && <PrintSection title={section} columns={room ? [...columns, 'Hotel address'] : columns}
           records={visible.map(record => room ? [...record.values, places.find(place => place.id === record.placeId)?.address ?? ''] : record.values)}
           filters={dueOnly ? 'Due by today' : undefined} weddingName={wedding.name} />}
-        <VoiceNotice />
         <div className="filter-summary">
           <p role="status">{visible.length} of {data.records.length} {room ? 'rooms' : 'follow-ups'}</p>
           <button className="focus-secondary" disabled={!query && !dueOnly} onClick={() => { setQuery(''); setDueOnly(false) }}>Clear filters</button>

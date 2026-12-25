@@ -31,12 +31,12 @@ export function CouplePublicLink({ path, share, live, names, rsvpHref, onChange 
     } catch { setNotice('Select the link above and copy it.') }
   }
   const on = !!share.url && share.enabled
-  return <section className="focus-card couple-editor-link">
-    <h2>Public link</h2>
+  return <section className="couple-editor-public" aria-label="Public link">
+    <h3>Public link</h3>
     <p>One link for WhatsApp, Instagram or anywhere else. Anyone who has it can see your truck, date, city, biodatas and the score between the two sides.</p>
     <p className="focus-note">It doesn’t show guests’ wishes or the quiz. To pick a side, answer, leave a wish or reply, families still open <a href={rsvpHref}>their own RSVP link</a>. While this link is on, your digital invitation’s share link also shows “Meet the couple”.</p>
     {on && <label className="focus-field">Your public link<input readOnly value={share.url} onFocus={event => event.currentTarget.select()} /></label>}
-    {!live ? <p>{on ? 'The page is off, so this link shows nothing. ' : ''}Tick “Show the page to guests” at the end of this form and save{on ? '.' : ', then create the link here.'}</p>
+    {!live ? <p>{on ? 'The page is off, so this link shows nothing. ' : ''}Tick “Show the page to guests” above and save{on ? '.' : ', then create the link here.'}</p>
       : !on && share.url && <p>The link is turned off. Turning it on again brings the same link back.</p>}
     <div className="focus-actions">
       {on && live && <>

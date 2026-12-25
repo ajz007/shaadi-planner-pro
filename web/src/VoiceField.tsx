@@ -63,7 +63,7 @@ export function VoiceField({ label, name, defaultValue = '', value, onValueChang
     try {
       session.start()
       setListening(true)
-      setFeedback('Listening…')
+      setFeedback('Listening… Your browser may use an online service to transcribe.')
     } catch {
       if (activeSpeech === session) activeSpeech = undefined
       active.current = undefined
