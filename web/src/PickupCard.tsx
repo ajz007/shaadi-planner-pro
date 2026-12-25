@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Guest } from './WorkspaceGuests'
 import { shownDate } from './WorkspaceGuests'
+import { Icon } from './Icons'
 
 export type Arrival = { date: string; time: string; mode: string; transport: string }
 export type Passenger = { id: string; name: string; arrival: Arrival; reviewed: Arrival }
@@ -86,7 +87,7 @@ function ArrivalForm({ pickup, guests, busy, onSave, onCancel }: {
         also be collected at the new time. If that’s too long a wait, give them a separate pickup.</p>}
       <p className="focus-note">This updates the Guest List and this pickup together. If the pickup time changes, the driver needs to confirm again.</p>
       {problem && <p role="alert">{problem}</p>}
-      <div className="focus-actions"><button>{busy ? 'Saving…' : 'Save new time'}</button>
+      <div className="focus-actions"><button><Icon name="check" />{busy ? 'Saving…' : 'Save new time'}</button>
         <button type="button" className="focus-secondary" onClick={onCancel}>Cancel</button></div>
     </fieldset>
   </form>

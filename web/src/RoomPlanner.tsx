@@ -527,7 +527,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
           })}
         </fieldset>
         <div className="focus-actions">
-          <button disabled={busy}>{editingHotel ? 'Save hotel' : 'Add hotel'}</button>
+          <button disabled={busy}><Icon name="check" />{editingHotel ? 'Save hotel' : 'Add hotel'}</button>
           <button type="button" className="focus-secondary" onClick={() => setHotelForm(undefined)}>Cancel</button>
           {editingHotel && <button type="button" className="focus-secondary" disabled={busy} onClick={() => {
             if (window.confirm('Remove ' + editingHotel.name + '? Its empty rooms go; rooms with guests stay as not booked yet.'))

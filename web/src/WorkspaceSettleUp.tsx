@@ -4,6 +4,7 @@ import { useWorkspaceData } from './WorkspaceData'
 import { localDay } from './WorkspaceGuests'
 import { useEditorFocus } from './useEditorFocus'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
+import { Icon } from './Icons'
 
 type Person = { id: string; name: string }
 type Weight = { personId: string; weight: number }
@@ -122,7 +123,7 @@ export function WorkspaceSettleUp({ wedding, canEdit, paymentsHref }: {
           {weightTotal > 0 && Number(weights[person.id] || 0) > 0 && <small>{Math.round(Number(weights[person.id]) * 1000 / weightTotal) / 10}%</small>}
         </label>)}</div>
         <div className="focus-actions">
-          <button>{busy ? 'Saving…' : 'Save split'}</button>
+          <button><Icon name="check" />{busy ? 'Saving…' : 'Save split'}</button>
           <button type="button" className="focus-secondary" onClick={() => setWeights(Object.fromEntries(data.people.map(person => [person.id, '1'])))}>Everyone equal</button>
           <button type="button" className="focus-secondary" onClick={() => setWeights({})}>Clear</button>
           <button type="button" className="focus-secondary" onClick={() => setSplitTarget(undefined)}>Cancel</button>
@@ -146,7 +147,7 @@ export function WorkspaceSettleUp({ wedding, canEdit, paymentsHref }: {
           <label className="focus-field">Date<input name="date" type="date" required defaultValue={localDay(wedding.timeZone)} /></label>
           <label className="focus-field">Notes<input name="notes" maxLength={500} /></label>
         </div>
-        <div className="focus-actions"><button>{busy ? 'Saving…' : 'Save settlement'}</button>
+        <div className="focus-actions"><button><Icon name="check" />{busy ? 'Saving…' : 'Save settlement'}</button>
           <button type="button" className="focus-secondary" onClick={() => setSettling(undefined)}>Cancel</button></div>
       </fieldset>
     </form>}

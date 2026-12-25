@@ -20,6 +20,7 @@ import { ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
 import type { Plan } from './Workspace'
 import { useWorkspaceData } from './WorkspaceData'
 import './couple-editor.css'
+import { Icon } from './Icons'
 
 type Settings = { page?: CouplePageContent; enabled: boolean; revision: number; score: CoupleScore; share: CoupleShare }
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Try again.'
@@ -178,7 +179,7 @@ export function CouplePageEditor({ wedding, functions, rsvpHref }: { wedding: Pl
             <p className="focus-note">When it’s on, a “Meet the couple” link appears where families reply on <a href={rsvpHref}>every RSVP link</a>, including links you have already sent.</p>
             <ErrorNotice>{error}</ErrorNotice>
             <SavedNotice>{saved}</SavedNotice>
-            <button>{busy ? 'Saving…' : 'Save'}</button>
+            <button><Icon name="check" />{busy ? 'Saving…' : 'Save'}</button>
           </section>
         </fieldset>
       </form>

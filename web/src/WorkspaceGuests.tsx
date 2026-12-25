@@ -393,7 +393,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
         </details>
       </fieldset>
       <VoiceNotice />
-      <div className="focus-actions"><button disabled={busy}>{busy ? 'Saving…' : 'Save guest'}</button>
+      <div className="focus-actions"><button disabled={busy}><Icon name="check" />{busy ? 'Saving…' : 'Save guest'}</button>
         <button className="focus-secondary" type="button" disabled={busy} onClick={() => { setEditing(undefined); setError('') }}>Cancel</button></div>
     </form>}
     {!!guests?.length && <div className="guest-summary" role="group" aria-label="Guests by RSVP">

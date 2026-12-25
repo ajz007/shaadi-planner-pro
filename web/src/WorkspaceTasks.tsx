@@ -67,7 +67,7 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
         <option value="">No owner</option>{people.map(person => <option key={person.id} value={person.id}>
           {person.name}{person.id === wedding.personId ? ' (me)' : !preview && !person.joined ? ' (no access yet)' : ''}</option>)}
       </select></label>
-      <button disabled={busy} className="focus-secondary">Save owner</button>
+      <button disabled={busy} className="focus-secondary"><Icon name="check" />Save owner</button>
     </form>
   </details>
   // What finishing a task changed: the open count, and the client's page when the task is one of its milestones.

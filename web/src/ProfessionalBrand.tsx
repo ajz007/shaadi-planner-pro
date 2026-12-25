@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react'
 import { AgencyMark } from './AgencyBrand'
 import { ErrorNotice, SavedNotice } from './Notices'
 import { workspaceRequest } from './WorkspaceData'
+import { Icon } from './Icons'
 
 export type BrandSettings = { logoUrl: string; color: string; guestPages: boolean; revision: number }
 const suggestedColor = '#7b2346'
@@ -76,7 +77,7 @@ export function ProfessionalBrand({ organizationId, name, brand, onSaved }: {
         <label><input type="checkbox" checked={guestPages} onChange={event => setGuestPages(event.target.checked)} />
           <span>Show “Planned by {name}” at the end of guests’ invitation, RSVP and schedule pages, for all your weddings, including links you’ve already sent</span></label>
         <ErrorNotice>{error}</ErrorNotice>
-        <button>{busy ? 'Working…' : 'Save brand'}</button>
+        <button><Icon name="check" />{busy ? 'Working…' : 'Save brand'}</button>
       </fieldset>
     </form>
   </section>

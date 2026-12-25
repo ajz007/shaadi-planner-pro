@@ -133,7 +133,7 @@ export function ProfessionalTemplates({ organizationId, weddings, templates, bus
         <label className="professional-pass-confirm"><input type="checkbox" required checked={reviewed} onChange={event => setReviewed(event.target.checked)}/>
           I reviewed this structure and removed any client-specific details.</label>
         <div className="professional-action-row">
-          <button type="submit" disabled={busy || !reviewed || !draft.name.trim() || draft.contents.functions.length + draft.contents.tasks.length === 0}>Save template</button>
+          <button type="submit" disabled={busy || !reviewed || !draft.name.trim() || draft.contents.functions.length + draft.contents.tasks.length === 0}><Icon name="check" />Save template</button>
           <button type="button" className="focus-secondary" onClick={() => {
             if (window.confirm('Discard unsaved template changes?')) setDraft(null)
           }}>Cancel</button>

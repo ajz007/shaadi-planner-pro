@@ -177,6 +177,18 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
   const pickupChanges = (pickup: Pickup) => <ul>{changes(pickup).map(change =>
     <li key={change.key}>{change.name} · {change.label}: {change.from} → {change.to}</li>)}</ul>
 
+  const savedPlace = (field: string, label: string, value?: string) => <label className="focus-field">{label}<select name={field} defaultValue={value}>
+    <option value="">Enter a point instead</option>{places.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
+  </select></label>
+  const pickupField = (name: typeof fields[number][0]) => {
+    const [field, label, type] = fields.find(([field]) => field === name)!
+    return type === 'text'
+      ? <VoiceField name={field} label={label} multiline={field === 'notes'}
+        defaultValue={field === 'pickupPoint' ? current?.pickupDetail : field === 'dropPoint' ? current?.dropDetail : current?.[field]} />
+      : <label className="focus-field">{label}
+        <input name={field} type={type} required={type !== 'tel'} maxLength={type === 'tel' ? 40 : undefined}
+          defaultValue={field === 'date' ? editor?.date : field === 'time' ? editor?.time : current?.driverPhone ?? ''} /></label>
+  }
   return <>
     <section className="focus-card">
       <div className="focus-heading"><div><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>Transportation</h2><p>Assign arrivals to pickups and share the saved plan.</p></div>
@@ -226,29 +238,6 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
       {current?.needsReview && <><p>Compare these changes with the pickup time. Saving confirms you reviewed the selected passengers’ latest details.</p>
         <ul>{changes(current).map(change => <li key={change.key}>{change.name} · {change.label}: {change.from} → {change.to}</li>)}</ul></>}
       <fieldset className="workspace-fields" disabled={busy}>
-        <div className="focus-form-grid">
-          {[['pickupPlaceId', 'Saved pickup place'], ['dropPlaceId', 'Saved drop-off place']].map(([field, label]) =>
-            <label key={field} className="focus-field">{label}<select name={field}
-              defaultValue={field === 'pickupPlaceId' ? current?.pickupPlaceId : current?.dropPlaceId}>
-              <option value="">Enter a point below</option>{places.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
-            </select></label>)}
-          {fields.map(([field, label, type]) => type === 'text'
-            ? <VoiceField key={field} name={field} label={label} multiline={field === 'notes'}
-              defaultValue={field === 'pickupPoint' ? current?.pickupDetail : field === 'dropPoint' ? current?.dropDetail : current?.[field]} />
-            : <label className="focus-field" key={field}>{label}
-              <input name={field} type={type} required={type !== 'tel'} maxLength={type === 'tel' ? 40 : undefined}
-                defaultValue={field === 'date' ? editor.date : field === 'time' ? editor.time : current?.driverPhone ?? ''} /></label>)}
-          <label className="focus-field">Pickup owner<select name="ownerId" defaultValue={current?.ownerId ?? ''}>
-            <option value="">{current?.owner && !current.ownerId ? 'Keep ' + current.owner : 'Unassigned'}</option>
-            {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-          </select></label>
-          <label className="focus-field">Pickup status<select name="status" defaultValue={statusOptions.includes(current?.status ?? '') ? current?.status : 'Planned'}>
-            {statusOptions.map(status => <option key={status}>{status}</option>)}
-          </select></label>
-          <label className="focus-field">Driver confirmed<select name="driverConfirmed" defaultValue={current?.driverConfirmed ?? ''}>
-            <option value="">Not recorded</option><option>Yes</option><option>No</option>
-          </select></label>
-        </div>
         <h3>Passengers · {editor.guestIds.length} selected</h3>
         {selectedGuests.length > 0 && <p>{selectedGuests.map(guest => guest.name + ' (' + groupArrival(guest) + ')').join(' · ')}</p>}
         <VoiceField label="Find passengers" value={guestQuery} onValueChange={setGuestQuery} search />
@@ -262,8 +251,6 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
             onClick={() => setEditor({ ...editor, guestIds: [...selectedWithMatches] })}>Select matching passengers ({listedGuests.length})</button>
           {selectedWithMatches.size > 100 && <p>Choose up to 100 passengers per pickup.</p>}
         </div>}
-        <p><a href={placesHref}>Manage saved places</a></p>
-        <VoiceNotice />
         <div className="transport-passengers">
           {listedGuests.map(guest => <label className="focus-item" key={guest.id}>
             <span>{guest.name}<small>{guest.household && guest.household + ' · '}{groupArrival(guest)}</small></span>
@@ -273,7 +260,39 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
           </label>)}
           {!listedGuests.length && <p>No passengers match these filters.</p>}
         </div>
-        <div className="focus-actions"><button disabled={busy}>{busy ? 'Saving…' : current?.needsReview ? 'Save and mark reviewed' : 'Save pickup'}</button>
+        <h3>Pickup</h3>
+        <div className="focus-form-grid">
+          {pickupField('date')}
+          {pickupField('time')}
+          {savedPlace('pickupPlaceId', 'Saved pickup place', current?.pickupPlaceId)}
+          {pickupField('pickupPoint')}
+          {savedPlace('dropPlaceId', 'Saved drop-off place', current?.dropPlaceId)}
+          {pickupField('dropPoint')}
+        </div>
+        <p><a href={placesHref}>Manage saved places</a></p>
+        <h3>Vehicle and driver</h3>
+        <div className="focus-form-grid">
+          {pickupField('vehicle')}
+          {pickupField('vehicleNumber')}
+          {pickupField('driver')}
+          {pickupField('driverPhone')}
+          <label className="focus-field">Driver confirmed<select name="driverConfirmed" defaultValue={current?.driverConfirmed ?? ''}>
+            <option value="">Not recorded</option><option>Yes</option><option>No</option>
+          </select></label>
+          <label className="focus-field">Pickup status<select name="status" defaultValue={statusOptions.includes(current?.status ?? '') ? current?.status : 'Planned'}>
+            {statusOptions.map(status => <option key={status}>{status}</option>)}
+          </select></label>
+          <label className="focus-field">Pickup owner<select name="ownerId" defaultValue={current?.ownerId ?? ''}>
+            <option value="">{current?.owner && !current.ownerId ? 'Keep ' + current.owner : 'Unassigned'}</option>
+            {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+          </select></label>
+          <details className="guest-more" open={!!current?.notes}>
+            <summary>More details</summary>
+            {pickupField('notes')}
+          </details>
+        </div>
+        <VoiceNotice />
+        <div className="focus-actions"><button disabled={busy}><Icon name="check" />{busy ? 'Saving…' : current?.needsReview ? 'Save and mark reviewed' : 'Save pickup'}</button>
           <button type="button" className="focus-secondary" onClick={() => { setEditor(undefined); setError('') }}>Cancel</button></div>
       </fieldset>
       <ErrorNotice>{error}</ErrorNotice>

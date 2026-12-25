@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useState } from 'react'
+import type { FormEvent, RefObject } from 'react'
 import type { Plan } from './Workspace'
 import { functionLocalTime } from './WorkspacePlanning'
 import type { Planning, RunSheetActivity } from './WorkspacePlanning'
 import { PrintSection } from './PlanActions'
 import { ErrorNotice, SavedNotice } from './Notices'
 import { Icon } from './Icons'
+import { useEditorFocus } from './useEditorFocus'
 import { PageAction } from './WeddingHeader'
 
 const columns = ['Date', 'Time', 'Location', 'Activity', 'Owner', 'Vendor / team', 'Status', 'Dependencies', 'Duration', 'Notes']
@@ -39,7 +40,9 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
     return [date, [time, duration].filter(Boolean).join(' · '), name, row.function || (functionIDs.has(row.id) ? 'Function' : ''),
       place, [owner, team].filter(Boolean).join(' · '), [status, dependencies, notes].filter(Boolean).join(' · ')]
   })
-  function open(id: string) {
+  const { heading, returnTarget, fallback } = useEditorFocus(editing && selected, busy)
+  function open(id: string, button: HTMLElement) {
+    returnTarget.current = button
     setSelected(id)
     setError('')
     setFeedback('')
@@ -68,8 +71,14 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
     <SavedNotice>{feedback}</SavedNotice>
     <ErrorNotice>{error}</ErrorNotice>
     {editId && !activities.some(row => row.id === editId) && <p role="status">That activity is unavailable.</p>}
+    {editing && <ActivityEditor key={selected} heading={heading} activity={activity} defaultDate={day || wedding.date} data={data} people={people}
+      busy={busy} submit={submit} cancel={() => setSelected('')} remove={() => {
+        if (activity && window.confirm('Remove this activity from the wedding-day run sheet?')) {
+          void change({ remove: true, revision: activity.revision }, true)
+        }
+      }} />}
     <section className="focus-card">
-      <div className="focus-heading"><h2>Wedding-day agenda</h2><PageAction><button onClick={() => open('new')} disabled={busy}><Icon name="add" />Add activity</button></PageAction></div>
+      <div className="focus-heading"><h2 ref={fallback} tabIndex={-1}>Wedding-day agenda</h2><PageAction><button onClick={event => open('new', event.currentTarget)} disabled={busy}><Icon name="add" />Add activity</button></PageAction></div>
       <div className="focus-filters">
         <label className="focus-field">Date<select value={day} onChange={event => setDay(event.target.value)}>
           <option value="">All dates</option>{days.map(date => <option key={date}>{date}</option>)}
@@ -83,7 +92,7 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
         <table className="imported-records"><thead><tr>{[...columns, 'Function', 'Actions'].map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
           <tbody>{entries.map(row => <tr key={row.id}>{row.fields.map((value, index) => <td key={columns[index]}>{value}</td>)}
             <td>{row.function || (functionIDs.has(row.id) ? 'Function' : '')}</td><td>{functionIDs.has(row.id) ? <a href={functionsHref}>Functions</a>
-              : <button className="focus-secondary" disabled={busy} onClick={() => open(row.id)}><Icon name="edit" />Edit</button>}</td>
+              : <button className="focus-secondary" disabled={busy} onClick={event => open(row.id, event.currentTarget)}><Icon name="edit" />Edit</button>}</td>
           </tr>)}</tbody></table>
       </div> : <div>{entries.map(row => {
         const [date, time, place, name, owner, team, status, dependencies, duration, notes] = row.fields
@@ -93,29 +102,19 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
           <small>{[row.function || (isFunction ? 'Function' : ''), owner, team, status].filter(Boolean).join(' · ')}</small>
           {dependencies && <small>Depends on {dependencies}</small>}{notes && <small>{notes}</small>}
         </span>{isFunction ? <a href={functionsHref}>Functions</a>
-          : <button className="focus-secondary" disabled={busy} onClick={() => open(row.id)}><Icon name="edit" />Edit</button>}</div>
+          : <button className="focus-secondary" disabled={busy} onClick={event => open(row.id, event.currentTarget)}><Icon name="edit" />Edit</button>}</div>
       })}</div>}
     </section>
-    {editing && <ActivityEditor key={selected} activity={activity} defaultDate={day || wedding.date} data={data} people={people}
-      busy={busy} submit={submit} cancel={() => open('')} remove={() => {
-        if (activity && window.confirm('Remove this activity from the wedding-day run sheet?')) {
-          void change({ remove: true, revision: activity.revision }, true)
-        }
-      }} />}
   </div>
 }
 
-function ActivityEditor({ activity, defaultDate, data, people, busy, submit, cancel, remove }: {
-  activity?: RunSheetActivity; defaultDate: string; data: Planning; people: Plan['people']; busy: boolean
+function ActivityEditor({ heading, activity, defaultDate, data, people, busy, submit, cancel, remove }: {
+  heading: RefObject<HTMLHeadingElement | null>; activity?: RunSheetActivity; defaultDate: string; data: Planning; people: Plan['people']; busy: boolean
   submit: (event: FormEvent<HTMLFormElement>) => void; cancel: () => void; remove: () => void
 }) {
   const [owner, setOwner] = useState(activity?.ownerId ?? '')
-  const editor = useRef<HTMLFormElement>(null)
-  useEffect(() => {
-    editor.current?.scrollIntoView({ block: 'start' })
-  }, [])
-  return <form className="focus-card" onSubmit={submit} ref={editor}>
-    <h2>{activity ? 'Edit activity' : 'New activity'}</h2>
+  return <form className="focus-card" onSubmit={submit}>
+    <h2 ref={heading} tabIndex={-1}>{activity ? 'Edit activity' : 'New activity'}</h2>
     <fieldset className="workspace-fields" disabled={busy}>
       <div className="focus-form-grid">
         <label className="focus-field">Activity<input name="3" required maxLength={240} defaultValue={activity?.fields[3]} /></label>
@@ -134,11 +133,16 @@ function ActivityEditor({ activity, defaultDate, data, people, busy, submit, can
         <label className="focus-field">Vendor or team<input name="5" maxLength={200} defaultValue={activity?.fields[5]} /></label>
         <label className="focus-field">Status<input name="6" maxLength={120} defaultValue={activity?.fields[6]} list="run-sheet-statuses" /></label>
         <datalist id="run-sheet-statuses">{['Pending', 'In progress', 'Done'].map(status => <option key={status} value={status} />)}</datalist>
-        <label className="focus-field">Dependencies<input name="7" maxLength={500} defaultValue={activity?.fields[7]} /></label>
-        <label className="focus-field">Notes<textarea name="9" maxLength={2000} defaultValue={activity?.fields[9]} /></label>
+        <details className="guest-more" open={!!activity?.fields[7] || !!activity?.fields[9]}>
+          <summary>More details</summary>
+          <div className="focus-form-grid">
+            <label className="focus-field">Dependencies<input name="7" maxLength={500} defaultValue={activity?.fields[7]} /></label>
+            <label className="focus-field">Notes<textarea name="9" maxLength={2000} defaultValue={activity?.fields[9]} /></label>
+          </div>
+        </details>
       </div>
       <div className="focus-actions">
-        <button>{busy ? 'Saving…' : 'Save activity'}</button>
+        <button><Icon name="check" />{busy ? 'Saving…' : 'Save activity'}</button>
         <button type="button" className="focus-secondary" onClick={cancel}>Cancel</button>
         {activity && <button type="button" className="focus-secondary" onClick={remove}>Remove activity</button>}
       </div>

@@ -7,6 +7,7 @@ import { ClientPortalDetail, savedLabel } from './ClientPortalDetail'
 import type { ClientContact, ClientView } from './ClientPortalDetail'
 import { InvitationShare, invitationExpired, invitationExpiry } from './ProfessionalInvitationShare'
 import './client-portal.css'
+import { Icon } from './Icons'
 
 type Milestone = { taskId: string; label: string; showDue: boolean }
 type EventSelection = { eventId: string; label: string }
@@ -245,7 +246,7 @@ function ClientPortalEditor({ path, organization, brand, wedding }: { path: stri
         <label className="professional-pass-confirm"><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)}/>
           I've checked the preview: the title, message, contact details, milestones and schedule are right for this client.</label>
         <div className="client-actions">
-          <button type="submit" disabled={busy || missing || !reviewed}>{settings.published ? 'Save published update' : 'Publish portal'}</button>
+          <button type="submit" disabled={busy || missing || !reviewed}><Icon name="check" />{settings.published ? 'Save published update' : 'Publish portal'}</button>
           {!settings.published && <button type="button" className="focus-secondary" disabled={busy || missing || !settings.title.trim() ||
             settings.contents.milestones.some(item => !item.label.trim()) || settings.contents.events.some(item => !item.label.trim())}
             onClick={() => save(false)}>Save draft</button>}
