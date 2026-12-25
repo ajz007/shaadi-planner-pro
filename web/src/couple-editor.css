@@ -17,3 +17,19 @@
 .couple-editor-option { display: flex; align-items: end; gap: .5rem; }
 .couple-editor-option > label { flex: 1; min-width: 0; }
 .couple-editor-option > button { margin-bottom: .65rem; }
+.couple-editor-public { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--planner-line, #dadfd2); }
+.couple-editor-fold > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .7rem; min-height: 2.75rem; align-content: center; cursor: pointer; list-style: none; }
+.couple-editor-fold > summary::-webkit-details-marker { display: none; }
+.couple-editor-fold > summary::before { content: '▸'; color: var(--planner-accent); }
+.couple-editor-fold[open] > summary::before { content: '▾'; }
+.couple-editor-fold > summary h2 { margin: 0; }
+.couple-editor-fold > summary small { color: var(--planner-muted, #485e53); font-size: .9rem; overflow-wrap: anywhere; }
+.couple-editor .couple-editor-fold:not([open]) { padding-block: .5rem; }
+.couple-editor-fold > h3 { margin: 1.4rem 0 .2rem; }
+.couple-editor .workspace-fields { gap: .7rem; }
+/* Always in reach, however many sections are open; on a phone it sits above the tabs. */
+.couple-editor-save { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin-top: 1rem; padding: .6rem .8rem; border: 1px solid var(--planner-line, #dadfd2); border-radius: .8rem; background: var(--planner-surface, #fffefa); box-shadow: 0 -.3rem 1rem rgb(60 30 20 / .08); }
+.couple-editor-save > :not(button, span) { flex: 1 1 14rem; margin: 0; }
+@media (max-width: 740px) { .couple-editor-save { bottom: calc(4.3rem + env(safe-area-inset-bottom)); } }
+/* A field the browser jumps to must not land under the save bar. */
+.couple-editor form :is(input, textarea, select) { scroll-margin-block: 5rem 10rem; }

@@ -10,8 +10,8 @@ const examples = [
 
 export function CoupleQuizFields({ quiz, onChange }: { quiz: CoupleQuestion[]; onChange: (quiz: CoupleQuestion[]) => void }) {
   const set = (index: number, change: Partial<CoupleQuestion>) => onChange(quiz.map((question, at) => at === index ? { ...question, ...change } : question))
-  return <section className="focus-card">
-    <h2>Quiz about the two of you</h2>
+  return <>
+    <h3>Quiz about the two of you</h3>
     <p className="focus-note">Up to {maxQuestions} questions. Each family answers once and gets 5 points for each answer, right or wrong. They see the right answer afterwards. Your public link leaves the quiz out.</p>
     {quiz.map((question, index) => {
       const example = examples[index % examples.length], name = 'question ' + (index + 1)
@@ -38,5 +38,5 @@ export function CoupleQuizFields({ quiz, onChange }: { quiz: CoupleQuestion[]; o
     {quiz.length > 0 && <p className="focus-note">Once families have answered, change only the spelling. To ask something else, remove the question and add a new one.</p>}
     {quiz.length < maxQuestions && <button type="button" className="focus-secondary"
       onClick={() => onChange([...quiz, { id: crypto.randomUUID(), question: '', options: ['', ''], answer: 0, note: '' }])}>Add a question</button>}
-  </section>
+  </>
 }

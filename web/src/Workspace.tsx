@@ -116,6 +116,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const invitationOnly = wedding.plan === 'invitation'
   if (invitationOnly && section === undefined) section = 'Digital Invitation'
   const [invite, setInvite] = useState('')
+  const [invitee, setInvitee] = useState('')
   const [feedback, setFeedback] = useState('')
   const [saved, setSaved] = useState('')
   const [hint, setHint] = useState('')
@@ -154,7 +155,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const [planningError, setPlanningError] = useState('')
   const [planningAttempt, setPlanningAttempt] = useState(0)
   // This component stays mounted between sections; an invite link and messages belong to the section that made them.
-  useEffect(() => { setInvite(''); setFeedback(''); setSaved(''); setHint('') }, [section])
+  useEffect(() => { setInvite(''); setInvitee(''); setFeedback(''); setSaved(''); setHint('') }, [section])
   const showPlanning = organizer && (section === 'Functions & Events' || section === 'Places' || section === 'Schedule Board'
     || section === 'Accommodation' || section === 'Transportation' || section === 'Wedding Timeline' || section === 'Wedding Day')
   useEffect(() => {
@@ -451,26 +452,29 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
           <a href={href('Invitations')}>{inviteLabel} →</a>
         </div>}
       </section>}
-      {organizer && !preview && (section === 'Settings' || section === 'Invitations') &&
-        <WorkspaceForm title="Add a planning person" label="Add person" voice onSave={data => mutate('people', { name: field(data, 'name') })}>
-          <p>Add a name now and invite the person when you’re ready.</p>
-          <TextField name="name" label="Planning name" />
-        </WorkspaceForm>}
       {preview && section === 'Invitations' && <section className="focus-card">
         <h2>Invite your planning team</h2><p>Wedding owners can invite family members and co-organizers to plan together.</p>
         <a href="#workspace">Open your wedding to invite family</a>
       </section>}
       {canInviteFamily && !preview && section === 'Invitations' && <>
-        {owner && <WeddingTeamAccess weddingId={wedding.id} />}
         <WorkspaceForm title="Invite someone" label="Create invite link" onSave={async data => {
-          const result = await request<{ token: string }>(path + '/invite', { person: field(data, 'person'), role: owner ? field(data, 'role') : 'family' })
+          let person = invitee
+          if (person === 'new') {
+            person = (await request<{ id: string }>(path + '/people', { name: field(data, 'name') })).id
+            // They are on the plan now, so trying again after a failure must not add them twice.
+            setInvitee(person)
+            await refresh().catch(() => undefined)
+          }
+          const result = await request<{ token: string }>(path + '/invite', { person, role: owner ? field(data, 'role') : 'family' })
           setInvite(result.token)
+          setInvitee('')
           clearNotices()
         }}>
-          <p>Choose an existing planning person to keep their assigned tasks. If they’re new, add them first.</p>
-          <label className="focus-field">Link to planning person<select name="person" required>
-            <option value="">Choose a person</option>{inviteCandidates.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-          </select></label>
+          <label className="focus-field">Who are you inviting?<select required value={invitee} onChange={event => setInvitee(event.target.value)}>
+            <option value="">Choose a person</option><option value="new">Someone new</option>
+            {inviteCandidates.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+          </select><small>Someone already on the plan keeps their assigned tasks.</small></label>
+          {invitee === 'new' && <TextField name="name" label="Their name" />}
           {owner && <label className="focus-field">Role<select name="role"><option value="family">Family member</option><option value="co-organizer">Co-organizer</option></select></label>}
         </WorkspaceForm>
         {invite && <section className="focus-card">
@@ -490,7 +494,16 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
           <button className="focus-secondary" disabled={busy} onClick={() => void request(path + '/revoke', { token: invite })
             .then(() => { setInvite(''); clearNotices() }).catch(error => { clearNotices(); setFeedback(errorText(error)) })}>Revoke invite</button>
         </section>}
+        {owner && <WeddingTeamAccess weddingId={wedding.id} />}
       </>}
+      {/* Anyone who can't invite people adds names from Settings. */}
+      {organizer && !preview && section === (canInviteFamily ? 'Invitations' : 'Settings') && <details className="task-add">
+        <summary className="focus-secondary"><Icon name="add" />Add a name without inviting</summary>
+        <WorkspaceForm title="Add a planning person" label="Add person" voice onSave={data => mutate('people', { name: field(data, 'name') })}>
+          <p>You can give them tasks now and invite them when you’re ready.</p>
+          <TextField name="name" label="Planning name" />
+        </WorkspaceForm>
+      </details>}
     </div>}
     </>}
     </WeddingHeader>

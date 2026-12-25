@@ -314,7 +314,6 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
         </label>}
         {!!visible.length && <PrintSection title={section} columns={columns} records={visible.map(record => record.values)}
           filters={[activeCategory && 'Category: ' + categories.get(activeCategory), activeView && 'Show: ' + views[activeView]].filter(Boolean).join(' · ') || undefined} weddingName={wedding.name} />}
-        <VoiceNotice />
         <div className="filter-summary">
           <p role="status">{visible.length} of {records.length} {comparison ? 'vendors' : 'contracts'}</p>
           <button className="focus-secondary" disabled={!query && !activeCategory && !activeView} onClick={() => { setQuery(''); setFilters({ show: '', category: '' }) }}>

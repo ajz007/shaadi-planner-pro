@@ -84,6 +84,11 @@ try {
     await open('/guests?rsvp=awaiting')
     await page.getByText('3 of 3 guests').waitFor()
     assert.equal(await search.inputValue(), '')
+    // On a computer side and RSVP are always there; everything else, and all of them on a phone, wait behind Filters.
+    assert.equal(await page.getByRole('combobox', { name: 'RSVP status', exact: true }).isVisible(), name === 'desktop')
+    assert.equal(await page.getByRole('combobox', { name: 'Arrival mode', exact: true }).isVisible(), false)
+    await page.getByRole('button', { name: /^Filters/ }).click()
+    await page.getByRole('combobox', { name: 'Arrival mode', exact: true }).waitFor()
     // That link's filter doesn't stay on the guest list or replace the earlier search.
     await open('/guests')
     await page.getByText('1 of 3 guests').waitFor()
@@ -349,6 +354,13 @@ try {
     assert.deepEqual(order, [...order].sort((a, b) => a - b))
     const room = label => planner.locator('article').filter({ has: page.getByRole('button', { name: label, exact: true }) })
     assert.match(await room('Lotus').innerText(), /8 Feb – 11 Feb · 2 free beds/)
+    // A room reads as a few lines until it's opened, and only one is open at a time.
+    assert.equal(await planner.getByRole('button', { name: /^One more bed/ }).count(), 0)
+    await planner.getByRole('button', { name: 'Edit Lotus', exact: true }).click()
+    await planner.getByRole('button', { name: 'One more bed in Lotus' }).waitFor()
+    await planner.getByRole('button', { name: 'Edit Tulsi', exact: true }).click()
+    assert.equal(await planner.getByRole('button', { name: 'One more bed in Lotus' }).count(), 0)
+    await planner.getByRole('button', { name: 'Done editing Tulsi', exact: true }).click()
     await planner.getByRole('button', { name: '1 With free beds' }).click()
     assert.equal(await planner.locator('article').count(), 1)
     await planner.getByRole('button', { name: '2 All rooms' }).click()
@@ -1190,7 +1202,7 @@ try {
     await api(page, '/api/workspace/weddings/' + id + '/people', { name: 'Sample cousin' })
     await open('/settings'); await title('Settings').waitFor()
     await open('/invitations')
-    await page.getByLabel('Link to planning person').selectOption({ label: 'Sample cousin' })
+    await page.getByLabel('Who are you inviting?').selectOption({ label: 'Sample cousin' })
     await page.getByRole('button', { name: 'Create invite link' }).click()
     await page.getByRole('heading', { name: 'Share the invite link' }).waitFor()
     // Copying it is a success, and a refused copy says what to do instead.
@@ -1205,6 +1217,40 @@ try {
     await open('/settings'); await title('Settings').waitFor()
     await open('/invitations'); await title('Invitations').waitFor()
     assert.equal(await page.getByRole('heading', { name: 'Share the invite link' }).count(), 0)
+
+    // Someone new is added and invited in one go, and only once when the invite has to be tried again.
+    const invites = '**/api/workspace/weddings/*/invite'
+    await context.route(invites, route => route.fulfill({ status: 503, json: { error: 'Try the invite again.' } }))
+    const beforeInvite = problems.length
+    await page.getByLabel('Who are you inviting?').selectOption('new')
+    await page.getByRole('textbox', { name: 'Their name' }).fill('Brand New Cousin')
+    await page.getByRole('button', { name: 'Create invite link' }).click()
+    await page.getByRole('alert').first().waitFor()
+    await context.unroute(invites)
+    problems.length = beforeInvite
+    assert.equal(await page.getByLabel('Who are you inviting?').locator('option:checked').innerText(), 'Brand New Cousin')
+    await page.getByRole('button', { name: 'Create invite link' }).click()
+    await page.getByRole('heading', { name: 'Share the invite link' }).waitFor()
+    assert.equal(await page.getByLabel('Who are you inviting?').locator('option', { hasText: 'Brand New Cousin' }).count(), 1)
+
+    // The couple page keeps its switch at the top, and saving opens the section holding whatever is missing.
+    await open('/couple-page')
+    await page.getByLabel('Show the page to guests').check()
+    const coupleSection = name => page.locator('.couple-editor-fold').filter({ has: page.getByRole('heading', { name, level: 2, exact: true }) })
+    const fold = name => coupleSection(name).locator('summary').click()
+    await fold('Games')
+    await page.getByRole('button', { name: 'Add a question' }).click()
+    await fold('Games')
+    const savePage = page.locator('.couple-editor-save').getByRole('button', { name: 'Save' })
+    await savePage.click()
+    assert.equal(await coupleSection('Games').evaluate(section => section.open && section.contains(document.activeElement)), true)
+    await coupleSection('Games').getByRole('button', { name: /^Remove/ }).first().click()
+    await savePage.click()
+    await page.locator('.couple-editor-save').getByText('Add both names before showing the page to guests.').waitFor()
+    for (const [side, person] of [['Bride', 'Meera'], ['Groom', 'Aarav']]) await coupleSection(side).getByLabel('First name').fill(person)
+    await savePage.click()
+    await page.getByRole('heading', { name: 'Guests can see this page' }).waitFor()
+    problems.splice(0, problems.length, ...problems.filter(problem => !/422/.test(problem)))
 
     // One screen crashing doesn't take the others with it.
     const guests = '**/api/workspace/weddings/*/guests'

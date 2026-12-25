@@ -55,6 +55,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const [dragging, setDragging] = useState<string>()
   const [over, setOver] = useState<string>()
   const [renaming, setRenaming] = useState<string>()
+  // The room whose details are open to change; the others read as a few lines.
+  const [editingRoom, setEditingRoom] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [view, setView] = useState<'' | 'free' | 'check'>('')
   const [hotelsOpen, setHotelsOpen] = useState(false)
@@ -336,7 +338,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const undated = staying.filter(guest => !guest.arrivalDate).length
 
   const roomCard = (room: Room) => {
-    const warnings = warningsOf.get(room.id)!
+    const warnings = warningsOf.get(room.id)!, editing = editingRoom === room.id
     const hotel = hotels.find(hotel => hotel.id === room.hotelId)
     const dates = roomDates(room, hotel ?? { id: '', name: '', placeId: '', checkIn: '', checkOut: '' })
     return <article key={room.id} className={'room-card' + (warnings.length ? ' has-warning' : '') + (over === room.id ? ' is-drop' : '')}
@@ -350,17 +352,26 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         }}><input name="label" defaultValue={room.label} maxLength={60} aria-label="Room name" autoFocus
           onBlur={event => event.currentTarget.form?.requestSubmit()} /></form>
           : <h3><button type="button" className="room-name" disabled={preview} onClick={() => setRenaming(room.id)}>{room.label}</button></h3>}
-        <span className="room-beds">
-          <button type="button" aria-label={'One bed fewer in ' + room.label} disabled={busy || preview || room.beds <= 1}
-            onClick={() => saveRoom(room, { beds: room.beds - 1 })}>−</button>
-          {room.guests.length}/{room.beds}
-          <button type="button" aria-label={'One more bed in ' + room.label} disabled={busy || preview || room.beds >= 12}
-            onClick={() => saveRoom(room, { beds: room.beds + 1 })}>+</button>
-        </span>
+        <span className="room-beds" role="img" aria-label={room.guests.length + ' of ' + room.beds + ' beds taken'}>{room.guests.length}/{room.beds}</span>
       </div>
       {(dates.checkIn || dates.checkOut) && <p className="room-dates">{dayLabel(dates.checkIn) || '?'} – {dayLabel(dates.checkOut) || '?'}
         {spare(room) > 0 && ' · ' + spare(room) + (spare(room) === 1 ? ' free bed' : ' free beds')}</p>}
-      {(room.hotelId || hotels.length > 0) && <div className="room-booking">
+      {(room.number || room.managedBy) && <p className="room-dates">{[room.number && 'Room no. ' + room.number, room.managedBy && 'Handled by ' + room.managedBy].filter(Boolean).join(' · ')}</p>}
+      <div className="room-booking">
+        {room.hotelId && <button type="button" className={'room-status is-' + (room.status || 'unset')} disabled={busy || preview}
+          aria-label={statusLabels[room.status ?? ''] + '. Tap to change.'} onClick={() => saveRoom(room, { status: nextStatus[room.status ?? ''] })}>
+          {statusLabels[room.status ?? '']}</button>}
+        <button type="button" className="focus-secondary room-edit" aria-expanded={editing} aria-label={(editing ? 'Done editing ' : 'Edit ') + room.label}
+          onClick={() => setEditingRoom(editing ? undefined : room.id)}><Icon name={editing ? 'check' : 'edit'} />{editing ? 'Done' : 'Edit'}</button>
+      </div>
+      {editing && <div className="room-booking">
+        <span className="room-beds">Beds
+          <button type="button" aria-label={'One bed fewer in ' + room.label} disabled={busy || preview || room.beds <= 1}
+            onClick={() => saveRoom(room, { beds: room.beds - 1 })}>−</button>
+          {room.beds}
+          <button type="button" aria-label={'One more bed in ' + room.label} disabled={busy || preview || room.beds >= 12}
+            onClick={() => saveRoom(room, { beds: room.beds + 1 })}>+</button>
+        </span>
         {room.hotelId && <label>Room no.<input key={room.number} defaultValue={room.number} maxLength={20} disabled={busy || preview}
           inputMode="text" onBlur={event => { const value = event.currentTarget.value.trim(); if (value !== room.number) saveRoom(room, { number: value }) }} /></label>}
         {hotels.length > 0 && <label>Hotel<select value={room.hotelId} disabled={busy || preview}
@@ -369,17 +380,14 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         </select></label>}
         {room.hotelId && <label>Handled by<input key={room.managedBy} defaultValue={room.managedBy ?? ''} maxLength={120} disabled={busy || preview}
           placeholder="Who’s on it" onBlur={event => { const value = event.currentTarget.value.trim(); if (value !== (room.managedBy ?? '')) saveRoom(room, { managedBy: value }) }} /></label>}
-        {room.hotelId && <button type="button" className={'room-status is-' + (room.status || 'unset')} disabled={busy || preview}
-          aria-label={statusLabels[room.status ?? ''] + '. Tap to change.'} onClick={() => saveRoom(room, { status: nextStatus[room.status ?? ''] })}>
-          {statusLabels[room.status ?? '']}</button>}
+        {!room.guests.length && !selected && <button type="button" className="focus-secondary" disabled={busy || preview}
+          onClick={() => void run(() => request(path + '/rooms/' + room.id, { remove: true }))}>Remove room</button>}
       </div>}
       <div className="room-guests">{room.guests.map(id => chip(id))}</div>
       {warnings.length > 0 && <ul className="room-warnings">{warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>}
-      <div className="room-card-actions">
-        {selected && !room.guests.includes(selected) && <button type="button" onClick={() => moveTo(room.id)}>Move {firstName(selected)} here</button>}
-        {!room.guests.length && !selected && <button type="button" className="focus-secondary" disabled={busy || preview}
-          onClick={() => void run(() => request(path + '/rooms/' + room.id, { remove: true }))}>Remove room</button>}
-      </div>
+      {selected && !room.guests.includes(selected) && <div className="room-card-actions">
+        <button type="button" onClick={() => moveTo(room.id)}>Move {firstName(selected)} here</button>
+      </div>}
     </article>
   }
 
