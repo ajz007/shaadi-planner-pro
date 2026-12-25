@@ -16,6 +16,8 @@
 }
 /* An invitation or couple's page shown inside the planner keeps its own fonts. */
 :is(.studio-stage, .couple-page) { --planner-heading: initial; --planner-heading-weight: initial; --planner-text: initial; }
+/* Guests see their invitation in the system font, so its preview does too. */
+.invite-cover { font-family: system-ui, sans-serif; }
 .wedding-sidebar .nav-group p { font-size: .8rem; letter-spacing: 0; text-transform: none; }
 /* The text font is taller than the system one: a list is kept as tall as the box beside it. */
 :is(.wedding-workspace, .professional-workspace, .wedding-entry) .focus-field select { padding-block: .3rem; }

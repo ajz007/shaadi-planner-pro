@@ -8,6 +8,7 @@ import { whatsappShare } from './WorkspaceGuestPage'
 import { formatDay, weddingDay } from './GuestWeddingPage'
 import type { GuestPage } from './GuestWeddingPage'
 import { RSVPShare } from './RSVPShare'
+import { Icon } from './Icons'
 
 export type ReplyStatus = 'pending' | 'attending' | 'declined'
 export type OrganizerInvitation = {
@@ -189,13 +190,13 @@ function FollowUpForm({ guests, people, record, busy, onSave, onCancel }: {
         <label className="focus-field">Contact<select name="contact" required defaultValue={record?.guestLinks?.[0] ?? guests[0]?.workbookId}>
           {guests.map(guest => <option key={guest.id} value={guest.workbookId}>{guest.name}</option>)}
         </select></label>
+        <label className="focus-field">Next step<input name="7" maxLength={500} autoComplete="off" defaultValue={record?.values[7]} /></label>
         <label className="focus-field">Follow up on<input type="date" name="4" defaultValue={record?.values[4]} /></label>
         <label className="focus-field">Who will call<input name="5" maxLength={500} list="rsvp-people" autoComplete="off" defaultValue={record?.values[5]} /></label>
-        <label className="focus-field">Next step<input name="7" maxLength={500} autoComplete="off" defaultValue={record?.values[7]} /></label>
       </div>
       <datalist id="rsvp-people">{people.map(person => <option key={person.id} value={person.name} />)}</datalist>
       <label className="focus-field">Notes<textarea name="8" rows={2} maxLength={500} defaultValue={record?.values[8]} /></label>
-      <div className="focus-actions"><button>{busy ? 'Saving…' : 'Save follow-up'}</button>
+      <div className="focus-actions"><button><Icon name="check" />{busy ? 'Saving…' : 'Save follow-up'}</button>
         <button type="button" className="focus-secondary" onClick={onCancel}>Cancel</button></div>
     </fieldset>
   </form>

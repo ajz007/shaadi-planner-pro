@@ -6,6 +6,7 @@ import { WeddingInvitationHeader, weddingDay } from './GuestWeddingPage'
 import type { GuestPage } from './GuestWeddingPage'
 import { coverPhotoSrc } from './invitation/photos'
 import { ErrorNotice, SavedNotice } from './Notices'
+import { Icon } from './Icons'
 
 type PageSettings = GuestPage & { revision: number }
 type ScheduleLink = { id: string; date: string; functionId: string; familyFunctionIds: string[]; expiresAt: string; url: string }
@@ -144,7 +145,7 @@ export function WorkspaceGuestPage({ path, wedding, functions, onSavedDesign, in
           </select></label>
           <label className="focus-field">Cover photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void choosePhoto(event)} /></label>
           <div className="focus-actions">
-            <button>{pageBusy ? 'Working…' : live ? 'Save card' : 'Save cover'}</button>
+            <button><Icon name="check" />{pageBusy ? 'Working…' : live ? 'Save card' : 'Save cover'}</button>
             {coverPhotoSrc(page.design) && <button type="button" className="focus-secondary" onClick={() => {
               setCoverEdited(true); setPage({ ...page, design: { ...page.design, coverPhoto: undefined, coverPhotoUrl: undefined } }); setPageNotice('')
             }}>Remove photo</button>}

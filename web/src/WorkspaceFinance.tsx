@@ -34,7 +34,8 @@ const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR
 const inr = (paise: number) => money.format(paise / 100)
 const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'The change could not be saved.'
-const vendorTextFields = [0, 1, 3, 4, 5, 6, 7, 9]
+// Rarely filled in while adding a vendor, so they start folded away: inclusions, rating, owner and notes.
+const vendorExtras = [4, 5, 6, 9]
 
 export function WorkspaceFinance({ section, wedding, workbookView, request, vendorsHref, settleHref, links, canEdit, people }: {
   section: Section; wedding: { id: string; name: string; timeZone: string; personId: string; organization?: { id: string; name: string } }
@@ -206,6 +207,9 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     </div>
   }
 
+  const vendorText = (i: number) => <VoiceField key={i + (i < 2 ? picked?.id ?? '' : '')} label={columns[i]} name={String(i)}
+    required={i < 2} multiline={[3, 4, 9].includes(i)}
+    defaultValue={current?.values[i] ?? (i === 0 ? picked?.category : i === 1 ? picked?.name : undefined)} />
   return <section aria-label={section}>
     <div className="focus-heading">
       <div><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>{section}</h2><p className="focus-note">{comparison
@@ -231,12 +235,18 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
           </select></label>}
         <div className="focus-form-grid">
           {comparison ? <>
-            {vendorTextFields.map(i => <VoiceField key={i + (i < 2 ? picked?.id ?? '' : '')} label={columns[i]} name={String(i)}
-              required={i === 0 || i === 1} multiline={[3, 4, 9].includes(i)} defaultValue={current?.values[i] ?? (i === 0 ? picked?.category : i === 1 ? picked?.name : undefined)} />)}
+            {vendorText(1)}
+            {vendorText(0)}
             <label className="focus-field">Phone<input key={picked?.id} name="phone" type="tel" maxLength={40} defaultValue={current ? phoneOf(current.id) : picked?.phone} /></label>
+            {vendorText(7)}
             {[2, 8].map(i => <label key={i} className="focus-field">{columns[i]} (INR)
               <input name={String(i)} type="number" min="0" step="0.01" defaultValue={current?.values[i]} />
             </label>)}
+            {vendorText(3)}
+            <details className="guest-more" open={vendorExtras.some(i => current?.values[i])}>
+              <summary>More details</summary>
+              <div className="focus-form-grid">{vendorExtras.map(vendorText)}</div>
+            </details>
           </> : <>
             <label className="focus-field">Vendor
               <select required={!current || !!contract?.vendorId} value={selectedVendor} onChange={event => {
@@ -260,7 +270,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
         {comparison && organization && !picked && <label className="vendor-share"><input key={current?.id ?? 'new'} type="checkbox" name="share" defaultChecked={!current} /> Also add to your agency’s vendor list. The name, category and phone are shared with your team, never the prices.</label>}
         {!comparison && <StageFields stages={stages} value={contractValue} onChange={setStages} />}
         <VoiceNotice />
-        <div className="focus-actions"><button disabled={!comparison && stagesExceed(stages, contractValue)}>{busy ? 'Saving…' : comparison ? 'Save vendor' : 'Save contract'}</button>
+        <div className="focus-actions"><button disabled={!comparison && stagesExceed(stages, contractValue)}><Icon name="check" />{busy ? 'Saving…' : comparison ? 'Save vendor' : 'Save contract'}</button>
           <button type="button" className="focus-secondary" onClick={() => setEditing(undefined)}>Cancel</button></div>
       </fieldset>
     </form>}
@@ -281,7 +291,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
           <VoiceField label="Payment notes" name="notes" multiline />
         </div>
         <VoiceNotice />
-        <div className="focus-actions"><button>{busy ? 'Saving…' : 'Save payment'}</button>
+        <div className="focus-actions"><button><Icon name="check" />{busy ? 'Saving…' : 'Save payment'}</button>
           <button type="button" className="focus-secondary" onClick={() => setPaying(undefined)}>Cancel</button></div>
       </fieldset>
     </form>}

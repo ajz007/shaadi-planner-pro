@@ -67,7 +67,7 @@ export function ProfessionalVendors({ organizationId, owner }: { organizationId:
           <label className="focus-field">Phone<input name="phone" type="tel" maxLength={40} defaultValue={current?.phone} /></label>
           <label className="focus-field">Notes for your team<textarea name="notes" maxLength={500} defaultValue={current?.notes} /></label>
         </div>
-        <div className="focus-actions"><button>{busy ? 'Saving…' : 'Save vendor'}</button>
+        <div className="focus-actions"><button><Icon name="check" />{busy ? 'Saving…' : 'Save vendor'}</button>
           <button type="button" className="focus-secondary" onClick={() => setEditing(undefined)}>Cancel</button></div>
       </fieldset>
     </form>}

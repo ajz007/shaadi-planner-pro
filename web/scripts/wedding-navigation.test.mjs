@@ -892,6 +892,15 @@ try {
     await page.evaluate(id => { window.location.hash = '#workspace/' + id + '/vendor-comparison' }, project.id)
     await title('Vendor Comparison').waitFor()
     await page.getByRole('button', { name: 'Add vendor', exact: true }).click()
+    // Fields side by side line up, and the ones seldom needed are folded away.
+    const crooked = await vendorForm.locator('.focus-form-grid').first().evaluate(grid => {
+      const boxes = [...grid.querySelectorAll('input, select, textarea')].filter(field => field.checkVisibility()).map(field => field.getBoundingClientRect())
+      return boxes.some((box, i) => boxes.slice(i + 1).some(other => Math.abs(box.top - other.top) < 40 && Math.abs(box.top - other.top) > 1))
+    })
+    assert.ok(!crooked, name + ': the vendor form’s fields are out of line')
+    assert.ok(!await vendorForm.getByRole('textbox', { name: 'Rating', exact: true }).isVisible())
+    await vendorForm.getByText('More details').click()
+    await vendorForm.getByRole('textbox', { name: 'Rating', exact: true }).waitFor()
     await vendorForm.getByRole('textbox', { name: 'Category', exact: true }).fill('Catering')
     await vendorForm.getByRole('textbox', { name: 'Vendor', exact: true }).fill('Saffron Table')
     await vendorForm.getByRole('textbox', { name: 'Phone' }).fill('98200 55501')

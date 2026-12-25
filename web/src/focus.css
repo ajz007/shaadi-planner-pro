@@ -51,7 +51,15 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .focus-field { display: grid; gap: .3rem; font-weight: 650; margin: .65rem 0; font-size: .9rem; min-width: 0; }
 .focus-field :is(textarea, input, select) { width: 100%; min-width: 0; min-height: 2.75rem; color: inherit; padding: .5rem .65rem; border: 1px solid var(--planner-field-line, #acb7a5); background: var(--planner-surface, #fffefa); border-radius: .5rem; font: inherit; font-size: 1rem; }
 .focus-draft { margin-top: .9rem; padding: .85rem; border-radius: .7rem; background: #fffdfa; border: 1px solid #e5d7b7; }
-.focus-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+/* Side by side fields line up from the top; a box for longer text takes the whole row. */
+.focus-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0 .9rem; }
+.focus-form-grid > :has(> textarea, > .focus-field > textarea) { grid-column: 1 / -1; }
+.focus-form-grid :is(.focus-field, .voice-field) { margin-block: .4rem; }
+.focus-form-grid .voice-field > .focus-field { margin-block: 0; }
+.focus-form-grid > .guest-more { margin-top: .5rem; }
+.workspace-fields > h3 { margin: 1.4rem 0 .35rem; }
+.workspace-fields > h3:first-child { margin-top: .5rem; }
+form.focus-card + .focus-summary { margin-top: 1rem; }
 .focus-feedback, .focus-completed { margin-top: .6rem; }
 .focus-completed summary { cursor: pointer; font-weight: 650; }
 .focus-chip { background: #deeadc; color: #244535; padding: .2rem .6rem; border-radius: 1rem; font-size: .84rem; font-weight: 750; }
@@ -219,7 +227,7 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .wedding-overview-metrics a { flex: 1 1 12rem; text-decoration: none; }
 .wedding-overview-metrics a span { display: block; }
 .transport-panel { margin-top: 1rem; }
-.transport-passengers { max-height: 19rem; overflow: auto; padding: 0 .5rem; border: 1px solid var(--planner-line, #dce4d8); border-radius: .5rem; }
+.transport-passengers { margin-top: .6rem; max-height: 19rem; overflow: auto; padding: 0 .5rem; border: 1px solid var(--planner-line, #dce4d8); border-radius: .5rem; }
 .transport-passengers label { cursor: pointer; }
 .transport-passengers input { width: 1.25rem; height: 1.25rem; }
 .pickup-review { background: #ffedc9; color: #694900; }

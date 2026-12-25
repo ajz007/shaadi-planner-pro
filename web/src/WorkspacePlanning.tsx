@@ -80,7 +80,7 @@ export function WorkspacePlaces({ data, save }: Pick<Props, 'data' | 'save'>) {
         <label className="focus-field">Map link (optional)<input type="url" name="mapUrl" defaultValue={current?.mapUrl} maxLength={2048} /></label>
         <VoiceField label="Arrival instructions" name="instructions" defaultValue={current?.instructions} maxLength={1000} multiline />
         <VoiceNotice />
-        <div className="focus-actions"><button>Save place</button>
+        <div className="focus-actions"><button><Icon name="check" />Save place</button>
           <button type="button" className="focus-secondary" onClick={() => setEditor(undefined)}>Cancel</button></div>
       </fieldset>
     </form>}
@@ -212,7 +212,7 @@ function FunctionEditor({ current, data, people, wedding, save, close }: Props &
           </select></label>}
       </div>
       <VoiceNotice />
-      <div className="focus-actions"><button>{busy ? 'Saving…' : 'Save function'}</button>
+      <div className="focus-actions"><button><Icon name="check" />{busy ? 'Saving…' : 'Save function'}</button>
         <button type="button" className="focus-secondary" onClick={() => close()}>Cancel</button></div>
     </fieldset>
   </form>

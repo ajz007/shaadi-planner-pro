@@ -7,6 +7,7 @@ import { whatsappShare } from './WorkspaceGuestPage'
 import { functionLocalTime } from './WorkspacePlanning'
 import type { Plan } from './Workspace'
 import type { VendorContact } from './VendorContacts'
+import { Icon } from './Icons'
 
 export type CallSheet = {
   vendorId: string; functions: { id: string; arrive: string }[]; contactName: string; contactPhone: string; notes: string; url: string; revision: number
@@ -81,7 +82,7 @@ export function CallSheetForm({ vendor, sheet, previous, functions, timeZone, da
       <label className="focus-field">Notes for this vendor<textarea name="notes" rows={3} maxLength={1000} placeholder="Which gate to use, parking, power, meals" defaultValue={sheet?.notes} /></label>
       <p className="focus-note">Wedding Timeline activities with “{vendor.name}” as the vendor are added by themselves. Anyone with the link can see the sheet. It never shows prices, guests or other vendors, and later changes to the plan show on it.</p>
       <ErrorNotice>{error}</ErrorNotice>
-      <div className="focus-actions"><button>{busy ? 'Saving…' : sheet?.url ? 'Save call sheet' : 'Save and get link'}</button>
+      <div className="focus-actions"><button><Icon name="check" />{busy ? 'Saving…' : sheet?.url ? 'Save call sheet' : 'Save and get link'}</button>
         <button type="button" className="focus-secondary" onClick={onClose}>Cancel</button>
         {sheet?.url && <button type="button" className="focus-secondary" onClick={() => void run(onStop)}>Stop sharing</button>}</div>
     </fieldset>

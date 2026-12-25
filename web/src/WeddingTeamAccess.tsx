@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { PlanningSection } from './FocusPages'
 import { useWorkspaceData } from './WorkspaceData'
 import type { ImportedSection } from './WorkspaceImport'
+import { Icon } from './Icons'
 
 export type FinanceAccess = 'none' | 'view' | 'edit'
 type TeamMember = { personId: string; name: string; financeAccess: FinanceAccess; canInviteFamily: boolean }
@@ -55,7 +56,7 @@ function MemberAccess({ member, path }: { member: TeamMember; path: string }) {
       {error && <small role="alert">{error}</small>}
     </div>
     <button type="submit" className="focus-secondary" disabled={busy || (selection === saved && inviteAccess === savedInviteAccess)}
-      aria-label={'Save access for ' + member.name}>{busy ? 'Saving…' : 'Save access'}</button>
+      aria-label={'Save access for ' + member.name}><Icon name="check" />{busy ? 'Saving…' : 'Save access'}</button>
   </form>
 }
 

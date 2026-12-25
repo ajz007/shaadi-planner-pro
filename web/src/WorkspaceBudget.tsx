@@ -112,7 +112,7 @@ export function WorkspaceBudget({ wedding, workbookView, links, canEdit }: {
           ...(finance?.vendors.map(row => row.values[0]) ?? [])])].map(category => <option key={category} value={category} />)}</datalist>
         <label className="focus-field">Planned budget (INR)<input name="budget" type="number" min="0" step="0.01" required
           defaultValue={current ? current.budget / 100 : undefined} /></label>
-        <div className="focus-actions"><button>{busy ? 'Saving…' : 'Save budget'}</button>
+        <div className="focus-actions"><button><Icon name="check" />{busy ? 'Saving…' : 'Save budget'}</button>
           <button type="button" className="focus-secondary" onClick={() => setEditing(undefined)}>Cancel</button></div>
       </fieldset>
     </form>}

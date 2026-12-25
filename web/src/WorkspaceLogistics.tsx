@@ -17,7 +17,8 @@ type Section = 'Accommodation' | 'RSVP Follow-up'
 type RecordRow = { id: string; revision: number; values: string[]; guestLinks?: Record<number, string>; placeId: string }
 type Request = <T>(path: string, body?: object, signal?: AbortSignal) => Promise<T>
 const roomFields = [0, 1, 2, 3, 4, 5, 6, 10, 11, 12, 13, 15]
-const followupFields = [0, 4, 5, 6, 7, 8]
+// Who, what to do, when and by whom, then what has happened so far.
+const followupFields = [0, 7, 4, 5, 6, 8]
 
 export function WorkspaceLogistics({ section, wedding, people, workbookView, request, guestHref, rsvpHref, places, placesHref }: {
   section: Section; wedding: { id: string; name: string; timeZone: string }; people: { id: string; name: string }[]
@@ -168,7 +169,7 @@ export function WorkspaceLogistics({ section, wedding, people, workbookView, req
           {room && <p><a href={placesHref}>Manage saved places</a></p>}
           <VoiceNotice />
           <div className="focus-actions">
-            <button>{busy ? 'Saving…' : room ? 'Save room' : 'Save follow-up'}</button>
+            <button><Icon name="check" />{busy ? 'Saving…' : room ? 'Save room' : 'Save follow-up'}</button>
             <button type="button" className="focus-secondary" onClick={() => setEditor(undefined)}>Cancel</button>
             {editing && <button type="button" className="focus-secondary" onClick={() => {
               if (window.confirm('Remove this record from the live plan?')) void save({ remove: true }, true)

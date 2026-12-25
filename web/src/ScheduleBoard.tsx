@@ -4,6 +4,7 @@ import { PrintSection } from './PlanActions'
 import './schedule.css'
 import { ScheduleDay } from './ScheduleDay'
 import { EmptyNotice } from './Notices'
+import { Icon } from './Icons'
 
 const dayMinutes = 1440
 
@@ -220,7 +221,7 @@ export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, p
             </div>
             <p className="focus-note">{draft.required === null ? 'Attendance not yet reviewed.' : draft.required.length ? 'Selected people are required.' : 'No required attendees.'}</p>
           </fieldset>
-          <div className="focus-actions"><button>{scenario ? 'Apply to preview' : 'Save to plan'}</button><button type="button" className="focus-secondary" onClick={() => {
+          <div className="focus-actions"><button><Icon name="check" />{scenario ? 'Apply to preview' : 'Save to plan'}</button><button type="button" className="focus-secondary" onClick={() => {
             setDraft(undefined); setSelected(undefined)
           }}>Cancel</button></div>
         </form>}
