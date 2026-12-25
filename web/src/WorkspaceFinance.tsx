@@ -16,6 +16,8 @@ import { agencyVendorsPath } from './ProfessionalVendors'
 import type { AgencyVendor } from './ProfessionalVendors'
 import { VendorPhone } from './VendorContacts'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
+import { Icon } from './Icons'
+import { PageAction } from './WeddingHeader'
 
 type RecordRow = { id: string; values: string[]; revision: number }
 type Payment = { id: string; amount: number; date: string; method: string; notes: string; voided: boolean; paidBy: string | null }
@@ -190,7 +192,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     if (!comparison && !canEdit) return null
     return <div className="focus-actions">
       {canEdit && <button className="focus-secondary" disabled={busy || preview} onClick={event => edit(record, event.currentTarget)}
-        aria-label={'Edit ' + record.values[1]}>Edit</button>}
+        aria-label={'Edit ' + record.values[1]}><Icon name="edit" />Edit</button>}
       {comparison && <button className="focus-secondary" disabled={busy || preview} onClick={event => {
         returnTarget.current = event.currentTarget
         setEditing(undefined)
@@ -209,9 +211,9 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
       <div><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>{section}</h2><p className="focus-note">{comparison
         ? 'Compare live quotes and keep the latest scope and negotiated price.'
         : 'View vendor contracts, payments and outstanding balances.'}{!canEdit && ' View only.'}</p></div>
-      {canEdit && finance && (comparison || finance.vendors.length > 0) && <button disabled={busy || preview} onClick={event => edit('new', event.currentTarget)}>
-        {comparison ? 'Add vendor' : 'Add contract'}
-      </button>}
+      {canEdit && finance && (comparison || finance.vendors.length > 0) && <PageAction><button disabled={busy || preview} onClick={event => edit('new', event.currentTarget)}>
+        <Icon name="add" />{comparison ? 'Add vendor' : 'Add contract'}
+      </button></PageAction>}
     </div>
     <SavedNotice>{feedback}</SavedNotice>
     <ErrorNotice onRetry={finance ? undefined : retry}>{error}</ErrorNotice>

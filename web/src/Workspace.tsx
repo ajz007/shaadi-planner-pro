@@ -26,7 +26,9 @@ import type { Planning } from './WorkspacePlanning'
 import { useWorkspaceData, workspaceRequest, WorkspaceRefused } from './WorkspaceData'
 import { filterWeddingList } from './WeddingListFilters'
 import type { WeddingListType, WeddingListSort } from './WeddingListFilters'
+import { WeddingHeader } from './WeddingHeader'
 import { WeddingNavigation } from './WeddingNavigation'
+import { Icon } from './Icons'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
 import { WeddingDay } from './WeddingDay'
@@ -96,14 +98,16 @@ function TextField({ name, label, type = 'text', required = true, value, maxLeng
 }
 
 export type WeddingLayout = 'cards' | 'workbook'
+// Who is signed in, and the way back to the weddings this one was opened from.
+type Account = { name: string; back: { href: string; label: string; onClick?: () => void }; weddings?: ReactNode; signingOut: boolean; signOut: () => void; error: string }
 
 function storeWeddingLayout(key: string, layout: WeddingLayout) {
   try { localStorage.setItem(key, layout) } catch { /* The current view still works. */ }
 }
 
-export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, awaitingReply, rsvpHousehold = '', accountBar }: {
+export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, awaitingReply, rsvpHousehold = '', account }: {
   plan: Plan; refresh: () => Promise<void>; section?: string; layout?: WeddingLayout
-  guestSearch: string; awaitingReply: boolean; rsvpHousehold?: string; accountBar?: ReactNode
+  guestSearch: string; awaitingReply: boolean; rsvpHousehold?: string; account?: Account
 }) {
   const { preview, request } = useWorkspaceData()
   const { wedding, people, functions, tasks } = plan
@@ -270,37 +274,35 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   }
 
   const overviewLabel = organizer ? 'Overview' : 'My wedding tasks'
+  const switchable = organizer && !invitationOnly && section !== 'Wedding Day' && section !== 'Vendor Contacts'
   return <PrintBrand value={wedding.organization}><div className="wedding-workspace">
     <WeddingNavigation section={section} href={href} canSee={canSee} overviewLabel={overviewLabel} labelFor={labelFor} />
     <main className="focus wedding-content" key={section ?? ''}>
-    {accountBar}
-    <header className="planner-hero wedding-hero">
-      <div>
+    <WeddingHeader subtitle={<>{wedding.name} · <span>{shownDate(wedding.date)}</span></>} title={<>
         {preview && <span className="demo-badge">Demo</span>}
-        <h1>{section ? labelFor(section) : overviewLabel}</h1>
-        <p>{wedding.name} · {shownDate(wedding.date)}</p>
-      </div>
-      <div className="focus-actions">
-        {organizer && !invitationOnly && section !== 'Wedding Day' && section !== 'Vendor Contacts' && <a className="focus-secondary" href={layoutTarget} onClick={event => {
+        <h1>{section ? labelFor(section) : overviewLabel}</h1></>}
+      back={preview ? { href: plannerShowcaseURL(sourceWorkbook()?.slug), label: 'Online Planner' } : account?.back}
+      actions={preview && <a className="package-button" href="/#workspace/setup">Get the Family Pass</a>}
+      menu={(switchable || account) && <>
+        {switchable && <a className="focus-secondary" href={layoutTarget} onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
           event.preventDefault()
           setPreferredLayout(nextLayout)
           storeWeddingLayout(preferenceKey, nextLayout)
           window.location.hash = layoutTarget
-        }}>{workbookView ? 'Card view' : 'Workbook view'}</a>}
-        {owner && !preview && !invitationOnly && <details className="wedding-tools" key={section}>
-          <summary className="focus-secondary">Wedding tools</summary>
-          <div>
-            <a href={href('Invitations')}>{inviteLabel}</a>
-            <a href={root + path + '/snapshot.xlsx'} download>Download Excel snapshot</a>
-          </div>
-        </details>}
-        {preview && <>
-          <a className="focus-secondary" href={plannerShowcaseURL(sourceWorkbook()?.slug)}>Back to Online Planner</a>
-          <a className="package-button" href="/#workspace/setup">Get the Family Pass</a>
+        }}><Icon name={workbookView ? 'list' : 'table'} />{workbookView ? 'Card view' : 'Workbook view'}</a>}
+        {owner && !preview && !invitationOnly && <>
+          <a className="focus-secondary" href={href('Invitations')}><Icon name="invite" />{inviteLabel}</a>
+          <a className="focus-secondary" href={root + path + '/snapshot.xlsx'} download><Icon name="download" />Download Excel snapshot</a>
         </>}
-      </div>
-    </header>
+        {account && <div className="header-menu-account">
+          {account.weddings}
+          <p>Signed in as {account.name}</p>
+          <button type="button" className="focus-secondary" disabled={account.signingOut} onClick={account.signOut}>
+            <Icon name="signOut" />{account.signingOut ? 'Signing out…' : 'Sign out'}</button>
+        </div>}
+      </>}>
+    <ErrorNotice>{account?.error}</ErrorNotice>
     {preview && <p className="wedding-preview-note"><strong>Fictional wedding data.</strong> To save changes, invite family or export a plan, start planning your own wedding.
       {' '}<a href="#dashboard">Explore the Excel workbook example</a>.</p>}
     {invitationOnly && <p className="wedding-preview-note"><strong>{wedding.paid ? 'Invitation Pack.' : 'Free to design.'}</strong>{' '}
@@ -415,7 +417,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     </>}
     {(!overview || !organizer) && <div className="focus-record-grid">
       {organizer && !preview && section === 'Family Responsibilities' && <details className="task-add">
-        <summary className="focus-secondary">Add a task</summary>
+        <summary className="focus-secondary"><Icon name="add" />Add a task</summary>
         <WorkspaceForm title="Add a task" label="Add task" voice onSave={data => mutate('tasks', {
           title: field(data, 'title'), assignee: field(data, 'assignee') || null, function: field(data, 'function') || null,
           due: field(data, 'due') || null, claimable: data.has('claimable'),
@@ -491,6 +493,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       </>}
     </div>}
     </>}
+    </WeddingHeader>
     </main>
   </div></PrintBrand>
 }
@@ -677,17 +680,21 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     }
   }
 
-  const organization = plan && plan.wedding.id === weddingID ? plan.wedding.organization : undefined
   const accountBar = session?.name && <div className="focus-heading workspace-topline">
-    {organization && <a href={'#professional?organization=' + encodeURIComponent(organization.id)}>← {organization.name}</a>}
-    {(weddingID || setup || joining) && <a href="#workspace" onClick={clearInvite}>{organization ? 'My weddings' : '← My weddings'}</a>}
+    {(weddingID || setup || joining) && <a href="#workspace" onClick={clearInvite}>← My weddings</a>}
     <span><span className="wedding-account-name">Signed in as {session.name} · </span><button type="button" className="focus-secondary" disabled={busy}
       onClick={() => void signOut()}>{busy ? 'Signing out…' : 'Sign out'}</button></span>
   </div>
   if (session?.name && weddingID && plan?.wedding.id === weddingID) {
+    const organization = plan.wedding.organization
     return <WeddingWorkspace key={weddingID} plan={plan} section={section} layout={layout}
       guestSearch={guestSearch} awaitingReply={awaitingReply} rsvpHousehold={rsvpHousehold} refresh={() => refreshPlan(weddingID)}
-      accountBar={<>{accountBar}<ErrorNotice>{error}</ErrorNotice></>} />
+      account={{
+        name: session.name, signingOut: busy, signOut: () => void signOut(), error,
+        back: organization ? { href: '#professional?organization=' + encodeURIComponent(organization.id), label: organization.name }
+          : { href: '#workspace', label: 'My weddings', onClick: clearInvite },
+        weddings: organization && <a className="focus-secondary" href="#workspace" onClick={clearInvite}><Icon name="list" />My weddings</a>,
+      }} />
   }
 
   if (joining && !pendingInvite) return <main className="focus wedding-entry">

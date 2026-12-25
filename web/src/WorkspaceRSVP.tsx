@@ -10,6 +10,7 @@ import { RSVPHousehold, dateTime, householdStage, stageLabels, statusLabels } fr
 import type { FollowUp, Household, LinkAction, OrganizerInvitation, RSVPLink, Stage } from './RSVPHousehold'
 import { RSVPQueue } from './RSVPQueue'
 import { EmptyNotice, ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
+import { Icon } from './Icons'
 
 type OrganizerData = { links: RSVPLink[]; invitations: OrganizerInvitation[]; travel: GuestTravel[] }
 const pageSize = 40
@@ -184,13 +185,13 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
     </details>
     <details className="focus-card guest-page-editor">
       <summary>Headcounts by function</summary>
-      <button className="focus-secondary" disabled={!data || busy} onClick={() => void perform('')}>Refresh replies</button>
+      <button className="focus-secondary" disabled={!data || busy} onClick={() => void perform('')}><Icon name="refresh" />Refresh replies</button>
       {data && functions.length > 0 && <>
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Function headcounts"><table className="imported-records">
           <thead><tr>{headings.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{totals.map((row, index) => <tr key={functions[index].id}>{row.map((value, column) => <td key={headings[column]}>{value}</td>)}</tr>)}</tbody>
         </table></div>
-        <button className="focus-secondary" onClick={() => exportCounts([headings, ...totals])}>Download headcounts CSV</button>
+        <button className="focus-secondary" onClick={() => exportCounts([headings, ...totals])}><Icon name="download" />Download headcounts CSV</button>
         <details><summary>Confirmed guests by day</summary>
           {days.map(day => {
             const attending = new Set(replies.filter(row => !row.hiddenFromGuest && row.status === 'attending' &&

@@ -1,8 +1,8 @@
 .planner { min-height: 100vh; display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); background: #fbf7f2; }
 .planner-sidebar { background: #3e1929; color: #fff6ee; min-width: 0; }
 .planner-brand { padding: 1.6rem 1.1rem 1.25rem; border-bottom: 1px solid #ffffff26; display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
-.planner-brand a { color: inherit; font: 700 1.32rem Georgia, serif; text-decoration: none; }
-.planner-brand span { color: #ffd7ad; font: 700 .64rem system-ui, sans-serif; letter-spacing: .12em; }
+.planner-brand a { color: inherit; font: var(--planner-heading-weight, 700) 1.32rem var(--planner-heading, Georgia, serif); text-decoration: none; }
+.planner-brand span { color: #ffd7ad; font: 700 .64rem var(--planner-text, system-ui, sans-serif); letter-spacing: .12em; }
 .planner-menu { display: none; }
 .planner-nav { padding: .4rem .65rem 1.25rem; }
 .nav-group { margin-top: 1.05rem; }
@@ -21,7 +21,7 @@
 .metric-card { color: #412131; text-decoration: none; display: flex; flex-direction: column; gap: .28rem; }
 .metric-card:hover { border-color: #b57389; }
 .metric-card > span { font-weight: 680; font-size: .85rem; }
-.metric-card strong { font: 700 clamp(1.4rem, 2.2vw, 2.1rem) Georgia, serif; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.metric-card strong { font: var(--planner-heading-weight, 700) clamp(1.4rem, 2.2vw, 2.1rem) var(--planner-heading, Georgia, serif); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .metric-card small, .paid-value small, .planner-list small, .planner-list li > span, .table-tools span { color: #70545b; font-size: .82rem; }
 .dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
 .planner-card { min-width: 0; padding: clamp(1rem, 2.2vw, 1.35rem); }
@@ -99,7 +99,7 @@
   .wedding-tabs { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: var(--wedding-tabs-height);
     padding: .3rem .3rem calc(.3rem + env(safe-area-inset-bottom)); background: #fffdf8; border-top: 1px solid #eddbd1; box-shadow: 0 -6px 18px rgb(60 30 20 / .08); }
   .wedding-tabs :is(a, button) { display: grid; align-content: center; justify-items: center; gap: .15rem; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: .7rem;
-    background: transparent; color: #683a4a; font: 600 .75rem/1.2 system-ui, sans-serif; text-decoration: none; }
+    background: transparent; color: #683a4a; font: 600 .75rem/1.2 var(--planner-text, system-ui, sans-serif); text-decoration: none; }
   .wedding-tabs :is([aria-current], .is-active) { background: var(--planner-accent-tint); color: var(--planner-accent); }
   .wedding-tabs :is(a, button):focus-visible { outline-color: var(--planner-accent); }
   .wedding-tab-pages { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding: .55rem 1rem; background: #fbf7f2; border-bottom: 1px solid #eddbd1; }

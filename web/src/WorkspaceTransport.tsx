@@ -12,6 +12,8 @@ import type { Place } from './WorkspacePlanning'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import { CallLink, PickupCard, driverConfirmation, pickupOpen, pickupRoute } from './PickupCard'
 import type { Arrival, Pickup } from './PickupCard'
+import { Icon } from './Icons'
+import { closeMenu, PageAction, PageMenu } from './WeddingHeader'
 
 type Editor = { pickup?: Pickup; guestIds: string[]; date: string; time: string }
 const statusOptions = ['Planned', 'Pending', 'Confirmed', 'Completed', 'Cancelled']
@@ -22,12 +24,6 @@ const fields = [
 ] as const
 const arrivalLabels: Record<keyof Arrival, string> = {
   date: 'Arrival date', time: 'Arrival time', mode: 'Arrival mode', transport: 'Transport required',
-}
-
-function closeMenu(item: HTMLElement) {
-  const menu = item.closest('details')
-  if (menu) menu.open = false
-  menu?.querySelector('summary')?.focus()
 }
 
 const groupArrival = (guest: Guest) => [shownDate(guest.arrivalDate), guest.arrivalTime, guest.arrivalMode].filter(Boolean).join(' · ') || 'Arrival not recorded'
@@ -185,19 +181,16 @@ export function WorkspaceTransport({ wedding, people, workbookView, places, plac
     <section className="focus-card">
       <div className="focus-heading"><div><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>Transportation</h2><p>Assign arrivals to pickups and share the saved plan.</p></div>
         <div className="focus-actions">
-          <button disabled={!data || busy || preview}
-            onClick={event => open({ guestIds: [], date: date === 'missing' ? '' : date, time: '' }, event.currentTarget)}>Add pickup</button>
-          <details className="wedding-tools guest-list-menu">
-            <summary className="focus-secondary">List options</summary>
-            <div>
+          <PageAction><button disabled={!data || busy || preview}
+            onClick={event => open({ guestIds: [], date: date === 'missing' ? '' : date, time: '' }, event.currentTarget)}><Icon name="add" />Add pickup</button></PageAction>
+          <PageMenu>
               <button type="button" className="focus-secondary" disabled={busy} onClick={event => {
-                closeMenu(event.currentTarget)
+                closeMenu(event.currentTarget)?.focus()
                 setEditor(undefined); setError(''); setFeedback(''); setNoticeAt('')
                 void load().catch(error => setError(error.message))
-              }}>Refresh transportation</button>
-              {data && <button type="button" className="focus-secondary" onClick={event => { closeMenu(event.currentTarget); window.print() }}>Print pickup plan</button>}
-            </div>
-          </details>
+              }}><Icon name="refresh" />Refresh transportation</button>
+              {data && <button type="button" className="focus-secondary" onClick={event => { closeMenu(event.currentTarget)?.focus(); window.print() }}><Icon name="print" />Print pickup plan</button>}
+          </PageMenu>
           {data && <PrintSection title="Pickup plan" weddingName={wedding.name} button={false}
             filters={(date === 'missing' ? 'Date not recorded' : date ? shownDate(date) : 'All pickup dates') + (view === 'review' ? ' · Arrival changed only' : view === 'unconfirmed' ? ' · Driver not confirmed only' : '')}
             columns={['Date', 'Time', 'Route', 'Addresses', 'Passengers', 'Vehicle / driver', 'Owner', 'Status']}

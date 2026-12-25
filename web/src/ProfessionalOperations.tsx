@@ -5,6 +5,7 @@ import { displayDay as displayDate, dueSoonDays } from './financeLinks'
 import { useAgencyTasks } from './ProfessionalTasks'
 import type { AgencyTask as Task } from './ProfessionalTasks'
 import './professional-phase2.css'
+import { Icon } from './Icons'
 
 type Project = { id: string; name: string; date: string; open: number; overdue: number; dueSoon: number; unassigned: number; nextEvents: number; past: boolean; guests: number; confirmed: number; awaiting: number; unknown: number; team: string; money: boolean; duesLate: number; duesSoon: number; duesUndated: number }
 type Event = { id: string; weddingId: string; weddingName: string; name: string; startsAt: string; localStart: string; timeZone: string }
@@ -61,7 +62,7 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
   return <section className="focus-card professional-operations">
     <div className="professional-projects-header">
       <div><h2>Dashboard</h2><p>What needs attention across your active weddings.</p></div>
-      <button type="button" className="focus-secondary" onClick={reload}>Refresh</button>
+      <button type="button" className="focus-secondary" onClick={reload}><Icon name="refresh" />Refresh</button>
     </div>
     <ErrorNotice onRetry={data ? undefined : reload}>{error}</ErrorNotice>
     {!data && !error && <LoadingNotice>Loading your weddings…</LoadingNotice>}

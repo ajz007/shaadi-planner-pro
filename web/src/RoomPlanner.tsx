@@ -5,6 +5,7 @@ import { guessGender, needsCheck, needsRoom, planRooms, roomSizes as sizesOf, ro
 import type { Gender, PlanGuest, PlanRules } from './roomPlan'
 import './room-planner.css'
 import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
+import { Icon } from './Icons'
 
 type Status = '' | 'tentative' | 'confirmed'
 type Room = { id: string; label: string; beds: number; guests: string[]; hotelId: string; number: string
@@ -470,7 +471,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       onToggle={event => { if (event.target === event.currentTarget) setHotelsOpen(event.currentTarget.open) }}>
       <summary>Hotels and bookings{hotels.length > 0 && <small> · {hotels.length} {hotels.length === 1 ? 'hotel' : 'hotels'}, {rooms.filter(room => room.hotelId && room.status === 'confirmed').length} of {rooms.filter(room => room.hotelId).length} rooms confirmed</small>}</summary>
       <div className="room-planner-head">
-        {!hotelForm && <button type="button" className="focus-secondary" disabled={busy || preview} onClick={() => openHotel()}>Add hotel</button>}</div>
+        {!hotelForm && <button type="button" className="focus-secondary" disabled={busy || preview} onClick={() => openHotel()}><Icon name="add" />Add hotel</button>}</div>
       {!hotels.length && !hotelForm && <p className="focus-note">Booked rooms somewhere? Add the hotel with how many rooms of each size,
         then fit your plan into them.</p>}
       {hotels.length > 0 && <p className="focus-note">For hotels you choose to show, guests see rooms marked <strong>Confirmed</strong> on their RSVP

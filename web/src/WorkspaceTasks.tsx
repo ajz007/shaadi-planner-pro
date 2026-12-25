@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Plan, Task } from './Workspace'
 import { EmptyNotice } from './Notices'
 import { localDay, shownDate } from './WorkspaceGuests'
+import { Icon } from './Icons'
 
 type View = '' | 'overdue' | 'unassigned'
 
@@ -54,7 +55,7 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
     const about = <span className="focus-sr-only"> {task.title}</span>
     return claim ? <button type="button" disabled={busy || preview} className="focus-secondary" onClick={() => void update('claim', { task: task.id })}>I’ll do it{about}</button>
       : <button type="button" disabled={busy || preview} className="focus-secondary" onClick={() => void setDone(task, !task.done)}>
-        {!task.done ? 'Mark done' : finished.includes(task.id) ? 'Undo' : 'Reopen'}{about}</button>
+        {!task.done && <Icon name="check" />}{!task.done ? 'Mark done' : finished.includes(task.id) ? 'Undo' : 'Reopen'}{about}</button>
   }
   const reassign = (task: Task) => organizer && !preview && !task.done && <details className="focus-completed">
     <summary>{task.assignee ? 'Reassign' : 'Assign'}<span className="focus-sr-only"> {task.title}</span></summary>

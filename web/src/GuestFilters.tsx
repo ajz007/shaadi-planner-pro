@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Guest } from './WorkspaceGuests'
+import { Icon } from './Icons'
 
 export type FilterMode = 'include' | 'exclude'
 export type FilterField = 'side' | 'rsvp' | 'arrivalMode' | 'transportRequired' | 'stayRequired' | 'household' | 'arrivalDate' | 'labels'
@@ -50,7 +51,7 @@ export function GuestFilters({ fields, rules, sort, onRuleChange, onSortChange, 
     <div className="guest-search">{search}</div>
     <button type="button" className="focus-secondary guest-filter-toggle" aria-controls="guest-filter-fields guest-advanced-filters"
       aria-expanded={filtersOpen} disabled={disabled} onClick={() => setFiltersOpen(open => !open)}>
-      Filters{activeCount > 0 && ' (' + activeCount + ')'}
+      <Icon name="filter" />Filters{activeCount > 0 && ' (' + activeCount + ')'}
     </button>
     {savedFilters}
     <div id="guest-filter-fields" className={'guest-filter-fields' + openClass}>

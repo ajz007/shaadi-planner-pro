@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from './Icons'
 
 type SpeechSession = {
   lang: string
@@ -78,9 +79,9 @@ export function VoiceField({ label, name, defaultValue = '', value, onValueChang
       {multiline ? <textarea {...inputProps} ref={element => { field.current = element }} rows={2} />
         : <input {...inputProps} type={search ? 'search' : 'text'} list={list} ref={element => { field.current = element }} />}
     </label>
-    {SpeechRecognition && <button type="button" className="focus-secondary" aria-label={(listening ? 'Stop dictating ' : 'Mic: dictate ') + label}
+    {SpeechRecognition && <button type="button" className="voice-button" data-listening={listening || undefined} aria-label={(listening ? 'Stop dictating ' : 'Mic: dictate ') + label}
       title="Your browser may use an online service to transcribe microphone input."
-      onClick={dictate}>{listening ? 'Stop' : 'Mic'}</button>}
+      onClick={dictate}><Icon name={listening ? 'stop' : 'mic'} /></button>}
     {feedback && <small role="status">{feedback}</small>}
   </div>
 }

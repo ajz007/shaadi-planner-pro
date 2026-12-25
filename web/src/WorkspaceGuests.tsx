@@ -10,6 +10,8 @@ import type { FilterMode, GuestFilterOptions, GuestRules } from './GuestFilters'
 import { SavedGuestFilters } from './SavedGuestFilters'
 import { matchesGuestSearch } from './GuestSearch'
 import { EmptyNotice, ErrorNotice, SavedNotice } from './Notices'
+import { Icon } from './Icons'
+import { closeMenu, PageAction, PageMenu } from './WeddingHeader'
 
 export type Guest = {
   id: string; workbookId: string; name: string; household: string; side: string; rsvp: string;
@@ -129,7 +131,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
   const url = '/api/workspace/weddings/' + wedding.id + '/guests'
   const today = localDay(wedding.timeZone)
   const current = editing === 'new' ? undefined : editing
-  const selectButton = useRef<HTMLButtonElement>(null)
+  const menuButton = useRef<HTMLElement | null>(null)
   const { heading, returnTarget, fallback } = useEditorFocus(editing ?? (bulkOpen || importOpen), busy)
 
   async function load(signal?: AbortSignal) {
@@ -280,7 +282,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       if (!response.ok) throw new Error(body.error)
       closeBulk()
       // The button that opened the form goes away with the selection.
-      returnTarget.current = selectButton.current
+      returnTarget.current = menuButton.current
       setMessage(body.updated === 1 ? 'Updated 1 guest.' : 'Updated ' + body.updated + ' guests.')
       await load().catch(() => { setGuests(undefined); setError('Changes were saved. Refresh guests to see the latest records.') })
     } catch (error) {
@@ -310,12 +312,6 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
     setEditing(guest); setError(''); setMessage(''); setSaved(undefined)
   }
 
-  function closeMenu(item: HTMLElement) {
-    const menu = item.closest('details')
-    if (menu) menu.open = false
-    return menu?.querySelector('summary') ?? null
-  }
-
   const choiceFields = (...fields: typeof choices[number]['field'][]) => choices.filter(({ field }) => fields.includes(field))
     .map(({ field, label, options }) => <label className="focus-field" key={field}>Guest {label === 'RSVP status' ? label : label.toLowerCase()}
       <select name={field} defaultValue={current?.[field] ?? ''}>
@@ -326,29 +322,27 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
 
   return <section className="focus-card">
     <div className="focus-heading"><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>Guest List</h2><div className="focus-actions">
-      <button disabled={busy || preview || importOpen} onClick={event => editGuest('new', event.currentTarget)}>Add guest</button>
-      {!!guests?.length && <button className="focus-secondary" disabled={busy || importOpen} ref={selectButton} aria-pressed={selecting} onClick={() => {
-        if (selecting) { closeBulk(); return }
-        setEditing(undefined); setError(''); setMessage(''); setSaved(undefined); setSelecting(true)
-      }}>{selecting ? 'Stop selecting' : 'Select guests'}</button>}
-      <details className="wedding-tools guest-list-menu">
-        <summary className="focus-secondary">List options</summary>
-        <div>
+      <PageAction><button disabled={busy || preview || importOpen} onClick={event => editGuest('new', event.currentTarget)}><Icon name="add" />Add guest</button></PageAction>
+      <PageMenu>
+          {!!guests?.length && !selecting && <button type="button" className="focus-secondary" disabled={busy || importOpen} onClick={event => {
+            menuButton.current = closeMenu(event.currentTarget)
+            menuButton.current?.focus()
+            setEditing(undefined); setError(''); setMessage(''); setSaved(undefined); setSelecting(true)
+          }}><Icon name="select" />Select guests</button>}
           {!preview && <button type="button" className="focus-secondary" disabled={busy || importOpen} onClick={event => {
             returnTarget.current = closeMenu(event.currentTarget)
             setEditing(undefined); closeBulk(); setError(''); setMessage(''); setSaved(undefined); setImportOpen(true)
-          }}>Import guests</button>}
+          }}><Icon name="upload" />Import guests</button>}
           <button type="button" className="focus-secondary" disabled={busy} onClick={event => {
             closeMenu(event.currentTarget)?.focus()
             setError('')
             void load().catch(error => setError(error.message))
-          }}>Refresh guests</button>
+          }}><Icon name="refresh" />Refresh guests</button>
           {guests && <button type="button" className="focus-secondary" onClick={event => {
             closeMenu(event.currentTarget)?.focus()
             window.print()
-          }}>Print filtered guests</button>}
-        </div>
-      </details>
+          }}><Icon name="print" />Print filtered guests</button>}
+      </PageMenu>
       {guests && <PrintSection button={false} title="Guest List" weddingName={wedding.name}
         columns={['Guest', 'Household', 'Side', 'Arrival date', 'Time', 'Mode', 'Stay required', 'Transport', 'RSVP']}
         records={filtered.map(g => [g.name, g.household, g.side, shownDate(g.arrivalDate), g.arrivalTime, g.arrivalMode, g.stayRequired, g.transportRequired, g.rsvp])}
@@ -485,6 +479,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
             setError(''); setMessage(''); setBulkOpen(true)
           }}>Edit selected</button>
         </>}
+        <button type="button" className="focus-secondary" disabled={busy} onClick={() => { closeBulk(); menuButton.current?.focus() }}>Stop selecting</button>
       </div>
     </div>}
     {guests && displayed.length === 0 && <EmptyNotice>{reviewSelected ? 'No guests selected.'
@@ -498,7 +493,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
             .map((value, index) => <td key={index}>{value}</td>)}
           <td><GuestLinks guest={guest} /></td>
           <td><button className="focus-secondary" aria-label={'Edit ' + guest.name} disabled={busy || preview || importOpen}
-            onClick={event => editGuest(guest, event.currentTarget)}>Edit</button></td>
+            onClick={event => editGuest(guest, event.currentTarget)}><Icon name="edit" />Edit</button></td>
         </tr>)}</tbody>
       </table>
     </div> : <div className="focus-record-grid">{displayed.map(guest => <article className="focus-card guest-card" key={guest.id} id={'guest-' + guest.id} tabIndex={-1}>
@@ -510,7 +505,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       <p>{[shownDate(guest.arrivalDate), guest.arrivalTime, guest.arrivalMode].filter(Boolean).join(' · ') || 'Arrival not recorded'}</p>
       <GuestArrangements guest={guest} />
       <button className="focus-secondary guest-edit" aria-label={'Edit guest ' + guest.name} disabled={busy || preview || importOpen}
-        onClick={event => editGuest(guest, event.currentTarget)}>Edit guest</button>
+        onClick={event => editGuest(guest, event.currentTarget)}><Icon name="edit" />Edit</button>
     </article>)}</div>}
   </section>
 }

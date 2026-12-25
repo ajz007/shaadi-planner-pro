@@ -4,6 +4,8 @@ import { PrintSection } from './PlanActions'
 import { VoiceField, VoiceNotice } from './VoiceField'
 import { useWorkspaceData } from './WorkspaceData'
 import { EmptyNotice, ErrorNotice } from './Notices'
+import { Icon } from './Icons'
+import { PageAction } from './WeddingHeader'
 
 export type Place = { id: string; name: string; address: string; mapUrl: string; instructions: string; revision: number }
 type Person = { id: string; name: string }
@@ -68,7 +70,7 @@ export function WorkspacePlaces({ data, save }: Pick<Props, 'data' | 'save'>) {
   }
   return <section>
     <div className="focus-heading"><div><h2 className="workspace-section-title">Places</h2><p>Save venues, hotels and pickup points with their directions.</p></div>
-      <button disabled={busy || preview} onClick={() => { setError(''); setEditor('new') }}>Add place</button></div>
+      <PageAction><button disabled={busy || preview} onClick={() => { setError(''); setEditor('new') }}><Icon name="add" />Add place</button></PageAction></div>
     <ErrorNotice>{error}</ErrorNotice>
     {editor && <form className="focus-card" key={current?.id ?? 'new'} onSubmit={event => void submit(event)}>
       <h3>{current ? 'Edit place' : 'Add place'}</h3>
@@ -85,7 +87,7 @@ export function WorkspacePlaces({ data, save }: Pick<Props, 'data' | 'save'>) {
     {!data.places.length && <EmptyNotice>No places saved yet.</EmptyNotice>}
     <div className="focus-record-grid">{data.places.map(place => <article key={place.id} className="focus-card">
       <h3>{place.name}</h3><PlaceDetails place={place} />
-      <button className="focus-secondary" disabled={busy || preview} onClick={() => { setError(''); setEditor(place) }}>Edit place</button>
+      <button className="focus-secondary" disabled={busy || preview} onClick={() => { setError(''); setEditor(place) }}><Icon name="edit" />Edit place</button>
     </article>)}</div>
   </section>
 }
@@ -233,7 +235,7 @@ export function WorkspaceFunctionReadiness(props: Props & { workbookView: boolea
       .map(item => [entry.name, ...itemCells(item)]))
   return <section>
     <div className="focus-heading"><div><h2 className="workspace-section-title">Functions &amp; Events</h2><p>See who and what each function needs.</p></div>
-      <div className="focus-actions"><button disabled={preview} onClick={() => setEditor('new')}>Add function</button><a href={placesHref}>Manage places</a></div></div>
+      <div className="focus-actions"><PageAction><button disabled={preview} onClick={() => setEditor('new')}><Icon name="add" />Add function</button></PageAction><a href={placesHref}>Manage places</a></div></div>
     {editor && <FunctionEditor key={editor === 'new' ? 'new' : editor.id} {...props}
       current={editor === 'new' ? undefined : editor} close={savedStart => {
         setEditor(undefined)
@@ -262,7 +264,7 @@ export function WorkspaceFunctionReadiness(props: Props & { workbookView: boolea
           <td>{entry.duration ? entry.duration + ' min' : ''}</td>
           <td>{entry.people === null ? 'Needs review' : entry.people.map(person => personName(person.personId)).join(', ') || 'None required'}</td>
           <td>{entry.items.filter(item => item.status === 'At venue').length}/{entry.items.length}</td>
-          <td><button className="focus-secondary" disabled={preview} onClick={() => setEditor(entry)}>Edit function</button></td>
+          <td><button className="focus-secondary" disabled={preview} onClick={() => setEditor(entry)}><Icon name="edit" />Edit function</button></td>
         </tr>)}</tbody>
       </table>
     </div>}
@@ -271,7 +273,7 @@ export function WorkspaceFunctionReadiness(props: Props & { workbookView: boolea
       const items = entry.items.filter(item => !assigned || item.personId === assigned)
       return <article key={entry.id} className="focus-card">
         <div className="focus-heading"><h3>{entry.name}{entry.familyOnly && <> <span className="focus-chip">Family only</span></>}</h3>{!workbookView &&
-          <button className="focus-secondary" disabled={preview} onClick={() => setEditor(entry)}>Edit function</button>}</div>
+          <button className="focus-secondary" disabled={preview} onClick={() => setEditor(entry)}><Icon name="edit" />Edit function</button>}</div>
         <p>{functionLocalTime(entry.startsAt, wedding.timeZone).replace('T', ' ')}{entry.duration ? ' · ' + entry.duration + ' min' : ''}
           {entry.venue && ' · ' + entry.venue}{place && ' · ' + place.name}</p>
         {place && <PlaceDetails place={place} />}

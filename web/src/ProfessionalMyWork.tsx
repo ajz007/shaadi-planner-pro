@@ -4,6 +4,7 @@ import { useAgencyTasks } from './ProfessionalTasks'
 import type { AgencyTask } from './ProfessionalTasks'
 import { workspaceRequest } from './WorkspaceData'
 import './professional-phase2.css'
+import { Icon } from './Icons'
 
 // Everything one person has to do across the agency's weddings. New tasks come first until they say they've seen them.
 export function ProfessionalMyWork({ organizationId, onAlertsChange }: { organizationId: string; onAlertsChange: (alerts: { late?: number; new: number }) => void }) {
@@ -44,7 +45,7 @@ export function ProfessionalMyWork({ organizationId, onAlertsChange }: { organiz
   return <section className="focus-card professional-operations">
     <div className="professional-projects-header">
       <div><h2>My work</h2><p>Your open tasks across all your active weddings.</p></div>
-      <button type="button" className="focus-secondary" onClick={() => { setError(''); reset(); setRefresh(value => value + 1) }}>Refresh</button>
+      <button type="button" className="focus-secondary" onClick={() => { setError(''); reset(); setRefresh(value => value + 1) }}><Icon name="refresh" />Refresh</button>
     </div>
     <ErrorNotice onRetry={data ? undefined : () => { setError(''); setRefresh(value => value + 1) }}>{error}</ErrorNotice>
     {!data && !error && <LoadingNotice>Loading your tasks…</LoadingNotice>}

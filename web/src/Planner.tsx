@@ -7,7 +7,12 @@ import { Workspace } from './Workspace'
 import { WorkspaceDemo } from './WorkspaceDemo'
 import { PlanProvider, usePlan } from './PlanData'
 import { PrintSection } from './PlanActions'
+import '@fontsource/marcellus/400.css'
+import '@fontsource/mukta/400.css'
+import '@fontsource/mukta/600.css'
+import '@fontsource/mukta/700.css'
 import './planner.css'
+import './planner-look.css'
 
 const ProfessionalWorkspace = lazy(() => import('./ProfessionalWorkspace').then(module => ({ default: module.ProfessionalWorkspace })))
 const ClientPortal = lazy(() => import('./ClientPortal').then(module => ({ default: module.ClientPortal })))

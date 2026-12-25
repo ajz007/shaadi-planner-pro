@@ -9,6 +9,8 @@ import { FinanceTotals } from './FinanceTotals'
 import { categoryKey, financeTotals, useLinkedFilters, withQuery } from './financeLinks'
 import type { FinanceLinks } from './financeLinks'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
+import { Icon } from './Icons'
+import { closeMenu, PageAction, PageMenu } from './WeddingHeader'
 
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 const inr = (paise: number) => money.format(paise / 100)
@@ -74,7 +76,7 @@ export function WorkspaceBudget({ wedding, workbookView, links, canEdit }: {
     finally { setBusy(false) }
   }
   const action = (row: CategoryBudget) => <button className="focus-secondary" disabled={busy || preview}
-    onClick={event => edit(row, event.currentTarget)} aria-label={'Set budget for ' + row.category}>Set budget</button>
+    onClick={event => edit(row, event.currentTarget)} aria-label={'Set budget for ' + row.category}><Icon name="edit" />Set budget</button>
 
   function contractsLink(row: CategoryBudget) {
     const contracts = totals?.contractsIn.get(categoryKey(row.category)) ?? 0
@@ -87,12 +89,15 @@ export function WorkspaceBudget({ wedding, workbookView, links, canEdit }: {
       <p>{canEdit ? 'Set a budget for each category.' : 'View only.'} Committed amounts and payments update from <a href={paymentsHref}>Vendor Payments</a>.</p>
       <p className="focus-note">Budget remaining is budget minus committed contracts. Outstanding is the amount still owed to vendors.
         Imported category payments are used only for categories without contracts.</p></div>
-      <div className="focus-actions">{canEdit && <button disabled={busy || preview || !finance} onClick={event => edit('new', event.currentTarget)}>Add category budget</button>}
-        <button className="focus-secondary" disabled={busy} onClick={() => { void load().catch(error => setError(message(error))) }}>Refresh budget</button></div>
+      <div className="focus-actions">{canEdit && <PageAction><button disabled={busy || preview || !finance} onClick={event => edit('new', event.currentTarget)}><Icon name="add" />Add budget</button></PageAction>}
+        <PageMenu><button type="button" className="focus-secondary" disabled={busy} onClick={event => {
+          closeMenu(event.currentTarget)?.focus()
+          void load().catch(error => setError(message(error)))
+        }}><Icon name="refresh" />Refresh budget</button></PageMenu></div>
     </div>
     {guide && canEdit && !preview && <details className="focus-card">
       <summary>View my calculator estimate from this tab</summary>
-      <p>Reference only. Use Add category budget to save a figure to this wedding.</p>
+      <p>Reference only. Use Add budget to save a figure to this wedding.</p>
       {Object.entries(guide).map(([name,value]) => <p key={name}>{name} · {inr(value * 100)}</p>)}
       <button className="focus-secondary" onClick={() => { forgetBudget(); setGuide(undefined) }}>Discard estimate</button>
     </details>}

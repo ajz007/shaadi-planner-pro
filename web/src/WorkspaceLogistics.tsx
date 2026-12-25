@@ -10,6 +10,8 @@ import { PlaceDetails } from './WorkspacePlanning'
 import type { Place } from './WorkspacePlanning'
 import workbook from './workbook-demo.json'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
+import { Icon } from './Icons'
+import { PageAction } from './WeddingHeader'
 
 type Section = 'Accommodation' | 'RSVP Follow-up'
 type RecordRow = { id: string; revision: number; values: string[]; guestLinks?: Record<number, string>; placeId: string }
@@ -121,7 +123,8 @@ export function WorkspaceLogistics({ section, wedding, people, workbookView, req
     <div className="focus-heading"><div><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>{section}</h2><p className="focus-note">{room
       ? 'Assign guests to rooms and see occupancy from the Guest List.'
       : 'Keep track of who will contact each household, when to follow up, and what to ask.'}</p></div>
-      {data && <button disabled={busy || preview} onClick={event => open('new', event.currentTarget)}>{room ? 'Add room' : 'Add follow-up'}</button>}
+      {data && (room ? <button disabled={busy || preview} onClick={event => open('new', event.currentTarget)}><Icon name="add" />Add room</button>
+        : <PageAction><button disabled={busy || preview} onClick={event => open('new', event.currentTarget)}><Icon name="add" />Add follow-up</button></PageAction>)}
     </div>
     {!room && <p className="focus-note">This list shows the contact’s wedding-wide RSVP from the Guest List.
       {!preview && <> Open <a href={rsvpHref}>Guest RSVP</a> for invitation links and replies for each function.</>}</p>}

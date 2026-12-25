@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { displayDay } from './financeLinks'
 import { ErrorNotice } from './Notices'
 import { workspaceRequest } from './WorkspaceData'
+import { Icon } from './Icons'
 
 export type AgencyTask = { id: string; weddingId: string; weddingName: string; title: string; due: string; overdue: boolean; dueToday: boolean; revision: number; assignee: string; soon?: boolean; new?: boolean }
 const byDue = (a: AgencyTask, b: AgencyTask) => (a.due || '9').localeCompare(b.due || '9') || a.weddingId.localeCompare(b.weddingId) || a.id.localeCompare(b.id)
@@ -36,7 +37,7 @@ export function useAgencyTasks(tasks: AgencyTask[], { restore, reload, showAssig
     <div className="professional-deadline-actions">
       <span className={task.overdue && !isFinished(task) ? 'professional-deadline-late' : ''}>{isFinished(task) ? 'Done · ' : task.overdue ? 'Overdue · ' : task.dueToday ? 'Today · ' : ''}{task.due ? displayDay(task.due) : 'No due date'}</span>
       <button type="button" className="focus-secondary" disabled={busy !== ''} onClick={() => void setDone(task, !isFinished(task))}>
-        {isFinished(task) ? 'Undo' : 'Mark done'}<span className="focus-sr-only"> {task.title}</span></button>
+        {!isFinished(task) && <Icon name="check" />}{isFinished(task) ? 'Undo' : 'Mark done'}<span className="focus-sr-only"> {task.title}</span></button>
     </div>
     {/* Beside the task: the top of the list can be far off a phone's screen. */}
     {error.id === task.id && <div className="professional-deadline-error"><ErrorNotice>{error.text}</ErrorNotice></div>}
