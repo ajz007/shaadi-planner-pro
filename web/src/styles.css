@@ -44,7 +44,7 @@ main { width: min(100% - 2rem, 54rem); margin: 2.5rem auto; }
 header { margin-bottom: 1.75rem; }
 .eyebrow { color: #7a3450; font-size: .8rem; letter-spacing: .11em; text-transform: uppercase; font-weight: 750; }
 h1, h2, h3, p { margin: 0 0 .65rem; }
-h1 { font: 700 clamp(2rem, 6vw, 3.3rem)/1.08 Georgia, serif; }
+h1 { font: var(--planner-heading-weight, 700) clamp(2rem, 6vw, 3.3rem)/1.08 var(--planner-heading, Georgia, serif); }
 h2 { font-size: 1.25rem; }
 h3 { font-size: 1rem; }
 .card { padding: clamp(1rem, 4vw, 1.5rem); background: #fffdfa; border: 1px solid #edddd8; border-radius: 1rem; margin-bottom: 1rem; }

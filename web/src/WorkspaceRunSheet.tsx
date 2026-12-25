@@ -5,6 +5,8 @@ import { functionLocalTime } from './WorkspacePlanning'
 import type { Planning, RunSheetActivity } from './WorkspacePlanning'
 import { PrintSection } from './PlanActions'
 import { ErrorNotice, SavedNotice } from './Notices'
+import { Icon } from './Icons'
+import { PageAction } from './WeddingHeader'
 
 const columns = ['Date', 'Time', 'Location', 'Activity', 'Owner', 'Vendor / team', 'Status', 'Dependencies', 'Duration', 'Notes']
 const text = (error: unknown) => error instanceof Error ? error.message : 'Could not save the activity.'
@@ -67,7 +69,7 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
     <ErrorNotice>{error}</ErrorNotice>
     {editId && !activities.some(row => row.id === editId) && <p role="status">That activity is unavailable.</p>}
     <section className="focus-card">
-      <div className="focus-heading"><h2>Wedding-day agenda</h2><button onClick={() => open('new')} disabled={busy}>Add activity</button></div>
+      <div className="focus-heading"><h2>Wedding-day agenda</h2><PageAction><button onClick={() => open('new')} disabled={busy}><Icon name="add" />Add activity</button></PageAction></div>
       <div className="focus-filters">
         <label className="focus-field">Date<select value={day} onChange={event => setDay(event.target.value)}>
           <option value="">All dates</option>{days.map(date => <option key={date}>{date}</option>)}
@@ -81,7 +83,7 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
         <table className="imported-records"><thead><tr>{[...columns, 'Function', 'Actions'].map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
           <tbody>{entries.map(row => <tr key={row.id}>{row.fields.map((value, index) => <td key={columns[index]}>{value}</td>)}
             <td>{row.function || (functionIDs.has(row.id) ? 'Function' : '')}</td><td>{functionIDs.has(row.id) ? <a href={functionsHref}>Functions</a>
-              : <button className="focus-secondary" disabled={busy} onClick={() => open(row.id)}>Edit</button>}</td>
+              : <button className="focus-secondary" disabled={busy} onClick={() => open(row.id)}><Icon name="edit" />Edit</button>}</td>
           </tr>)}</tbody></table>
       </div> : <div>{entries.map(row => {
         const [date, time, place, name, owner, team, status, dependencies, duration, notes] = row.fields
@@ -91,7 +93,7 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
           <small>{[row.function || (isFunction ? 'Function' : ''), owner, team, status].filter(Boolean).join(' · ')}</small>
           {dependencies && <small>Depends on {dependencies}</small>}{notes && <small>{notes}</small>}
         </span>{isFunction ? <a href={functionsHref}>Functions</a>
-          : <button className="focus-secondary" disabled={busy} onClick={() => open(row.id)}>Edit</button>}</div>
+          : <button className="focus-secondary" disabled={busy} onClick={() => open(row.id)}><Icon name="edit" />Edit</button>}</div>
       })}</div>}
     </section>
     {editing && <ActivityEditor key={selected} activity={activity} defaultDate={day || wedding.date} data={data} people={people}

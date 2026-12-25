@@ -21,6 +21,7 @@ import type { ProfessionalPilotRequest } from './ProfessionalPilotRequest'
 import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import './focus.css'
 import './professional-workspace.css'
+import { Icon } from './Icons'
 
 type View = 'my-work' | 'dashboard' | 'projects' | 'vendors' | 'templates' | 'clients' | 'team' | 'brand'
 type Session = { accountId?: string; configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
@@ -202,7 +203,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
         <h1>Your agency</h1>
         {session?.name && <p className="professional-account">Signed in as {session.name}</p>}
       </div>
-      <a className="focus-secondary" href="#workspace">← My weddings</a>
+      <a className="focus-secondary" href="#workspace"><Icon name="back" />My weddings</a>
     </header>
     <ErrorNotice onRetry={() => setRevision(n => n + 1)}>{loadError}</ErrorNotice>
     <ErrorNotice>{error}</ErrorNotice>
@@ -265,7 +266,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
               <div><h2>{opened.organization.name}</h2><p>{isOwner ? 'Owner' : 'Staff member'}</p></div>
               <div className="focus-actions">
                 {(home.organizations.length > 1 || home.canCreate) && switcher}
-                {isOwner && <button type="button" disabled={busy} onClick={() => { setView('projects'); setCreateRequest(request => ({ organization: opened.organization.id, count: request.count + 1 })) }}>New wedding</button>}
+                {isOwner && <button type="button" disabled={busy} onClick={() => { setView('projects'); setCreateRequest(request => ({ organization: opened.organization.id, count: request.count + 1 })) }}><Icon name="add" />New wedding</button>}
               </div>
               {isOwner && opened.credits && <p className="professional-credit-balance">{opened.credits.available} wedding {opened.credits.available === 1 ? 'credit' : 'credits'} available</p>}
             </section>

@@ -122,7 +122,9 @@ try {
     await page.waitForFunction(() => document.activeElement?.textContent.includes('Zoya Newcomer'))
     await newcomer.getByText('Not assigned').waitFor()
     // Guests are chosen first, then edited together.
+    await page.getByLabel('More actions').click()
     await page.getByRole('button', { name: 'Select guests' }).click()
+    await page.getByRole('button', { name: 'Stop selecting' }).waitFor()
     assert.equal(await page.getByRole('button', { name: 'Edit selected' }).count(), 0)
     await page.getByRole('checkbox', { name: 'Select Zoya Newcomer' }).check()
     await page.getByRole('button', { name: 'Edit selected' }).click()
@@ -132,8 +134,8 @@ try {
     await page.getByRole('button', { name: 'Update 1 guest' }).click()
     await page.getByText('Updated 1 guest.').waitFor()
     assert.equal(await page.getByRole('checkbox', { name: 'Select Zoya Newcomer' }).count(), 0)
-    // Focus returns to a button, and the first press afterwards is not lost to a page shift.
-    await page.waitForFunction(() => document.activeElement?.textContent === 'Select guests')
+    // Focus returns to the menu the selection began from, and the first press afterwards is not lost to a page shift.
+    await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'More actions')
     await replies.getByRole('button', { name: '1 Confirmed' }).click()
     await page.getByText('1 of 4 guests').waitFor()
     await page.getByRole('heading', { name: 'Guest List', level: 2 }).focus()
@@ -308,7 +310,9 @@ try {
         await post('/transportation', { date, time: '10:00', pickupPoint: 'Start', dropPoint, status: 'Planned', passengers })
       }
     }, id)
-    await page.getByText('List options').click()
+    await page.getByLabel('More actions').click()
+    // On a phone this page's button and menu drop below a long title, and the menu still opens on the screen.
+    assert.ok(await page.locator('.header-menu > div').evaluate(menu => { const box = menu.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth }), name + ': the menu runs off the screen')
     await page.getByRole('button', { name: 'Refresh transportation' }).click()
     await card('Shared').getByRole('button', { name: 'Late or changed' }).click()
     assert.equal(await page.getByText('will also be collected at the new time').count(), 0)
@@ -789,7 +793,7 @@ try {
       await page.goto(base + '/' + wedding + '/budget-vs-actual'); await page.reload()
       if (access === 'view') {
         await total('Outstanding').getByRole('link').waitFor()
-        assert.equal(await page.getByRole('button', { name: /budget for|Add category/ }).count(), 0)
+        assert.equal(await page.getByRole('button', { name: /budget for|Add budget/ }).count(), 0)
         await openTotal('Outstanding', 'Vendor Payments', ['Sample Caterer'])
         assert.equal(await page.getByRole('button', { name: /^Edit|Record payment|Add contract/ }).count(), 0)
       } else {
@@ -816,8 +820,14 @@ try {
       date: '2027-02-10', timeZone: 'Asia/Kolkata', creationKey: crypto.randomUUID(), useFamilyPass: false })
     await page.evaluate(id => { window.location.hash = '#workspace/' + id + '/family-responsibilities' }, project.id)
     await title('Tasks & assignments').waitFor()
-    await page.getByRole('link', { name: 'My weddings', exact: true }).first().waitFor()
-    await page.getByRole('link', { name: '← ' + agency.name }).click()
+    // The arrow leads back to the agency; the menu still offers every wedding, and closes on Escape or a tap elsewhere.
+    const more = page.getByLabel('More actions'), everyWedding = page.locator('.header-menu').getByRole('link', { name: 'My weddings', exact: true })
+    await more.click(); await everyWedding.waitFor()
+    assert.ok(await page.locator('.header-menu > div').evaluate(menu => { const box = menu.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth }), name + ': the menu runs off the screen')
+    await page.keyboard.press('Escape'); await everyWedding.waitFor({ state: 'hidden' })
+    await more.click(); await everyWedding.waitFor()
+    await title('Tasks & assignments').click(); await everyWedding.waitFor({ state: 'hidden' })
+    await page.getByRole('link', { name: 'Back to ' + agency.name }).click()
     const agencyName = title => page.locator('.professional-org-heading').getByRole('heading', { name: title })
     await agencyName(agency.name).waitFor()
     // An agency with weddings opens on what's overdue and who has it.
@@ -1133,7 +1143,7 @@ try {
     await page.reload()
     await tasksPage.getByText('1 done').click()
     await taskRow('Freeze hotel rooms').getByRole('button', { name: 'Reopen' }).waitFor()
-    await page.getByRole('link', { name: '← ' + agency.name }).click()
+    await page.getByRole('link', { name: 'Back to ' + agency.name }).click()
     await agencyName(agency.name).waitFor()
     // New wedding opens the form; a new agency starts at its projects.
     await page.getByRole('button', { name: 'New wedding' }).click()

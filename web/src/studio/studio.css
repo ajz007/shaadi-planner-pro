@@ -26,7 +26,7 @@
 
 /* Gallery */
 .studio-gallery-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .5rem 1rem; }
-.studio-gallery-head h2 { font: 700 clamp(1.45rem, 3vw, 1.9rem)/1.15 Georgia, serif; margin: 0 0 .3rem; }
+.studio-gallery-head h2 { font: var(--planner-heading-weight, 700) clamp(1.45rem, 3vw, 1.9rem)/1.15 var(--planner-heading, Georgia, serif); margin: 0 0 .3rem; }
 .studio-gallery-head p { margin: 0; max-width: 60ch; }
 .studio-count { color: var(--studio-muted); font-weight: 650; }
 .studio-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1rem; margin: 1rem 0; }
@@ -43,7 +43,7 @@
 .studio-badge { position: absolute; top: .6rem; left: .6rem; padding: .2rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 750; background: var(--planner-accent); color: #fff; }
 .studio-badge.is-premium { left: auto; right: .6rem; background: #b8892d; }
 .studio-card-body { display: grid; gap: .45rem; padding: .9rem 1rem 1rem; }
-.studio-card-body h3 { margin: 0; font: 700 1.2rem Georgia, serif; }
+.studio-card-body h3 { margin: 0; font: var(--planner-heading-weight, 700) 1.2rem var(--planner-heading, Georgia, serif); }
 .studio-card-body p { margin: 0; font-size: .9rem; }
 .studio-card-palettes { display: flex; gap: .35rem; }
 .studio-card-palettes button { padding: 0; border: 0; background: none; border-radius: 999px; }
@@ -73,7 +73,7 @@
 .studio-steps button.is-unused { opacity: .55; }
 .studio-panel { display: grid; gap: .8rem; margin: 0; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--studio-line); border-radius: 1.1rem; background: var(--studio-card); min-width: 0; }
 .studio-panel > legend { float: left; width: 100%; display: grid; gap: .15rem; padding: 0; margin-bottom: .4rem; }
-.studio-panel > legend span { font: 700 1.4rem Georgia, serif; }
+.studio-panel > legend span { font: var(--planner-heading-weight, 700) 1.4rem var(--planner-heading, Georgia, serif); }
 .studio-panel > legend small { color: var(--studio-muted); font-size: .9rem; }
 .studio-panel > legend + * { clear: both; }
 .studio-unused { padding: .6rem .8rem; border-radius: .6rem; background: #fff4df; }
@@ -122,7 +122,7 @@
 .studio-dialog { width: min(100% - 1.5rem, 64rem); max-height: calc(100vh - 2rem); padding: 0; border: 0; border-radius: 1.2rem; background: #fbf7f2; }
 .studio-dialog::backdrop { background: rgb(30 15 20 / .6); }
 .studio-dialog header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; padding: 1rem 1.2rem; border-bottom: 1px solid var(--studio-line); }
-.studio-dialog header h2 { margin: 0; font: 700 1.5rem Georgia, serif; }
+.studio-dialog header h2 { margin: 0; font: var(--planner-heading-weight, 700) 1.5rem var(--planner-heading, Georgia, serif); }
 .studio-dialog header p { margin: .2rem 0 0; }
 .studio-dialog-body { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: 1.2rem; padding: 1.2rem; overflow: auto; max-height: calc(100vh - 8rem); }
 .studio-dialog-body aside { display: grid; gap: .8rem; align-content: start; }

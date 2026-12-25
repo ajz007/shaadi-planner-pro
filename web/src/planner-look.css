@@ -1,0 +1,26 @@
+/* The planner's own look: warm maroon and cream, light headings and one text font.
+   Named here once, and used by focus.css, planner.css and the agency pages, which keep their older colours anywhere else. */
+.wedding-workspace, .professional-workspace, .wedding-entry {
+  --planner-heading: Marcellus, Georgia, serif;
+  --planner-heading-weight: 400;
+  --planner-text: Mukta, system-ui, sans-serif;
+  --planner-ink: #30202a;
+  --planner-muted: #6b515b;
+  --planner-line: #eddfd6;
+  --planner-surface: #fffdfa;
+  --planner-tint: #fbeee7;
+  --planner-strong: #762747;
+  --planner-field-line: #c3a4b0;
+  --planner-button-line: #d9bcc6;
+  font-family: var(--planner-text);
+}
+/* An invitation or couple's page shown inside the planner keeps its own fonts. */
+:is(.studio-stage, .couple-page) { --planner-heading: initial; --planner-heading-weight: initial; --planner-text: initial; }
+.wedding-sidebar .nav-group p { font-size: .8rem; letter-spacing: 0; text-transform: none; }
+/* The text font is taller than the system one: a list is kept as tall as the box beside it. */
+:is(.wedding-workspace, .professional-workspace, .wedding-entry) .focus-field select { padding-block: .3rem; }
+.guest-summary button { white-space: nowrap; }
+@media (max-width: 740px) {
+  .wedding-workspace .guest-summary { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px; margin-inline: -4px; }
+  .wedding-workspace .guest-summary button { flex: none; }
+}

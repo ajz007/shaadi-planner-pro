@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 import type { ProfessionalWedding } from './ProfessionalProjects'
 import './professional-phase2.css'
+import { Icon } from './Icons'
 
 export type ProfessionalTemplateSummary = {
   id: string; name: string; revision: number; functionCount: number; taskCount: number
@@ -59,7 +60,7 @@ export function ProfessionalTemplates({ organizationId, weddings, templates, bus
   return <section className="focus-card professional-templates">
     <div className="professional-projects-header">
       <div><h2>Reusable wedding templates</h2><p>Save event timing and task checklists to reuse for new clients.</p></div>
-      {!draft && <button type="button" disabled={busy} onClick={() => open(blank())}>New template</button>}
+      {!draft && <button type="button" disabled={busy} onClick={() => open(blank())}><Icon name="add" />New template</button>}
     </div>
     {!draft && <>
       {sources.length > 0 && <div className="professional-project-create">

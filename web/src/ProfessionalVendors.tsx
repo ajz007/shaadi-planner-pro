@@ -4,6 +4,7 @@ import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import { VendorPhone } from './VendorContacts'
 import { useEditorFocus } from './useEditorFocus'
 import { workspaceRequest } from './WorkspaceData'
+import { Icon } from './Icons'
 
 export type AgencyVendor = { id: string; category: string; name: string; phone: string; notes: string; revision: number }
 export const agencyVendorsPath = (organization: string) => '/professional/organizations/' + encodeURIComponent(organization) + '/vendors'
@@ -52,7 +53,7 @@ export function ProfessionalVendors({ organizationId, owner }: { organizationId:
   return <section className="focus-card professional-vendors">
     <div className="professional-projects-header">
       <div><h2 ref={fallback} tabIndex={-1}>Agency vendors</h2><p>Vendors you work with often, ready to add to any wedding. Your whole team can see this list.</p></div>
-      {vendors && !editing && <button type="button" disabled={busy} onClick={event => { returnTarget.current = event.currentTarget; setSaved(''); setError(''); setEditing('new') }}>Add vendor</button>}
+      {vendors && !editing && <button type="button" disabled={busy} onClick={event => { returnTarget.current = event.currentTarget; setSaved(''); setError(''); setEditing('new') }}><Icon name="add" />Add vendor</button>}
     </div>
     <SavedNotice>{saved}</SavedNotice>
     <ErrorNotice onRetry={vendors ? undefined : () => { setError(''); setAttempt(count => count + 1) }}>{error}</ErrorNotice>
@@ -77,7 +78,7 @@ export function ProfessionalVendors({ organizationId, owner }: { organizationId:
         <div><strong>{vendor.name}</strong><p>{vendor.category} · <VendorPhone name={vendor.name} phone={vendor.phone} /></p>{vendor.notes && <p>{vendor.notes}</p>}</div>
         <div className="focus-actions">
           <button type="button" className="focus-secondary" disabled={busy} aria-label={'Edit ' + vendor.name}
-            onClick={event => { returnTarget.current = event.currentTarget; setSaved(''); setError(''); setEditing(vendor) }}>Edit</button>
+            onClick={event => { returnTarget.current = event.currentTarget; setSaved(''); setError(''); setEditing(vendor) }}><Icon name="edit" />Edit</button>
           {owner && <button type="button" className="focus-secondary" disabled={busy} aria-label={'Remove ' + vendor.name} onClick={() => {
             if (window.confirm('Remove ' + vendor.name + ' from your agency’s list? Weddings that already have this vendor keep it.'))
               void change(vendor.id + '/remove', { revision: vendor.revision }, 'Vendor removed.')

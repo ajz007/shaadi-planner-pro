@@ -1,22 +1,22 @@
-.focus { width: min(100% - 2rem, 76rem); color: #232d29; }
+.focus { width: min(100% - 2rem, 76rem); color: var(--planner-ink, #232d29); }
 .focus-hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: clamp(1.25rem, 4vw, 3rem); border-radius: 1.35rem; background: #20372f; color: #fff9ed; }
 .focus-hero h1 { font-size: clamp(2.6rem, 7vw, 5.5rem); overflow-wrap: anywhere; }
 .focus-hero p { margin-bottom: .25rem; }
 .focus-kicker { letter-spacing: .13em; font-size: .68rem; font-weight: 800; color: #456553; }
 .focus-hero .focus-kicker { color: #d3dfbd; }
-.focus-note { font-size: .9rem; color: #4a5c53; margin: .75rem 0; }
+.focus-note { font-size: .9rem; color: var(--planner-muted, #4a5c53); margin: .75rem 0; }
 .focus-columns { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; }
 .focus-stack { display: grid; align-content: start; gap: 1rem; min-width: 0; }
-.focus-card { padding: clamp(1rem, 3vw, 1.6rem); border: 1px solid #deded2; border-radius: 1.1rem; background: #fffefa; }
-.focus-attention { background: #f0f2e6; border-color: #d9dfcb; }
+.focus-card { padding: clamp(1rem, 3vw, 1.6rem); border: 1px solid var(--planner-line, #deded2); border-radius: 1.1rem; background: var(--planner-surface, #fffefa); }
+.focus-attention { background: var(--planner-tint, #f0f2e6); border-color: #d9dfcb; }
 .focus-compose { background: #fff4df; border-color: #e8d6af; }
-.focus-card h2 { font: 700 clamp(1.45rem, 3vw, 1.9rem)/1.15 Georgia, serif; }
+.focus-card h2 { font: var(--planner-heading-weight, 700) clamp(1.45rem, 3vw, 1.9rem)/1.15 var(--planner-heading, Georgia, serif); }
 .focus-heading, .focus-item { display: flex; justify-content: space-between; align-items: center; gap: .6rem 1rem; }
 .focus-heading { flex-wrap: wrap; margin-bottom: .35rem; }
 .focus-heading h2 { margin: 0; }
-.focus-item { border-bottom: 1px solid #dadfd2; padding: .75rem 0; color: inherit; }
+.focus-item { border-bottom: 1px solid var(--planner-line, #dadfd2); padding: .75rem 0; color: inherit; }
 .focus-item:last-child { border-bottom: 0; }
-.focus-item small { display: block; color: #485e53; font-size: .8rem; }
+.focus-item small { display: block; color: var(--planner-muted, #485e53); font-size: .8rem; }
 .focus-item span { min-width: 0; overflow-wrap: anywhere; }
 a.focus-item { text-decoration: none; }
 .focus-record-grid > .task-add { grid-column: 1 / -1; }
@@ -26,10 +26,10 @@ a.focus-item { text-decoration: none; }
 .task-sections .guest-summary { margin: 0; }
 .task-list { list-style: none; margin: 0; padding: 0; }
 .task-sections .notice-empty { margin-bottom: .5rem; }
-.task-list > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 0; border-top: 1px solid #dadfd2; }
+.task-list > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 0; border-top: 1px solid var(--planner-line, #dadfd2); }
 .task-list > li > div:first-child { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .task-list h3 { margin: 0; font-size: 1rem; }
-.task-list p { margin: .3rem 0 0; color: #485e53; font-size: .9rem; }
+.task-list p { margin: .3rem 0 0; color: var(--planner-muted, #485e53); font-size: .9rem; }
 .task-list .is-done h3 { text-decoration: line-through; font-weight: 500; }
 .task-sections .task-outcome { color: #244535; font-weight: 650; }
 .task-actions { display: flex; flex-wrap: wrap; align-items: start; gap: .3rem 1rem; }
@@ -40,15 +40,16 @@ a.focus-item { text-decoration: none; }
 .focus-chip[data-task="today"] { background: #ffedc9; color: #694900; }
 .focus-chip[data-task="overdue"] { background: #fbdfdc; color: #7c231b; }
 a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: underline; }
-.focus button, .focus-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; max-width: 100%; padding: .45rem .8rem; border: 1px solid var(--planner-accent); border-radius: .6rem; background: var(--planner-accent); color: white; font-size: .9rem; font-weight: 700; text-align: center; text-decoration: none; }
+.focus button, .focus-secondary { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.75rem; max-width: 100%; padding: .45rem .8rem; border: 1px solid var(--planner-accent); border-radius: .6rem; background: var(--planner-accent); color: white; font-size: .9rem; font-weight: 700; text-align: center; text-decoration: none; }
 .focus button:where(:not(:disabled):hover) { background: var(--planner-accent-hover); }
-.focus .focus-secondary { background: #fffdf7; color: var(--planner-accent); flex-shrink: 0; }
+.icon { flex: none; width: 1.1rem; height: 1.1rem; }
+.focus .focus-secondary { border-color: var(--planner-button-line, var(--planner-accent)); background: #fffdf7; color: var(--planner-accent); flex-shrink: 0; }
 .focus .focus-secondary:not(:disabled):hover { background: var(--planner-accent-tint); }
 .focus :is(a, button, input, textarea, select, summary):focus-visible { outline: 3px solid #82622d; outline-offset: 2px; }
 .focus :is(h2, h3)[tabindex="-1"] { scroll-margin-top: 1rem; }
 .focus-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .focus-field { display: grid; gap: .3rem; font-weight: 650; margin: .65rem 0; font-size: .9rem; min-width: 0; }
-.focus-field :is(textarea, input, select) { width: 100%; min-width: 0; min-height: 2.75rem; color: inherit; padding: .5rem .65rem; border: 1px solid #acb7a5; background: #fffefa; border-radius: .5rem; font: inherit; font-size: 1rem; }
+.focus-field :is(textarea, input, select) { width: 100%; min-width: 0; min-height: 2.75rem; color: inherit; padding: .5rem .65rem; border: 1px solid var(--planner-field-line, #acb7a5); background: var(--planner-surface, #fffefa); border-radius: .5rem; font: inherit; font-size: 1rem; }
 .focus-draft { margin-top: .9rem; padding: .85rem; border-radius: .7rem; background: #fffdfa; border: 1px solid #e5d7b7; }
 .focus-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .focus-feedback, .focus-completed { margin-top: .6rem; }
@@ -58,16 +59,16 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .focus-money strong { font-size: 1.8rem; line-height: 1.15; }
 .focus-card progress { width: 100%; accent-color: #34594a; }
 .focus-nav { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0 0 1.1rem; align-items: flex-start; }
-.focus-nav > a, .focus-nav > details > summary { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; border: 1px solid #c8d2c5; border-radius: .6rem; padding: .4rem .75rem; background: #fffefa; color: #294c3c; font-weight: 700; text-decoration: none; cursor: pointer; }
+.focus-nav > a, .focus-nav > details > summary { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; border: 1px solid #c8d2c5; border-radius: .6rem; padding: .4rem .75rem; background: var(--planner-surface, #fffefa); color: var(--planner-strong, #294c3c); font-weight: 700; text-decoration: none; cursor: pointer; }
 .focus-nav > details > summary::after { content: '▾'; }
 .focus-nav > details { position: relative; }
 .focus-nav [aria-current] { background: #deeadc; }
-.focus-nav-links { position: absolute; z-index: 2; top: calc(100% + .35rem); left: 0; width: max-content; max-width: min(14rem, calc(100vw - 2rem)); padding: .3rem; background: #fffefa; border: 1px solid #c8d2c5; border-radius: .6rem; box-shadow: 0 .35rem 1rem #1f33251f; }
-.focus-nav-links a { display: block; border-radius: .35rem; padding: .55rem .65rem; color: #294c3c; }
-.focus-nav-links a:hover { background: #f0f2e6; }
+.focus-nav-links { position: absolute; z-index: 2; top: calc(100% + .35rem); left: 0; width: max-content; max-width: min(14rem, calc(100vw - 2rem)); padding: .3rem; background: var(--planner-surface, #fffefa); border: 1px solid #c8d2c5; border-radius: .6rem; box-shadow: 0 .35rem 1rem #1f33251f; }
+.focus-nav-links a { display: block; border-radius: .35rem; padding: .55rem .65rem; color: var(--planner-strong, #294c3c); }
+.focus-nav-links a:hover { background: var(--planner-tint, #f0f2e6); }
 .focus-page-intro { margin-bottom: .85rem; }
 .focus-summary { display: flex; flex-wrap: wrap; gap: .65rem; margin: 0 0 .85rem; }
-.focus-summary div { flex: 1 1 9rem; border-radius: .7rem; padding: .7rem 1rem; background: #e9efdf; }
+.focus-summary div { flex: 1 1 9rem; border-radius: .7rem; padding: .7rem 1rem; background: var(--planner-tint, #e9efdf); }
 .focus-summary dd { font-size: 1.3rem; font-weight: 750; margin: 0; }
 .finance-totals dd small { display: block; font-size: .85rem; font-weight: 500; }
 .finance-totals dd a { display: inline-block; padding-block: .4rem; }
@@ -107,7 +108,7 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .rsvp-steps li::before { content: '○'; position: absolute; inset-inline-start: .2rem; color: #6b776f; }
 .rsvp-steps li[data-done]::before { content: '✓'; color: #2c6a4a; font-weight: 800; }
 .rsvp-steps small { display: block; }
-.filter-summary { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding-block-start: .65rem; border-top: 1px solid #e8ebe1; }
+.filter-summary { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding-block-start: .65rem; border-top: 1px solid var(--planner-line, #e8ebe1); }
 .filter-summary p { margin: 0; font-size: .9rem; }
 .filter-summary button { margin-inline-start: auto; }
 .filter-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0; padding: 0; list-style: none; }
@@ -126,15 +127,15 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .guest-filter-fields, .guest-advanced-filters { flex: 1 1 100%; min-width: 0; }
 .guest-filter-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: end; gap: .6rem; }
 .focus .guest-advanced-toggle { margin-top: .65rem; gap: .5rem; }
-.guest-advanced-filters { padding: .75rem; background: #f8f7f0; border: 1px solid #deded2; border-radius: .75rem; }
+.guest-advanced-filters { padding: .75rem; background: #f8f7f0; border: 1px solid var(--planner-line, #deded2); border-radius: .75rem; }
 .guest-advanced-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); align-items: start; gap: .65rem; margin-block: .75rem; }
-.guest-filter-group { min-width: 0; padding: .65rem; border: 1px solid #deded2; border-radius: .55rem; background: #fffefa; }
+.guest-filter-group { min-width: 0; padding: .65rem; border: 1px solid var(--planner-line, #deded2); border-radius: .55rem; background: var(--planner-surface, #fffefa); }
 .guest-filter-group h3 { margin: 0 0 .3rem; font-size: 1rem; }
-.guest-filter-value-search { width: 100%; min-width: 0; min-height: 2.75rem; margin-bottom: .3rem; padding: .4rem .55rem; font: inherit; color: inherit; background: #fffefa; border: 1px solid #acb7a5; border-radius: .5rem; }
+.guest-filter-value-search { width: 100%; min-width: 0; min-height: 2.75rem; margin-bottom: .3rem; padding: .4rem .55rem; font: inherit; color: inherit; background: var(--planner-surface, #fffefa); border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .5rem; }
 .guest-filter-values { max-height: 19rem; overflow: auto; }
 .guest-filter-options { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.guest-filter-options th, .guest-filter-options td { padding: 0 .25rem; border-bottom: 1px solid #e8ebe1; text-align: center; overflow-wrap: anywhere; font-size: .85rem; }
-.guest-filter-options thead th { position: sticky; top: 0; padding-block: .3rem; background: #fffefa; }
+.guest-filter-options th, .guest-filter-options td { padding: 0 .25rem; border-bottom: 1px solid var(--planner-line, #e8ebe1); text-align: center; overflow-wrap: anywhere; font-size: .85rem; }
+.guest-filter-options thead th { position: sticky; top: 0; padding-block: .3rem; background: var(--planner-surface, #fffefa); }
 .guest-filter-options th:first-child { text-align: start; width: 50%; }
 .guest-filter-checkbox { display: grid; place-items: center; min-height: 2.75rem; cursor: pointer; }
 .guest-filter-checkbox input { margin: 0; width: 1.15rem; height: 1.15rem; accent-color: var(--planner-accent); }
@@ -151,12 +152,10 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .focus .guest-labels button { min-height: 2.75rem; padding: .15rem .55rem; border-color: #e2cad4; border-radius: 1rem; font-size: .8rem; overflow-wrap: anywhere; }
 .workspace-sheet .guest-labels { max-width: 12rem; }
 .guest-summary { display: flex; flex-wrap: wrap; gap: .4rem; margin: .85rem 0 .35rem; }
-.focus .guest-summary button { gap: .35rem; padding-inline: .7rem; border-color: #deded2; color: #232d29; font-weight: 500; }
+.focus .guest-summary button { gap: .35rem; padding-inline: .7rem; border-color: var(--planner-line, #deded2); color: var(--planner-ink, #232d29); font-weight: 500; }
 .focus .guest-summary button[aria-pressed="true"] { background: var(--planner-accent-tint); border-color: var(--planner-accent); color: var(--planner-accent); }
-.guest-list-menu > div { display: grid; gap: .3rem; }
-.focus .guest-list-menu > div button { justify-content: start; border-color: transparent; }
 .guest-show { margin-bottom: .75rem; }
-.guest-more { grid-column: 1 / -1; min-width: 0; border-top: 1px solid #deded2; }
+.guest-more { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--planner-line, #deded2); }
 .guest-more > summary { display: flex; align-items: center; min-height: 2.75rem; font-weight: 650; color: var(--planner-accent); cursor: pointer; }
 .guest-more > summary::before { content: '▸'; margin-inline-end: .5rem; }
 .guest-more[open] > summary::before { content: '▾'; }
@@ -164,7 +163,7 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .guest-arrangements { margin: 0; }
 .guest-arrangements dt { flex: none; }
 .guest-arrangements dd :is(span, small) { display: block; }
-.guest-arrangements dd small { color: #485e53; }
+.guest-arrangements dd small { color: var(--planner-muted, #485e53); }
 .guest-arrangements dd .focus-chip { display: inline-block; }
 .guest-card:focus, .workspace-sheet tr:focus { outline: 3px solid #82622d; outline-offset: 2px; }
 .guest-edit { align-self: flex-start; margin-top: auto; }
@@ -173,29 +172,54 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .focus-record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
 .focus-record-grid h2 { font-size: 1.35rem; overflow-wrap: anywhere; }
 .focus-record-details { margin: .55rem 0 0; }
-.focus-record-details div { display: flex; align-items: baseline; justify-content: space-between; gap: .45rem 1rem; padding: .38rem 0; border-bottom: 1px solid #e8ebe1; }
-.focus-record-details dt { font-size: .82rem; color: #485e53; }
+.focus-record-details div { display: flex; align-items: baseline; justify-content: space-between; gap: .45rem 1rem; padding: .38rem 0; border-bottom: 1px solid var(--planner-line, #e8ebe1); }
+.focus-record-details dt { font-size: .82rem; color: var(--planner-muted, #485e53); }
 .focus-record-details dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .focus-task-page { max-width: 48rem; }
 .workspace-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
 .workspace-fields > button, .workspace-fields > .focus-actions { margin-top: .65rem; }
-.voice-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 .4rem; }
+/* The microphone sits inside the end of its field, so a field with one lines up with a field without. */
+.voice-field { display: grid; grid-template-columns: minmax(0, 1fr); }
+.voice-field > * { grid-column: 1; }
+.voice-field > :is(.focus-field, .voice-button) { grid-row: 1; }
+.voice-field:has(.voice-button) :is(input, textarea) { padding-inline-end: 2.9rem; }
+.focus .voice-button { z-index: 1; align-self: end; justify-self: end; width: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--planner-accent); }
+.focus .voice-button:not(:disabled):hover { background: transparent; color: var(--planner-accent-hover); }
+.focus .voice-button[data-listening] { color: #b3261e; }
 .voice-field .focus-field { margin-bottom: 0; }
-.voice-field small { grid-column: 1 / -1; }
 .workspace-topline { margin-bottom: .8rem; }
 .workspace-topline > span { margin-left: auto; }
-.wedding-hero h1 { font-size: clamp(1.85rem, 3.5vw, 2.7rem); overflow-wrap: anywhere; }
-.wedding-hero > div:first-child { min-width: 0; }
+/* One row: the way back, the page's name, its main button, and a menu for everything used less often. */
+.wedding-hero { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+.wedding-hero-title { flex: 1 1 9rem; min-width: 0; }
+.wedding-hero h1 { margin: 0; color: #411929; font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.15; overflow-wrap: anywhere; }
+.wedding-hero p { margin: .1rem 0 0; color: var(--planner-muted, #683a4a); font-size: .9rem; }
+.wedding-hero p > span { white-space: nowrap; }
+/* Kept at the right even on a line of its own, where the menu has room to open. */
+.wedding-hero > .focus-actions { margin-inline-start: auto; }
+.wedding-hero .focus-actions { flex-wrap: nowrap; }
+.wedding-hero .focus-actions:empty { display: none; }
+.wedding-hero .package-button { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.wedding-back { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-inline-start: -.75rem; border-radius: .6rem; color: #411929; }
+.wedding-back:hover { background: var(--planner-accent-tint); }
+.wedding-back .icon { width: 1.35rem; height: 1.35rem; }
 .wedding-tools { position: relative; }
 .wedding-tools summary { cursor: pointer; }
 .wedding-tools summary::after { content: '▾'; margin-inline-start: .4rem; }
 .wedding-tools > div { position: absolute; z-index: 3; inset-inline-end: 0; top: calc(100% + .3rem); width: max-content; max-width: min(15rem, 85vw); padding: .3rem; border: 1px solid #e2cad4; border-radius: .65rem; background: #fffdf7; box-shadow: 0 .35rem 1rem #3e19291f; }
 .wedding-tools > div a { display: flex; align-items: center; min-height: 2.75rem; padding: .4rem .65rem; }
-.wedding-preview-note { margin: .75rem 0 1rem; padding: .7rem .9rem; border-inline-start: .2rem solid var(--planner-accent); background: #fffefa; }
+.header-menu > summary { width: 2.75rem; padding: 0; list-style: none; }
+.header-menu > summary::-webkit-details-marker, .header-menu > summary::after { display: none; }
+.header-menu > div { z-index: 6; width: max-content; min-width: 13rem; }
+.focus .header-menu > div :is(a, button) { justify-content: start; width: 100%; border-color: transparent; font-weight: 600; }
+.header-menu-page:not(:empty), .header-menu-account:not(:first-child) { padding-bottom: .3rem; margin-bottom: .3rem; border-bottom: 1px solid var(--planner-line, #e2cad4); }
+.focus .header-menu-account:last-child { margin: .3rem 0 0; padding: .3rem 0 0; border: 0; border-top: 1px solid var(--planner-line, #e2cad4); }
+.header-menu-account p { margin: .3rem 0; padding: 0 .65rem; overflow-wrap: anywhere; }
+.wedding-preview-note { margin: .75rem 0 1rem; padding: .7rem .9rem; border-inline-start: .2rem solid var(--planner-accent); background: var(--planner-surface, #fffefa); }
 .wedding-overview-metrics a { flex: 1 1 12rem; text-decoration: none; }
 .wedding-overview-metrics a span { display: block; }
 .transport-panel { margin-top: 1rem; }
-.transport-passengers { max-height: 19rem; overflow: auto; padding: 0 .5rem; border: 1px solid #dce4d8; border-radius: .5rem; }
+.transport-passengers { max-height: 19rem; overflow: auto; padding: 0 .5rem; border: 1px solid var(--planner-line, #dce4d8); border-radius: .5rem; }
 .transport-passengers label { cursor: pointer; }
 .transport-passengers input { width: 1.25rem; height: 1.25rem; }
 .pickup-review { background: #ffedc9; color: #694900; }
@@ -206,15 +230,15 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .pickup-card dd > a { display: inline-block; padding: .35rem 0; }
 .pickup-card .guest-arrangements .pickup-unconfirmed { color: #8a4b12; font-weight: 650; }
 .pickup-others { padding: .55rem .75rem; border-radius: .5rem; background: #ffedc9; color: #694900; }
-.pickup-arrivals { margin: .5rem 0; padding: .5rem .75rem; border: 1px solid #dce4d8; border-radius: .5rem; }
+.pickup-arrivals { margin: .5rem 0; padding: .5rem .75rem; border: 1px solid var(--planner-line, #dce4d8); border-radius: .5rem; }
 .pickup-arrivals label { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; min-height: 2.75rem; }
 .pickup-arrivals input { width: 1.25rem; height: 1.25rem; }
 .transport-review-filter { display: flex; align-items: center; min-height: 2.75rem; gap: .35rem; }
 .workspace-sheet { border-collapse: separate; border-spacing: 0; }
-.workspace-sheet th:first-child { position: sticky; left: 0; z-index: 1; min-width: 8rem; background: #fffefa; box-shadow: 1px 0 #dce4d8; }
+.workspace-sheet th:first-child { position: sticky; left: 0; z-index: 1; min-width: 8rem; background: var(--planner-surface, #fffefa); box-shadow: 1px 0 var(--planner-line, #dce4d8); }
 .workspace-sheet td small { display: block; }
 .imported-records { border-collapse: collapse; text-align: left; font-size: .85rem; }
-.imported-records th, .imported-records td { border-bottom: 1px solid #dce4d8; padding: .5rem .7rem; vertical-align: top; min-width: 6rem; }
+.imported-records th, .imported-records td { border-bottom: 1px solid var(--planner-line, #dce4d8); padding: .5rem .7rem; vertical-align: top; min-width: 6rem; }
 .focus-sr-only, .wedding-content .workspace-section-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 @media (max-width: 740px) {
@@ -232,26 +256,25 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 
 @media (max-width: 420px) {
   .focus-form-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .wedding-content .wedding-account-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .wedding-tools > div { position: static; margin-top: .3rem; max-width: 100%; }
+  .wedding-tools:not(.header-menu) > div { position: static; margin-top: .3rem; max-width: 100%; }
 }
 .focus.wedding-entry { width: min(100% - 2rem, 52rem); }
 .focus.wedding-sign-in { max-width: 31rem; margin-top: clamp(1.5rem, 8vw, 5rem); }
 .wedding-sign-in > .focus-card { padding: clamp(1.2rem, 5vw, 2.2rem); }
-.wedding-entry-brand { display: inline-block; margin-bottom: .65rem; color: var(--planner-accent); font: 700 1rem Georgia, serif; text-decoration: none; }
+.wedding-entry-brand { display: inline-block; margin-bottom: .65rem; color: var(--planner-accent); font: var(--planner-heading-weight, 700) 1rem var(--planner-heading, Georgia, serif); text-decoration: none; }
 .wedding-entry h1 { font-size: clamp(1.85rem, 5vw, 2.6rem); text-wrap: balance; }
 .wedding-sign-in p { margin-bottom: 1rem; }
 .wedding-sign-in .wedding-sign-in-choice { padding: .7rem .9rem; border-radius: .7rem; background: var(--planner-accent-tint); overflow-wrap: anywhere; }
 .wedding-entry .package-button { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; }
-.wedding-sign-in .wedding-sample-link { padding-top: .85rem; border-top: 1px solid #deded2; margin: 1.25rem 0 0; font-size: .9rem; }
-.wedding-sample-link span { color: #4a5c53; }
+.wedding-sign-in .wedding-sample-link { padding-top: .85rem; border-top: 1px solid var(--planner-line, #deded2); margin: 1.25rem 0 0; font-size: .9rem; }
+.wedding-sample-link span { color: var(--planner-muted, #4a5c53); }
 .wedding-entry-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .5rem 1rem; }
 .wedding-entry-header h1 { margin: 0; }
 .wedding-entry-header .workspace-topline { margin: 0; }
 .wedding-list { display: grid; gap: .65rem; list-style: none; margin: 0; padding: 0; }
 .wedding-list-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .8rem 1rem; }
 .wedding-list-item h2 { margin: 0 0 .25rem; overflow-wrap: anywhere; }
-.wedding-list-item p { margin: 0; color: #4a5c53; font-size: .9rem; }
+.wedding-list-item p { margin: 0; color: var(--planner-muted, #4a5c53); font-size: .9rem; }
 .wedding-list-actions { margin-top: 1rem; }
 .wedding-list-filters .focus-field { flex: 1 1 11rem; }
 .wedding-list-filters .focus-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
@@ -273,14 +296,14 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .notice-saved { padding: .7rem .9rem; border: 1px solid #bed5b6; border-left: 4px solid #34704a; border-radius: .6rem; background: #ebf3e6; color: #244535; font-weight: 600; }
 .notice-saved::before { content: '✓'; flex: none; font-weight: 800; }
 .notice-hint { margin: .75rem 0; padding: .7rem .9rem; border: 1px solid #e8d6af; border-left: 4px solid #c27c0e; border-radius: .6rem; background: #fff4df; font-weight: 600; line-height: 1.45; }
-.notice-loading { color: #485e53; }
+.notice-loading { color: var(--planner-muted, #485e53); }
 .notice-loading::before { content: ''; flex: none; width: 1.1rem; height: 1.1rem; margin-top: .15rem; border: 2px solid #d9c3cb; border-top-color: var(--planner-accent); border-radius: 50%; animation: notice-spin .9s linear infinite; }
 @keyframes notice-spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .notice-loading::before { animation: none; } }
-.notice-empty { margin: .75rem 0; padding: .9rem 1rem; border: 1px dashed #c8c8b9; border-radius: .7rem; background: #fbfaf4; color: #485e53; }
+.notice-empty { margin: .75rem 0; padding: .9rem 1rem; border: 1px dashed #c8c8b9; border-radius: .7rem; background: #fbfaf4; color: var(--planner-muted, #485e53); }
 .wedding-details-more { margin: .65rem 0; }
-.wedding-details-more summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; color: #294c3c; font-size: .9rem; text-decoration: underline; text-underline-offset: .18em; }
-.focus-field small { font-weight: 400; color: #485e53; }
+.wedding-details-more summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; color: var(--planner-strong, #294c3c); font-size: .9rem; text-decoration: underline; text-underline-offset: .18em; }
+.focus-field small { font-weight: 400; color: var(--planner-muted, #485e53); }
 .focus-check span { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 650; }
 .focus-field.focus-check input[type="checkbox"] { width: 1.2rem; height: 1.2rem; min-height: 0; padding: 0; flex: none; }
 
@@ -301,7 +324,7 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .wedding-day .task-list h4 { margin: 0; font-size: 1rem; }
 .wedding-day .task-list a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .wedding-day-contacts > h3 { margin: 1.1rem 0 .4rem; }
-.wedding-day-link { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; margin-bottom: 1rem; background: #e9efdf; }
+.wedding-day-link { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; margin-bottom: 1rem; background: var(--planner-tint, #e9efdf); }
 .wedding-day > .guest-summary { margin: 0; }
 .wedding-day .focus-record-grid { align-items: start; }
 .wedding-day .focus-record-grid > section { scroll-margin-top: 8rem; outline: none; }
@@ -320,7 +343,7 @@ a.focus-item:hover strong, a.focus-item:focus-visible strong { text-decoration: 
 .rsvp-queue-functions legend { font-weight: 650; padding: 0; }
 .rsvp-queue-functions label { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; }
 .rsvp-queue-functions input { width: 1.25rem; height: 1.25rem; }
-.payment-stages { min-width: 0; margin: 1rem 0; padding: .85rem; border: 1px solid #d5ddce; border-radius: .7rem; }
+.payment-stages { min-width: 0; margin: 1rem 0; padding: .85rem; border: 1px solid var(--planner-line, #d5ddce); border-radius: .7rem; }
 .payment-stage { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: .55rem; align-items: end; margin-bottom: .75rem; }
 .payment-stage > * { min-width: 0; margin-block: 0; }
 .payment-late { color: #973d32; font-weight: 700; }
