@@ -130,6 +130,32 @@ function Showcase() {
   </section>
 }
 
+// The guides are plain pages built from web/blog, so these are ordinary links.
+const guides = [
+  { href: '/blog/wedding-budget/#calculator', kicker: 'Budget calculator', title: 'What can we spend per plate?', text: 'Enter your budget, rooms and other costs. See what is left for food, per plate.', action: 'Open the calculator' },
+  { href: '/blog/whatsapp-wedding-messages/', kicker: 'Ready to copy', title: '35 WhatsApp wedding messages', text: 'Invitations, RSVP reminders and travel updates in English, Hindi and Hinglish.', action: 'Pick a message' },
+  { href: '/blog/indian-wedding-checklist/', kicker: 'Checklist', title: 'From first booking to final payment', text: 'Tick off each task as you go. Your progress is saved on this browser.', action: 'Start the checklist' },
+]
+
+function Guides() {
+  return <section className="home-guides home-reveal" aria-labelledby="home-guides-title">
+    <div className="home-section-head">
+      <p className="home-eyebrow">Free · no sign-in</p>
+      <h2 id="home-guides-title">Start planning tonight</h2>
+      <p>Practical guides and tools for the questions every family asks first.</p>
+    </div>
+    <ul>
+      {guides.map(guide => <li key={guide.href}><a href={guide.href}>
+        <span className="home-eyebrow">{guide.kicker}</span>
+        <h3>{guide.title}</h3>
+        <p>{guide.text}</p>
+        <strong>{guide.action} <span aria-hidden="true">→</span></strong>
+      </a></li>)}
+    </ul>
+    <p className="home-guides-all"><a className="home-link" href="/blog/">See all wedding guides <span aria-hidden="true">→</span></a></p>
+  </section>
+}
+
 export function PublicHome() {
   const account = useAccountLink()
   const prices = usePrices()
@@ -259,6 +285,8 @@ export function PublicHome() {
         <li><span>3</span><h3>Send it</h3><p>Share one link and the videos on WhatsApp. Update it any time; the link stays the same.</p></li>
       </ol>
     </section>
+
+    <Guides />
 
     <GetTheApp />
 
