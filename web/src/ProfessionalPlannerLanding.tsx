@@ -22,7 +22,12 @@ function measure(event: 'planner_pilot_contact_click' | 'planner_demo_click' | '
 
 export function ProfessionalPlannerLanding() {
   const pilot = useProfessionalPublic()
-  useEffect(() => { document.title = 'For Wedding Planners | Shaadi Planner Pro' }, [])
+  useEffect(() => {
+    document.title = 'For Wedding Planners | Shaadi Planner Pro'
+    // The page search engines list; index.html describes the family product.
+    document.querySelector('meta[name=description]')?.setAttribute('content',
+      'Run every client wedding from one workspace: guests, RSVPs, rooms, transport, vendors and your team. Explore a sample wedding planning agency.')
+  }, [])
   const workspaceURL = pilot?.professionalURL || '/#professional'
 
   return <main className="public-shell professional-landing">

@@ -57,7 +57,7 @@ func TestPaidKitCannotBeServedAsStaticFile(t *testing.T) {
 		}
 	}
 	// Public sales pages can be found in search; private and checkout pages cannot.
-	for path, indexed := range map[string]bool{"/invitations": true, "/invitations/design": false, "/for-wedding-planners": false, "/for-wedding-planners/demo": false, "/for-wedding-planners/pricing": false, "/shop": true, "/invitation-preview": false, "/shop/purchase": false} {
+	for path, indexed := range map[string]bool{"/invitations": true, "/invitations/design": false, "/for-wedding-planners": true, "/for-wedding-planners/demo": false, "/for-wedding-planners/pricing": false, "/shop": true, "/invitation-preview": false, "/shop/purchase": false} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		if got := w.Header().Get("X-Robots-Tag") == ""; got != indexed {

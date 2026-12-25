@@ -21,6 +21,14 @@ test('only published guides are discoverable and articles work without JS', () =
   assert.match(built.get('/blog/feed.xml'), /Food &amp; rooms/)
 })
 
+test('guides link to the products and the sitemap lists the planners page', () => {
+  const built = pages([post('one')], '/guide.js')
+  for (const path of ['/blog/','/blog/one/'])
+    for (const href of ['/invitations','/shop','/blog/','/#workspace'])
+      assert.ok(built.get(path).match(/<header>.*<\/header>/)[0].includes('href="'+href+'"'), path+' '+href)
+  assert.match(built.get('/sitemap.xml'), /<loc>https:\/\/shaadiplannerpro\.com\/for-wedding-planners<\/loc>/)
+})
+
 test('malformed metadata fails closed and titles cannot break JSON-LD', () => {
   assert.throws(() => post('../escape'))
   for (const invalid of [{category:'unknown'}, {date:'2026-02-30'}, {status:'typo'}, {title:''}])

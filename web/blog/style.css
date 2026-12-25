@@ -1,8 +1,13 @@
 *{box-sizing:border-box}
 body{margin:auto;background:#faf6ef;color:#25372f;font:17px/1.65 system-ui;max-width:1080px;padding:0 5%;overflow-wrap:anywhere}
 header,footer{padding:22px 0;border-bottom:1px solid #ded7c9}
-header{display:flex;justify-content:space-between;align-items:center;gap:18px}
-header a:first-child{font:bold 22px Georgia}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 18px}
+header div{display:flex;align-items:center;gap:18px}
+header div a{white-space:nowrap;display:inline-flex;align-items:center;min-height:44px}
+header [aria-current]{font-weight:700}
+header .account{padding:0 16px;border:1.5px solid;border-radius:10px;font-weight:700}
+@media(max-width:24rem){header div{gap:11px;font-size:15px}header .account{padding:0 10px}}
+header>a{font:bold 22px Georgia}
 a{color:#802743;text-underline-offset:4px}
 header a,.button,.card{text-decoration:none}
 article{max-width:680px;margin:clamp(32px,6vw,70px) auto}

@@ -223,7 +223,7 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 				http.NotFound(w, r)
 				return
 			}
-			if path != "/shop" && path != "/invitations" && (path != "/shop/{page}" || r.PathValue("page") == "purchase") {
+			if path != "/shop" && path != "/invitations" && path != "/for-wedding-planners" && (path != "/shop/{page}" || r.PathValue("page") == "purchase") {
 				w.Header().Set("X-Robots-Tag", "noindex")
 			}
 			// The app page names this deploy's script files, which the next
