@@ -90,6 +90,10 @@
 
 > We’ll miss you if you can’t make it. A quick yes or no by [deadline] helps us close the guest list. If your plans have changed, please update your reply here [private link].
 
+## Messages for vendors, payments and hotels
+
+The free messages above cover invitations, RSVPs and guest travel. If you are also dealing with vendors, the paid [WhatsApp & Vendor Message Pack](/shop/message-pack) is a separate PDF with 35 English templates. It includes quotation requests, negotiation, advance and final payment confirmations, hotel rooms, wedding-day coordination and thank-you notes.
+
 ## Check before sending
 
 Send the message to yourself first. Check the date, open the map and read the first two lines on a locked phone. Keep private household links out of groups. For a family with different plans each day, [set up replies by function](/blog/wedding-website-rsvp/).

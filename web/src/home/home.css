@@ -105,7 +105,7 @@ main.home { width: auto; margin: 0; }
 .home-section-head > p:last-child:not(.home-eyebrow) { color: var(--muted); line-height: 1.6; margin: .8rem 0 0; }
 
 /* Chapters */
-.home-chapters, .home-showcase, .home-steps, .home-pricing, .home-faq { width: min(100% - 2rem, 72rem); margin: clamp(3.5rem, 8vw, 6rem) auto 0; }
+.home-chapters, .home-showcase, .home-steps, .home-guides, .home-pricing, .home-faq { width: min(100% - 2rem, 72rem); margin: clamp(3.5rem, 8vw, 6rem) auto 0; }
 .home-chapter {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center;
   padding: clamp(1.8rem, 4vw, 2.8rem) 0; border-top: 1px solid var(--line);
@@ -175,6 +175,15 @@ main.home { width: auto; margin: 0; }
 .home-steps h3 { font: 700 1.45rem var(--display); color: var(--maroon); margin: .7rem 0 .4rem; }
 .home-steps p { color: var(--muted); line-height: 1.55; margin: 0; }
 
+/* Wedding guides */
+.home-guides ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+.home .home-guides li a { display: flex; flex-direction: column; height: 100%; padding: 1.4rem; background: #fffdf8; border: 1px solid var(--line); border-radius: 1.1rem; color: var(--ink); text-decoration: none; transition: border-color .2s; }
+.home .home-guides li a:hover { border-color: var(--gold-deep); }
+.home-guides h3 { font: 700 1.55rem/1.15 var(--display); color: var(--maroon); margin: 0 0 .5rem; }
+.home-guides li p { color: var(--muted); line-height: 1.55; margin: 0 0 1rem; }
+.home-guides li strong { margin-top: auto; color: var(--vermilion); }
+.home-guides-all { text-align: center; margin: 1.4rem 0 0; }
+
 /* Get the app */
 .home-app { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.4rem; width: min(100% - 2rem, 60rem); margin: clamp(3rem, 7vw, 5rem) auto 0; padding: 1.5rem; background: #fffdf8; border: 1px solid var(--line); border-radius: 1.2rem; }
 .home-app img { flex: none; border-radius: 1rem; }
@@ -214,7 +223,7 @@ main.home { width: auto; margin: 0; }
   .home-hero-inner, .home-chapter { grid-template-columns: 1fr; }
   .home-chapter:nth-of-type(even) .home-chapter-copy { order: 0; }
   .home-hero { padding-top: 7rem; }
-  .home-steps ol, .home-prices { grid-template-columns: 1fr; }
+  .home-steps ol, .home-guides ul, .home-prices { grid-template-columns: 1fr; }
   .home-hero-rangoli { right: -40vw; width: 120vw; }
 }
 @media (prefers-reduced-motion: reduce) {

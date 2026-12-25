@@ -36,6 +36,7 @@ export function SiteNav({ shop = false, plannerDemoHref }: { shop?: boolean; pla
     <div>
       <a href="/invitations">Invitations</a>
       <a href="/shop">Shop</a>
+      {!shop && <a href="/blog/">Guides</a>}
       {shop ? <a href="/shop/purchase">Find a purchase</a> : plannerDemoHref
         ? <PlannerExploreLink className="site-nav-optional" href={plannerDemoHref}>Demo</PlannerExploreLink>
         : <a className="site-nav-optional" href="/#demo">Demo</a>}

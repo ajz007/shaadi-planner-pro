@@ -46,7 +46,7 @@ export function pages(posts, script, today = todayIST()) {
 <meta property="og:url" content="${url}"><meta property="og:type" content="${p === home ? 'website':'article'}">
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script>
 <style>${read('style.css')}</style><script type="module" src="${script}"></script></head>
-<body><header><a href="/">Shaadi Planner Pro</a><a href="/blog/">Wedding guides</a></header>
+<body><header><a href="/">Shaadi Planner Pro</a><div role="navigation" aria-label="Site"><a href="/invitations">Invitations</a><a href="/shop">Shop</a><a href="/blog/"${p === home ? ' aria-current="page"' : ''}>Guides</a><a class="account" href="/#workspace">Sign in</a></div></header>
 <main><article><small>${p.category || 'The planning library'}</small><h1>${title}</h1><p class="intro">${desc}</p>
 ${p === home ? '<a class="button" href="/blog/wedding-budget/#calculator">Try the budget calculator →</a>' :
 `<aside>${escape(p.author)} · Published <time datetime="${p.date}">${p.date}</time>${p.reviewed ? " · Reviewed "+p.reviewed : ""}</aside>${download}
@@ -57,7 +57,7 @@ ${p.body}<a class="button" data-action href="${action[0]}">${action[1]} →</a>
 <button id="analytics" hidden></button></footer></body></html>`)
   }
   output.set('/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/shop', '/invitations', ...output.keys()].map(path =>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/shop', '/invitations', '/for-wedding-planners', ...output.keys()].map(path =>
     '<url><loc>' + base + path + '</loc></url>').join('')}</urlset>`)
   output.set('/blog/feed.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>Shaadi Planner Pro</title><link>${base}/blog/</link><description>Wedding guides</description>

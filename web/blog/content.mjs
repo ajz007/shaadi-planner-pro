@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 
 export const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-export const routes = new Set(['/invitations','/shop/wedding-pass','/for-wedding-planners','/for-wedding-planners/demo','/#demo','/#demo/guest-list','/#workspace','/shop'])
+export const routes = new Set(['/invitations','/shop/wedding-pass','/for-wedding-planners','/for-wedding-planners/demo','/#demo','/#demo/guest-list','/#workspace','/shop','/shop/message-pack'])
 export const pictures = ['agency','designs']
 const slug = /^[a-z0-9]+(-[a-z0-9]+)*$/
 export const todayIST = (now = Date.now()) => new Date(now + 19800000).toISOString().slice(0,10)
