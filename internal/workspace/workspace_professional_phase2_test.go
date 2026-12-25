@@ -558,6 +558,16 @@ func TestProfessionalPhase2(t *testing.T) {
 	if assignees["Review checklist"] != "Staff person" || assignees["Upcoming task"] != "" {
 		t.Fatalf("task assignees: %v", assignees)
 	}
+	// Someone given a task before they can open the wedding is named, apart from those who can.
+	waiting := id("INSERT INTO wedding_people (wedding_id,name) VALUES ($1,'Not here yet') RETURNING id", source)
+	exec("UPDATE wedding_tasks SET assignee_id=$2 WHERE wedding_id=$1 AND title='Upcoming task'", source, waiting)
+	for _, task := range ops(path, staff).Tasks {
+		if want := map[string]string{"Upcoming task": "Not here yet"}[task.Title]; task.NotJoined != want || (want != "" && task.Assignee != "") {
+			t.Fatalf("task waiting for someone to join: %+v", task)
+		}
+	}
+	exec("UPDATE wedding_tasks SET assignee_id=NULL WHERE wedding_id=$1 AND title='Upcoming task'", source)
+	exec("DELETE FROM wedding_people WHERE id=$1", waiting)
 	exec("UPDATE wedding_tasks SET due_date=$2::date WHERE wedding_id=$1 AND title='Upcoming task'", source, today.Format(time.DateOnly))
 	if d := ops(path, staff); len(d.Tasks) != 2 || !d.Tasks[1].DueToday || d.Tasks[1].Overdue {
 		t.Fatalf("task due today: %+v", d.Tasks)

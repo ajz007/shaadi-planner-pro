@@ -1,3 +1,4 @@
+import { displayDay, inr } from './planFormat'
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
@@ -18,8 +19,6 @@ export type SettleUp = {
 }
 type SettlementDraft = { from: string; to: string; amount?: number }
 
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
-const inr = (paise: number) => money.format(paise / 100)
 const message = (error: unknown) => error instanceof Error ? error.message : 'Could not load who owes whom.'
 const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
 
@@ -199,7 +198,7 @@ export function WorkspaceSettleUp({ wedding, canEdit, paymentsHref }: {
       {data.settlements.length > 0 && <details className="focus-card">
         <summary>Settlement history</summary>
         {data.settlements.map(item => <div className="focus-item" key={item.id}>
-          <span><strong>{name(item.from)} paid {name(item.to)} {inr(item.amount)} · {item.date}{item.voided && ' · Voided'}</strong>
+          <span><strong>{name(item.from)} paid {name(item.to)} {inr(item.amount)} · {displayDay(item.date)}{item.voided && ' · Voided'}</strong>
             {item.notes && <small>{item.notes}</small>}</span>
           {canEdit && !item.voided && <button className="focus-secondary" disabled={busy || preview} onClick={() => {
             if (window.confirm('Void this settlement? It will remain visible in the history.')) {

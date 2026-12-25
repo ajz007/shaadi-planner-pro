@@ -1,3 +1,4 @@
+import { displayValue } from './planFormat'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { PrintSection } from './PlanActions'
@@ -185,7 +186,7 @@ export function WorkspaceLogistics({ section, wedding, people, workbookView, req
           <input type="checkbox" checked={dueOnly} onChange={event => setDueOnly(event.target.checked)} /> Due by today
         </label>}
         {visible.length > 0 && <PrintSection title={section} columns={room ? [...columns, 'Hotel address'] : columns}
-          records={visible.map(record => room ? [...record.values, places.find(place => place.id === record.placeId)?.address ?? ''] : record.values)}
+          records={visible.map(record => room ? [...record.values, places.find(place => place.id === record.placeId)?.address ?? ''].map(displayValue) : record.values.map(displayValue))}
           filters={dueOnly ? 'Due by today' : undefined} weddingName={wedding.name} />}
         <div className="filter-summary">
           <p role="status">{visible.length} of {data.records.length} {room ? 'rooms' : 'follow-ups'}</p>
@@ -195,7 +196,7 @@ export function WorkspaceLogistics({ section, wedding, people, workbookView, req
       {visible.length === 0 && <EmptyNotice>{data.records.length ? 'No records match these filters.' : room ? 'No rooms yet.' : 'No follow-ups yet.'}</EmptyNotice>}
       {workbookView && visible.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={section + ' table'}><table className="imported-records workspace-sheet">
         <thead><tr>{columns.map(column => <th key={column}>{column}</th>)}<th>Actions</th></tr></thead>
-        <tbody>{visible.map(record => <tr key={record.id}>{record.values.map((value, i) => <td key={i}>{value}
+        <tbody>{visible.map(record => <tr key={record.id}>{record.values.map((value, i) => <td key={i}>{displayValue(value)}
           {i === 0 && places.filter(place => place.id === record.placeId).map(place => <PlaceDetails key={place.id} place={place} />)}</td>)}
           <td><div className="focus-actions"><button className="focus-secondary" disabled={busy || preview} onClick={event => open(record, event.currentTarget)}
             aria-label={'Edit ' + summary(record)}>Edit</button>{replyLink(record)}</div></td></tr>)}</tbody>
@@ -207,7 +208,7 @@ export function WorkspaceLogistics({ section, wedding, people, workbookView, req
           <div className="focus-heading"><h3>{summary(record)}</h3><span className="focus-chip">{values[room ? 13 : 3] || 'Status not set'}</span></div>
           {places.filter(place => place.id === record.placeId).map(place => <PlaceDetails key={place.id} place={place} />)}
           <dl className="focus-record-details">{detailFields.filter(index => values[index]).map(index => <div key={index}>
-            <dt>{columns[index].replace(' (Auto)', '')}</dt><dd>{values[index]}</dd>
+            <dt>{columns[index].replace(' (Auto)', '')}</dt><dd>{displayValue(values[index])}</dd>
           </div>)}</dl>
           <div className="focus-actions"><button className="focus-secondary" disabled={busy || preview} onClick={event => open(record, event.currentTarget)}
             aria-label={'Edit ' + summary(record)}>Edit</button>{replyLink(record)}</div>

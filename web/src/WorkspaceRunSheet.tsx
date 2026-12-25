@@ -1,3 +1,4 @@
+import { displayValue } from './planFormat'
 import { useState } from 'react'
 import type { FormEvent, RefObject } from 'react'
 import type { Plan } from './Workspace'
@@ -37,7 +38,7 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
   const functionIDs = new Set(functions.map(row => row.id))
   const printRecords = entries.map(row => {
     const [date, time, place, name, owner, team, status, dependencies, duration, notes] = row.fields
-    return [date, [time, duration].filter(Boolean).join(' · '), name, row.function || (functionIDs.has(row.id) ? 'Function' : ''),
+    return [displayValue(date), [time, duration].filter(Boolean).join(' · '), name, row.function || (functionIDs.has(row.id) ? 'Function' : ''),
       place, [owner, team].filter(Boolean).join(' · '), [status, dependencies, notes].filter(Boolean).join(' · ')]
   })
   const { heading, returnTarget, fallback } = useEditorFocus(editing && selected, busy)
@@ -81,16 +82,16 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
       <div className="focus-heading"><h2 ref={fallback} tabIndex={-1}>Wedding-day agenda</h2><PageAction><button onClick={event => open('new', event.currentTarget)} disabled={busy}><Icon name="add" />Add activity</button></PageAction></div>
       <div className="focus-filters">
         <label className="focus-field">Date<select value={day} onChange={event => setDay(event.target.value)}>
-          <option value="">All dates</option>{days.map(date => <option key={date}>{date}</option>)}
+          <option value="">All dates</option>{days.map(date => <option key={date} value={date}>{displayValue(date)}</option>)}
         </select></label>
         {!!entries.length && <PrintSection title="Wedding-day run sheet" weddingName={wedding.name} buttonLabel="Print run sheet"
           columns={['Date', 'Time', 'Activity', 'Function', 'Location', 'Owner / team', 'Status / notes']}
-          records={printRecords} filters={(day ? day + ' · ' : '') + wedding.timeZone} />}
+          records={printRecords} filters={(day ? displayValue(day) + ' · ' : '') + wedding.timeZone} />}
       </div>
       {!entries.length && <p>Add an activity or <a href={functionsHref}>schedule a function</a> to start your run sheet.</p>}
       {workbookView && entries.length > 0 ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Wedding-day agenda">
         <table className="imported-records"><thead><tr>{[...columns, 'Function', 'Actions'].map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
-          <tbody>{entries.map(row => <tr key={row.id}>{row.fields.map((value, index) => <td key={columns[index]}>{value}</td>)}
+          <tbody>{entries.map(row => <tr key={row.id}>{row.fields.map((value, index) => <td key={columns[index]}>{displayValue(value)}</td>)}
             <td>{row.function || (functionIDs.has(row.id) ? 'Function' : '')}</td><td>{functionIDs.has(row.id) ? <a href={functionsHref}>Functions</a>
               : <button className="focus-secondary" disabled={busy} onClick={event => open(row.id, event.currentTarget)}><Icon name="edit" />Edit</button>}</td>
           </tr>)}</tbody></table>
@@ -98,7 +99,7 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
         const [date, time, place, name, owner, team, status, dependencies, duration, notes] = row.fields
         const isFunction = functionIDs.has(row.id)
         return <div className="focus-item" key={row.id}><span><strong>{name}</strong>
-          <small>{[date, time, place, duration].filter(Boolean).join(' · ')}</small>
+          <small>{[displayValue(date), time, place, duration].filter(Boolean).join(' · ')}</small>
           <small>{[row.function || (isFunction ? 'Function' : ''), owner, team, status].filter(Boolean).join(' · ')}</small>
           {dependencies && <small>Depends on {dependencies}</small>}{notes && <small>{notes}</small>}
         </span>{isFunction ? <a href={functionsHref}>Functions</a>

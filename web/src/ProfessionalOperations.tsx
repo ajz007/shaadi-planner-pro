@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { workspaceRequest } from './WorkspaceData'
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './Notices'
-import { displayDay as displayDate, dueSoonDays } from './financeLinks'
+import { dueSoonDays } from './financeLinks'
+import { displayDay as displayDate, inr } from './planFormat'
 import { useAgencyTasks } from './ProfessionalTasks'
 import type { AgencyTask as Task } from './ProfessionalTasks'
 import './professional-phase2.css'
@@ -11,7 +12,6 @@ type Project = { id: string; name: string; date: string; open: number; overdue: 
 type Event = { id: string; weddingId: string; weddingName: string; name: string; startsAt: string; localStart: string; timeZone: string }
 type Due = { id: string; weddingId: string; weddingName: string; vendor: string; category: string; label: string; due: string; left: number; late: boolean; dueToday: boolean }
 type Operations = { projects: Project[]; tasks: Task[]; events: Event[]; dues: Due[] }
-const inr = (paise: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: paise % 100 ? 2 : 0 }).format(paise / 100)
 const openWedding = (id: string) => '/#workspace/' + encodeURIComponent(id)
 const vendorPayments = (id: string, show: string) => openWedding(id) + '/vendor-payments?show=' + show
 
@@ -73,7 +73,7 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
       <div className="professional-operation-stats">
         <div className={sum('overdue') ? 'professional-overdue' : ''}><strong>{sum('overdue')}</strong><span>Overdue tasks</span></div>
         <div><strong>{sum('dueSoon')}</strong><span>Due today / next 7 days</span></div>
-        <div><strong>{sum('unassigned')}</strong><span>Tasks with no owner</span></div>
+        <div><strong>{sum('unassigned')}</strong><span>Tasks with no owner, or one who hasn’t joined</span></div>
         <div><strong>{sum('nextEvents')}</strong><span>Events in next 14 days</span></div>
         <div><strong>{sum('guests')}</strong><span>Guests</span></div>
         <div><strong>{sum('awaiting')}</strong><span>Guests awaiting reply</span></div>
@@ -107,7 +107,7 @@ export function ProfessionalOperations({ organizationId, revision }: { organizat
           <span>{displayDate(event.localStart.slice(0, 10))} · {event.localStart.slice(11)}<small className="professional-event-zone">{event.timeZone}</small></span>
         </li>)}</ul>}
       {data.events.length === 50 && <p className="professional-help">Showing the next 50 events. Open individual weddings for all events.</p>}
-      <p className="professional-help">Dates use each venue's time zone. Finished tasks and refunded or expired weddings are left out. Staff see only the weddings assigned to them. No owner means nobody who can open the wedding has the task.</p>
+      <p className="professional-help">Dates use each venue's time zone. Finished tasks and refunded or expired weddings are left out. Staff see only the weddings assigned to them. “Not joined” means that person can’t open the wedding yet.</p>
     </>)}
   </section>
 }

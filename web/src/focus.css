@@ -65,13 +65,13 @@ form.focus-card + .focus-summary { margin-top: 1rem; }
 .focus-chip { background: #deeadc; color: #244535; padding: .2rem .6rem; border-radius: 1rem; font-size: .84rem; font-weight: 750; }
 .focus-money { margin: .7rem 0; display: grid; }
 .focus-money strong { font-size: 1.8rem; line-height: 1.15; }
-.focus-card progress { width: 100%; accent-color: #34594a; }
+.focus-card progress { width: 100%; accent-color: var(--planner-strong, #34594a); }
 .focus-nav { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0 0 1.1rem; align-items: flex-start; }
-.focus-nav > a, .focus-nav > details > summary { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; border: 1px solid #c8d2c5; border-radius: .6rem; padding: .4rem .75rem; background: var(--planner-surface, #fffefa); color: var(--planner-strong, #294c3c); font-weight: 700; text-decoration: none; cursor: pointer; }
+.focus-nav > a, .focus-nav > details > summary { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; border: 1px solid var(--planner-line, #c8d2c5); border-radius: .6rem; padding: .4rem .75rem; background: var(--planner-surface, #fffefa); color: var(--planner-strong, #294c3c); font-weight: 700; text-decoration: none; cursor: pointer; }
 .focus-nav > details > summary::after { content: '▾'; }
 .focus-nav > details { position: relative; }
-.focus-nav [aria-current] { background: #deeadc; }
-.focus-nav-links { position: absolute; z-index: 2; top: calc(100% + .35rem); left: 0; width: max-content; max-width: min(14rem, calc(100vw - 2rem)); padding: .3rem; background: var(--planner-surface, #fffefa); border: 1px solid #c8d2c5; border-radius: .6rem; box-shadow: 0 .35rem 1rem #1f33251f; }
+.focus-nav [aria-current] { background: var(--planner-tint, #deeadc); }
+.focus-nav-links { position: absolute; z-index: 2; top: calc(100% + .35rem); left: 0; width: max-content; max-width: min(14rem, calc(100vw - 2rem)); padding: .3rem; background: var(--planner-surface, #fffefa); border: 1px solid var(--planner-line, #c8d2c5); border-radius: .6rem; box-shadow: 0 .35rem 1rem #1f33251f; }
 .focus-nav-links a { display: block; border-radius: .35rem; padding: .55rem .65rem; color: var(--planner-strong, #294c3c); }
 .focus-nav-links a:hover { background: var(--planner-tint, #f0f2e6); }
 .focus-page-intro { margin-bottom: .85rem; }

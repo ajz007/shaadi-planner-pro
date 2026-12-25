@@ -37,8 +37,9 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
   const views: [View, string, number][] = [['', 'Open', open], ['overdue', 'Overdue', tasks.filter(isOverdue).length],
     ['unassigned', 'No owner', tasks.filter(task => !task.done && !task.assignee).length]]
 
+  const withAccess = (person?: Plan['people'][number]) => !person ? 'Unknown person' : person.name + (organizer && !preview && !person.joined ? ', not joined' : '')
   const ownerName = (task: Task) => !task.assignee ? 'No owner' : task.assignee === wedding.personId ? 'You'
-    : people.find(person => person.id === task.assignee)?.name ?? 'Unknown person'
+    : withAccess(people.find(person => person.id === task.assignee))
   const status = (task: Task) => {
     const [state, label] = task.done ? ['done', 'Done'] : isOverdue(task) ? ['overdue', 'Overdue'] : task.due === today ? ['today', 'Due today'] : ['open', 'Open']
     return <span className="focus-chip" data-task={state}>{label}</span>
@@ -65,7 +66,7 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
     }}>
       <label className="focus-field">Assign to<select name="assignee" defaultValue={task.assignee ?? ''} disabled={busy}>
         <option value="">No owner</option>{people.map(person => <option key={person.id} value={person.id}>
-          {person.name}{person.id === wedding.personId ? ' (me)' : !preview && !person.joined ? ' (no access yet)' : ''}</option>)}
+          {person.name}{person.id === wedding.personId ? ' (me)' : !preview && !person.joined ? ', not joined' : ''}</option>)}
       </select></label>
       <button disabled={busy} className="focus-secondary"><Icon name="check" />Save owner</button>
     </form>
@@ -79,7 +80,7 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
   const rows = (items: Task[], label: string, claim = false) => workbookView
     ? <div className="table-scroll" tabIndex={0} role="region" aria-label={label + ' table'}>
       <table className="imported-records"><thead><tr><th>Task</th><th>Status</th><th>Due</th><th>Owner</th><th>Action</th></tr></thead>
-        <tbody>{items.map(task => <tr key={task.id}><td>{task.title}{task.shared && <small> · Shared with your client</small>}{outcome(task)}</td><td>{status(task)}</td><td>{task.due}</td><td>{ownerName(task)}</td>
+        <tbody>{items.map(task => <tr key={task.id}><td>{task.title}{task.shared && <small> · Shared with your client</small>}{outcome(task)}</td><td>{status(task)}</td><td>{task.due && shownDate(task.due)}</td><td>{ownerName(task)}</td>
           <td>{action(task, claim)}{reassign(task)}</td></tr>)}</tbody></table>
     </div>
     : <ul className="task-list">{items.map(task => <li key={task.id} className={task.done ? 'is-done' : undefined}>

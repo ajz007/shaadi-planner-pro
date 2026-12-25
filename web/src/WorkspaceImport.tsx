@@ -1,3 +1,4 @@
+import { displayValue, inr } from './planFormat'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
@@ -10,13 +11,12 @@ type Preview = {
 }
 type Issue = { sheet: string; row: number; message: string }
 export type ImportedSection = { name: string; columns: string[]; rows: { number: number; values: string[]; guestLinks?: Record<number, string> }[] }
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 
 function ImportSummary({ totals }: { totals: ImportTotals }) {
   const metrics: [string, string | number][] = [
     ['Guests', totals.guests], ['Confirmed', totals.confirmed], ['Rooms', totals.rooms],
-    ['Planned budget', money.format(totals.plannedPaise / 100)], ['Budget paid', money.format(totals.paidPaise / 100)],
-    ['Outstanding vendor balance', money.format(totals.vendorDuePaise / 100)],
+    ['Planned budget', inr(totals.plannedPaise)], ['Budget paid', inr(totals.paidPaise)],
+    ['Outstanding vendor balance', inr(totals.vendorDuePaise)],
   ]
   return <dl className="focus-summary">{metrics.map(([label, value]) =>
     <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
@@ -79,7 +79,7 @@ export function WorkspaceImport({ onCreated }: { onCreated: (id: string) => Prom
   return <section className="focus-card">
     <h2>{preview ? 'Review workbook import' : 'Upload my workbook'}</h2>
     {preview ? <>
-      <p><strong>{preview.name}</strong> · {preview.date} · {preview.timeZone}</p>
+      <p><strong>{preview.name}</strong> · {displayValue(preview.date)} · {preview.timeZone}</p>
       <p>Review the records below. Creating the wedding keeps imported task assignments and adds the saved functions to the schedule.</p>
       <ImportSummary totals={preview.totals} />
       <dl className="focus-record-details">{preview.counts.map(({ section, count }) =>

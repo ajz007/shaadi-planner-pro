@@ -1,3 +1,4 @@
+import { displayValue } from './planFormat'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { PrintSection } from './PlanActions'
@@ -68,7 +69,7 @@ const travelFields = ['arrivalDate', 'arrivalTime', 'arrivalMode', 'transportReq
 function GuestArrangements({ guest }: { guest: Guest }) {
   const row = (label: string, section: string, required: string, missing: string) => {
     const found = guest.links?.filter(link => link.section === section) ?? []
-    return <div><dt>{label}</dt><dd>{found.length ? found.map((link, index) => <span key={index}>{link.label}{link.detail && <small>{link.detail}</small>}</span>)
+    return <div><dt>{label}</dt><dd>{found.length ? found.map((link, index) => <span key={index}>{link.label}{link.detail && <small>{displayValue(link.detail)}</small>}</span>)
       : required === 'Yes' ? <span className="focus-chip pickup-review">{missing}</span>
         : required === 'No' ? 'Not needed' : 'Not recorded'}</dd></div>
   }
@@ -77,7 +78,7 @@ function GuestArrangements({ guest }: { guest: Guest }) {
     {row('Room', 'Accommodation', guest.stayRequired, 'Not assigned')}
     {row('Pickup', 'Transportation', guest.transportRequired, 'Not arranged')}
     {followUps.length > 0 && <div><dt>Follow-up</dt><dd>{followUps.map((link, index) =>
-      <span key={index}>{link.label}{link.detail && <small>{link.detail}</small>}</span>)}</dd></div>}
+      <span key={index}>{link.label}{link.detail && <small>{displayValue(link.detail)}</small>}</span>)}</dd></div>}
   </dl>
 }
 
@@ -86,7 +87,7 @@ function GuestLinks({ guest }: { guest: Guest }) {
   return <details className="focus-completed">
     <summary>Room, pickup and follow-up ({guest.links.length})</summary>
     <ul>{guest.links.map((link, index) => <li key={index}><strong>{link.section}</strong> · {link.label}
-      {link.detail && ' · ' + link.detail}</li>)}</ul>
+      {link.detail && ' · ' + displayValue(link.detail)}</li>)}</ul>
   </details>
 }
 

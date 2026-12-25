@@ -21,6 +21,9 @@
 .wedding-sidebar .nav-group p { font-size: .8rem; letter-spacing: 0; text-transform: none; }
 /* The text font is taller than the system one: a list is kept as tall as the box beside it. */
 :is(.wedding-workspace, .professional-workspace, .wedding-entry) .focus-field select { padding-block: .3rem; }
+/* The site's footer under a planner page takes the planner's colours. */
+:is(.wedding-workspace, .professional-workspace, .wedding-entry) ~ .public-footer { font-family: Mukta, system-ui, sans-serif; border-color: #eddfd6; }
+:is(.wedding-workspace, .professional-workspace, .wedding-entry) ~ .public-footer a { color: #762747; }
 .guest-summary button { white-space: nowrap; }
 @media (max-width: 740px) {
   .wedding-workspace .guest-summary { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px; margin-inline: -4px; }

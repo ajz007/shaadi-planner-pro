@@ -1,3 +1,4 @@
+import { dayAndTime, displayDay } from './planFormat'
 import { useEffect, useRef, useState } from 'react'
 import type { Plan } from './Workspace'
 import type { Guest } from './WorkspaceGuests'
@@ -6,7 +7,7 @@ import { useWorkspaceData } from './WorkspaceData'
 import { WorkspaceGuestPage } from './WorkspaceGuestPage'
 import { weddingDay } from './GuestWeddingPage'
 import type { GuestPage, GuestTravel } from './GuestWeddingPage'
-import { RSVPHousehold, dateTime, householdStage, stageLabels, statusLabels } from './RSVPHousehold'
+import { RSVPHousehold, householdStage, stageLabels, statusLabels } from './RSVPHousehold'
 import type { FollowUp, Household, LinkAction, OrganizerInvitation, RSVPLink, Stage } from './RSVPHousehold'
 import { RSVPQueue } from './RSVPQueue'
 import { EmptyNotice, ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
@@ -135,7 +136,7 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
   const replies = data?.invitations ?? []
   const totals = functions.map(fn => {
     const invited = replies.filter(row => row.functionId === fn.id && !row.hiddenFromGuest)
-    return [fn.name, dateTime(wedding.timeZone).format(new Date(fn.startsAt)), invited.length,
+    return [fn.name, dayAndTime(wedding.timeZone).format(new Date(fn.startsAt)), invited.length,
       ...(['attending', 'pending', 'declined'] as const).map(status => invited.filter(row => row.status === status).length)]
   })
   const headings = ['Function', 'Starts', 'Invited', 'Attending', 'Awaiting reply', 'Declined']
@@ -196,7 +197,7 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
           {days.map(day => {
             const attending = new Set(replies.filter(row => !row.hiddenFromGuest && row.status === 'attending' &&
               weddingDay(row.startsAt, wedding.timeZone) === day).map(row => row.guestId))
-            return <p key={day}>{day} · {attending.size} {attending.size === 1 ? 'guest' : 'guests'}</p>
+            return <p key={day}>{displayDay(day)} · {attending.size} {attending.size === 1 ? 'guest' : 'guests'}</p>
           })}
         </details>
       </>}
@@ -208,7 +209,7 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
       {data.travel.map(row => <div className="focus-item" key={row.guestId}><span><strong>{row.guest}</strong>
         <small>{[row.arrivalDate ? 'Arrives ' + row.arrivalDate : 'Date pending', row.arrivalTime, row.departureDate && 'Leaves ' + row.departureDate,
           'Pickup ' + (row.pickup || 'pending'), 'Accommodation ' + (row.stay || 'pending')].filter(Boolean).join(' · ')}</small>
-        {row.updatedAt && <small>Updated {dateTime(wedding.timeZone).format(new Date(row.updatedAt))}</small>}</span>
+        {row.updatedAt && <small>Updated {dayAndTime(wedding.timeZone).format(new Date(row.updatedAt))}</small>}</span>
         <span className="focus-actions">
           {row.applied ? <small>Applied to the Guest List</small>
             : <button type="button" className="focus-secondary" disabled={busy || preview} onClick={() => void perform('', async () => {

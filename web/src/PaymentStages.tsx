@@ -1,11 +1,9 @@
-import { displayDay } from './financeLinks'
+import { displayDay, inr } from './planFormat'
 
 export type Stage = { label: string; amount: number; due: string }
 export type Due = { label: string; amount: number; left: number; due: string | null }
 export type StageInput = { label: string; amount: string; due: string }
 
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
-const inr = (paise: number) => money.format(paise / 100)
 const paise = (amount: string) => Math.round(Number(amount) * 100) || 0
 const maxStages = 12
 

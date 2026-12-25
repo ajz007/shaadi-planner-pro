@@ -1,9 +1,9 @@
 .couple-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 .couple-editor > div { min-width: 0; }
 .couple-editor .workspace-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
-.couple-editor-fact { min-width: 0; margin: 0; padding: .6rem 0 .9rem; border: 0; border-top: 1px solid #dadfd2; }
+.couple-editor-fact { min-width: 0; margin: 0; padding: .6rem 0 .9rem; border: 0; border-top: 1px solid var(--planner-line, #dadfd2); }
 .couple-editor-person h3 { margin: 1.1rem 0 0; }
-.couple-editor-preview > div { max-width: 26rem; max-height: 44rem; margin-top: .6rem; overflow: auto; border: 8px solid #20372f; border-radius: 1.75rem; background: #d1006c; }
+.couple-editor-preview > div { max-width: 26rem; max-height: 44rem; margin-top: .6rem; overflow: auto; border: 8px solid var(--planner-ink, #20372f); border-radius: 1.75rem; background: #d1006c; }
 @media (min-width: 1100px) {
   .couple-editor { grid-template-columns: minmax(0, 1fr) 25rem; align-items: start; }
   .couple-editor-preview { position: sticky; top: 1rem; }
@@ -11,7 +11,7 @@
 }
 :is(.couple-editor-link, .couple-editor-wishes) { margin-bottom: 1rem; }
 .couple-editor-wishes ul { margin: .6rem 0; padding: 0; list-style: none; }
-.couple-editor-wishes li { padding: .8rem 0; border-top: 1px solid #dadfd2; }
+.couple-editor-wishes li { padding: .8rem 0; border-top: 1px solid var(--planner-line, #dadfd2); }
 .couple-editor-wishes li > div { display: flex; flex-wrap: wrap; gap: .5rem; }
 .couple-editor-wish { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .couple-editor-option { display: flex; align-items: end; gap: .5rem; }
@@ -32,4 +32,4 @@
 .couple-editor-save > :not(button, span) { flex: 1 1 14rem; margin: 0; }
 @media (max-width: 740px) { .couple-editor-save { bottom: calc(4.3rem + env(safe-area-inset-bottom)); } }
 /* A field the browser jumps to must not land under the save bar. */
-.couple-editor form :is(input, textarea, select) { scroll-margin-block: 5rem 10rem; }
+.couple-editor form :is(input, textarea, select, button, summary) { scroll-margin-block: 5rem 10rem; }
