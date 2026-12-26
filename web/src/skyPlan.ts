@@ -6,6 +6,12 @@ const dayMinutes = 1440
 const midnight = (date: string) => Date.parse(date + 'T00:00:00Z') / 60_000
 export const minuteOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 
+/** A length as people write it, in minutes: "90", "90 min", "1 hour", "1.5 hours" or "1h 30m". Null when it isn't exact, like "about an hour". */
+export function minutesIn(text = '') {
+  const parts = /^(?:(\d+(?:\.\d+)?)\s*(?:h|hrs?|hours?))?\s*(?:(\d+)\s*(?:m|mins?|minutes?)?)?$/i.exec(text.trim())
+  return parts && Math.round(Number(parts[1] ?? 0) * 60 + Number(parts[2] ?? 0)) || null
+}
+
 /** An entry's part of one day. One that began the day before starts at midnight, and one that runs late stops there. */
 export function partOfDay(entry: ScheduleEntry, date: string) {
   const start = midnight(entry.date) + minuteOf(entry.time) - midnight(date)

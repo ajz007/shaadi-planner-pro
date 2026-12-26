@@ -4,6 +4,7 @@ import { PrintSection } from './PlanActions'
 import './schedule.css'
 import { EmptyNotice } from './Notices'
 import { Icon } from './Icons'
+import { minutesIn } from './skyPlan'
 
 const dayMinutes = 1440
 
@@ -19,6 +20,8 @@ export type ScheduleEntry = {
   duration: number | null
   required: string[] | null
   note?: string
+  // Who does a run-sheet activity: a vendor sees its time on their call sheet.
+  vendor?: string
 }
 
 function clock(time: string) {
@@ -40,8 +43,8 @@ export function scheduleEntries(functions: string[][], timeline: string[][]): Sc
   return [
     ...functions.map(([id, name, date, time, place, , , owner, , , duration, required]): ScheduleEntry =>
       ({ id, name, date, time: clock(time), place, owner, status: '', source: 'Function', duration: Number(duration) || null, required: requiredPeople(required) })),
-    ...timeline.map(([date, time, place, name, owner, , status, , duration, , required], index): ScheduleEntry =>
-      ({ id: 'run-' + index, name, date, time: clock(time), place, owner, status: status ?? '', source: 'Run sheet', duration: Number.parseInt(duration, 10) || null, required: requiredPeople(required) })),
+    ...timeline.map(([date, time, place, name, owner, vendor, status, , duration, , required], index): ScheduleEntry =>
+      ({ id: 'run-' + index, name, date, time: clock(time), place, owner, status: status ?? '', source: 'Run sheet', duration: minutesIn(duration), required: requiredPeople(required), vendor })),
   ].filter(entry => entry.time && /^\d{4}-\d{2}-\d{2}$/.test(entry.date))
 }
 

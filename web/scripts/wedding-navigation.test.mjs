@@ -467,6 +467,54 @@ try {
     problems.splice(0, problems.length, ...problems.filter(problem => !/409/.test(problem)))
     await dayView.getByRole('button', { name: 'Undo' }).click()
     await dayView.getByText('Receive flowers is back as it was.').waitFor()
+    // A length someone else saved meanwhile is kept when only the time was changed here.
+    const activities = () => page.evaluate(id => fetch('/api/workspace/weddings/' + id + '/planning').then(response => response.json()).then(plan => plan.timeline), id)
+    const activity = async title => (await activities()).find(row => row.fields[3] === title)
+    const saveFields = async (row, changes) => api(page, '/api/workspace/weddings/' + id + '/planning/timeline/' + row.id, {
+      ownerId: row.ownerId, functionId: row.functionId, revision: row.revision, fields: row.fields.map((value, index) => changes[index] ?? value) })
+    await skyCard('Receive flowers').click()
+    await details.getByRole('button', { name: '+15 min' }).click()
+    await details.getByText('If you shared a call sheet with Florist, it will show the change.').waitFor()
+    await saveFields(await activity('Receive flowers'), { 8: '40' })
+    await details.getByRole('button', { name: 'Save' }).click()
+    await details.getByRole('alert').waitFor()
+    assert.equal(await details.getByLabel('Length in minutes').inputValue(), '40')
+    // The message goes with the form.
+    const message = await details.getByRole('alert').innerText()
+    await details.getByRole('button', { name: 'Cancel' }).click()
+    assert.equal(await dayView.getByText(message).count(), 0)
+    problems.splice(0, problems.length, ...problems.filter(problem => !/409/.test(problem)))
+    // The clash says that a vendor may see the move. A length in words, as an import leaves it, survives every change and its undo.
+    await dayView.getByText('If you shared a call sheet with Florist, it will show the change.').waitFor()
+    for (const [words, shown] of [['1 hour', '11:00–12:00'], ['about an hour', '11:00']]) {
+      await saveFields(await activity('Receive flowers'), { 8: words })
+      await page.reload()
+      assert.match(await skyCard('Receive flowers').innerText(), new RegExp(shown + '(?!–)'))
+      const undone = async () => {
+        await dayView.getByRole('button', { name: 'Undo' }).click()
+        await dayView.getByText('Receive flowers is back as it was.').waitFor()
+        assert.deepEqual((await activity('Receive flowers')).fields.filter((_, index) => [1, 6, 8].includes(index)), ['11:00', 'Pending', words])
+      }
+      await skyCard('Receive flowers').click()
+      await details.getByRole('button', { name: 'Mark done' }).click()
+      await dayView.getByText('Receive flowers marked done.').waitFor()
+      assert.equal((await activity('Receive flowers')).fields[8], words)
+      await undone()
+      await skyCard('Receive flowers').click()
+      await details.getByRole('button', { name: '+15 min' }).click()
+      await details.getByRole('button', { name: 'Save' }).click()
+      await dayView.getByText('Receive flowers moved to 11:15.').waitFor()
+      assert.equal((await activity('Receive flowers')).fields[8], words)
+      await undone()
+      await skyCard('Receive flowers').click()
+      await details.getByRole('button', { name: '1.5 h', exact: true }).click()
+      await details.getByRole('button', { name: 'Save' }).click()
+      await dayView.getByText('Receive flowers saved.').waitFor()
+      assert.equal((await activity('Receive flowers')).fields[8], '90 min')
+      await undone()
+    }
+    await saveFields(await activity('Receive flowers'), { 5: '', 8: '45' })
+    await page.reload()
     if (name === 'desktop') {
       // Dropping a card asks before anything is saved.
       const box = await skyCard('Baraat').boundingBox()

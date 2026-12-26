@@ -12,6 +12,7 @@
 .sky-clashes li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .55rem .6rem .55rem 1rem; }
 .sky-clashes li + li { border-top: 1px solid rgb(255 255 255 / .3); }
 .sky-clashes li > span { flex: 1 1 14rem; }
+.sky-clashes small { display: block; font-size: .85rem; }
 .focus .sky-clashes button { border-color: #fff; border-radius: 2rem; background: #fff; color: #a3232b; }
 .focus .sky-clashes .is-quiet { border-color: rgb(255 255 255 / .6); background: transparent; color: #fff; }
 .sky-saved { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .6rem; }
@@ -37,6 +38,9 @@
 .focus .sky-card span:not(.focus-sr-only) { max-width: 100%; font-size: .85rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
 .focus .sky-card.is-function { border-color: #f2a71b; background: #762747; color: #fff6ec; }
 .sky-down .sky-card.is-function strong { font-size: 1.35rem; }
+/* Room for two lines of name and the time. */
+.focus .sky-card.is-short { gap: 0; padding-block: .25rem; }
+.focus .sky-card.is-short strong { font-size: 1.05rem; }
 .focus .sky-card.is-pickup { border-color: #8a5200; background: #ffd98a; }
 .focus .sky-card.is-done { border-color: #cbb6ac; background: #f3ece6; color: #5c4650; }
 .focus .sky-card.is-clash { border-color: #ff4d4d; box-shadow: 0 0 0 2px #fff; }

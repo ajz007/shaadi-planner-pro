@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dayRange, freeTime, overlaps, partOfDay, peopleUnknown, phoneSky, sideBySide, skyColours } from '../src/skyPlan.ts'
+import { dayRange, freeTime, minutesIn, overlaps, partOfDay, peopleUnknown, phoneSky, sideBySide, skyColours } from '../src/skyPlan.ts'
 
 const day = '2027-02-14'
 const entry = (id, time, duration, people = [], more = {}) =>
@@ -67,4 +67,10 @@ test('who is needed is open until a function is reviewed, or an activity has som
   assert.ok(peopleUnknown({ ...entry('a', '10:00', 60), required: null }))
   assert.ok(!peopleUnknown(entry('a', '10:00', 60)))
   assert.ok(!peopleUnknown({ ...entry('a', '10:00', 60), source: 'Run sheet', required: null, owner: 'x' }))
+})
+
+test('a length is read as people write it, and one that is not exact is left open', () => {
+  for (const [text, minutes] of [['90', 90], ['90 min', 90], ['1 hour', 60], ['2 hrs', 120], ['1.5 hours', 90], ['1h 30m', 90], ['1 hr 15 minutes', 75]])
+    assert.equal(minutesIn(text), minutes, text)
+  for (const text of ['', undefined, '0', 'about an hour', '2-3 hours', '1 day']) assert.equal(minutesIn(text), null, String(text))
 })

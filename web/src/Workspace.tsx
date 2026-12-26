@@ -244,21 +244,29 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     const activity = !preview && entry.source === 'Run sheet' && planning?.timeline?.[Number(entry.id.slice(4))]
     return activity ? { ...entry, id: 'run-' + activity.id } : entry
   })
-  async function saveEntry(id: string, { time, duration, status }: EntryChange) {
+  // Changes only what it is given, and returns what puts that back exactly as it was written.
+  async function saveEntry(id: string, { time, duration, status }: EntryChange): Promise<EntryChange> {
     const event = planning?.functions.find(event => event.id === id)
     const activity = planning?.timeline?.find(row => 'run-' + row.id === id)
     try {
-      if (event) await savePlanning('functions', id, {
-        name: event.name, venue: event.venue, placeId: event.placeId, people: event.people, items: event.items, familyOnly: event.familyOnly, revision: event.revision,
-        start: functionLocalTime(event.startsAt, wedding.timeZone).slice(0, 11) + time, duration,
-      })
-      else if (activity) {
+      if (event) {
+        const start = functionLocalTime(event.startsAt, wedding.timeZone)
+        await savePlanning('functions', id, {
+          name: event.name, venue: event.venue, placeId: event.placeId, people: event.people, items: event.items, familyOnly: event.familyOnly, revision: event.revision,
+          start: time === undefined ? start : start.slice(0, 11) + time, duration: duration === undefined ? event.duration : Number(duration) || null,
+        })
+        return { ...(time !== undefined && { time: start.slice(11) }), ...(duration !== undefined && { duration: event.duration }) }
+      }
+      if (activity) {
         const fields = [...activity.fields]
-        fields[1] = time
-        fields[8] = duration === null ? '' : String(duration)
+        if (time !== undefined) fields[1] = time
+        if (duration !== undefined) fields[8] = String(duration ?? '')
         if (status !== undefined) fields[6] = status
         await savePlanning('timeline', activity.id, { fields, ownerId: activity.ownerId, functionId: activity.functionId, revision: activity.revision })
-      } else throw new Error('That event is no longer in the plan.')
+        return { ...(time !== undefined && { time: activity.fields[1] }), ...(duration !== undefined && { duration: activity.fields[8] }),
+          ...(status !== undefined && { status: activity.fields[6] }) }
+      }
+      throw new Error('That event is no longer in the plan.')
     } catch (error) {
       // Someone else may have changed it first: show what is saved now, with the reason this wasn't.
       await request<Planning>(path + '/planning').then(setPlanning).catch(() => undefined)

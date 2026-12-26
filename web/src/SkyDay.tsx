@@ -14,6 +14,8 @@ import './sky-day.css'
 const fullDay = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const hours = (entry: ScheduleEntry) => entry.time + (entry.duration === null ? '' : '–' + clock(minuteOf(entry.time) + entry.duration))
 const list = (names: string[]) => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names.at(-1)
+// The board can't tell whether a call sheet was shared, so it says what happens if one was.
+const callSheetNote = (vendor: string) => 'If you shared a call sheet with ' + vendor + ', it will show the change.'
 const kind = (entry: ScheduleEntry) => isDone(entry) ? 'is-done' : entry.source === 'Function' ? 'is-function' : entry.source === 'Pickup' ? 'is-pickup' : ''
 
 // The day's pickups, from the Transportation page. One without a date and time has no place in a day.
@@ -51,7 +53,8 @@ function Skyline() {
     {temple(2, 44, 44)}{temple(50, 62, 72)}{temple(118, 38, 38)}{temple(162, 76, 80)}{temple(244, 50, 54)}</pattern></defs><rect width="100%" height="90" fill="url(#sky-temples)" /></svg>
 }
 
-export type EntryChange = { time: string; duration: number | null; status?: string }
+// What to change, and nothing else. A length is minutes, or the words it was written in when a change is undone.
+export type EntryChange = { time?: string; duration?: number | string | null; status?: string }
 
 type Card = { entry: ScheduleEntry; from: number; to: number; column: number; columns: number }
 
@@ -60,8 +63,8 @@ export function SkyDay({ planned, wedding, now, save, editHref, pickupsHref, per
   planned: ScheduleEntry[]; wedding: { id: string; name: string }
   // The wedding's local time, like 2027-02-14T18:30.
   now: string
-  // Saves a function's or an activity's time, length or status. Left out where nothing can be changed.
-  save?: (id: string, change: EntryChange) => Promise<void>
+  // Saves a function's or an activity's time, length or status, and returns the change that undoes it. Left out where nothing can be changed.
+  save?: (id: string, change: EntryChange) => Promise<EntryChange>
   editHref?: (id: string) => string; pickupsHref: string; personLabel: (id: string) => string
 }) {
   const { request } = useWorkspaceData()
@@ -132,11 +135,10 @@ export function SkyDay({ planned, wedding, now, save, editHref, pickupsHref, per
     setError('')
     setSaved(undefined)
     try {
-      await latestSave.current(entry.id, next)
+      const before = await latestSave.current(entry.id, next)
       const text = undoing ? entry.name + ' is back as it was.' : next.status !== undefined ? entry.name + (isDone({ ...entry, status: next.status }) ? ' marked done.' : ' marked not done.')
-        : next.time !== entry.time ? entry.name + ' moved to ' + next.time + '.' : entry.name + ' saved.'
-      const before = { time: entry.time, duration: entry.duration, ...(next.status !== undefined && { status: entry.status }) }
-      setSaved({ text, undo: undoing ? undefined : () => void change({ ...entry, ...next }, before, true) })
+        : next.time !== undefined ? entry.name + ' moved to ' + next.time + '.' : entry.name + ' saved.'
+      setSaved({ text, undo: undoing ? undefined : () => void change(entry, before, true) })
       return true
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not save the change.')
@@ -153,7 +155,7 @@ export function SkyDay({ planned, wedding, now, save, editHref, pickupsHref, per
   const card: DrawCard = ({ entry }, style, narrow, drag) => {
     const names = peopleIn(entry, personLabel)
     return <button type="button" key={entry.id} style={{ ...style, ...drag?.style }} {...drag?.handlers} onClick={() => { if (!drag?.moved()) show(entry.id) }}
-      className={['sky-card', kind(entry), clashing.has(entry.id) && 'is-clash', person && !names.includes(person) && 'is-faded'].filter(Boolean).join(' ')}>
+      className={['sky-card', kind(entry), Number(style.height) < 90 && 'is-short', clashing.has(entry.id) && 'is-clash', person && !names.includes(person) && 'is-faded'].filter(Boolean).join(' ')}>
       <strong>{isDone(entry) && '✓ '}{entry.name}</strong>
       <span>{drag?.time ? 'Move to ' + drag.time : entry.date === date ? hours(entry) : 'Since ' + entry.time + ' the day before'}{entry.note ? ' · ' + entry.note : !narrow && entry.place && ' · ' + entry.place}</span>
       {clashing.has(entry.id) && <span className="focus-sr-only">Clashes with another event</span>}
@@ -168,15 +170,16 @@ export function SkyDay({ planned, wedding, now, save, editHref, pickupsHref, per
       <div className="sky-bar">
         <h2>{fullDay.format(new Date(date + 'T00:00:00Z'))}</h2>
         {days.length > 1 && <div className="sky-chips" ref={dayRow} role="group" aria-label="Day">{days.map(day =>
-          <button type="button" key={day} aria-pressed={day === date} onClick={() => setDay(day)}>{day === today ? 'Today' : showDate(day)}</button>)}</div>}
+          <button type="button" key={day} aria-pressed={day === date} onClick={() => { setDay(day); setError('') }}>{day === today ? 'Today' : showDate(day)}</button>)}</div>}
         {people.length > 0 && <div className="sky-chips" role="group" aria-label="Follow a person"><span aria-hidden="true">Follow</span>{people.map(name =>
           <button type="button" key={name} aria-pressed={name === person} onClick={() => setPerson(name === person ? '' : name)}>{name}</button>)}</div>}
       </div>
       <NowLine entries={planned} now={now} />
       <div role="status">
         {clashes.length > 0 && <ul className="sky-clashes">{clashes.map(({ a, b, shared }) => <li key={a.id + b.id}>
-          <span><strong>{list(shared)}</strong> {shared.length > 1 ? 'are' : 'is'} down for {a.name} and {b.name} at the same time.</span>
-          {fixes.has(a.id + b.id) && <button type="button" disabled={busy} onClick={() => { const { entry, time } = fixes.get(a.id + b.id)!; void change(entry, { time, duration: entry.duration }) }}>
+          <span><strong>{list(shared)}</strong> {shared.length > 1 ? 'are' : 'is'} down for {a.name} and {b.name} at the same time.
+            {fixes.get(a.id + b.id)?.entry.vendor && <small>{callSheetNote(fixes.get(a.id + b.id)!.entry.vendor!)}</small>}</span>
+          {fixes.has(a.id + b.id) && <button type="button" disabled={busy} onClick={() => { const { entry, time } = fixes.get(a.id + b.id)!; void change(entry, { time }) }}>
             Move {fixes.get(a.id + b.id)!.entry.name} to {fixes.get(a.id + b.id)!.time}</button>}
           <button type="button" className="is-quiet" onClick={() => show(b.id)}>See {b.name}</button></li>)}</ul>}
         <p className="sky-summary">{visible.length} {visible.length === 1 ? 'event' : 'events'}
@@ -197,7 +200,7 @@ export function SkyDay({ planned, wedding, now, save, editHref, pickupsHref, per
           entry.duration === null ? entry.source === 'Pickup' ? '' : 'Unknown' : entry.duration + ' min', entry.place, peopleIn(entry, personLabel).join(', ')])} />
     </section>
     {current && <EventDetails key={current.id + open.time} entry={current} people={peopleIn(current, personLabel)} startAt={open.time} busy={busy} error={error}
-      close={() => { setOpen({ id: '', time: '' }); setFilling(false) }}
+      close={() => { setError(''); setOpen({ id: '', time: '' }); setFilling(false) }}
       othersFor={draft => overlaps([draft, ...visible.filter(entry => entry !== current)], personLabel).filter(pair => pair.a === draft).map(pair => ({ entry: pair.b, shared: pair.shared }))}
       save={save && current.source !== 'Pickup' ? async next => {
         if (!await change(current, next)) return
@@ -342,15 +345,17 @@ function EventDetails({ entry, people, othersFor, startAt, save, busy, error, ed
   const heading = useRef<HTMLHeadingElement>(null)
   // The name first, so a phone doesn't open its keyboard or clock before anyone asks.
   useEffect(() => { dialog.current?.showModal(); heading.current?.focus() }, [])
-  const [time, setTime] = useState(startAt || entry.time)
-  const [length, setLength] = useState(entry.duration === null ? '' : String(entry.duration))
+  // Only what was edited here. The rest follows the plan, so a change someone else saved meanwhile is shown and kept.
+  const [newTime, setTime] = useState(startAt || undefined)
+  const [newLength, setLength] = useState<string>()
+  const time = newTime ?? entry.time, length = newLength ?? String(entry.duration ?? '')
   const duration = Number(length) || null
   const changed = time !== entry.time || duration !== entry.duration
   const draft = changed && time ? { ...entry, time, duration } : entry
   const step = (minutes: number) => setTime(clock(Math.max(0, Math.min(1425, minuteOf(time || entry.time) + minutes))))
   return <dialog className="sky-details" ref={dialog} aria-labelledby="sky-details-name" onClose={close}
     onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
-    <form onSubmit={event => { event.preventDefault(); if (changed) void save?.({ time, duration }) }}>
+    <form onSubmit={event => { event.preventDefault(); if (changed) void save?.({ ...(time !== entry.time && { time }), ...(duration !== entry.duration && { duration }) }) }}>
       <h2 id="sky-details-name" ref={heading} tabIndex={-1}>{entry.name}</h2>
       <p><strong>{showDate(entry.date)} · {hours(draft)}</strong>{draft.duration === null && entry.source !== 'Pickup' && ' · length not set'}</p>
       <p>{entry.place || 'Place not set'}</p>
@@ -366,12 +371,13 @@ function EventDetails({ entry, people, othersFor, startAt, save, busy, error, ed
           {lengths.map(minutes => <button type="button" className="focus-secondary" key={minutes} aria-pressed={duration === minutes} onClick={() => setLength(String(minutes))}>
             {minutes < 60 ? minutes + ' min' : minutes / 60 + ' h'}</button>)}</div>
         {entry.source === 'Function' && time !== entry.time && <p className="focus-note">Guests with this function on their links will see the new time.</p>}
+        {changed && entry.vendor && <p className="focus-note">{callSheetNote(entry.vendor)}</p>}
       </fieldset>}
       <ErrorNotice>{error}</ErrorNotice>
       <div className="focus-actions">
         {save && changed && <button disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>}
         {save && !changed && entry.source === 'Run sheet' && <button type="button" disabled={busy}
-          onClick={() => void save({ time: entry.time, duration: entry.duration, status: isDone(entry) ? 'Pending' : 'Done' })}>{isDone(entry) ? 'Mark not done' : 'Mark done'}</button>}
+          onClick={() => void save({ status: isDone(entry) ? 'Pending' : 'Done' })}>{isDone(entry) ? 'Mark not done' : 'Mark done'}</button>}
         {edit && <a className="focus-secondary" href={edit.href}>{edit.label}</a>}
         <button type="button" className={save ? 'focus-secondary' : undefined} onClick={() => dialog.current?.close()}>{changed ? 'Cancel' : 'Close'}</button>
       </div>
