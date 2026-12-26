@@ -7,7 +7,8 @@ import { localDay, needsReply, shownDate, WorkspaceGuests } from './WorkspaceGue
 import type { Guest } from './WorkspaceGuests'
 import { waitingInvitation } from './invitationStart'
 import { focusLink, PlanningSection } from './FocusPages'
-import { ScheduleChart, scheduleEntries } from './ScheduleBoard'
+import { scheduleEntries } from './ScheduleBoard'
+import { SkyDay } from './SkyDay'
 import { WorkspaceTransport } from './WorkspaceTransport'
 import { RoomPlanner } from './RoomPlanner'
 import { WorkspaceLogistics } from './WorkspaceLogistics'
@@ -360,13 +361,13 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
             editId={activityEdit} save={savePlanning} workbookView={workbookView} functionsHref={href('Functions & Events')} />
       )
       : section === 'Schedule Board' ? <>
+        {planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice> : !planning ? <LoadingNotice>Loading the wedding plan…</LoadingNotice>
+          : <SkyDay key={wedding.id} planned={scheduleEntries(functionRows, timeline)} wedding={wedding} now={now}
+            editHref={preview ? undefined : scheduleEditLink} pickupsHref={href('Transportation')}
+            personLabel={id => people.find(person => person.id === id)?.name ?? id} />}
         <p><a href={href('Functions & Events')}>{preview ? 'View functions and required people' : 'Edit functions and required people'}</a>
           {' · '}<a href={href('Places')}>{preview ? 'View places' : 'Manage places'}</a>
           {' · '}<a href={href('Wedding Timeline')}>{preview ? 'View wedding timeline' : 'Open wedding-day run sheet'}</a></p>
-        {planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice> : !planning ? <LoadingNotice>Loading the wedding plan…</LoadingNotice>
-          : <ScheduleChart actual={scheduleEntries(functionRows, timeline)} weddingName={wedding.name} now={now}
-            editHref={preview ? undefined : scheduleEditLink}
-            personLabel={id => people.find(person => person.id === id)?.name ?? id} />}
       </>
       : section === 'Wedding Day' ? (
         organizer && planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice>

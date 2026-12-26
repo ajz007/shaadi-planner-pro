@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { dayRange, overlaps, partOfDay, sideBySide, skyColours } from '../src/skyPlan.ts'
+
+const day = '2027-02-14'
+const entry = (id, time, duration, people = [], more = {}) =>
+  ({ id, name: id, date: day, time, place: '', owner: '', status: '', source: 'Function', duration, required: people, ...more })
+const label = id => id
+
+test('a clash names the people both events need, required or looking after it', () => {
+  const [pair] = overlaps([entry('sangeet', '19:00', 180, ['aarav', 'meera']), entry('sound', '19:30', 60, [], { owner: 'aarav' })], label)
+  assert.deepEqual(pair.shared, ['aarav'])
+  assert.deepEqual(overlaps([entry('a', '19:00', 60, ['x']), entry('b', '20:00', 60, ['x'])], label), [])
+})
+
+test('an event without a length counts from its start, and a finished one never clashes', () => {
+  const sangeet = entry('sangeet', '19:00', 180, ['x'])
+  assert.equal(overlaps([sangeet, entry('call', '20:00', null, ['x'])], label).length, 1)
+  assert.equal(overlaps([sangeet, entry('call', '22:00', null, ['x'])], label).length, 0)
+  assert.equal(overlaps([sangeet, entry('call', '20:00', null, ['x'], { status: 'Done' })], label).length, 0)
+})
+
+test('an event past midnight fills the end of one day and the start of the next', () => {
+  const late = entry('party', '22:00', 240)
+  assert.deepEqual(partOfDay(late, day), { from: 1320, to: 1440 })
+  assert.deepEqual(partOfDay(late, '2027-02-15'), { from: 0, to: 120 })
+})
+
+test('the sky stays inside the day and never gets too short', () => {
+  assert.deepEqual(dayRange([{ from: 0, to: 30 }]), { from: 0, to: 360 })
+  assert.deepEqual(dayRange([{ from: 600, to: 1320 }]), { from: 540, to: 1440 })
+  assert.equal(dayRange([{ from: 1380, to: 1440 }]).to, 1440)
+})
+
+test('cards that would cover each other share the width', () => {
+  const columns = (spans, room) => sideBySide(spans, room).map(card => [card.column, card.columns])
+  assert.deepEqual(columns([{ from: 0, to: 60 }, { from: 60, to: 120 }], 50), [[0, 1], [0, 1]])
+  assert.deepEqual(columns([{ from: 0, to: 60 }, { from: 30, to: 90 }, { from: 200, to: 260 }], 50), [[0, 2], [1, 2], [0, 1]])
+  assert.deepEqual(columns([{ from: 0, to: 0 }, { from: 30, to: 30 }], 50), [[0, 2], [1, 2]])
+})
+
+test('a short range still has the colours on both sides of it', () => {
+  assert.ok(skyColours(600, 660, String).split(', ').length >= 2)
+})

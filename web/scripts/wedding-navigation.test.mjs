@@ -397,7 +397,7 @@ try {
     await planner.getByRole('button', { name: 'Close plans' }).click()
     assert.equal(await planner.locator('article').count(), 2)
 
-    // The schedule opens on today with what is on now and next; each event shows its own overlaps.
+    // The schedule opens on today with what is on now and next; a person needed twice is named, and each event shows its own overlaps.
     const organizer = (await page.evaluate(id => fetch('/api/workspace/weddings/' + id).then(response => response.json()), id)).people[0]
     const addPlan = (kind, values) => api(page, '/api/workspace/weddings/' + id + '/planning/' + kind + '/new', values)
     const event = (title, start, duration, people) => addPlan('functions', { name: title, venue: title + ' lawn', start, placeId: '', duration, people, items: [],
@@ -408,36 +408,50 @@ try {
     await addPlan('timeline', { fields: ['2027-02-10', '11:00', 'Gate 2', 'Receive flowers', '', '', 'Pending', '', '45', ''], ownerId: organizer.id, functionId: '', revision: 0 })
     await page.clock.setFixedTime(new Date('2027-02-10T10:30:00+05:30'))
     await open('/schedule-board'); await title('Schedule Board').waitFor()
-    const nowNext = page.getByRole('region', { name: 'Now and next' }), dayView = page.getByRole('region', { name: 'Day view' })
-    await nowNext.getByRole('heading', { name: 'Haldi' }).waitFor()
-    assert.match(await nowNext.innerText(), /On now\s+Haldi\s+Today · 10:00–11:30\s+Haldi lawn\s+Next · in 30 min\s+Receive flowers\s+Today · 11:00–11:45\s+Gate 2/)
-    assert.deepEqual(await dayView.getByRole('heading').allInnerTexts(), ['Haldi', 'Receive flowers', 'Baraat'])
-    await dayView.getByText('3 events · 2 overlapping').waitFor()
-    const row = title => dayView.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) })
-    assert.match(await row('Haldi').innerText(), new RegExp(organizer.name + ' also down for Receive flowers, 11:00–11:45'))
-    assert.ok(!/also down|Same time/.test(await row('Baraat').innerText()))
-    // Printing from the browser's menu gives the day's table, also while the board is folded.
+    const skyNow = page.getByRole('group', { name: 'Now and next' }), dayView = page.getByRole('region', { name: 'Day view' })
+    await skyNow.getByText('On now: Haldi').waitFor()
+    assert.match(await skyNow.innerText(), /On now: Haldi\s+Next, in 30 min: Receive flowers$/)
+    const skyCard = title => dayView.getByRole('group', { name: 'Sky for Wednesday, 10 February' }).getByRole('button', { name: title })
+    for (const [title, detail] of [['Haldi', '10:00–11:30'], ['Receive flowers', '11:00–11:45'], ['Baraat', '17:00–18:00']])
+      assert.match(await skyCard(title).innerText(), new RegExp(detail))
+    await dayView.getByText(organizer.name + ' is down for Haldi and Receive flowers at the same time.').waitFor()
+    const details = page.getByRole('dialog')
+    await skyCard('Haldi').click()
+    assert.match(await details.innerText(), new RegExp('Haldi lawn[^]*' + organizer.name + ' is also down for Receive flowers, 11:00–11:45'))
+    await details.getByRole('button', { name: 'Close' }).click()
+    await skyCard('Baraat').click()
+    assert.ok(!/also down|Same time/.test(await details.innerText()))
+    await page.keyboard.press('Escape')
+    await details.waitFor({ state: 'detached' })
+    // Following one person fades what they aren't needed for.
+    await dayView.getByRole('group', { name: 'Follow a person' }).getByRole('button', { name: organizer.name }).click()
+    assert.ok(await skyCard('Baraat').evaluate(button => button.classList.contains('is-faded')))
+    assert.ok(!await skyCard('Haldi').evaluate(button => button.classList.contains('is-faded')))
+    // Printing from the browser's menu gives the day's table.
     await page.emulateMedia({ media: 'print' })
     assert.ok(await page.locator('.section-print td', { hasText: 'Receive flowers' }).isVisible(), name + ': the schedule prints blank')
     await page.emulateMedia({ media: null })
     // Something done no longer clashes with anything.
     await addPlan('timeline', { fields: ['2027-02-10', '17:15', 'Gate 1', 'Band arrives', '', '', 'Done', '', '30', ''], ownerId: '', functionId: '', revision: 0 })
     await page.reload()
-    await row('Band arrives').getByText('Done').waitFor()
-    await dayView.getByText('4 events · 2 overlapping').waitFor()
+    await dayView.getByRole('button', { name: '✓ Band arrives' }).waitFor()
+    await dayView.getByText('4 events').waitFor()
+    assert.equal(await dayView.getByText(/is down for/).count(), 1)
     // Just before midnight, something soon after it is hours away, not only tomorrow.
     await page.clock.setFixedTime(new Date('2027-02-10T23:30:00+05:30'))
     await page.reload()
-    await nowNext.getByText('Next · in 11 h 30 min').waitFor()
+    await skyNow.getByText('Next, in 11 h 30 min: Brunch').waitFor()
     await page.clock.setFixedTime(new Date('2027-02-10T10:30:00+05:30'))
     await page.reload()
-    await nowNext.getByRole('heading', { name: 'Haldi' }).waitFor()
-    // The wide board stays open on a computer and folds away on a phone.
-    assert.equal(await page.getByRole('heading', { name: 'See the day side by side' }).isVisible(), name === 'desktop')
-    await dayView.getByRole('button', { name: 'Next day' }).click()
-    await dayView.getByRole('heading', { name: 'Brunch' }).waitFor()
-    await dayView.getByText('1 event · no overlaps found').waitFor()
+    await skyNow.getByText('On now: Haldi').waitFor()
+    // A computer shows a row for each place; a phone shows one day downwards.
+    assert.equal(await dayView.getByRole('heading', { name: 'Baraat lawn' }).isVisible(), name === 'desktop')
+    await dayView.getByRole('group', { name: 'Day', exact: true }).getByRole('button', { name: 'Thu, 11 Feb' }).click()
+    await dayView.getByRole('button', { name: 'Brunch' }).waitFor()
+    // The day's pickup is on the board too.
+    await dayView.getByText('2 events · nothing overlaps · 1 pickup without a confirmed driver').waitFor()
 
+    const nowNext = page.getByRole('region', { name: 'Now and next' })
     // The wedding day itself: what is on, what still needs someone, and who to call.
     const guestAt = (values) => api(page, '/api/workspace/weddings/' + id + '/guests', { name: '', phone: '', household: 'Day family', side: 'Groom', rsvp: 'Confirmed',
       arrivalDate: '2027-02-10', arrivalTime: '', arrivalMode: 'Train', transportRequired: 'No', stayRequired: 'No', revision: 0, ...values })

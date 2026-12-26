@@ -1,0 +1,69 @@
+/* The Schedule Board: a day under its own sky. */
+.sky-day { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.sky-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.sky-bar h2 { margin: 0; font: 400 1.7rem/1.2 var(--planner-heading); color: var(--planner-strong); }
+.sky-next { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; margin: .7rem 0 0; }
+.sky-next p { margin: 0; }
+.sky-chips { position: relative; display: flex; align-items: center; gap: .5rem; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
+.sky-chips > span { color: var(--planner-muted); }
+.focus .sky-chips button { flex: none; border-radius: 2rem; padding-inline: 1rem; border-color: var(--planner-button-line); background: var(--planner-surface); color: var(--planner-strong); font-weight: 500; }
+.focus .sky-chips button[aria-pressed="true"] { border-color: var(--planner-strong); background: var(--planner-strong); color: #fff6ec; font-weight: 600; }
+.sky-clashes { list-style: none; margin: .8rem 0 0; padding: 0; border-radius: .9rem; overflow: hidden; background: #a3232b; color: #fff; }
+.sky-clashes li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .55rem .6rem .55rem 1rem; }
+.sky-clashes li + li { border-top: 1px solid rgb(255 255 255 / .3); }
+.sky-clashes li > span { flex: 1 1 14rem; }
+.focus .sky-clashes button { border-color: #fff; border-radius: 2rem; background: #fff; color: #a3232b; }
+.sky-summary { margin: .7rem 0; color: var(--planner-muted); }
+
+.sky { position: relative; overflow: hidden; }
+.sky-down { border-radius: 1.1rem; margin-bottom: 1rem; }
+.sky i { display: block; }
+.sky-sun { position: absolute; width: 76px; height: 76px; border-radius: 50%; background: #ffe08a; box-shadow: 0 0 0 20px rgb(255 243 196 / .45); }
+.sky-down .sky-sun { right: 34px; }
+.sky-sun.is-low { width: 96px; height: 96px; background: #ffd36e; box-shadow: 0 0 0 24px rgb(255 211 110 / .28); }
+.sky-line { position: absolute; left: 0; bottom: 0; display: block; color: #2a1433; }
+.sky-hour { position: absolute; font-size: .85rem; font-weight: 600; line-height: 1.25rem; color: #30202a; }
+.sky-hour.is-night { color: #fff1dc; }
+.sky-stars { position: absolute; left: 0; right: 0; background: radial-gradient(circle, #fff1c9 1px, transparent 1.6px) 12px 18px / 97px 83px, radial-gradient(circle, #fff1c9 1px, transparent 1.4px) 60px 52px / 131px 119px; opacity: .8; }
+.sky-down .sky-hour { left: .6rem; transform: translateY(-50%); }
+.sky-garland { position: absolute; left: 58px; top: 0; bottom: 0; width: 16px; background: radial-gradient(circle, #d96a10 30%, #f7b52c 36% 64%, transparent 70%) 0 0 / 16px 16px repeat-y; }
+.sky-cards { position: absolute; inset: 0 .5rem 0 84px; }
+.focus .sky-card { position: absolute; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .1rem; min-height: 0; padding: .45rem .7rem;
+  border: 2px solid #762747; border-radius: .9rem; background: #fffaf3; color: #30202a; font-weight: 400; text-align: left; overflow: hidden; box-shadow: 0 3px 0 rgb(30 12 30 / .22); }
+.focus .sky-card strong { max-width: 100%; font: 400 1.1rem/1.15 var(--planner-heading); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; }
+.focus .sky-card span:not(.focus-sr-only) { max-width: 100%; font-size: .85rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
+.focus .sky-card.is-function { border-color: #f2a71b; background: #762747; color: #fff6ec; }
+.sky-down .sky-card.is-function strong { font-size: 1.35rem; }
+.focus .sky-card.is-pickup { border-color: #8a5200; background: #ffd98a; }
+.focus .sky-card.is-done { border-color: #cbb6ac; background: #f3ece6; color: #5c4650; }
+.focus .sky-card.is-clash { border-color: #ff4d4d; box-shadow: 0 0 0 2px #fff; }
+.focus .sky-card.is-faded { opacity: .5; }
+.focus .sky-card:focus-visible { outline: 3px solid #fff; outline-offset: -5px; opacity: 1; }
+.sky-now { position: absolute; pointer-events: none; }
+.sky-now span { padding: 0 .45rem; border-radius: 1rem; background: #fff; color: #762747; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.sky-down .sky-now { left: 0; right: 0; border-top: 2px solid #fff; }
+.sky-down .sky-now svg { position: absolute; left: 51px; top: -22px; }
+.sky-down .sky-now span { position: absolute; right: .5rem; top: -.75rem; }
+
+.sky-across { display: grid; grid-template-columns: 9rem minmax(0, 1fr); margin-bottom: 1rem; border-radius: 1.1rem; overflow: hidden; background: var(--planner-surface); }
+.sky-places { position: relative; }
+.sky-places h3 { position: absolute; inset-inline: 0; display: flex; align-items: center; margin: 0; padding: 0 .75rem; font: 400 1.05rem/1.2 var(--planner-heading); color: var(--planner-strong); overflow: hidden; }
+.sky-scroll { overflow-x: auto; }
+.sky-across .sky-hour { top: .7rem; padding-left: .3rem; }
+.sky-across .sky-hour::before { content: ''; position: absolute; left: 0; top: 0; height: 200rem; width: 1px; background: rgb(255 255 255 / .3); }
+.sky-lane { position: absolute; inset-inline: 0; background: rgb(255 255 255 / .16); }
+.sky-thread { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sky-thread path { fill: none; stroke: #8a3d00; stroke-width: 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sky-thread path + path { stroke: #ffc33d; stroke-width: 6; stroke-dasharray: 1 9; }
+.sky-across .sky-now { top: 0; bottom: 0; border-left: 2px solid #fff; }
+.sky-across .sky-now svg { position: absolute; left: -16px; bottom: 2px; }
+.sky-across .sky-now span { position: absolute; left: 4px; bottom: 34px; }
+
+.sky-details { width: min(30rem, 100%); max-width: 100%; margin: auto; padding: 0; border: 0; border-radius: 1.2rem; background: var(--planner-surface, #fffdfa); color: var(--planner-ink, #30202a); }
+.sky-details::backdrop { background: rgb(26 12 30 / .55); }
+.sky-details > div { padding: 1.2rem; }
+.sky-details h2 { margin: 0 0 .3rem; font: 400 1.6rem/1.2 var(--planner-heading); color: var(--planner-strong); }
+.sky-details p { margin: .3rem 0; }
+.sky-details .focus-actions { margin-top: 1rem; }
+.sky-alert { padding: .4rem .7rem; border-radius: .6rem; background: #a3232b; color: #fff; }
+@media (max-width: 740px) { .sky-details { margin: auto 0 0; border-radius: 1.2rem 1.2rem 0 0; } }

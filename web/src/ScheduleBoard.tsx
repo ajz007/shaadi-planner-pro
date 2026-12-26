@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import { usePlan } from './PlanData'
 import { PrintSection } from './PlanActions'
 import './schedule.css'
-import { ScheduleDay } from './ScheduleDay'
 import { EmptyNotice } from './Notices'
 import { Icon } from './Icons'
 
@@ -16,9 +15,10 @@ export type ScheduleEntry = {
   place: string
   owner: string
   status: string
-  source: 'Function' | 'Run sheet'
+  source: 'Function' | 'Run sheet' | 'Pickup'
   duration: number | null
   required: string[] | null
+  note?: string
 }
 
 function clock(time: string) {
@@ -66,16 +66,11 @@ export function ScheduleBoard() {
   }} />
 }
 
-export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, personLabel = value => value }: {
-  actual: ScheduleEntry[]; weddingName?: string; saveEntry?: (entry: ScheduleEntry) => void
-  // The wedding's local time, like 2027-02-14T18:30. With it, the day view comes first and the board folds away on phones.
-  now?: string
-  editHref?: (id: string) => string; personLabel?: (id: string) => string
-}) {
+function ScheduleChart({ actual, saveEntry }: { actual: ScheduleEntry[]; saveEntry: (entry: ScheduleEntry) => void }) {
   const [scenario, setScenario] = useState<ScheduleEntry[]>()
   const entries = scenario ?? actual
   const people = [...new Set(['Aarav', 'Meera', ...entries.map(entry => entry.owner).filter(Boolean)])].sort()
-  const [selectedDate, setDate] = useState(saveEntry ? '2027-02-14' : '')
+  const [selectedDate, setDate] = useState('2027-02-14')
   const [selected, setSelected] = useState<string>()
   const [draft, setDraft] = useState<ScheduleEntry>()
   const editor = useRef<HTMLElement>(null)
@@ -83,9 +78,7 @@ export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, p
     if (entry.duration === null || start(entry) + entry.duration <= startOf(entry.date) + dayMinutes) return []
     return [new Date((startOf(entry.date) + dayMinutes) * 60_000).toISOString().slice(0, 10)]
   })])].sort()
-  const today = now?.slice(0, 10) ?? ''
-  // Open on today, or the next day with anything on it.
-  const date = days.includes(selectedDate) ? selectedDate : (now && (days.find(day => day >= today) ?? days.at(-1))) || days[0] || '2027-02-14'
+  const date = days.includes(selectedDate) ? selectedDate : days[0] || '2027-02-14'
   const day = startOf(date)
   const visible = entries.filter(entry => entry.date === date ||
     (entry.duration !== null && start(entry) < day && start(entry) + entry.duration > day))
@@ -119,30 +112,29 @@ export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, p
       setScenario(scenario.map(item => item.id === entry.id ? entry : item))
       return
     }
-    saveEntry?.(entry)
+    saveEntry(entry)
   }
 
-  const [boardOpen] = useState(() => window.matchMedia('(min-width: 741px)').matches)
   if (!days.length) return <EmptyNotice>No functions or activities with a scheduled date and time yet.</EmptyNotice>
 
-  const print = <PrintSection title="Schedule Board" weddingName={weddingName} filters={showDate(date) + (scenario ? ' · Example scenario' : '')}
+  const print = <PrintSection title="Schedule Board" filters={showDate(date) + (scenario ? ' · Example scenario' : '')}
         columns={['Event', 'Source', 'Start', 'Duration', 'Venue', 'Required people']}
         records={visible.map(entry => [entry.name, entry.source, entry.date === date ? entry.time : 'Continues after midnight',
           entry.duration === null ? 'Unknown' : entry.duration + ' min', entry.place,
-          entry.required === null ? 'Needs review' : entry.required.map(personLabel).join(', ') || 'None'])} />
-  const board = <>
+          entry.required === null ? 'Needs review' : entry.required.join(', ') || 'None'])} />
+  return <div className="schedule-board">
     <section className="focus-card">
       <div className="focus-heading">
         <h2>See the day side by side</h2>
-        {!now && <label className="focus-field">Schedule date<select value={date} onChange={event => {
+        <label className="focus-field">Schedule date<select value={date} onChange={event => {
           setDate(event.target.value)
           setDraft(undefined)
           setSelected(undefined)
-        }}>{days.map(value => <option key={value} value={value}>{showDate(value)}</option>)}</select></label>}
+        }}>{days.map(value => <option key={value} value={value}>{showDate(value)}</option>)}</select></label>
       </div>
-      <p>Functions and run-sheet activities share one time axis.{saveEntry ? ' Select a row to try a new time or review who must be there.' : ' This view shows saved times and imported durations.'}</p>
+      <p>Functions and run-sheet activities share one time axis. Select a row to try a new time or review who must be there.</p>
       {scenario && <p className="focus-note"><strong>Example scenario.</strong> Changes here stay separate from the current plan.</p>}
-      {!now && print}
+      {print}
       <p className="focus-note">Bars show known durations. A diamond marks a start with no duration. Workbook owners are shown separately from required attendees.</p>
       <div className="schedule-scroll" tabIndex={0} role="region" aria-label="Day timeline, scroll horizontally for later hours">
         <div className="schedule-plot">
@@ -152,8 +144,7 @@ export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, p
             const offset = Math.max(left, start(entry) - day)
             const end = Math.min(right, start(entry) - day + (entry.duration ?? 0))
             const clash = conflicts.some(pair => pair.a.id === entry.id || pair.b.id === entry.id)
-            const Row = saveEntry ? 'button' : 'div'
-            return <Row key={entry.id} className="schedule-row" aria-pressed={saveEntry ? selected === entry.id : undefined} onClick={saveEntry ? () => edit(entry) : undefined}>
+            return <button key={entry.id} className="schedule-row" aria-pressed={selected === entry.id} onClick={() => edit(entry)}>
               <span className="schedule-name"><strong>{entry.name}</strong>
                 <small>{entry.source} · {entry.date === date ? entry.time : 'Continues after midnight'}</small>
                 <small>{entry.duration === null ? 'Duration missing' : `${entry.duration} min`} · {entry.place}</small></span>
@@ -162,38 +153,36 @@ export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, p
                 <i className={'schedule-block ' + (entry.duration === null ? 'schedule-point' : '') + (clash ? ' schedule-clash' : '')}
                   style={{ left: scale(offset), width: entry.duration === null ? undefined : ((end - offset) / (right - left) * 100) + '%' }} />
               </span>
-            </Row>
+            </button>
           })}
         </div>
       </div>
-      {saveEntry && <button className="focus-secondary schedule-example" onClick={() => {
+      <button className="focus-secondary schedule-example" onClick={() => {
         setDate('2027-02-14')
         setScenario(actual.map(entry => entry.id === 'F002' ? { ...entry, time: '19:00', duration: 120, required: ['Aarav'] }
           : entry.id === 'run-2' ? { ...entry, time: '19:00', duration: 60, required: ['Aarav'] } : entry))
         setDraft(undefined)
         setSelected(undefined)
-      }}>Try an example conflict</button>}
+      }}>Try an example conflict</button>
       {scenario && <button className="focus-secondary schedule-example" onClick={() => {
         setScenario(undefined); setDate('2027-02-14'); setDraft(undefined); setSelected(undefined)
       }}>Back to current plan</button>}
     </section>
 
-    <div className={saveEntry ? 'schedule-panels' : undefined}>
+    <div className="schedule-panels">
       <section className="focus-card">
         <h2>Overlap check</h2>
         <p role="status"><strong>{conflicts.length} confirmed people {conflicts.length === 1 ? 'conflict' : 'conflicts'}</strong> · {incomplete} {incomplete === 1 ? 'entry needs' : 'entries need'} duration or attendance details</p>
         {incomplete > 0 && <p className="focus-note">Entries with missing durations can’t be checked for overlap. Entries without reviewed attendance can still overlap, but the planner can’t rule out a people conflict.</p>}
         {pairs.length === 0 && <p>No overlap found among entries with known durations for this day.</p>}
         {pairs.map(({ a, b, from, to, shared, unchecked }) => <div className="schedule-pair" key={a.id + ':' + b.id}>
-          <strong>{shared.length ? shared.map(personLabel).join(', ') + ' needed in both' : unchecked ? 'Parallel · attendance needs review' : 'Parallel · no shared required people'}</strong>
+          <strong>{shared.length ? shared.join(', ') + ' needed in both' : unchecked ? 'Parallel · attendance needs review' : 'Parallel · no shared required people'}</strong>
           <p>{a.name} + {b.name} · {hourLabel(from)}–{hourLabel(to)}</p>
-          {editHref && <div className="focus-actions"><a href={editHref(a.id)}>Review {a.name}</a>
-            <a href={editHref(b.id)}>Review {b.name}</a></div>}
-          {saveEntry && <button className="focus-secondary" onClick={() => edit(b)}>Review {b.name}</button>}
+          <button className="focus-secondary" onClick={() => edit(b)}>Review {b.name}</button>
         </div>)}
       </section>
 
-      {saveEntry && <section className="focus-card" ref={editor}>
+      <section className="focus-card" ref={editor}>
         <h2>Review an event</h2>
         {!draft ? <p>Select a row in the timeline to add a duration or choose who is required.</p> : <form onSubmit={event => {
           event.preventDefault()
@@ -225,16 +214,8 @@ export function ScheduleChart({ actual, weddingName, saveEntry, now, editHref, p
             setDraft(undefined); setSelected(undefined)
           }}>Cancel</button></div>
         </form>}
-      </section>}
+      </section>
     </div>
-    <p className="focus-note">{saveEntry && 'Sample data only. '}The board compares time and required people. Venue capacity, travel buffers and dependencies need separate checks.</p>
-  </>
-  if (!now) return <div className="schedule-board">{board}</div>
-  return <div className="schedule-board">
-    <ScheduleDay entries={entries} visible={visible} days={days} date={date} now={now} chooseDay={setDate} editHref={editHref} personLabel={personLabel} print={print} />
-    <details className="schedule-compare" open={boardOpen}>
-      <summary>Compare the day side by side</summary>
-      <div className="schedule-board">{board}</div>
-    </details>
+    <p className="focus-note">Sample data only. The board compares time and required people. Venue capacity, travel buffers and dependencies need separate checks.</p>
   </div>
 }
