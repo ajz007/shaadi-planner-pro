@@ -34,7 +34,8 @@ import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
 import { WeddingDay } from './WeddingDay'
 import { WorkspaceTasks } from './WorkspaceTasks'
-import { EmergencyContacts, WeddingTeamAccess } from './WeddingTeamAccess'
+import { WeddingTeamAccess } from './WeddingTeamAccess'
+import { detailPages, WorkspaceDetails } from './WorkspaceDetails'
 import type { FinanceAccess } from './WeddingTeamAccess'
 import { EmptyNotice, ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
 
@@ -239,7 +240,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   }
   // Agency staff see working terms; the couple's family keep the family ones. Addresses stay the same.
   const agency = !!wedding.organization
-  const labelFor = (page: string) => agency && page === 'Family Responsibilities' ? 'Tasks & assignments' : page === 'Vendor Contacts' ? 'Vendor contacts & call sheets' : page === 'Invitations' ? 'People & access' : page
+  const labelFor = (page: string) => agency && page === 'Family Responsibilities' ? 'Tasks & assignments' : page === 'Vendor Contacts' ? 'Vendor contacts & call sheets' : page === 'Emergency Contacts' ? 'Contacts' : page === 'Invitations' ? 'People & access' : page
   const inviteLabel = agency ? 'Invite people' : 'Invite family'
   const overview = section === undefined
   const today = localDay(wedding.timeZone)
@@ -340,7 +341,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
           : <WorkspaceLogistics key={section} section={section}
             wedding={wedding} people={people} workbookView={workbookView} request={request} guestHref={href('Guest List')} rsvpHref={href('Guest RSVP')}
             places={planning?.places ?? []} placesHref={href('Places')} />}</>
-      : section === 'Emergency Contacts' && coOrganizer ? <EmergencyContacts wedding={wedding} workbookView={workbookView} />
+      : section && section in detailPages ? <WorkspaceDetails key={section} section={section} title={labelFor(section)} plan={plan} workbookView={workbookView} hrefFor={href} />
       : section === 'Budget vs Actual' ? <WorkspaceBudget key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} workbookView={workbookView} links={financeLinks} />
       : section === 'Vendor Contacts' ? <VendorContacts wedding={wedding} functions={functions} vendorsHref={canEditFinance ? href('Vendor Comparison') : ''} />
       : section === 'Settle Up' ? <WorkspaceSettleUp key={String(canEditFinance)} canEdit={canEditFinance} wedding={wedding} paymentsHref={href('Vendor Payments')} />

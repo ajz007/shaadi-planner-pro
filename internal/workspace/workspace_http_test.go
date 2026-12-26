@@ -186,14 +186,52 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	request("GET", financeURL, "", "", coOrganizer, 404)
 	request("POST", budgetURL, budgetBody, origin, coOrganizer, 404)
 
-	if _, err := store.db.ExecContext(ctx, `INSERT INTO wedding_imported_sections
-		(wedding_id, section_name, position, payload) VALUES
-		($1, 'Emergency Contacts', 1, '{"name":"Emergency Contacts","columns":["Name"],"rows":[{"number":1,"values":["Venue manager"]}]}'),
-		($1, 'Gifts', 2, '{"name":"Gifts","columns":["Name"],"rows":[{"number":1,"values":["Private gift"]}]}')`, wedding); err != nil {
-		t.Fatal(err)
+	// Outfits and gifts are the owner's; co-organizers share the contacts and can change them.
+	detailsURL := path + "/details/"
+	contact := `{"values":["Venue"," Venue manager ","98765 43210","","","","",""]}`
+	gift := `{"values":["To Buy","Aunt","Private gift","3","1200.50","9","","","2027-02-10",""]}`
+	request("POST", detailsURL+"contacts/new", contact, origin, coOrganizer, 204)
+	request("POST", detailsURL+"gifts/new", gift, origin, owner, 204)
+	request("POST", detailsURL+"gifts/new", gift, origin, coOrganizer, 404)
+	request("POST", detailsURL+"contacts/new", contact, origin, brother, 404)
+	request("POST", detailsURL+"contacts/new", contact, origin, outsider, 404)
+	request("GET", detailsURL+"gifts", "", "", coOrganizer, 404)
+	request("GET", detailsURL+"outfits", "", "", coOrganizer, 404)
+	request("GET", detailsURL+"contacts", "", "", brother, 404)
+	request("GET", detailsURL+"budget", "", "", owner, 404)
+	for _, invalid := range []string{
+		`{"values":["To Buy"]}`, strings.Replace(gift, "Private gift", " ", 1), strings.Replace(gift, "1200.50", "about 5", 1),
+		strings.Replace(gift, `"3"`, `"3.5"`, 1), strings.Replace(gift, "2027-02-10", "soon", 1), `{"remove":true}`,
+	} {
+		request("POST", detailsURL+"gifts/new", invalid, origin, owner, 422)
 	}
-	if rec := request("GET", contactsURL, "", "", coOrganizer, 200); !strings.Contains(rec.Body.String(), "Venue manager") || strings.Contains(rec.Body.String(), "Private gift") {
-		t.Fatalf("co-organizers should receive only the contacts section: %s", rec.Body)
+	readDetail := func(kind string) weddingDetail {
+		t.Helper()
+		var details []weddingDetail
+		if err := json.Unmarshal(request("GET", detailsURL+kind, "", "", owner, 200).Body.Bytes(), &details); err != nil || len(details) != 1 {
+			t.Fatalf("want one saved record in %s, got %v (%v)", kind, details, err)
+		}
+		return details[0]
+	}
+	saved := readDetail("gifts")
+	if saved.Values[5] != "3601.5" {
+		t.Fatalf("the gift total should come from quantity and cost, got %q", saved.Values[5])
+	}
+	giftURL := detailsURL + "gifts/" + saved.ID
+	changedGift := strings.Replace(gift, `]}`, `],"revision":1}`, 1)
+	request("POST", giftURL, strings.Replace(changedGift, "Aunt", "Uncle", 1), origin, owner, 204)
+	request("POST", giftURL, changedGift, origin, owner, 409)
+	request("POST", detailsURL+"contacts/"+saved.ID, `{"remove":true,"revision":2}`, origin, owner, 409)
+	if readDetail("gifts").Values[1] != "Uncle" {
+		t.Fatal("the gift edit was not saved")
+	}
+	request("POST", giftURL, `{"remove":true,"revision":1}`, origin, owner, 409)
+	request("POST", giftURL, `{"remove":true,"revision":2}`, origin, owner, 204)
+	if rec := request("GET", detailsURL+"gifts", "", "", owner, 200); strings.TrimSpace(rec.Body.String()) != "[]" {
+		t.Fatalf("the gift was not removed: %s", rec.Body)
+	}
+	if rec := request("GET", contactsURL, "", "", coOrganizer, 200); !strings.Contains(rec.Body.String(), `"Venue manager"`) || !strings.Contains(rec.Body.String(), `"columns":["Type","Name"`) {
+		t.Fatalf("the wedding day page should receive the saved contacts: %s", rec.Body)
 	}
 	request("GET", contactsURL, "", "", brother, 404)
 	request("GET", contactsURL, "", "", outsider, 404)

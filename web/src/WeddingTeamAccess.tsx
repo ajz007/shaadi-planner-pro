@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { PlanningSection } from './FocusPages'
 import { useWorkspaceData } from './WorkspaceData'
-import type { ImportedSection } from './WorkspaceImport'
 import { Icon } from './Icons'
 
 export type FinanceAccess = 'none' | 'view' | 'edit'
@@ -82,30 +80,4 @@ export function WeddingTeamAccess({ weddingId }: { weddingId: string }) {
       : members.length === 0 ? <p>Co-organizers appear here after they accept their invite.</p>
       : members.map(member => <MemberAccess key={member.personId} member={member} path={path} />)}
   </section>
-}
-
-export function EmergencyContacts({ wedding, workbookView }: {
-  wedding: { id: string; name: string }; workbookView: boolean
-}) {
-  const { request } = useWorkspaceData()
-  const [contacts, setContacts] = useState<ImportedSection | null>()
-  const [error, setError] = useState('')
-  useEffect(() => {
-    const controller = new AbortController()
-    void request<ImportedSection | null>('/weddings/' + wedding.id + '/emergency-contacts', undefined, controller.signal)
-      .then(data => { if (!controller.signal.aborted) setContacts(data) })
-      .catch(failure => {
-        if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Could not load emergency contacts.')
-      })
-    return () => controller.abort()
-  }, [request, wedding.id])
-
-  if (error) return <p role="alert">{error}</p>
-  if (contacts === undefined) return <p role="status">Loading emergency contacts…</p>
-  if (!contacts?.rows.length) return <p>No emergency contacts have been imported for this wedding.</p>
-  return <>
-    <p className="focus-note">View only. These contacts came from the wedding workbook.</p>
-    <PlanningSection section="Emergency Contacts" table={{ columns: contacts.columns, rows: contacts.rows.map(row => row.values) }}
-      weddingName={wedding.name} workbookView={workbookView} />
-  </>
 }
