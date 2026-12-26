@@ -91,10 +91,12 @@ func (s *workspaceStore) saveRunSheetActivity(ctx context.Context, wedding, acto
 	input.Fields[1] = clock
 	if duration := input.Fields[8]; duration != "" {
 		minutes, err := strconv.Atoi(strings.TrimSuffix(duration, " min"))
-		if err != nil || minutes < 1 || minutes > 1440 {
+		if err == nil && minutes >= 1 && minutes <= 1440 {
+			input.Fields[8] = strconv.Itoa(minutes) + " min"
+		} else if id == "new" {
 			return errWorkspaceInput
 		}
-		input.Fields[8] = strconv.Itoa(minutes) + " min"
+		// An activity from an imported workbook keeps its length as it was written, such as "1 hour".
 	}
 	for _, reference := range []string{input.FunctionID, input.OwnerID} {
 		if reference != "" && !workspaceUUID.MatchString(reference) {

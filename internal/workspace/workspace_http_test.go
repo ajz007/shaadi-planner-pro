@@ -456,7 +456,13 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	updatedActivity := strings.Replace(strings.Replace(activity, "18:30", "18:15", 1), `"revision":0`, `"revision":1`, 1)
 	request("POST", activityPath, updatedActivity, origin, owner, 204)
 	request("POST", activityPath, updatedActivity, origin, owner, 409)
-	request("POST", activityPath, `{"remove":true,"revision":2}`, origin, owner, 204)
+	// Only an activity already in the plan may hold a length in words, as an imported one does.
+	request("POST", timelinePath+"new", strings.Replace(activity, `"30"`, `"1 hour"`, 1), origin, owner, 422)
+	request("POST", activityPath, strings.NewReplacer(`"30"`, `"1 hour"`, `"revision":1`, `"revision":2`).Replace(updatedActivity), origin, owner, 204)
+	if rec := request("GET", path+"/planning", "", "", owner, 200); json.Unmarshal(rec.Body.Bytes(), &runSheet) != nil || runSheet.Timeline[0].Fields[8] != "1 hour" {
+		t.Fatalf("a length in words should stay as it was written: %s", rec.Body)
+	}
+	request("POST", activityPath, `{"remove":true,"revision":3}`, origin, owner, 204)
 	housemate := stringValue(request("POST", path+"/guests", `{"name":"Guest C","household":"Household A"}`, origin, owner, 201), "id")
 	reception := stringValue(request("POST", path+"/functions",
 		`{"name":"Reception","venue":"Hall","startsAt":"2027-02-15T19:00"}`, origin, owner, 201), "id")
