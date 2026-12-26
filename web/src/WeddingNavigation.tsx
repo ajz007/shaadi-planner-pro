@@ -2,11 +2,30 @@ import { useEffect, useRef, useState } from 'react'
 
 const groups = [
   { label: 'Wedding plan', pages: ['Wedding Day', 'Functions & Events', 'Wedding Timeline', 'Schedule Board', 'Family Responsibilities', 'Places'] },
-  { label: 'Guests & logistics', pages: ['Guest List', 'Guest RSVP', 'Digital Invitation', 'Couple Page', 'RSVP Follow-up', 'Accommodation', 'Transportation'] },
-  { label: 'Budget & vendors', pages: ['Budget vs Actual', 'Vendor Comparison', 'Vendor Contacts', 'Vendor Payments', 'Settle Up'] },
+  { label: 'Guests & logistics', pages: ['Guest List', 'RSVP', 'Digital Invitation', 'Couple Page', 'Accommodation', 'Transportation'] },
+  { label: 'Budget & vendors', pages: ['Budget vs Actual', 'Vendors', 'Settle Up'] },
   { label: 'Final details', pages: ['Outfits & Jewellery', 'Gifts', 'Emergency Contacts'] },
-  { label: 'Workspace', pages: ['Settings', 'Invitations', 'Import history'] },
+  { label: 'Workspace', pages: ['Settings'] },
 ]
+
+// Pages that share one link in the list. Each keeps its own address, and a row of tabs on it leads to the others.
+const shared: { label: string; pages: [page: string, tab: string][] }[] = [
+  { label: 'RSVP', pages: [['Guest RSVP', 'Links & replies'], ['RSVP Follow-up', 'Follow-up']] },
+  { label: 'Vendors', pages: [['Vendor Comparison', 'Compare'], ['Vendor Payments', 'Payments'], ['Vendor Contacts', 'Contacts & call sheets']] },
+  { label: 'Settings', pages: [['Settings', 'Wedding'], ['Invitations', 'People & access'], ['Import history', 'Import history']] },
+]
+
+/** The tabs of a page that shares its link, for those someone may open. */
+export function PageTabs({ section, href, canSee }: { section?: string; href: (page?: string) => string; canSee: (page: string) => boolean }) {
+  const group = shared.find(item => item.pages.some(([page]) => page === section))
+  const pages = group?.pages.filter(([page]) => canSee(page)) ?? []
+  if (!group || pages.length < 2) return null
+  // On a phone the Guests tab already has a row with these pages.
+  const inBar = tabs.some(tab => section !== undefined && tab.pages.includes(section))
+  return <nav className={'page-tabs' + (inBar ? ' is-in-bar' : '')} aria-label={group.label + ' tabs'}>
+    {pages.map(([page, tab]) => <a href={href(page)} key={page} aria-current={page === section ? 'page' : undefined}>{tab}</a>)}
+  </nav>
+}
 
 // The phone bar's sections. Pages that belong together share one tab and a row of links between them.
 const tabs = [
@@ -58,11 +77,17 @@ export function WeddingNavigation({ section, href, canSee, overviewLabel, labelF
         <a href={href()} aria-current={section === undefined ? 'page' : undefined} onClick={() => setOpen(false)}>{overviewLabel}</a>
       </div>
       {groups.map(group => {
-        const pages = group.pages.filter(canSee)
+        // Someone who may open only one page of a shared link sees that page's own name.
+        const pages = group.pages.flatMap(name => {
+          const found = shared.find(item => item.label === name)
+          const open = found ? found.pages.map(([page]) => page).filter(canSee) : [name].filter(canSee)
+          return open.length ? [{ label: found && open.length > 1 ? name : labelFor(open[0]), open }] : []
+        })
         return pages.length > 0 && <div className="nav-group" key={group.label}>
           <p>{group.label}</p>
-          {pages.map(page => <a href={href(page)} key={page} aria-current={section === page ? 'page' : undefined}
-            onClick={() => setOpen(false)}>{labelFor(page)}</a>)}
+          {pages.map(({ label, open }) => <a href={href(open[0])} key={label}
+            aria-current={section === open[0] ? 'page' : section !== undefined && open.includes(section) ? 'true' : undefined}
+            onClick={() => setOpen(false)}>{label}</a>)}
         </div>
       })}
     </nav>

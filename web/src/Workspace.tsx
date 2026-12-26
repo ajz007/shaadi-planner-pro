@@ -28,7 +28,7 @@ import { useWorkspaceData, workspaceRequest, WorkspaceRefused } from './Workspac
 import { filterWeddingList } from './WeddingListFilters'
 import type { WeddingListType, WeddingListSort } from './WeddingListFilters'
 import { WeddingHeader } from './WeddingHeader'
-import { WeddingNavigation } from './WeddingNavigation'
+import { PageTabs, WeddingNavigation } from './WeddingNavigation'
 import { Icon } from './Icons'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
@@ -306,6 +306,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
             <Icon name="signOut" />{account.signingOut ? 'Signing out…' : 'Sign out'}</button>
         </div>}
       </>}>
+    <PageTabs section={section} href={href} canSee={canSee} />
     <ErrorNotice>{account?.error}</ErrorNotice>
     {preview && <p className="wedding-preview-note"><strong>Fictional wedding data.</strong> To save changes, invite family or export a plan, start planning your own wedding.
       {' '}<a href="#dashboard">Explore the Excel workbook example</a>.</p>}
@@ -382,7 +383,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
               }
             }} />
       )
-      : section === 'Import history' ? <><p><a href={href('Settings')}>← Wedding settings</a></p><ImportedPlanningRecords {...imported} /></>
+      : section === 'Import history' ? <ImportedPlanningRecords {...imported} />
       : section && !showTasks && !showFunctions && section !== 'Settings' && section !== 'Invitations' ? <>
         {imported.error ? <ErrorNotice onRetry={imported.retry}>{imported.error}</ErrorNotice>
           : !imported.data ? <LoadingNotice>Loading planning records…</LoadingNotice>
@@ -450,10 +451,6 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       {section === 'Settings' && <section className="focus-card">
         {activeSection ? <PlanningSection section="Settings" table={{ columns: activeSection.columns, rows: sectionRows(activeSection) }}
           weddingName={wedding.name} workbookView={workbookView} /> : <><h2>Wedding settings</h2><p>{wedding.name} · {shownDate(wedding.date)} · {wedding.timeZone}</p></>}
-        {canInviteFamily && <div className="focus-actions">
-          {owner && <a href={href('Import history')}>Import history →</a>}
-          <a href={href('Invitations')}>{inviteLabel} →</a>
-        </div>}
       </section>}
       {preview && section === 'Invitations' && <section className="focus-card">
         <h2>Invite your planning team</h2><p>Wedding owners can invite family members and co-organizers to plan together.</p>
