@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dayRange, overlaps, partOfDay, sideBySide, skyColours } from '../src/skyPlan.ts'
+import { dayRange, freeTime, overlaps, partOfDay, sideBySide, skyColours } from '../src/skyPlan.ts'
 
 const day = '2027-02-14'
 const entry = (id, time, duration, people = [], more = {}) =>
@@ -41,4 +41,14 @@ test('cards that would cover each other share the width', () => {
 
 test('a short range still has the colours on both sides of it', () => {
   assert.ok(skyColours(600, 660, String).split(', ').length >= 2)
+})
+
+test('a clash is moved to the nearest time everyone is free, never into the past', () => {
+  const sound = entry('sound', '19:00', 60, ['x'], { place: 'Stage' })
+  const day = [sound, entry('sangeet', '19:00', 180, ['x', 'y']), entry('makeup', '16:30', 120, ['y'])]
+  assert.equal(freeTime(sound, day, label), '18:00')
+  assert.equal(freeTime(sound, [...day, entry('lights', '17:30', 60, [], { place: 'Stage' })], label), '16:30')
+  assert.equal(freeTime(sound, day, label, 18 * 60 + 5), '22:00')
+  assert.equal(freeTime({ ...sound, duration: null }, day, label), '')
+  assert.equal(freeTime(sound, [sound, entry('all day', '06:00', 1080, ['x'])], label), '')
 })

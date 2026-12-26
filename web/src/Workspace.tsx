@@ -9,6 +9,7 @@ import { waitingInvitation } from './invitationStart'
 import { focusLink, PlanningSection } from './FocusPages'
 import { scheduleEntries } from './ScheduleBoard'
 import { SkyDay } from './SkyDay'
+import type { EntryChange } from './SkyDay'
 import { WorkspaceTransport } from './WorkspaceTransport'
 import { RoomPlanner } from './RoomPlanner'
 import { WorkspaceLogistics } from './WorkspaceLogistics'
@@ -236,8 +237,33 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const activityEdit = new URLSearchParams(query).get('activity') ?? ''
   function scheduleEditLink(id: string) {
     if (!id.startsWith('run-')) return href('Functions & Events')
-    const row = planning?.timeline?.[Number(id.slice(4))]
-    return row ? href('Wedding Timeline') + (workbookView ? '&' : '?') + 'activity=' + row.id : href('Wedding Timeline')
+    return href('Wedding Timeline') + (workbookView ? '&' : '?') + 'activity=' + id.slice(4)
+  }
+  // The board's activities by their own id: a new time changes their order.
+  const boardEntries = () => scheduleEntries(functionRows, timeline).map(entry => {
+    const activity = !preview && entry.source === 'Run sheet' && planning?.timeline?.[Number(entry.id.slice(4))]
+    return activity ? { ...entry, id: 'run-' + activity.id } : entry
+  })
+  async function saveEntry(id: string, { time, duration, status }: EntryChange) {
+    const event = planning?.functions.find(event => event.id === id)
+    const activity = planning?.timeline?.find(row => 'run-' + row.id === id)
+    try {
+      if (event) await savePlanning('functions', id, {
+        name: event.name, venue: event.venue, placeId: event.placeId, people: event.people, items: event.items, familyOnly: event.familyOnly, revision: event.revision,
+        start: functionLocalTime(event.startsAt, wedding.timeZone).slice(0, 11) + time, duration,
+      })
+      else if (activity) {
+        const fields = [...activity.fields]
+        fields[1] = time
+        fields[8] = duration === null ? '' : String(duration)
+        if (status !== undefined) fields[6] = status
+        await savePlanning('timeline', activity.id, { fields, ownerId: activity.ownerId, functionId: activity.functionId, revision: activity.revision })
+      } else throw new Error('That event is no longer in the plan.')
+    } catch (error) {
+      // Someone else may have changed it first: show what is saved now, with the reason this wasn't.
+      await request<Planning>(path + '/planning').then(setPlanning).catch(() => undefined)
+      throw error
+    }
   }
   // Agency staff see working terms; the couple's family keep the family ones. Addresses stay the same.
   const agency = !!wedding.organization
@@ -362,7 +388,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       )
       : section === 'Schedule Board' ? <>
         {planningError ? <ErrorNotice onRetry={() => setPlanningAttempt(count => count + 1)}>{planningError}</ErrorNotice> : !planning ? <LoadingNotice>Loading the wedding plan…</LoadingNotice>
-          : <SkyDay key={wedding.id} planned={scheduleEntries(functionRows, timeline)} wedding={wedding} now={now}
+          : <SkyDay key={wedding.id} planned={boardEntries()} wedding={wedding} now={now} save={preview ? undefined : saveEntry}
             editHref={preview ? undefined : scheduleEditLink} pickupsHref={href('Transportation')}
             personLabel={id => people.find(person => person.id === id)?.name ?? id} />}
         <p><a href={href('Functions & Events')}>{preview ? 'View functions and required people' : 'Edit functions and required people'}</a>

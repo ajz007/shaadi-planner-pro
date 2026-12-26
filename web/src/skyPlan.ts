@@ -64,3 +64,22 @@ export const skyColours = (from: number, to: number, position: (minute: number) 
   sky.filter(([minute], index) => (sky[index + 1]?.[0] ?? minute) >= from && (sky[index - 1]?.[0] ?? minute) <= to)
     .map(([minute, colour]) => colour + ' ' + position(minute)).join(', ')
 export const isDark = (minute: number) => minute < 385 || minute > 1095
+
+export const timeOf = (minute: number) => String(Math.floor(minute / 60) % 24).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0')
+
+/** The nearest start that day, in quarter hours, that needs nobody twice and doesn't share its place. Empty when there is none, or the length isn't known. */
+export function freeTime(entry: ScheduleEntry, entries: ScheduleEntry[], personLabel: (id: string) => string, earliest = 0) {
+  const { duration } = entry
+  if (duration === null) return ''
+  const others = entries.filter(other => other.id !== entry.id && (peopleIn(other, personLabel).some(person => peopleIn(entry, personLabel).includes(person))
+    || (entry.place && other.place === entry.place)))
+  const wanted = minuteOf(entry.time)
+  const starts = Array.from({ length: 96 }, (_, index) => index * 15)
+    .filter(start => start >= Math.max(earliest, 360) && start + duration <= dayMinutes)
+    .sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted) || a - b)
+  const free = starts.find(start => {
+    const moved = { ...entry, time: timeOf(start) }
+    return others.every(other => !overlaps([moved, other], personLabel).length)
+  })
+  return free === undefined ? '' : timeOf(free)
+}
