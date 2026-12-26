@@ -21,7 +21,8 @@ const weddingDateYearsAhead = 2
 // local time. Access periods follow on their own: they are worked out from
 // the wedding date whenever they are checked (see family_wedding_access).
 // The couple's names and the published invitation's design are untouched;
-// guests see the new date at once, since dates are read live.
+// guests see the new date at once, since dates are read live. Links they
+// already have are extended to match.
 func (s *workspaceStore) changeWeddingDate(ctx context.Context, wedding, actor, date string) error {
 	next, err := time.Parse(time.DateOnly, date)
 	if err != nil || next.Format(time.DateOnly) != date {
@@ -61,6 +62,23 @@ func (s *workspaceStore) changeWeddingDate(ctx context.Context, wedding, actor, 
 	if _, err := tx.ExecContext(ctx, `UPDATE wedding_functions
 		SET starts_at = ((starts_at AT TIME ZONE $3) + make_interval(days => $2::int)) AT TIME ZONE $3
 		WHERE wedding_id = $1`, wedding, days, zone); err != nil {
+		return err
+	}
+	// Links guests already have last as long as ones made today would, and never
+	// less than they did. Links that were turned off or have ended stay that way.
+	if _, err := tx.ExecContext(ctx, `UPDATE wedding_rsvp_links
+		SET expires_at = GREATEST(expires_at, ($2::date + 3)::timestamp AT TIME ZONE $3)
+		WHERE wedding_id = $1 AND revoked_at IS NULL AND expires_at > now()`, wedding, date, zone); err != nil {
+		return err
+	}
+	// A link to one day's schedule follows that day's functions to their new date.
+	if _, err := tx.ExecContext(ctx, `UPDATE wedding_guest_schedule_links l
+		SET scope_date = l.scope_date + $2::int, expires_at = GREATEST(l.expires_at, (
+			SELECT max(f.starts_at) + interval '2 days' FROM wedding_functions f WHERE f.wedding_id = l.wedding_id
+			AND (l.scope_date IS NULL OR (f.starts_at AT TIME ZONE $3)::date = l.scope_date + $2::int)
+			AND (l.function_id IS NULL OR f.id = l.function_id)
+			AND (NOT f.family_only OR f.id = ANY(l.family_function_ids))))
+		WHERE l.wedding_id = $1 AND l.revoked_at IS NULL AND l.expires_at > now()`, wedding, days, zone); err != nil {
 		return err
 	}
 	return tx.Commit()
