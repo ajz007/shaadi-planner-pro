@@ -19,6 +19,8 @@ try {
     page.on('request',request=>{if(request.method()==='POST' && request.url().includes('/api/workspace/')) writes.push(request.url())})
     await page.goto(base+'/for-wedding-planners')
     await ready(page.getByRole('heading',{name:'Manage every client wedding from one workspace.'}))
+    assert.match(await page.getByRole('link',{name:'Watch how it works'}).getAttribute('href'),/^https:\/\/youtu\.be\//)
+    await overflow(page,name+' planner page')
     await page.getByRole('link',{name:'Explore sample agency'}).click()
     await ready(page.getByRole('heading',{name:'Explore a wedding planning agency'}))
     await ready(page.getByRole('heading',{name:'Jasmine Events'}))

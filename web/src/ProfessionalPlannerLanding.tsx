@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useProfessionalPublic } from './ProfessionalPublicActions'
 import { SiteNav } from './SiteNav'
 import { PlannerExploreLink } from './PlannerExploreLink'
+import { PlannerVideoLink } from './PlannerVideoLink'
 import { analyticsChoice, trackStorefrontEvent } from './shopAnalytics'
 import './professional-planner.css'
 
@@ -42,6 +43,7 @@ export function ProfessionalPlannerLanding() {
             <a className="public-primary" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'hero')}>Get started with the pilot</a> :
             <a className="public-primary" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'hero')}>Enquire about the pilot</a>}
           <a className="public-sample-link" href="/for-wedding-planners/demo" onClick={() => measure('planner_demo_click', 'agency_hero')}>Explore sample agency</a>
+          <PlannerVideoLink className="public-sample-link" />
           <a className="public-sample-link" href="/for-wedding-planners/pricing" onClick={() => measure('planner_pricing_click', 'hero')}>See pricing</a>
         </div>
         <p className="public-sample-note"><strong>Your first client wedding is free.</strong> The sample agency uses fictional data and needs no sign-in. Professional organization setup requires pilot approval.</p>
