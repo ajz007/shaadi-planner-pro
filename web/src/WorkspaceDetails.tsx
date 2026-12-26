@@ -114,7 +114,13 @@ export function WorkspaceDetails({ section, title, plan, workbookView, hrefFor }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    const values = page.columns.map((_, column) => form.has(String(column)) ? String(form.get(String(column))).trim() : current?.values[column] ?? '')
+    const values = page.columns.map((_, column) => {
+      const stored = current?.values[column] ?? ''
+      const entered = form.has(String(column)) ? String(form.get(String(column))).trim() : stored
+      // An amount is shown rounded; left alone, it goes back as it was stored.
+      const rounded = page.fields.some(item => item.column === column && (item.kind === 'amount' || item.kind === 'quantity'))
+      return rounded && entered === typed(stored) ? stored : entered
+    })
     void change({ values, revision: current?.revision ?? 0 }, (values[page.name] || 'The ' + page.noun) + ' saved.')
   }
   function remove() {

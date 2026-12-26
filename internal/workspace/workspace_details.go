@@ -214,6 +214,10 @@ func (s *workspaceStore) saveWeddingDetail(ctx context.Context, wedding, actor, 
 	}
 	if section.name == giftSection {
 		values[5] = giftTotal(values)
+		// "2 dozen" at 500 can't be multiplied, so the workbook's own total stays until one of the two changes.
+		if values[5] == "" && values[3] == strings.TrimSpace(previous[3]) && values[4] == strings.TrimSpace(previous[4]) {
+			values[5] = previous[5]
+		}
 	}
 	fields, err := json.Marshal(values)
 	if err != nil {

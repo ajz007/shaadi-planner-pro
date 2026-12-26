@@ -44,12 +44,16 @@ export function WeddingSettings({ wedding, imported = [], onChanged }: { wedding
       <ErrorNotice>{error}</ErrorNotice>
       <fieldset className="workspace-fields" disabled={busy || preview}>
         <label className="focus-field">Wedding name<input value={name} required maxLength={120} onChange={event => setName(event.target.value)} />
-          <small>The names on your digital invitation are set there and don’t change.</small></label>
+          <small>If the couple’s names aren’t filled in on your digital invitation, guests see this name there, and a change shows straight away.</small></label>
         {/* A date already past stays allowed while only the name changes. */}
         <label className="focus-field">Wedding date<input type="date" value={date} required min={moved ? localDate() : undefined} max={moved ? localDate(2) : undefined}
-          onChange={event => setDate(event.target.value)} />
-          {moved && date && <small>Moving from {displayDay(wedding.date)} to {displayDay(date)}. Your functions move by the same number of days and keep their times, and guests see the new date straight away.
-            Run sheet activities, pickups, rooms and tasks keep their dates, so check those.</small>}</label>
+          onChange={event => setDate(event.target.value)} /></label>
+        {moved && date && <div className="focus-note" role="note"><p>Moving from {displayDay(wedding.date)} to {displayDay(date)}:</p><ul>
+          <li>Functions move by the same number of days and keep their times. Guests see the new date straight away.</li>
+          <li>Run sheet activities, pickups, rooms, tasks, and the times people and items are needed at a function keep their old dates. Check those.</li>
+          {date > wedding.date && <li>Guest links you already made still end on their old date. Guest RSVP shows when each one ends. If that is too early, replace the link there and send the new one.</li>}
+          <li>WhatsApp videos you already made show the old date. Make them again.</li>
+        </ul></div>}
         <p className="focus-note">Times are shown in {wedding.timeZone}.</p>
         <div className="focus-actions"><button disabled={!name.trim() || !date || (!renamed && !moved)}><Icon name="check" />{busy ? 'Saving…' : 'Save changes'}</button></div>
       </fieldset>
