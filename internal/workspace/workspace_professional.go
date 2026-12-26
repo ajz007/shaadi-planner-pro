@@ -225,9 +225,30 @@ func (a *workspaceHTTP) createProfessionalOrganization(w http.ResponseWriter, r 
 	// Ownership is created in the same row, not via a separate membership grant.
 	var item professionalOrganization
 	item.Role = "owner"
-	err = scanWorkspace(a.store.db.QueryRowContext(ctx, `INSERT INTO professional_organizations (owner_account_id, name)
-		VALUES ($1, $2) ON CONFLICT (owner_account_id, (lower(name))) DO UPDATE SET name = professional_organizations.name
-		RETURNING id, name`, actor, strings.TrimSpace(input.Name)), &item.ID, &item.Name)
+	tx, err := a.store.db.BeginTx(ctx, nil)
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	defer tx.Rollback()
+	// One at a time for each owner, so only one organization can be their first.
+	var first bool
+	err = scanWorkspace(tx.QueryRowContext(ctx, `SELECT id FROM workspace_accounts WHERE id = $1 FOR NO KEY UPDATE`, actor), new(string))
+	if err == nil {
+		err = tx.QueryRowContext(ctx, `SELECT NOT EXISTS (SELECT 1 FROM professional_organizations WHERE owner_account_id = $1)`, actor).Scan(&first)
+	}
+	if err == nil {
+		err = scanWorkspace(tx.QueryRowContext(ctx, `INSERT INTO professional_organizations (owner_account_id, name)
+			VALUES ($1, $2) ON CONFLICT (owner_account_id, (lower(name))) DO UPDATE SET name = professional_organizations.name
+			RETURNING id, name`, actor, strings.TrimSpace(input.Name)), &item.ID, &item.Name)
+	}
+	if err == nil && first && a.professionalCreditMode != "" {
+		// A planner's first client wedding is free.
+		_, _, err = grantComplimentaryCredits(ctx, tx, a.professionalCreditMode, item.ID, freeWeddingSource(a.professionalCreditMode, actor), 1)
+	}
+	if err == nil {
+		err = tx.Commit()
+	}
 	if err != nil {
 		workspaceFailure(w, err)
 		return

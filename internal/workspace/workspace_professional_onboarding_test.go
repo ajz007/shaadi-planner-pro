@@ -245,8 +245,8 @@ func TestProfessionalOnboarding(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &org); err != nil || org.ID == "" {
 		t.Fatalf("organization %s %v", rec.Body, err)
 	}
-	if count("SELECT count(*) FROM professional_credit_grants WHERE organization_id=$1", org.ID) != 0 {
-		t.Fatal("onboarding created credits automatically")
+	if count("SELECT count(*) FROM professional_credit_grants WHERE organization_id=$1", org.ID) != 1 {
+		t.Fatal("first organization didn't come with one free wedding")
 	}
 	organizationPath := root + "/organizations/" + org.ID
 	get(enabled, organizationPath, outsider, 404)
@@ -264,15 +264,13 @@ func TestProfessionalOnboarding(t *testing.T) {
 		t.Fatal("same-day organization visits not deduplicated")
 	}
 	projectBody := fmt.Sprintf(`{"name":"First client wedding","date":%q,"timeZone":"Asia/Kolkata","creationKey":%q,"useProfessionalCredit":true}`, date, id("SELECT gen_random_uuid()"))
-	post(enabled, organizationPath+"/weddings", projectBody, applicant, 402)
-	if _, created, err := GrantProfessionalCredits(ctx, connection, "test", org.ID, "onboarding-pilot-test", 1); err != nil || !created {
-		t.Fatalf("manual pilot credit %t %v", created, err)
-	}
 	projectResp := post(enabled, organizationPath+"/weddings", projectBody, applicant, 201)
 	var project struct{ ID string }
 	if err := json.Unmarshal(projectResp.Body.Bytes(), &project); err != nil || project.ID == "" {
 		t.Fatal("project creation failed")
 	}
+	// Only the first is free.
+	post(enabled, organizationPath+"/weddings", fmt.Sprintf(`{"name":"Second client wedding","date":%q,"timeZone":"Asia/Kolkata","creationKey":%q,"useProfessionalCredit":true}`, date, id("SELECT gen_random_uuid()")), applicant, 402)
 	exec("INSERT INTO wedding_guests (wedding_id,workbook_id,name) VALUES ($1,'guest-1','Guest fixture')", project.ID)
 	exec("INSERT INTO professional_client_portals (wedding_id,title,contents,published) VALUES ($1,'Client portal','{}',true)", project.ID)
 	post(enabled, organizationPath+"/invitations", `{"email":"future-staff@example.test"}`, applicant, 200)

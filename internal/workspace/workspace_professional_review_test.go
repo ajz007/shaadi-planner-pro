@@ -388,6 +388,44 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	if !strings.Contains(get(mux, "/admin", admin, 200).Body.String(), "Free weddings: 3 given, 0 used") {
 		t.Fatal("operator credits missing from the count")
 	}
+	// A planner's first organization comes with the free wedding, once.
+	exec("INSERT INTO professional_pilot_decisions(account_id,decision,reviewed_by) VALUES ($1,'approved',$2)", paused.id, admin.id)
+	var opening sync.WaitGroup
+	for n := range 6 {
+		opening.Add(1)
+		go func() {
+			defer opening.Done()
+			req := httptest.NewRequest("POST", origin+root+"/organizations", strings.NewReader(fmt.Sprintf(`{"name":"New agency %d"}`, n%3))).WithContext(ctx)
+			req.Header.Set("Origin", origin)
+			req.Header.Set("Content-Type", "application/json")
+			req.AddCookie(paused.cookie)
+			w := httptest.NewRecorder()
+			mux.ServeHTTP(w, req)
+			if w.Code != 200 {
+				t.Errorf("organization got %d: %s", w.Code, w.Body)
+			}
+		}()
+	}
+	opening.Wait()
+	if count("SELECT count(*) FROM professional_organizations WHERE owner_account_id=$1", paused.id) != 3 || freeCredits(paused) != 1 {
+		t.Fatal("a planner must get exactly one free wedding with their first organization")
+	}
+	review(mux, paused, "free-wedding", id("SELECT max(id)::text FROM professional_pilot_decisions WHERE account_id=$1", paused.id), origin, admin, 303)
+	if freeCredits(paused) != 1 {
+		t.Fatal("the button gave a second free wedding")
+	}
+	// An owner from before this gets no automatic credit with another organization.
+	exec("INSERT INTO professional_organizations(owner_account_id,name) VALUES ($1,'Earlier agency')", reconsider.id)
+	post(mux, root+"/organizations", `{"name":"Later agency"}`, reconsider, 200)
+	if freeCredits(reconsider) != 0 {
+		t.Fatal("a later organization got the first-organization credit")
+	}
+	app.professionalCreditMode = ""
+	post(mux, root+"/organizations", `{"name":"Credits off agency"}`, old, 200)
+	if freeCredits(old) != 0 {
+		t.Fatal("free wedding added while credits are off")
+	}
+	app.professionalCreditMode = "live"
 	// Existing user/admin isolation and review history are visible only to admin.
 	denied := get(mux, "/admin", other, 403)
 	if strings.Contains(denied.Body.String(), old.email) {
