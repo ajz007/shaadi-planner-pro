@@ -62,6 +62,8 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
 
   const activeWedding = weddings.find(item => !item.exportOnly)
   const fundingReady = !passRequired || passAvailable || (credits?.available ?? 0) > 0
+  // The first client wedding is free; support adds that credit once the organization exists.
+  const freeWeddingDue = !!credits && !(credits.grants ?? []).some(grant => grant.kind === 'complimentary')
   const trialLink = 'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Request pilot wedding credit — ' + organizationId)
   function openCreate() {
     setCreating(true)
@@ -124,8 +126,8 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
         <summary>Get your first client wedding running · {finished.length} of {setup.length} done</summary>
         <p className="professional-help">Done: {finished.map(step => step.label.toLocaleLowerCase()).join(', ')}.</p>
         <ul className="professional-setup-list">
-          {!activeWedding && <li><div><strong>Wedding access</strong><span>{fundingReady ? 'You have a wedding credit or Family Pass to use.' : 'Request a pilot credit or use an available personal Family Pass.'}</span></div>
-            {fundingReady ? <span className="professional-setup-state">Ready</span> : <a href={trialLink}>Ask about pilot credit</a>}</li>}
+          {!activeWedding && <li><div><strong>Wedding access</strong><span>{fundingReady ? 'You have a wedding credit or Family Pass to use.' : freeWeddingDue ? 'Your first client wedding is free. We add the credit after you create your organization. Ask us if you don’t see it.' : 'Request a pilot credit or use an available personal Family Pass.'}</span></div>
+            {fundingReady ? <span className="professional-setup-state">Ready</span> : <a href={trialLink}>{freeWeddingDue ? 'Ask about it' : 'Ask about pilot credit'}</a>}</li>}
           {!activeWedding && <li><div><strong>Create your first wedding</strong><span>Start from a blank plan or a reusable template.</span></div>
             <button type="button" className="focus-secondary" disabled={busy} onClick={openCreate}>Set up wedding</button></li>}
           {!activation?.hasGuests && <li><div><strong>Add or import your guest list</strong><span>Use the existing planner’s guest management.</span></div>

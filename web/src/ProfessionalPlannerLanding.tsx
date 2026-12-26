@@ -44,7 +44,7 @@ export function ProfessionalPlannerLanding() {
           <a className="public-sample-link" href="/for-wedding-planners/demo" onClick={() => measure('planner_demo_click', 'agency_hero')}>Explore sample agency</a>
           <a className="public-sample-link" href="/for-wedding-planners/pricing" onClick={() => measure('planner_pricing_click', 'hero')}>See pricing</a>
         </div>
-        <p className="public-sample-note">The sample agency uses fictional data and needs no sign-in. Professional organization setup requires pilot approval.</p>
+        <p className="public-sample-note"><strong>Your first client wedding is free.</strong> The sample agency uses fictional data and needs no sign-in. Professional organization setup requires pilot approval.</p>
       </div>
       <div className="professional-brief">
         <h2>Your agency at a glance</h2>
@@ -75,7 +75,7 @@ export function ProfessionalPlannerLanding() {
         <p>We’re inviting wedding planning firms to try the agency tools on a real project.</p>
         <ol>
           <li>Request pilot access with your business details.</li>
-          <li>Once approved, create your organization and set up a wedding using a wedding credit or Family Pass.</li>
+          <li>Once approved, create your organization. We’ll add a free wedding credit for your first client wedding.</li>
           <li>Add guests, invite staff and share a private client progress portal.</li>
         </ol>
       </div>
@@ -83,8 +83,8 @@ export function ProfessionalPlannerLanding() {
         <h3>Pilot scope</h3>
         <p>Approved organizations can manage separate wedding projects, staff assignments, templates, operational deadlines and client portals. Each wedding keeps its own permissions.</p>
         <h3>Pay per wedding</h3>
-        <p>One organization wedding credit unlocks one full wedding project. Credits are separate from personal Family Passes; unused credits do not expire. View available or proposed packages on our professional pricing page. Checkout is only available to approved owners when enabled.</p>
-        <p>No payment is required to request pilot access. Ask us about a complimentary pilot credit.</p>
+        <p>Your first client wedding is free. After that, one organization wedding credit unlocks one full wedding project. Credits are separate from personal Family Passes; unused credits do not expire. View available or proposed packages on our professional pricing page. Checkout is only available to approved owners when enabled.</p>
+        <p>No payment is required to request pilot access.</p>
         <p><a href="/for-wedding-planners/pricing" onClick={() => measure('planner_pricing_click', 'pilot_details')}>View professional pricing →</a></p>
         {pilot?.professionalOnboarding ?
           <a className="professional-contact" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'pilot_details')}>Open your agency</a> :
