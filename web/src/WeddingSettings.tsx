@@ -51,7 +51,7 @@ export function WeddingSettings({ wedding, imported = [], onChanged }: { wedding
         {moved && date && <div className="focus-note" role="note"><p>Moving from {displayDay(wedding.date)} to {displayDay(date)}:</p><ul>
           <li>Functions move by the same number of days and keep their times. Guests see the new date straight away.</li>
           <li>Run sheet activities, pickups, rooms, tasks, and the times people and items are needed at a function keep their old dates. Check those.</li>
-          {date > wedding.date && <li>Guest links you already made still end on their old date. Guest RSVP shows when each one ends. If that is too early, replace the link there and send the new one.</li>}
+          {date > wedding.date && <li>RSVP and schedule links guests already have keep working until after the new date. Links that have ended or been turned off stay off.</li>}
           <li>WhatsApp videos you already made show the old date. Make them again.</li>
         </ul></div>}
         <p className="focus-note">Times are shown in {wedding.timeZone}.</p>
