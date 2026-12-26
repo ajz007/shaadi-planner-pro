@@ -7,7 +7,7 @@ import type { Pickup } from './PickupCard'
 import { NowLine } from './ScheduleDay'
 import { showDate, startOf } from './ScheduleBoard'
 import type { ScheduleEntry } from './ScheduleBoard'
-import { dayRange, freeTime, isDark, isDone, minuteOf, overlaps, partOfDay, peopleIn, sideBySide, skyColours, timeOf as clock } from './skyPlan'
+import { dayRange, freeTime, isDark, isDone, minuteOf, overlaps, partOfDay, peopleIn, peopleUnknown, phoneSky, sideBySide, skyColours, timeOf as clock } from './skyPlan'
 import { useWorkspaceData } from './WorkspaceData'
 import './sky-day.css'
 
@@ -180,7 +180,8 @@ export function SkyDay({ planned, wedding, now, save, editHref, pickupsHref, per
             Move {fixes.get(a.id + b.id)!.entry.name} to {fixes.get(a.id + b.id)!.time}</button>}
           <button type="button" className="is-quiet" onClick={() => show(b.id)}>See {b.name}</button></li>)}</ul>}
         <p className="sky-summary">{visible.length} {visible.length === 1 ? 'event' : 'events'}
-          {clashes.length === 0 && (pairs.length ? ' · some at the same time, but nobody is needed twice' : visible.length > 1 && ' · nothing overlaps')}
+          {clashes.length === 0 && (pairs.some(({ a, b }) => peopleUnknown(a) || peopleUnknown(b)) ? ' · some at the same time, and it isn’t set who they all need'
+            : pairs.length ? ' · some at the same time, but nobody is needed twice' : visible.length > 1 && ' · nothing overlaps')}
           {unmeasured > 0 && ' · ' + unmeasured + ' without a length, so a clash could be missed'}
           {unconfirmed > 0 && ' · ' + unconfirmed + (unconfirmed === 1 ? ' pickup' : ' pickups') + ' without a confirmed driver'}</p>
         {save && missing.length > 0 && <button type="button" className="focus-secondary" onClick={() => { setFilling(true); show(missing[0].id) }}>
@@ -219,7 +220,8 @@ const leastHeight = 72
 const minuteHeight = 1.25
 
 function DownSky({ spans, range, ticks, card, minuteNow, heading }: SkyProps) {
-  const top = (minute: number) => 14 + (minute - range.from) * minuteHeight
+  const plan = phoneSky(spans, range.from, minuteHeight, leastHeight)
+  const top = (minute: number) => 14 + plan.top(minute)
   const height = top(range.to) + 100
   const colours = skyColours(range.from, range.to, minute => top(minute) + 'px')
   return <div className="sky sky-down" role="group" aria-label={heading} style={{ height, background: `linear-gradient(${colours})` }}>
@@ -229,11 +231,11 @@ function DownSky({ spans, range, ticks, card, minuteNow, heading }: SkyProps) {
     <Skyline />
     <i className="sky-garland" />
     {ticks.map(minute => <span key={minute} className={'sky-hour' + (isDark(minute) ? ' is-night' : '')} style={{ top: top(minute) }} aria-hidden="true">{clock(minute)}</span>)}
-    <div className="sky-cards">{sideBySide(spans, (leastHeight + 3) / minuteHeight).map(item => card(item, {
-      top: top(item.from), height: Math.max(leastHeight, (item.to - item.from) * minuteHeight - 3),
+    {minuteNow >= 0 && <div className="sky-now" style={{ top: top(minuteNow) }}><Diya /><span>Now {clock(minuteNow)}</span></div>}
+    <div className="sky-cards">{plan.cards.map(item => card(item, {
+      top: 14 + item.y, height: item.height,
       left: item.column / item.columns * 100 + '%', width: `calc(${100 / item.columns}% - 4px)`,
     }, item.columns > 1))}</div>
-    {minuteNow >= 0 && <div className="sky-now" style={{ top: top(minuteNow) }}><Diya /><span>Now {clock(minuteNow)}</span></div>}
   </div>
 }
 

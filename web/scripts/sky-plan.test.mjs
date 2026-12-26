@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dayRange, freeTime, overlaps, partOfDay, sideBySide, skyColours } from '../src/skyPlan.ts'
+import { dayRange, freeTime, overlaps, partOfDay, peopleUnknown, phoneSky, sideBySide, skyColours } from '../src/skyPlan.ts'
 
 const day = '2027-02-14'
 const entry = (id, time, duration, people = [], more = {}) =>
@@ -51,4 +51,20 @@ test('a clash is moved to the nearest time everyone is free, never into the past
   assert.equal(freeTime(sound, day, label, 18 * 60 + 5), '22:00')
   assert.equal(freeTime({ ...sound, duration: null }, day, label), '')
   assert.equal(freeTime(sound, [sound, entry('all day', '06:00', 1080, ['x'])], label), '')
+})
+
+test('on a phone, three or more at once are listed one below another and nothing after them is covered', () => {
+  const busy = [0, 10, 20, 30, 40].map(from => ({ from, to: from + 60 }))
+  const { cards, top } = phoneSky([...busy, { from: 120, to: 180 }], 0, 1.25, 72)
+  assert.ok(cards.every(card => card.columns === 1))
+  for (const [index, card] of cards.entries()) if (index) assert.ok(card.y >= cards[index - 1].y + 72)
+  for (let minute = 1; minute < 200; minute++) assert.ok(top(minute) > top(minute - 1))
+  const pair = phoneSky([{ from: 0, to: 60 }, { from: 30, to: 90 }], 0, 1.25, 72)
+  assert.deepEqual(pair.cards.map(card => [card.column, card.columns, card.y]), [[0, 2, 0], [1, 2, 37.5]])
+})
+
+test('who is needed is open until a function is reviewed, or an activity has someone looking after it', () => {
+  assert.ok(peopleUnknown({ ...entry('a', '10:00', 60), required: null }))
+  assert.ok(!peopleUnknown(entry('a', '10:00', 60)))
+  assert.ok(!peopleUnknown({ ...entry('a', '10:00', 60), source: 'Run sheet', required: null, owner: 'x' }))
 })

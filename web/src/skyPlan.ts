@@ -40,14 +40,15 @@ export function dayRange(spans: { from: number; to: number }[]) {
 
 /** Places cards that would cover each other side by side. room is the least time a card takes up on screen. */
 export function sideBySide<T extends { from: number; to: number }>(spans: T[], room: number) {
-  const placed: (T & { column: number; columns: number })[] = []
+  const placed: (T & { column: number; columns: number; group: number })[] = []
   let group: typeof placed = []
   let groupEnd = -Infinity
+  let groups = -1
   for (const span of [...spans].sort((a, b) => a.from - b.from || b.to - a.to)) {
-    if (span.from >= groupEnd) { group = []; groupEnd = -Infinity }
+    if (span.from >= groupEnd) { group = []; groupEnd = -Infinity; groups++ }
     let column = 0
     while (group.some(other => other.column === column && Math.max(other.to, other.from + room) > span.from)) column++
-    const card = { ...span, column, columns: 1 }
+    const card = { ...span, column, columns: 1, group: groups }
     group.push(card)
     placed.push(card)
     groupEnd = Math.max(groupEnd, span.to, span.from + room)
@@ -56,6 +57,31 @@ export function sideBySide<T extends { from: number; to: number }>(spans: T[], r
   }
   return placed
 }
+
+/**
+ * A phone has the width for two cards side by side. Three or more at once go one below another instead,
+ * and the hours they cover get taller to fit them. Everything on the sky is placed with top, so it all still lines up.
+ */
+export function phoneSky<T extends { from: number; to: number }>(spans: T[], from: number, perMinute: number, least: number) {
+  const step = least + 3
+  const cards = sideBySide(spans, step / perMinute)
+  const crowds = [...new Set(cards.filter(card => card.columns > 2).map(card => card.group))].map(group => {
+    const members = cards.filter(card => card.group === group)
+    const start = members[0].from
+    const end = Math.max(...members.map(card => Math.max(card.to, card.from + step / perMinute)))
+    return { group, start, end, extra: Math.max(0, members.length * step - (end - start) * perMinute) }
+  })
+  const top = (minute: number) => (minute - from) * perMinute
+    + crowds.reduce((sum, crowd) => sum + crowd.extra * Math.min(1, Math.max(0, (minute - crowd.start) / (crowd.end - crowd.start))), 0)
+  return { top, cards: cards.map(card => {
+    const crowd = crowds.find(crowd => crowd.group === card.group)
+    if (crowd) return { ...card, column: 0, columns: 1, y: top(crowd.start) + cards.filter(other => other.group === card.group).indexOf(card) * step, height: least }
+    return { ...card, y: top(card.from), height: Math.max(least, (card.to - card.from) * perMinute - 3) }
+  }) }
+}
+
+/** Whether it is still open who an entry needs, so a clash can't be ruled out. */
+export const peopleUnknown = (entry: ScheduleEntry) => entry.required === null && (entry.source === 'Function' || !entry.owner)
 
 // The sky's colour through a clear day: about 06:30 sunrise and 17:50 sunset.
 const sky: [number, string][] = [[0, '#110e2e'], [300, '#1b1742'], [360, '#4a3672'], [395, '#d9808a'], [440, '#f7bb95'], [540, '#cfe6ec'],
