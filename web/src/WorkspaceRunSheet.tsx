@@ -9,9 +9,16 @@ import { ErrorNotice, SavedNotice } from './Notices'
 import { Icon } from './Icons'
 import { useEditorFocus } from './useEditorFocus'
 import { PageAction } from './WeddingHeader'
+import { minutesIn } from './skyPlan'
 
 const columns = ['Date', 'Time', 'Location', 'Activity', 'Owner', 'Vendor / team', 'Status', 'Dependencies', 'Duration', 'Notes']
 const text = (error: unknown) => error instanceof Error ? error.message : 'Could not save the activity.'
+
+// The minutes the form shows for a saved length. Empty for one it can't show, such as "about an hour" from an imported workbook.
+const formMinutes = (written = '') => {
+  const minutes = minutesIn(written)
+  return minutes && minutes <= 1440 ? String(minutes) : ''
+}
 
 export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId, save, functionsHref }: {
   data: Planning; wedding: Plan['wedding']; people: Plan['people']; workbookView: boolean; editId: string
@@ -66,6 +73,9 @@ export function WorkspaceRunSheet({ data, wedding, people, workbookView, editId,
     const ownerId = get('ownerId')
     const fields = columns.map((_, index) => index === 4 && ownerId
       ? people.find(person => person.id === ownerId)?.name ?? '' : get(String(index)))
+    // An untouched length stays as it was written.
+    const written = activity?.fields[8] ?? ''
+    if (fields[8] === formMinutes(written)) fields[8] = written
     void change({ fields, ownerId, functionId: get('functionId'), revision: activity?.revision ?? 0 })
   }
   return <div className="workspace-run-sheet">
@@ -114,6 +124,7 @@ function ActivityEditor({ heading, activity, defaultDate, data, people, busy, su
   submit: (event: FormEvent<HTMLFormElement>) => void; cancel: () => void; remove: () => void
 }) {
   const [owner, setOwner] = useState(activity?.ownerId ?? '')
+  const written = activity?.fields[8]
   return <form className="focus-card" onSubmit={submit}>
     <h2 ref={heading} tabIndex={-1}>{activity ? 'Edit activity' : 'New activity'}</h2>
     <fieldset className="workspace-fields" disabled={busy}>
@@ -126,7 +137,8 @@ function ActivityEditor({ heading, activity, defaultDate, data, people, busy, su
         <label className="focus-field">Start time<input name="1" type="time" required defaultValue={activity?.fields[1]} /></label>
         <label className="focus-field">Location<input name="2" maxLength={200} defaultValue={activity?.fields[2]} list="run-sheet-places" /></label>
         <datalist id="run-sheet-places">{data.places.map(place => <option key={place.id} value={place.name} />)}</datalist>
-        <label className="focus-field">Duration (minutes)<input name="8" type="number" min="1" max="1440" defaultValue={activity?.fields[8].replace(/ min$/, '')} /></label>
+        <label className="focus-field">Duration (minutes)<input name="8" type="number" min="1" max="1440" defaultValue={formMinutes(written)} />
+          {written && !formMinutes(written) && <small>Written as “{written}”. It stays that way until you enter minutes.</small>}</label>
         <label className="focus-field">Planning person<select name="ownerId" value={owner} onChange={event => setOwner(event.target.value)}>
           <option value="">No planning person selected</option>{people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
         </select></label>
