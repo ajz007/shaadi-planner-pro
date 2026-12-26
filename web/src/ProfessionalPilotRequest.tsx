@@ -29,7 +29,7 @@ export function ProfessionalPilotRequestForm({ request, busy, mutate }: Props) {
   return <section className="focus-card professional-onboarding-card">
     <h2>{request && !editing ? request.status === 'rejected' ? 'Pilot request not approved' : 'Your pilot request is received' : 'Request professional pilot access'}</h2>
     {request && !editing ? <>
-      {request.status === 'rejected' ? <p role="status">We’re unable to approve your pilot request for {request.businessName} at this time. Your existing weddings and team access are unchanged. <a href="/contact">Contact support</a> if you would like us to reconsider.</p> : <p role="status">We’ll review your request for {request.businessName}. Organization creation becomes available after approval; no payment or credit is issued by submitting a request.</p>}
+      {request.status === 'rejected' ? <p role="status">We’re unable to approve your pilot request for {request.businessName} at this time. Your existing weddings and team access are unchanged. <a href="/contact">Contact support</a> if you would like us to reconsider.</p> : <p role="status">We’ll review your request for {request.businessName}. Once you’re approved, you can create your organization, and your first client wedding is free.</p>}
       <button type="button" className="focus-secondary" onClick={() => { setEditing(true); setConsent(false) }} disabled={busy}>Update request</button>
     </> : <>
       <p>Tell us a little about your business. We’ll use your signed-in Google email to contact you about the pilot.</p>
@@ -45,7 +45,7 @@ export function ProfessionalPilotRequestForm({ request, busy, mutate }: Props) {
         <button type="submit" disabled={busy || !businessName.trim() || !weddingVolume || !contactConsent}>{busy ? 'Saving…' : request ? 'Update pilot request' : 'Request pilot access'}</button>
         {request && <button type="button" className="focus-secondary" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>}
       </form>
-      <p className="professional-help">No payment required. Your request is not automatic approval. <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>.</p>
+      <p className="professional-help">No payment required, and your first client wedding is free if you’re approved. Your request is not automatic approval. <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>.</p>
     </>}
     <p><strong>Joining someone else’s team?</strong> Ask the organization owner to invite your exact Google email. An invitation appears here after signing in.</p>
     <a className="focus-secondary" href="/for-wedding-planners/demo">Explore a fictional sample agency</a>
