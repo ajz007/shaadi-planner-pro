@@ -7,8 +7,10 @@ export const inr = (paise: number) => (Math.round(paise) % 100 ? exact : whole).
 
 const day = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' })
 export const displayDay = (value: string) => day.format(new Date(value + 'T00:00:00Z'))
-// Saved records and details from the server hold dates as 2027-01-18. Anything else, a typed note included, stays as it is.
-export const displayValue = (value: string) => /^\d{4}-\d\d-\d\d(?: (?:· )?\d\d:\d\d)?$/.test(value) && !Number.isNaN(Date.parse(value.slice(0, 10)))
-  ? displayDay(value.slice(0, 10)) + value.slice(10).replace(/^ (?!·)/, ' · ') : value
+// Saved records and details from the server hold dates as 2027-01-18, alone, with a time, or as a stay from one day to another.
+// Anything else, a typed note included, stays as it is.
+const savedDates = /^\d{4}-\d\d-\d\d(?: (?:· )?\d\d:\d\d| – \d{4}-\d\d-\d\d)?$/
+export const displayValue = (value: string) => !savedDates.test(value) ? value
+  : value.replace(/\d{4}-\d\d-\d\d/g, date => Number.isNaN(Date.parse(date)) ? date : displayDay(date)).replace(/ (?=\d\d:\d\d$)/, value.includes('·') ? ' ' : ' · ')
 
 export const dayAndTime = (timeZone: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone })
