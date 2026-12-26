@@ -1,3 +1,4 @@
+import { displayDay, displayValue } from './planFormat'
 import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import type { Plan } from './Workspace'
@@ -207,8 +208,8 @@ function ScheduleLinks({ path, wedding, functions }: { path: string; wedding: Pl
         setFamilyIds([])
       }}>
         <option value="">All guest functions</option>
-        {days.map(day => <option key={day} value={'day:' + day}>{day}</option>)}
-        {functions.map(fn => <option key={fn.id} value={'function:' + fn.id}>{fn.name} · {weddingDay(fn.startsAt, wedding.timeZone)}{fn.familyOnly && ' · Family only'}</option>)}
+        {days.map(day => <option key={day} value={'day:' + day}>{displayDay(day)}</option>)}
+        {functions.map(fn => <option key={fn.id} value={'function:' + fn.id}>{fn.name} · {displayDay(weddingDay(fn.startsAt, wedding.timeZone))}{fn.familyOnly && ' · Family only'}</option>)}
       </select></label>
       {familyOptions.length > 0 && <fieldset className="rsvp-picker-days">
         <legend>Also include family-only functions</legend>
@@ -216,7 +217,7 @@ function ScheduleLinks({ path, wedding, functions }: { path: string; wedding: Pl
           <input type="checkbox" checked={familyIds.includes(fn.id)} onChange={event => {
             setFamilyIds(current => event.target.checked ? [...current, fn.id] : current.filter(id => id !== fn.id))
           }} />
-          <span>{fn.name}<small>{weddingDay(fn.startsAt, wedding.timeZone)}</small></span>
+          <span>{fn.name}<small>{displayDay(weddingDay(fn.startsAt, wedding.timeZone))}</small></span>
         </label>)}
       </fieldset>}
       {!hasEvents && <p>Select a family-only function to share, or choose a scope with guest functions.</p>}
@@ -225,9 +226,9 @@ function ScheduleLinks({ path, wedding, functions }: { path: string; wedding: Pl
     {links.map(link => {
       const address = link.url
       return <div className="rsvp-link" key={link.id}>
-        <strong>{functions.find(fn => fn.id === link.functionId)?.name ?? (link.date || 'All guest functions')}</strong>
+        <strong>{functions.find(fn => fn.id === link.functionId)?.name ?? (displayValue(link.date) || 'All guest functions')}</strong>
         {!!link.familyFunctionIds?.length && <p>Family-only functions added: {functions.filter(fn => link.familyFunctionIds.includes(fn.id)).map(fn => fn.name).join(', ') || 'None remain'}</p>}
-        <p>Expires {weddingDay(link.expiresAt, wedding.timeZone)}</p>
+        <p>Expires {displayDay(weddingDay(link.expiresAt, wedding.timeZone))}</p>
         <label className="focus-field">Schedule link<input readOnly value={address} onFocus={event => event.target.select()} /></label>
         <div className="focus-actions">
           <button type="button" className="focus-secondary" onClick={event => {

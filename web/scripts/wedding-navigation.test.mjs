@@ -752,7 +752,7 @@ try {
     }
     for (const path of ['/budget-vs-actual', '/vendor-payments']) {
       await open(path); await figures.waitFor()
-      assert.deepEqual(await figures.locator('dd').evaluateAll(items => items.map(item => item.firstChild.textContent)), ['₹6,800.00', '₹6,000.00', '₹3,000.00', '₹3,000.00', '₹800.00'])
+      assert.deepEqual(await figures.locator('dd').evaluateAll(items => items.map(item => item.firstChild.textContent)), ['₹6,800', '₹6,000', '₹3,000', '₹3,000', '₹800'])
     }
     await openTotal('Outstanding', 'Vendor Payments', ['Sample Caterer'])
     await openTotal('Paid', 'Vendor Payments', ['Sample Caterer', 'Sample Decor'])
@@ -775,24 +775,24 @@ try {
       await stage(number).getByLabel('Amount (INR)').fill(amount)
       await stage(number).getByLabel('Due date').fill(inDays(offset))
     }
-    await page.getByText('The stages add up to ₹500.00 more than the contract value.').waitFor()
+    await page.getByText('The stages add up to ₹500 more than the contract value.').waitFor()
     assert.ok(await page.getByRole('button', { name: 'Save contract' }).isDisabled())
     await stage(2).getByLabel('Amount (INR)').fill('1500')
-    await page.getByText('₹500.00 is left for the final due date.').waitFor()
+    await page.getByText('₹500 is left for the final due date.').waitFor()
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'stages are wider than the screen')
     await page.getByRole('button', { name: 'Save contract' }).click()
     await page.getByText('Contract saved.').waitFor()
     const caterer = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Sample Caterer' }) })
-    await caterer.getByText(/^Late: ₹1,000.00 · Advance · /).waitFor()
+    await caterer.getByText(/^Late: ₹1,000 · Advance · /).waitFor()
     await page.locator('.finance-list select').last().selectOption({ label: 'Late or due in 30 days' })
     await page.getByText('1 of 2 contracts').waitFor()
     await caterer.getByRole('button', { name: 'Record payment' }).click()
     assert.equal(await page.getByLabel('Amount (INR)').inputValue(), '1000')
     await page.getByRole('button', { name: 'Save payment' }).click()
-    await caterer.getByText(/^Next due: ₹1,500.00 · Instalment 2 · /).waitFor()
+    await caterer.getByText(/^Next due: ₹1,500 · Instalment 2 · /).waitFor()
     await page.getByText('Payment history · Sample Caterer').click()
     assert.deepEqual((await page.locator('.payment-schedule li').allInnerTexts()).map(text => text.replace(/ · [^·]*\d{4} · /, ' · ')),
-      ['Advance · ₹3,000.00 · Paid', 'Instalment 2 · ₹1,500.00 · Not paid', 'Balance · ₹500.00 · No due date · Not paid'])
+      ['Advance · ₹3,000 · Paid', 'Instalment 2 · ₹1,500 · Not paid', 'Balance · ₹500 · No due date · Not paid'])
     await page.getByRole('button', { name: 'Clear filters' }).click()
 
     // Someone with view-only finance sees the totals but no way to change them; without access there is nothing to see.
@@ -910,9 +910,9 @@ try {
       return boxes.some((box, i) => boxes.slice(i + 1).some(other => Math.abs(box.top - other.top) < 40 && Math.abs(box.top - other.top) > 1))
     })
     assert.ok(!crooked, name + ': the vendor form’s fields are out of line')
-    assert.ok(!await vendorForm.getByRole('textbox', { name: 'Rating', exact: true }).isVisible())
+    assert.ok(!await vendorForm.getByRole('combobox', { name: 'Rating', exact: true }).isVisible())
     await vendorForm.getByText('More details').click()
-    await vendorForm.getByRole('textbox', { name: 'Rating', exact: true }).waitFor()
+    await vendorForm.getByRole('combobox', { name: 'Rating', exact: true }).waitFor()
     await vendorForm.getByRole('textbox', { name: 'Category', exact: true }).fill('Catering')
     await vendorForm.getByRole('textbox', { name: 'Vendor', exact: true }).fill('Saffron Table')
     await vendorForm.getByRole('textbox', { name: 'Phone' }).fill('98200 55501')
@@ -1215,8 +1215,24 @@ try {
     await page.locator('.notice-hint', { hasText: 'copy it manually' }).waitFor()
     assert.equal(await page.locator('.notice-error, .notice-saved').count(), 0)
     await open('/settings'); await title('Settings').waitFor()
-    await open('/invitations'); await title('Invitations').waitFor()
+    await open('/invitations'); await title('People & access').waitFor()
     assert.equal(await page.getByRole('heading', { name: 'Share the invite link' }).count(), 0)
+
+    // When the plan can't be read again after a failed invite either, the new person still stays chosen.
+    const wholePlan = '**/api/workspace/weddings/' + id, failedInvite = '**/api/workspace/weddings/*/invite'
+    const beforeDrop = problems.length
+    await context.route(failedInvite, route => route.abort())
+    await context.route(wholePlan, route => route.abort())
+    await page.getByLabel('Who are you inviting?').selectOption('new')
+    await page.getByRole('textbox', { name: 'Their name' }).fill('Dropped Cousin')
+    await page.getByRole('button', { name: 'Create invite link' }).click()
+    await page.getByRole('alert').first().waitFor()
+    assert.equal(await page.getByLabel('Who are you inviting?').locator('option:checked').innerText(), 'Dropped Cousin')
+    await context.unroute(failedInvite)
+    await context.unroute(wholePlan)
+    problems.length = beforeDrop
+    await open('/settings'); await title('Settings').waitFor()
+    await open('/invitations'); await title('People & access').waitFor()
 
     // Someone new is added and invited in one go, and only once when the invite has to be tried again.
     const invites = '**/api/workspace/weddings/*/invite'

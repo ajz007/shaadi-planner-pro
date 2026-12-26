@@ -1,3 +1,4 @@
+import { displayDay, displayValue, inr } from './planFormat'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import workbook from './workbook-demo.json'
@@ -30,8 +31,6 @@ type Request = <T>(path: string, body?: object, signal?: AbortSignal) => Promise
 type Section = 'Vendor Comparison' | 'Vendor Payments'
 
 const views = { paid: 'With payments', unpaid: 'Still owing', due: 'Late or due in ' + dueSoonDays + ' days' }
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
-const inr = (paise: number) => money.format(paise / 100)
 const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'The change could not be saved.'
 // Rarely filled in while adding a vendor, so they start folded away: inclusions, rating, owner and notes.
@@ -207,8 +206,12 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
     </div>
   }
 
+  const shown = (value: string, i: number) => value && (comparison ? [2, 8] : [3, 4, 5]).includes(i) && Number.isFinite(Number(value))
+    ? inr(Number(value) * 100) : displayValue(value)
+  // Offered while typing; anything else can still be typed.
+  const suggestions: Record<number, string[]> = { 5: ['1', '2', '3', '4', '5'], 6: people.map(person => person.name), 7: ['Considering', 'Shortlisted', 'Booked', 'Rejected'] }
   const vendorText = (i: number) => <VoiceField key={i + (i < 2 ? picked?.id ?? '' : '')} label={columns[i]} name={String(i)}
-    required={i < 2} multiline={[3, 4, 9].includes(i)}
+    required={i < 2} multiline={[3, 4, 9].includes(i)} list={suggestions[i] && 'vendor-choices-' + i}
     defaultValue={current?.values[i] ?? (i === 0 ? picked?.category : i === 1 ? picked?.name : undefined)} />
   return <section aria-label={section}>
     <div className="focus-heading">
@@ -235,6 +238,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
           </select></label>}
         <div className="focus-form-grid">
           {comparison ? <>
+            {Object.entries(suggestions).map(([i, values]) => <datalist id={'vendor-choices-' + i} key={i}>{values.map(value => <option key={value} value={value} />)}</datalist>)}
             {vendorText(1)}
             {vendorText(0)}
             <label className="focus-field">Phone<input key={picked?.id} name="phone" type="tel" maxLength={40} defaultValue={current ? phoneOf(current.id) : picked?.phone} /></label>
@@ -312,7 +316,7 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
             {Object.entries(views).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>}
-        {!!visible.length && <PrintSection title={section} columns={columns} records={visible.map(record => record.values)}
+        {!!visible.length && <PrintSection title={section} columns={columns} records={visible.map(record => record.values.map(shown))}
           filters={[activeCategory && 'Category: ' + categories.get(activeCategory), activeView && 'Show: ' + views[activeView]].filter(Boolean).join(' · ') || undefined} weddingName={wedding.name} />}
         <div className="filter-summary">
           <p role="status">{visible.length} of {records.length} {comparison ? 'vendors' : 'contracts'}</p>
@@ -326,13 +330,13 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
       {!visible.length && <EmptyNotice>{records.length ? 'No records match these filters.' : comparison ? 'No vendors yet.' : 'No contracts yet.'}</EmptyNotice>}
       {workbookView && !!visible.length && <div className="table-scroll" tabIndex={0} role="region" aria-label={section + ' table'}>
         <table className="imported-records"><thead><tr>{columns.map(column => <th key={column}>{column}</th>)}{(comparison || canEdit) && <th>Actions</th>}</tr></thead>
-          <tbody>{visible.map(record => <tr key={record.id}>{record.values.map((value, i) => <td key={i}>{value}{comparison && i === 1 && phoneOf(record.id) && <><br /><VendorPhone name={record.values[1]} phone={phoneOf(record.id)} /></>}</td>)}
+          <tbody>{visible.map(record => <tr key={record.id}>{record.values.map((value, i) => <td key={i}>{shown(value, i)}{comparison && i === 1 && phoneOf(record.id) && <><br /><VendorPhone name={record.values[1]} phone={phoneOf(record.id)} /></>}</td>)}
             {(comparison || canEdit) && <td>{recordActions(record)}</td>}</tr>)}</tbody></table>
       </div>}
       {!workbookView && <div className="focus-record-grid">{visible.map(record => <article className="focus-card" key={record.id}>
         <div className="focus-heading"><h3>{record.values[1]}</h3><span className="focus-chip">{record.values[0]}</span></div>
         <dl className="focus-record-details">{record.values.map((value, i) => i > 1 && value && <div key={i}>
-          <dt>{columns[i]}</dt><dd>{(comparison ? [2, 8] : [3, 4, 5]).includes(i) && Number.isFinite(Number(value)) ? inr(Number(value) * 100) : value}</dd>
+          <dt>{columns[i]}</dt><dd>{shown(value, i)}</dd>
         </div>)}</dl>
         {comparison && <p><VendorPhone name={record.values[1]} phone={phoneOf(record.id)} /></p>}
         {!comparison && finance.contracts.filter(item => item.id === record.id).map(item =>
@@ -349,10 +353,10 @@ export function WorkspaceFinance({ section, wedding, workbookView, request, vend
         </div>}
         {item.payments.length === 0 && <p>No individual payments recorded.</p>}
         {item.payments.map(payment => <div key={payment.id} className="focus-item">
-          <span><strong>{inr(payment.amount)} · {payment.date}{payment.voided && ' · Voided'}</strong>
+          <span><strong>{inr(payment.amount)} · {displayDay(payment.date)}{payment.voided && ' · Voided'}</strong>
             <small>{[payment.method, payment.notes].filter(Boolean).join(' · ')}</small>
             {payment.voided && payment.paidBy && <small>Paid by {personName(payment.paidBy)}</small>}</span>
-          {!payment.voided && payer(item, payment.id, payment.paidBy, inr(payment.amount) + ' on ' + payment.date)}
+          {!payment.voided && payer(item, payment.id, payment.paidBy, inr(payment.amount) + ' on ' + displayDay(payment.date))}
           {canEdit && !payment.voided && <button className="focus-secondary" disabled={busy || preview} onClick={() => {
             if (window.confirm('Void this payment? It will remain visible in payment history.')) {
               void save('payments/' + item.id, { revision: item.revision, voidPayment: payment.id }, 'Payment voided.')

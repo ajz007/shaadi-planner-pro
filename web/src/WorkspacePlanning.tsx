@@ -1,3 +1,4 @@
+import { displayValue } from './planFormat'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { PrintSection } from './PlanActions'
@@ -259,7 +260,7 @@ export function WorkspaceFunctionReadiness(props: Props & { workbookView: boolea
         <thead><tr>{['Function', 'Starts', 'Venue', 'Duration', 'Attendance', 'Items at venue', 'Action'].map(column =>
           <th key={column}>{column}</th>)}</tr></thead>
         <tbody>{shown.map(entry => <tr key={entry.id}>
-          <th scope="row">{entry.name}{entry.familyOnly && <small>Family only</small>}</th><td>{functionLocalTime(entry.startsAt, wedding.timeZone).replace('T', ' ')}</td>
+          <th scope="row">{entry.name}{entry.familyOnly && <small>Family only</small>}</th><td>{displayValue(functionLocalTime(entry.startsAt, wedding.timeZone).replace('T', ' '))}</td>
           <td>{[data.places.find(place => place.id === entry.placeId)?.name, entry.venue].filter(Boolean).join(' · ')}</td>
           <td>{entry.duration ? entry.duration + ' min' : ''}</td>
           <td>{entry.people === null ? 'Needs review' : entry.people.map(person => personName(person.personId)).join(', ') || 'None required'}</td>
@@ -274,7 +275,7 @@ export function WorkspaceFunctionReadiness(props: Props & { workbookView: boolea
       return <article key={entry.id} className="focus-card">
         <div className="focus-heading"><h3>{entry.name}{entry.familyOnly && <> <span className="focus-chip">Family only</span></>}</h3>{!workbookView &&
           <button className="focus-secondary" disabled={preview} onClick={() => setEditor(entry)}><Icon name="edit" />Edit function</button>}</div>
-        <p>{functionLocalTime(entry.startsAt, wedding.timeZone).replace('T', ' ')}{entry.duration ? ' · ' + entry.duration + ' min' : ''}
+        <p>{displayValue(functionLocalTime(entry.startsAt, wedding.timeZone).replace('T', ' '))}{entry.duration ? ' · ' + entry.duration + ' min' : ''}
           {entry.venue && ' · ' + entry.venue}{place && ' · ' + place.name}</p>
         {place && <PlaceDetails place={place} />}
         <h4>Required people</h4>

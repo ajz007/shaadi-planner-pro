@@ -1,3 +1,4 @@
+import { dayAndTime } from './planFormat'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { Plan } from './Workspace'
@@ -29,7 +30,6 @@ export const statusLabels: Record<ReplyStatus, string> = { pending: 'Awaiting re
 export const stageLabels: Record<Stage, string> = {
   none: 'No link yet', unsent: 'Not marked as sent', stopped: 'Link stopped', waiting: 'Waiting for reply', replied: 'All replied',
 }
-export const dateTime = (zone: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone })
 export const linkEnded = (link: RSVPLink) => link.revokedAt ? 'Revoked' : new Date(link.expiresAt).getTime() <= Date.now() ? 'Expired' : ''
 
 // One entry for each number, so a family sharing a phone is offered it once.
@@ -118,7 +118,7 @@ function LinkPanel({ link, invitations, guests, address, wedding, design, busy, 
   const url = !ended && shared.length && address ? address + (scope ? '?' + scope : '') : ''
   const days = [...new Set(shared.map(row => weddingDay(row.startsAt, wedding.timeZone)))].sort()
   const events = [...new Map(shared.map(row => [row.functionId, row.function])).entries()]
-  const when = dateTime(wedding.timeZone)
+  const when = dayAndTime(wedding.timeZone)
   const replied = shared.filter(row => row.replySource === 'guest').length
   const contacts = whatsappContacts(guests)
   const [chosen, setChosen] = useState('')
@@ -220,7 +220,7 @@ export function RSVPHousehold({ household, wedding, functions, people, design, a
   const { label, guests, invitations, links, followUps, stage } = household
   const shared = invitations.filter(row => !row.hiddenFromGuest)
   const count = (status: ReplyStatus) => shared.filter(row => row.status === status).length
-  const when = dateTime(wedding.timeZone)
+  const when = dayAndTime(wedding.timeZone)
   const covered = new Set(shared.map(row => row.guestId + ':' + row.functionId)).size
   const canInvite = functions.length > 0 && covered < guests.length * functions.length
   const lastReply = shared.map(row => row.repliedAt ?? '').sort().at(-1)

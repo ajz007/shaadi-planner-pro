@@ -12,7 +12,7 @@
 .room-planner :is(.room-check, .room-hotels) > summary { min-height: 2.75rem; align-content: center; cursor: pointer; font-weight: 700; }
 .room-hotels > summary small { font-weight: 400; color: var(--planner-muted, #5b6d63); }
 .room-hotels[open] > * + * { margin-top: .55rem; }
-.room-guest:hover { color: #20372e; }
+.room-guest:hover { color: var(--planner-ink, #20372e); }
 .room-check { border: 1px solid #e3c98f; background: #fff8e8; border-radius: .9rem; padding: .4rem 1rem; }
 .room-check p { margin: 0 0 .6rem; }
 .room-check ul { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .5rem; }
@@ -29,7 +29,7 @@
 .room-grid { display: grid; align-items: start; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
 .room-card { display: grid; gap: .5rem; align-content: start; padding: .8rem; border: 1px solid var(--planner-line, #deded2); border-radius: .9rem; background: #fff; }
 .room-card.has-warning { border-color: #e3a15f; }
-.room-unplaced { background: #f6f4ec; border-style: dashed; }
+.room-unplaced { background: var(--planner-tint, #f6f4ec); border-style: dashed; }
 .room-card-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
 .room-card-head input { width: 100%; min-height: 2.4rem; font: inherit; padding: .2rem .4rem; }
 .room-planner .room-name { background: none; border: 0; padding: 0; min-height: 0; font: inherit; font-weight: 700; color: inherit; text-align: left; cursor: pointer; }
@@ -37,17 +37,17 @@
 .room-planner .room-beds button { width: 2.2rem; min-height: 2.2rem; padding: 0; background: var(--planner-surface, #fffefa); color: var(--planner-strong, #294c3c); border: 1px solid var(--planner-field-line, #acb7a5); }
 .room-guests { display: flex; flex-wrap: wrap; gap: .35rem; }
 .room-planner .room-guest { display: inline-flex; align-items: baseline; gap: .3rem; min-height: 2.4rem; padding: .3rem .65rem; border-radius: 999px;
-  border: 1px solid #c8d2c5; background: #f3f6ef; color: #20372e; font-weight: 600; }
+  border: 1px solid var(--planner-button-line, #c8d2c5); background: var(--planner-surface, #f3f6ef); color: var(--planner-ink, #20372e); font-weight: 600; }
 /* A chip's name and note wrap inside it when they are longer than the card. */
 .room-planner .room-guest { max-width: 100%; overflow-wrap: anywhere; text-align: start; }
 .room-guest > * { min-width: 0; }
 .room-guest small { font-weight: 400; color: var(--planner-muted, #5b6d63); }
 .room-planner .room-guest[aria-pressed="true"] { background: var(--planner-strong, #294c3c); border-color: var(--planner-strong, #294c3c); color: #fff; }
-.room-guest[aria-pressed="true"] small { color: #dfe8e2; }
+.room-guest[aria-pressed="true"] small { color: var(--planner-tint, #dfe8e2); }
 .room-warnings { margin: 0; padding-left: 1.1rem; color: #8a4b12; font-size: .85rem; }
 .room-card-actions:empty { display: none; }
 .room-moving select { flex: 1 1 11rem; min-width: 0; min-height: 2.75rem; padding: .3rem .5rem; border: 0; border-radius: .5rem; font: inherit; }
-.room-hotels { padding: .4rem 1rem; border: 1px solid var(--planner-line, #deded2); border-radius: .9rem; background: #fbfaf5; }
+.room-hotels { padding: .4rem 1rem; border: 1px solid var(--planner-line, #deded2); border-radius: .9rem; background: var(--planner-surface, #fbfaf5); }
 .room-hotels h3, .room-hotel-form h4 { margin: 0; font-size: 1rem; }
 .room-hotel-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
 .room-hotel-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem .8rem; }
@@ -80,5 +80,5 @@
 .room-plans .inv-editor-toggle input { margin-top: .2rem; flex: none; }
 .room-plan-sizes { font-size: .85rem; color: var(--planner-muted, #3f5248); }
 .room-guest[draggable="true"] { cursor: grab; }
-.room-card.is-drop, .room-new-drop.is-drop { outline: 2px dashed var(--planner-strong, #294c3c); outline-offset: 2px; background: #f1f6f3; }
-.room-new-drop { margin: .6rem 0; padding: 1rem; border: 1px dashed #9bb0a4; border-radius: 10px; text-align: center; color: #3d5a4b; }
+.room-card.is-drop, .room-new-drop.is-drop { outline: 2px dashed var(--planner-strong, #294c3c); outline-offset: 2px; background: var(--planner-tint, #f1f6f3); }
+.room-new-drop { margin: .6rem 0; padding: 1rem; border: 1px dashed var(--planner-field-line, #9bb0a4); border-radius: 10px; text-align: center; color: var(--planner-muted, #3d5a4b); }

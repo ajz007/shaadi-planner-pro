@@ -1,8 +1,8 @@
+import { inr } from './planFormat'
 import { categoryKey, financeTotals, withQuery } from './financeLinks'
 import type { FinanceLinks } from './financeLinks'
 import type { Finance } from './WorkspaceFinance'
 
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 const count = (number: number, one: string, many: string) => number + ' ' + (number === 1 ? one : many)
 
 // Budget, committed, paid, outstanding and remaining, each opening the records behind it.
@@ -30,7 +30,7 @@ export function FinanceTotals({ finance, links, onOpen }: { finance: Finance; li
       href: over ? withQuery(links.budget, 'show', 'over') : links.budget },
   ]
   return <dl className="focus-summary finance-totals">{items.map(item => <div key={categoryKey(item.label)}>
-    <dt>{item.label}</dt><dd>{money.format(item.value / 100)}
+    <dt>{item.label}</dt><dd>{inr(item.value)}
       <small>{item.records ? <a href={item.href} onClick={event => {
         // A total for the page already open only changes its list.
         if (!event.metaKey && !event.ctrlKey && !event.shiftKey && item.href.split('?')[0] === window.location.hash.split('?')[0]) onOpen()

@@ -1,3 +1,4 @@
+import { dayAndTime } from './planFormat'
 import { plannerShowcaseURL, sourceWorkbook } from './Shop'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
@@ -117,6 +118,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   if (invitationOnly && section === undefined) section = 'Digital Invitation'
   const [invite, setInvite] = useState('')
   const [invitee, setInvitee] = useState('')
+  const [added, setAdded] = useState<{ id: string; name: string }>()
   const [feedback, setFeedback] = useState('')
   const [saved, setSaved] = useState('')
   const [hint, setHint] = useState('')
@@ -155,7 +157,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const [planningError, setPlanningError] = useState('')
   const [planningAttempt, setPlanningAttempt] = useState(0)
   // This component stays mounted between sections; an invite link and messages belong to the section that made them.
-  useEffect(() => { setInvite(''); setInvitee(''); setFeedback(''); setSaved(''); setHint('') }, [section])
+  useEffect(() => { setInvite(''); setInvitee(''); setAdded(undefined); setFeedback(''); setSaved(''); setHint('') }, [section])
   const showPlanning = organizer && (section === 'Functions & Events' || section === 'Places' || section === 'Schedule Board'
     || section === 'Accommodation' || section === 'Transportation' || section === 'Wedding Timeline' || section === 'Wedding Day')
   useEffect(() => {
@@ -203,7 +205,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const personName = (id: string | null) => people.find(person => person.id === id)?.name ?? 'Unassigned'
   const functionDays = useFunctionDay(functions, wedding.timeZone)
   const functionName = (id: string | null) => functions.find(event => event.id === id)?.name
-  const eventTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: wedding.timeZone })
+  const eventTime = dayAndTime(wedding.timeZone)
   const functionRows = (planning?.functions ?? functions).map(event => {
     const [date, time] = functionLocalTime(event.startsAt, wedding.timeZone).split('T')
     const details = planning?.functions.find(record => record.id === event.id)
@@ -237,7 +239,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   }
   // Agency staff see working terms; the couple's family keep the family ones. Addresses stay the same.
   const agency = !!wedding.organization
-  const labelFor = (page: string) => agency && page === 'Family Responsibilities' ? 'Tasks & assignments' : page === 'Vendor Contacts' ? 'Vendor contacts & call sheets' : page
+  const labelFor = (page: string) => agency && page === 'Family Responsibilities' ? 'Tasks & assignments' : page === 'Vendor Contacts' ? 'Vendor contacts & call sheets' : page === 'Invitations' ? 'People & access' : page
   const inviteLabel = agency ? 'Invite people' : 'Invite family'
   const overview = section === undefined
   const today = localDay(wedding.timeZone)
@@ -406,7 +408,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
             <p><a href={href('Guest List') + (workbookView ? '&' : '?') + 'rsvp=awaiting'}>
               {awaitingCount} {awaitingCount === 1 ? 'guest' : 'guests'} awaiting a reply →</a></p>}
           {tasks.filter(task => !task.done).slice(0, 4).map(task => <div className="focus-item" key={task.id}><span><strong>{task.title}</strong>
-            <small>{personName(task.assignee)}{task.due && ' · Due ' + task.due}</small></span></div>)}
+            <small>{personName(task.assignee)}{task.due && ' · Due ' + shownDate(task.due)}</small></span></div>)}
           {!tasks.some(task => !task.done) && <EmptyNotice>No open tasks.</EmptyNotice>}
         </section>
         <section className="focus-card"><div className="focus-heading"><h2>Wedding schedule</h2><a href={href('Schedule Board')}>Open Schedule Board →</a></div>
@@ -446,7 +448,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       </section>}
       {section === 'Settings' && <section className="focus-card">
         {activeSection ? <PlanningSection section="Settings" table={{ columns: activeSection.columns, rows: sectionRows(activeSection) }}
-          weddingName={wedding.name} workbookView={workbookView} /> : <><h2>Wedding settings</h2><p>{wedding.name} · {wedding.date} · {wedding.timeZone}</p></>}
+          weddingName={wedding.name} workbookView={workbookView} /> : <><h2>Wedding settings</h2><p>{wedding.name} · {shownDate(wedding.date)} · {wedding.timeZone}</p></>}
         {canInviteFamily && <div className="focus-actions">
           {owner && <a href={href('Import history')}>Import history →</a>}
           <a href={href('Invitations')}>{inviteLabel} →</a>
@@ -460,18 +462,23 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         <WorkspaceForm title="Invite someone" label="Create invite link" onSave={async data => {
           let person = invitee
           if (person === 'new') {
-            person = (await request<{ id: string }>(path + '/people', { name: field(data, 'name') })).id
+            const name = field(data, 'name')
+            person = (await request<{ id: string }>(path + '/people', { name })).id
             // They are on the plan now, so trying again after a failure must not add them twice.
+            setAdded({ id: person, name })
             setInvitee(person)
             await refresh().catch(() => undefined)
           }
           const result = await request<{ token: string }>(path + '/invite', { person, role: owner ? field(data, 'role') : 'family' })
           setInvite(result.token)
           setInvitee('')
+          setAdded(undefined)
           clearNotices()
         }}>
           <label className="focus-field">Who are you inviting?<select required value={invitee} onChange={event => setInvitee(event.target.value)}>
             <option value="">Choose a person</option><option value="new">Someone new</option>
+            {/* Added, but the plan could not be read again: still theirs to invite, and not to add twice. */}
+            {added && !inviteCandidates.some(person => person.id === added.id) && <option value={added.id}>{added.name}</option>}
             {inviteCandidates.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
           </select><small>Someone already on the plan keeps their assigned tasks.</small></label>
           {invitee === 'new' && <TextField name="name" label="Their name" />}
@@ -828,7 +835,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
               : <a className="package-button" href={weddingPage(wedding.id)} aria-label={'Open invitation for ' + wedding.name}>Open invitation <span aria-hidden="true">→</span></a>)
             : <>
             {wedding.exportOnly && wedding.accessEndsAt && <p>Refunded. Export available until{' '}
-              {new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: wedding.timeZone }).format(new Date(wedding.accessEndsAt))}</p>}
+              {dayAndTime(wedding.timeZone).format(new Date(wedding.accessEndsAt))}</p>}
             {wedding.exportOnly
               ? <a className="package-button" href={'/api/workspace/weddings/' + wedding.id + '/snapshot.xlsx'}>Export wedding workbook</a>
               : <a className="package-button" href={weddingPage(wedding.id)} aria-label={'Open plan for ' + wedding.name}>Open plan <span aria-hidden="true">→</span></a>}

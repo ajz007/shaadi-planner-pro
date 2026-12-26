@@ -1,3 +1,4 @@
+import { inr } from './planFormat'
 import { readBudget, forgetBudget } from './guideBudget'
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -12,8 +13,6 @@ import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import { Icon } from './Icons'
 import { closeMenu, PageAction, PageMenu } from './WeddingHeader'
 
-const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
-const inr = (paise: number) => money.format(paise / 100)
 const columns = ['Category', 'Budget', 'Committed', 'Paid', 'Outstanding', 'Budget remaining']
 const views = { budgeted: 'With a budget', over: 'Over budget', imported: 'Imported payments only' }
 const message = (error: unknown) => error instanceof Error ? error.message : 'Could not load the budget.'

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { displayDay } from './financeLinks'
+import { displayDay } from './planFormat'
 import { ErrorNotice } from './Notices'
 import { workspaceRequest } from './WorkspaceData'
 import { Icon } from './Icons'
 
-export type AgencyTask = { id: string; weddingId: string; weddingName: string; title: string; due: string; overdue: boolean; dueToday: boolean; revision: number; assignee: string; soon?: boolean; new?: boolean }
+export type AgencyTask = { id: string; weddingId: string; weddingName: string; title: string; due: string; overdue: boolean; dueToday: boolean; revision: number; assignee: string; notJoined?: string; soon?: boolean; new?: boolean }
 const byDue = (a: AgencyTask, b: AgencyTask) => (a.due || '9').localeCompare(b.due || '9') || a.weddingId.localeCompare(b.weddingId) || a.id.localeCompare(b.id)
 
 // Tasks of several weddings that can be marked done in place. One finished on this visit stays where it was, so a slip is easy to undo.
@@ -33,7 +33,7 @@ export function useAgencyTasks(tasks: AgencyTask[], { restore, reload, showAssig
   }
 
   const rows = (items: AgencyTask[]) => <ul className="professional-project-list">{items.map(task => <li className="professional-project-item professional-deadline" key={task.id}>
-    <div><strong>{task.title}</strong><p><a href={'/#workspace/' + encodeURIComponent(task.weddingId) + '/family-responsibilities'}>{task.weddingName}</a>{showAssignee && ' · ' + (task.assignee || 'No owner')}</p></div>
+    <div><strong>{task.title}</strong><p><a href={'/#workspace/' + encodeURIComponent(task.weddingId) + '/family-responsibilities'}>{task.weddingName}</a>{showAssignee && ' · ' + (task.assignee || (task.notJoined ? task.notJoined + ', not joined' : 'No owner'))}</p></div>
     <div className="professional-deadline-actions">
       <span className={task.overdue && !isFinished(task) ? 'professional-deadline-late' : ''}>{isFinished(task) ? 'Done · ' : task.overdue ? 'Overdue · ' : task.dueToday ? 'Today · ' : ''}{task.due ? displayDay(task.due) : 'No due date'}</span>
       <button type="button" className="focus-secondary" disabled={busy !== ''} onClick={() => void setDone(task, !isFinished(task))}>
