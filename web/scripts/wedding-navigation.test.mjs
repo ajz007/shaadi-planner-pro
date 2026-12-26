@@ -1371,6 +1371,25 @@ try {
       assert.equal(await tabs.count(), 0)
     }
 
+    // Pages that share a link are one tab apart, and their own addresses still open them.
+    for (const [label, first, pages] of [['RSVP', 'Guest RSVP', [['Follow-up', 'RSVP Follow-up'], ['Links & replies', 'Guest RSVP']]],
+      ['Vendors', 'Vendor Comparison', [['Payments', 'Vendor Payments'], ['Contacts & call sheets', 'Vendor contacts & call sheets']]],
+      ['Settings', 'Settings', [['People & access', 'People & access'], ['Import history', 'Import history'], ['Wedding', 'Settings']]]]) {
+      if (name === 'mobile') await tabs.getByRole('button', { name: 'More' }).click()
+      await list.getByRole('link', { name: label, exact: true }).click()
+      await title(first).waitFor()
+      // On a phone the Guests tab's own row leads to the RSVP pages.
+      const row = page.getByRole('navigation', { name: label + ' tabs' })
+      if (name === 'mobile' && label === 'RSVP') { assert.equal(await row.count(), 0); continue }
+      for (const [tab, heading] of pages) {
+        await row.getByRole('link', { name: tab, exact: true }).click()
+        await title(heading).waitFor()
+        assert.equal(await row.locator('[aria-current]').innerText(), tab)
+        assert.equal(await page.locator('.planner-nav [aria-current]').textContent(), label)
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), label + ' tabs widen the page')
+    }
+
     // A page whose records didn't load can try again without leaving it.
     for (const [path, heading, records] of [['/functions-events', 'Functions & Events', 'planning'], ['/guests', 'Guest List', 'guests'],
       ['/accommodation', 'Accommodation', 'rooms'], ['/transportation', 'Transportation', 'transportation'], ['/guest-rsvp', 'Guest RSVP', 'guest-rsvp'],

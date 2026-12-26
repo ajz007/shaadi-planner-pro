@@ -73,6 +73,12 @@
 .wedding-workspace .wedding-content { width: 100%; min-width: 0; margin: 0; padding: clamp(.9rem, 2.5vw, 2rem); background: #fbf7f2; }
 
 .wedding-tabs, .wedding-tab-pages { display: none; }
+.page-tabs { display: flex; gap: .3rem; overflow-x: auto; scrollbar-width: none; margin-bottom: 1rem; border-bottom: 1px solid var(--planner-line, #eddbd1); }
+.page-tabs::-webkit-scrollbar { display: none; }
+.page-tabs a { flex: none; display: flex; align-items: center; min-height: 2.75rem; padding: 0 .8rem; border-bottom: 3px solid transparent; color: var(--planner-accent); font-weight: 600; text-decoration: none; }
+.page-tabs a[aria-current] { border-color: var(--planner-accent); }
+.page-tabs a:hover { background: var(--planner-accent-tint); }
+.page-tabs a:focus-visible { outline-offset: -3px; }
 @media (max-width: 1060px) {
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -102,6 +108,7 @@
     background: transparent; color: #683a4a; font: 600 .75rem/1.2 var(--planner-text, system-ui, sans-serif); text-decoration: none; }
   .wedding-tabs :is([aria-current], .is-active) { background: var(--planner-accent-tint); color: var(--planner-accent); }
   .wedding-tabs :is(a, button):focus-visible { outline-color: var(--planner-accent); }
+  .wedding-workspace:has(.wedding-tab-pages) .page-tabs.is-in-bar { display: none; }
   .wedding-tab-pages { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; padding: .55rem 1rem; background: #fbf7f2; border-bottom: 1px solid #eddbd1; }
   .wedding-tab-pages::-webkit-scrollbar { display: none; }
   .wedding-tab-pages a { flex: none; display: flex; align-items: center; min-height: 2.75rem; padding: 0 .8rem; border-radius: 999px; color: var(--planner-accent); font-size: .85rem; font-weight: 600; text-decoration: none; }
@@ -113,5 +120,5 @@
   html:has(.wedding-tabs) { scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 }
 @media print {
-  .wedding-tabs, .wedding-tab-pages { display: none; }
+  .wedding-tabs, .wedding-tab-pages, .page-tabs { display: none; }
 }
