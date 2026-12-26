@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { useWorkspaceData } from '../WorkspaceData'
 
 // The range the server accepts: today to two years ahead (India time is close enough to refuse early in the browser).
-function localDate(yearsAhead = 0) {
+export function localDate(yearsAhead = 0) {
   const date = new Date()
   date.setFullYear(date.getFullYear() + yearsAhead)
   const pad = (value: number) => String(value).padStart(2, '0')

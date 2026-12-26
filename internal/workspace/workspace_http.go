@@ -598,6 +598,16 @@ func (a *workspaceHTTP) action(w http.ResponseWriter, r *http.Request, actor str
 			return
 		}
 		httpx.Reply(w, http.StatusOK, map[string]string{"date": input.Date})
+	case "name":
+		var input struct{ Name string }
+		if !httpx.ReadJSON(w, r, &input) {
+			return
+		}
+		if err := a.store.renameWedding(ctx, wedding, actor, input.Name); err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	case "people":
 		var input struct{ Name string }
 		if httpx.ReadJSON(w, r, &input) {

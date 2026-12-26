@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 )
 
@@ -63,4 +64,15 @@ func (s *workspaceStore) changeWeddingDate(ctx context.Context, wedding, actor, 
 		return err
 	}
 	return tx.Commit()
+}
+
+// renameWedding changes the wedding's name, for its owner or a co-organizer.
+// The couple's names on the invitation are its own content and stay as they are.
+func (s *workspaceStore) renameWedding(ctx context.Context, wedding, actor, name string) error {
+	name = strings.TrimSpace(name)
+	if !validLabel(name, 120) {
+		return errWorkspaceInput
+	}
+	return scanWorkspace(s.db.QueryRowContext(ctx, `UPDATE weddings SET name = $3 WHERE id = $1 AND `+planningOrganizer+` RETURNING id`,
+		wedding, actor, name), &wedding)
 }

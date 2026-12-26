@@ -54,8 +54,11 @@ const message = (failure: unknown, fallback: string) => failure instanceof Error
 // Excel keeps some amounts as 4.5999999999999996.
 const typed = (value: string) => value && Number.isFinite(Number(value)) ? String(Math.round(Number(value) * 100) / 100) : value
 
-function DetailField({ field, value, listId, preset }: { field: Field; value: string; listId: string; preset: string }) {
+function DetailField({ field, value, listId, preset, imported }: { field: Field; value: string; listId: string; preset: string; imported: boolean }) {
   const name = String(field.column)
+  // A value from the workbook that this form wouldn't take may stay while the rest is changed.
+  const pattern = field.kind === 'amount' ? '[0-9]{1,10}([.][0-9]{1,2})?' : '[0-9]{1,6}'
+  const usual = !value || new RegExp('^' + pattern + '$').test(typed(value))
   if (field.choices) {
     // A word from the workbook that isn't one of ours stays as it is until someone changes it.
     const choices = value && !field.choices.includes(value) ? [value, ...field.choices] : field.choices
@@ -65,10 +68,10 @@ function DetailField({ field, value, listId, preset }: { field: Field; value: st
   if (field.kind === 'notes') return <label className="focus-field">{field.label}<textarea name={name} maxLength={2000} defaultValue={value} /></label>
   if (field.kind === 'date') return <label className="focus-field">{field.label}<input name={name} type="date" defaultValue={value} /></label>
   if (field.kind === 'amount' || field.kind === 'quantity') return <label className="focus-field">{field.label}<input name={name} inputMode={field.kind === 'amount' ? 'decimal' : 'numeric'}
-    pattern={field.kind === 'amount' ? '[0-9]{1,10}([.][0-9]{1,2})?' : '[0-9]{1,6}'} title={field.kind === 'amount' ? 'Numbers only, such as 1200 or 1200.50' : 'A whole number'}
+    pattern={usual ? pattern : undefined} title={field.kind === 'amount' ? 'Numbers only, such as 1200 or 1200.50' : 'A whole number'}
     defaultValue={typed(value)} /></label>
   return <label className="focus-field">{field.label}<input name={name} type={field.kind === 'phone' ? 'tel' : 'text'} maxLength={240}
-    required={field.required} defaultValue={value} list={field.suggest && listId + field.suggest} /></label>
+    required={field.required && !(imported && !value)} defaultValue={value} list={field.suggest && listId + field.suggest} /></label>
 }
 
 /** Outfits, gifts and contacts: the same list as before, with add, edit and remove. */
@@ -112,14 +115,14 @@ export function WorkspaceDetails({ section, title, plan, workbookView, hrefFor }
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const values = page.columns.map((_, column) => form.has(String(column)) ? String(form.get(String(column))).trim() : current?.values[column] ?? '')
-    void change({ values, revision: current?.revision ?? 0 }, values[page.name] + ' saved.')
+    void change({ values, revision: current?.revision ?? 0 }, (values[page.name] || 'The ' + page.noun) + ' saved.')
   }
   function remove() {
-    if (current && window.confirm('Remove ' + current.values[page.name] + '?')) void change({ remove: true, revision: current.revision }, current.values[page.name] + ' removed.')
+    if (current && window.confirm('Remove ' + (current.values[page.name] || 'this ' + page.noun) + '?')) void change({ remove: true, revision: current.revision }, (current.values[page.name] || 'The ' + page.noun) + ' removed.')
   }
 
   const listId = 'detail-' + page.key + '-'
-  const field = (item: Field) => <DetailField key={item.column} field={item} value={current?.values[item.column] ?? ''} listId={listId}
+  const field = (item: Field) => <DetailField key={item.column} field={item} value={current?.values[item.column] ?? ''} listId={listId} imported={!!current}
     preset={selected === 'new' && item.label === 'Status' ? item.choices?.[0] ?? '' : ''} />
   const more = page.fields.filter(item => item.more)
   const editing = selected === 'new' || !!current

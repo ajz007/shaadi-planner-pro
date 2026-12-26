@@ -67,6 +67,19 @@ func TestChangeWeddingDate(t *testing.T) {
 	if date, starts := read(); date != moved || starts != moved+" 19:30" {
 		t.Fatalf("after moving: wedding %s, function %s; want %s and %s 19:30", date, starts, moved, moved)
 	}
+	var name string
+	if err := store.renameWedding(ctx, wedding, owner, "  Meera weds Aarav "); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.renameWedding(ctx, wedding, stranger, "Not theirs"); !errors.Is(err, errWorkspaceNotFound) {
+		t.Fatalf("a stranger renaming the wedding: got %v", err)
+	}
+	if err := store.renameWedding(ctx, wedding, owner, "  "); !errors.Is(err, errWorkspaceInput) {
+		t.Fatalf("an empty name: got %v", err)
+	}
+	if err := store.db.QueryRowContext(ctx, "SELECT name FROM weddings WHERE id = $1", wedding).Scan(&name); err != nil || name != "Meera weds Aarav" {
+		t.Fatalf("name = %q (%v)", name, err)
+	}
 	// Moved earlier, to today: still allowed.
 	if err := store.changeWeddingDate(ctx, wedding, owner, today.Format(time.DateOnly)); err != nil {
 		t.Fatal(err)

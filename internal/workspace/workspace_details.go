@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"math"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -57,6 +59,35 @@ var (
 	detailAmount   = regexp.MustCompile(`^\d{1,10}(\.\d{1,2})?$`)
 	detailQuantity = regexp.MustCompile(`^\d{1,6}$`)
 )
+
+// detailProblem says which field can't be saved and why.
+type detailProblem string
+
+func (p detailProblem) Error() string { return string(p) }
+
+func (section detailSection) problem(index int, value string) string {
+	limit := 240
+	if section.columns[index] == "Notes" {
+		limit = 2000
+	}
+	switch {
+	case index == section.required && value == "":
+		return "is missing."
+	case utf8.RuneCountInString(value) > limit:
+		return "is too long. Keep it under " + strconv.Itoa(limit) + " characters."
+	case value == "":
+		return ""
+	case index == section.date:
+		if _, err := time.Parse(time.DateOnly, value); err != nil {
+			return "must be a date."
+		}
+	case slices.Contains(section.amounts, index) && !detailAmount.MatchString(value):
+		return "must be a number, such as 1200 or 1200.50."
+	case section.name == giftSection && index == 3 && !detailQuantity.MatchString(value):
+		return "must be a whole number."
+	}
+	return ""
+}
 
 func giftTotal(values []string) string {
 	quantity, err := strconv.ParseFloat(values[3], 64)
@@ -131,6 +162,10 @@ func (a *workspaceHTTP) saveDetail(w http.ResponseWriter, r *http.Request, actor
 		return
 	}
 	if err := a.store.saveWeddingDetail(r.Context(), wedding, actor, id, section, input); err != nil {
+		if problem := detailProblem(""); errors.As(err, &problem) {
+			httpx.Fail(w, http.StatusUnprocessableEntity, problem.Error())
+			return
+		}
 		workspaceFailure(w, err)
 		return
 	}
@@ -147,37 +182,37 @@ func (s *workspaceStore) saveWeddingDetail(ctx context.Context, wedding, actor, 
 			WHERE wedding_id = $1 AND section = $3 AND id = $4 AND revision = $5 AND `+detailAccess+` RETURNING id`,
 			wedding, actor, section.name, id, input.Revision), &updated))
 	}
-	values := input.Values
+	values, previous := input.Values, make([]string, len(section.columns))
 	if len(values) != len(section.columns) {
 		return errWorkspaceInput
 	}
+	if id != "new" {
+		var stored []byte
+		if err := runSheetConflict(scanWorkspace(s.db.QueryRowContext(ctx, `SELECT fields FROM wedding_details
+			WHERE wedding_id = $1 AND section = $3 AND id = $4 AND revision = $5 AND `+detailAccess,
+			wedding, actor, section.name, id, input.Revision), &stored)); err != nil {
+			return err
+		}
+		var saved []string
+		if err := json.Unmarshal(stored, &saved); err != nil {
+			return err
+		}
+		copy(previous, saved)
+	}
 	for index := range values {
 		values[index] = strings.TrimSpace(values[index])
-		limit := 240
-		if section.columns[index] == "Notes" {
-			limit = 2000
+		// A workbook can hold values this form wouldn't take. One nobody touched stays, so the rest can still be changed.
+		if id != "new" && values[index] == strings.TrimSpace(previous[index]) {
+			continue
 		}
-		if utf8.RuneCountInString(values[index]) > limit {
-			return errWorkspaceInput
-		}
-	}
-	if values[section.required] == "" {
-		return errWorkspaceInput
-	}
-	if section.date >= 0 && values[section.date] != "" {
-		if _, err := time.Parse(time.DateOnly, values[section.date]); err != nil {
-			return errWorkspaceInput
+		if problem := section.problem(index, values[index]); problem != "" {
+			return detailProblem(section.columns[index] + " " + problem)
 		}
 	}
-	for _, index := range section.amounts {
-		if values[index] != "" && !detailAmount.MatchString(values[index]) {
-			return errWorkspaceInput
-		}
+	if id == "new" && values[section.required] == "" {
+		return detailProblem(section.columns[section.required] + " is missing.")
 	}
 	if section.name == giftSection {
-		if values[3] != "" && !detailQuantity.MatchString(values[3]) {
-			return errWorkspaceInput
-		}
 		values[5] = giftTotal(values)
 	}
 	fields, err := json.Marshal(values)
