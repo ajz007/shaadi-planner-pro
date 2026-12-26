@@ -78,6 +78,19 @@ func (a *workspaceHTTP) weddingSnapshot(w http.ResponseWriter, r *http.Request, 
 		workspaceFailure(w, err)
 		return
 	}
+	details := make(map[string][]importRow)
+	for _, section := range detailSections {
+		records, err := listDetails(ctx, tx, wedding, actor, section)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		rows := make([]importRow, 0, len(records))
+		for _, record := range records {
+			rows = append(rows, importRow{Values: record.Values})
+		}
+		details[section.name] = rows
+	}
 	people, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, person *workspacePerson) error {
 		return rows.Scan(&person.ID, &person.Name)
 	}, "SELECT id,name FROM wedding_people WHERE wedding_id=$1", wedding)
@@ -222,6 +235,9 @@ func (a *workspaceHTTP) weddingSnapshot(w http.ResponseWriter, r *http.Request, 
 		}
 		return rows
 	})
+	for name, rows := range details {
+		liveSection(name, func(_ importSection) []importRow { return rows })
+	}
 	liveSection("Budget vs Actual", func(section importSection) []importRow {
 		original := map[string][]string{}
 		for _, row := range section.Rows {

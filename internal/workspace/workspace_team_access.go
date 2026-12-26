@@ -2,7 +2,6 @@ package workspace
 
 import (
 	"database/sql"
-	"encoding/json"
 	"net/http"
 
 	"github.com/ajz007/shaadi-planner-pro/internal/httpx"
@@ -81,23 +80,4 @@ func (a *workspaceHTTP) saveTeamAccess(w http.ResponseWriter, r *http.Request, a
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func (a *workspaceHTTP) emergencyContacts(w http.ResponseWriter, r *http.Request, actor string) {
-	wedding := r.PathValue("wedding")
-	if !workspaceUUID.MatchString(wedding) {
-		workspaceFailure(w, errWorkspaceNotFound)
-		return
-	}
-	var section json.RawMessage
-	err := scanWorkspace(a.store.db.QueryRowContext(r.Context(), `SELECT COALESCE(
-		(SELECT payload FROM wedding_imported_sections WHERE wedding_id = $1 AND section_name = 'Emergency Contacts'),
-		'null'::jsonb)
-		FROM wedding_memberships WHERE wedding_id = $1 AND account_id = $2 AND role IN ('owner', 'co-organizer')`,
-		wedding, actor), &section)
-	if err != nil {
-		workspaceFailure(w, err)
-		return
-	}
-	httpx.Reply(w, http.StatusOK, section)
 }

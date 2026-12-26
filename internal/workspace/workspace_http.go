@@ -317,6 +317,8 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/call-sheets/{vendor}/stop", a.protected(a.stopCallSheet))
 	mux.HandleFunc("POST /api/call-sheet", a.vendorCallSheet)
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/emergency-contacts", a.protected(a.emergencyContacts))
+	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/details/{section}", a.protected(a.details))
+	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/details/{section}/{record}", a.protected(a.saveDetail))
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/finance", a.protected(a.finance))
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/settle-up", a.protected(a.settleUp))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/finance/{kind}/{record}", a.protected(a.saveFinance))

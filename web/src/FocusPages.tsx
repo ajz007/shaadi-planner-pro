@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { VoiceField, VoiceNotice } from './VoiceField'
 import { usePlan } from './PlanData'
 import { AddPlanEntry, PrintSection } from './PlanActions'
@@ -44,7 +45,7 @@ const layouts: Record<string, PageLayout> = {
   'RSVP Follow-up': { intro: 'See who to contact, the next step, and who in the family owns it.', title: [1], glance: [7, 4, 5], status: 3, order: [4], summary: rows => [
     { label: 'Follow-ups', value: rows.length }, { label: 'Pending', value: count(rows, 3, 'Pending') },
   ] },
-  'Emergency Contacts': { intro: 'Find the person responsible for a service or venue quickly.', title: [1], glance: [0, 3, 6], summary: rows => [{ label: 'Contacts', value: rows.length }] },
+  'Emergency Contacts': { intro: 'The people to call in a hurry: family leads, the venue, medical help and transport.', title: [1], glance: [0, 3, 6], summary: rows => [{ label: 'Contacts', value: rows.length }] },
   'Functions & Events': { intro: 'See what happens when, where it takes place, and who owns it.', title: [1], glance: [2, 3, 4, 7], status: 8, order: [2, 3], summary: rows => [
     { label: 'Functions', value: rows.length }, { label: 'Confirmed', value: count(rows, 8, 'Confirmed') },
   ] },
@@ -134,9 +135,9 @@ export function FocusPage({ section, initialFilter }: { section: string; initial
   return <PlanningSection section={section} table={table} initialFilter={initialFilter} />
 }
 
-export function PlanningSection({ section, table, initialFilter = '', weddingName, hrefFor = focusLink, workbookView = false }: {
+export function PlanningSection({ section, table, initialFilter = '', weddingName, hrefFor = focusLink, workbookView = false, rowActions }: {
   section: string; table: { columns: string[]; rows: string[][] }; initialFilter?: string
-  weddingName?: string; hrefFor?: (name: string) => string; workbookView?: boolean
+  weddingName?: string; hrefFor?: (name: string) => string; workbookView?: boolean; rowActions?: (index: number) => ReactNode
 }) {
   const [search, setSearch] = useState(initialFilter)
   const [status, setStatus] = useState('')
@@ -203,9 +204,9 @@ export function PlanningSection({ section, table, initialFilter = '', weddingNam
     </div>
     {records.length === 0 && <p className="focus-note">No entries match. Try another search or status.</p>}
     {workbookView ? <div className="focus-card table-scroll" tabIndex={0} role="region" aria-label={section + ' table'}>
-      <table className="imported-records"><thead><tr>{table.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
+      <table className="imported-records"><thead><tr>{table.columns.map(column => <th key={column} scope="col">{column}</th>)}{rowActions && <th scope="col">Actions</th>}</tr></thead>
         <tbody>{records.map(row => <tr key={table.rows.indexOf(row)}>{table.columns.map((column, i) =>
-          <td key={column}>{format(row[i], column, row[0])}</td>)}</tr>)}</tbody>
+          <td key={column}>{format(row[i], column, row[0])}</td>)}{rowActions && <td>{rowActions(table.rows.indexOf(row))}</td>}</tr>)}</tbody>
       </table>
     </div> : <div className="focus-record-grid">{records.map(row => {
       const heading = layout.title.map(i => row[i]).join(section === 'Transportation' ? ' → ' : ' · ')
@@ -222,6 +223,7 @@ export function PlanningSection({ section, table, initialFilter = '', weddingNam
               ? <a href={hrefFor('Guest List') + (hrefFor('Guest List').includes('?') ? '&' : '?') + 'guest=' + encodeURIComponent(guest[1].trim())}>{row[i]}</a> : format(row[i], column, row[0])}</dd></div>
           })}</dl>
         </details>}
+        {rowActions && <div className="focus-actions">{rowActions(table.rows.indexOf(row))}</div>}
       </article>
     })}</div>}
   </>

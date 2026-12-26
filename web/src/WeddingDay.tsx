@@ -309,7 +309,7 @@ export function WeddingDay({ plan, entries, now, preview, vendorsHref, href, rel
             <div className="task-actions">{guest.phone ? <CallLink name={guest.name} phone={guest.phone} /> : <small>No number saved</small>}</div></li>)}</ul>
           {foundGuests.length > found && <p className="focus-note">Showing {found} of {foundGuests.length}. Type more of the name.</p>}</>}
         {query && ready('contacts', 'vendors', 'pickups', 'guests') && !drivers.length && !shownContacts.length && !foundGuests.length && <EmptyNotice>No one matches “{search.trim()}”.</EmptyNotice>}
-        {!query && ready('contacts', 'vendors') && !keyContacts.length && <p className="focus-note">Vendors with a saved phone number appear here, and so do the Emergency Contacts of an imported workbook. There are none for this wedding yet.</p>}
+        {!query && ready('contacts', 'vendors') && !keyContacts.length && <p className="focus-note">Vendors with a saved phone number appear here, and so do your <a href={href('Emergency Contacts')}>contacts</a>. There are none for this wedding yet.</p>}
       </section>}
     </div>
   </div>

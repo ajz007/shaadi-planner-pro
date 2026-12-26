@@ -204,6 +204,9 @@ func writeImportedSections(ctx context.Context, tx *sql.Tx, wedding string, plan
 	if _, err := tx.ExecContext(ctx, "SELECT shaadi_seed_finance($1)", wedding); err != nil {
 		return err
 	}
+	if _, err := tx.ExecContext(ctx, "SELECT shaadi_seed_wedding_details($1)", wedding); err != nil {
+		return err
+	}
 	_, err = tx.ExecContext(ctx, "SELECT shaadi_seed_run_sheet($1)", wedding)
 	return err
 }

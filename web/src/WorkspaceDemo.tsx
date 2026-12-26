@@ -3,6 +3,7 @@ import type { Plan, WeddingLayout } from './Workspace'
 import { WorkspacePreview } from './WorkspaceData'
 import { needsReply } from './WorkspaceGuests'
 import type { Guest } from './WorkspaceGuests'
+import { detailPages } from './WorkspaceDetails'
 import type { ImportTotals } from './WorkspaceImport'
 import type { Planning } from './WorkspacePlanning'
 import workbook from './workbook-demo.json'
@@ -157,6 +158,8 @@ const records = new Map<string, unknown>([
   ['guests', guests], ['planning', planning], ['transportation', pickups], ['rooms', { rooms: sampleRooms, hotels: sampleHotels, importable: 0 }],
   ['logistics/accommodation', logisticsRows(roomRows, [3, 4, 5, 6])],
   ['logistics/rsvp-follow-up', logisticsRows(followUpRows, [0])],
+  ...['Outfits & Jewellery', 'Gifts', 'Emergency Contacts'].map((name): [string, unknown] => ['details/' + detailPages[name].key,
+    rows(name).map((values, index) => ({ id: detailPages[name].key + '-' + index, revision: 1, values }))]),
   ['imported-sections', { sections, totals }], ['emergency-contacts', sections.find(section => section.name === 'Emergency Contacts')], ['vendor-contacts', []], ['finance', { vendors, contracts, budgets: [...budgets.values()] }], ['settle-up', settleUp],
 ])
 
