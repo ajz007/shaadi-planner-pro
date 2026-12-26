@@ -513,8 +513,28 @@ try {
       assert.equal((await activity('Receive flowers')).fields[8], '90 min')
       await undone()
     }
-    await saveFields(await activity('Receive flowers'), { 5: '', 8: '45' })
+    // The Wedding Timeline form keeps such a length too, until minutes are entered.
+    for (const [words, minutes] of [['about an hour', ''], ['1 hour', '60']]) {
+      await saveFields(await activity('Receive flowers'), { 8: words })
+      const edit = async change => {
+        await open('/wedding-timeline?activity=' + flowers.id)
+        await page.reload()
+        const length = page.getByLabel(/^Duration \(minutes\)/)
+        assert.equal(await length.inputValue(), minutes)
+        assert.equal(await page.getByText('Written as “' + words + '”').count(), minutes ? 0 : 1)
+        await change(length)
+        await page.getByRole('button', { name: 'Save activity' }).click()
+        await page.getByText('Activity saved.').waitFor()
+      }
+      await edit(() => page.getByLabel('Location', { exact: true }).fill('Gate 3'))
+      assert.deepEqual((await activity('Receive flowers')).fields.filter((_, index) => [2, 8].includes(index)), ['Gate 3', words])
+      await edit(length => length.fill('50'))
+      assert.equal((await activity('Receive flowers')).fields[8], '50 min')
+    }
+    await saveFields(await activity('Receive flowers'), { 2: 'Gate 2', 5: '', 8: '45' })
+    await open('/schedule-board')
     await page.reload()
+    await skyCard('Receive flowers').waitFor()
     if (name === 'desktop') {
       // Dropping a card asks before anything is saved.
       const box = await skyCard('Baraat').boundingBox()
