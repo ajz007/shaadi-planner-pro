@@ -9,7 +9,8 @@ type professionalApplicationRow struct {
 	AccountID, Email, BusinessName, Volume, Submitted, Updated                       string
 	Status, ReviewHistory, AdminNotice, ApplicantReceipt, ApprovedMail, RejectedMail string
 	Version                                                                          int64
-	HasOrganization, Approved, Allowlisted                                           bool
+	HasOrganization, Approved, Allowlisted, FreeWeddingGiven                         bool
+	FreeCredits, FreeCreditsUsed                                                     int64
 }
 
 type professionalAnalyticsReport struct {
@@ -20,13 +21,13 @@ type professionalAnalyticsReport struct {
 	Applications                                                                                                                    []professionalApplicationRow
 	Campaigns                                                                                                                       []professionalCampaignRow
 	CampaignsUnavailable                                                                                                            bool
-	ReviewEnabled, MailEnabled, MailWorker                                                                                          bool
+	ReviewEnabled, MailEnabled, MailWorker, CreditsEnabled                                                                          bool
 	ReviewMessage                                                                                                                   string
 }
 
 // Distinguish tracked account activity from an organization creation cohort.
 // Never infer a conversion rate across these different denominators.
-func (s *workspaceStore) professionalAnalytics(ctx context.Context, start, end, now time.Time) (*professionalAnalyticsReport, error) {
+func (s *workspaceStore) professionalAnalytics(ctx context.Context, start, end, now time.Time, creditMode string) (*professionalAnalyticsReport, error) {
 	result := &professionalAnalyticsReport{}
 	err := s.db.QueryRowContext(ctx, `WITH period_visits AS (
 		SELECT account_id, count(*) AS days, bool_or(approved) AS approved
@@ -104,10 +105,14 @@ func (s *workspaceStore) professionalAnalytics(ctx context.Context, start, end, 
 		COALESCE((SELECT m.status FROM professional_pilot_mail m WHERE m.account_id=r.account_id AND m.kind='admin_request'),'not queued'),
 		COALESCE((SELECT m.status FROM professional_pilot_mail m WHERE m.account_id=r.account_id AND m.kind='applicant_received'),'not queued'),
 		COALESCE((SELECT m.status FROM professional_pilot_mail m WHERE m.account_id=r.account_id AND m.kind='applicant_approved'),'not queued'),
-		COALESCE((SELECT m.status FROM professional_pilot_mail m WHERE m.account_id=r.account_id AND m.kind='applicant_rejected'),'not queued')
+		COALESCE((SELECT m.status FROM professional_pilot_mail m WHERE m.account_id=r.account_id AND m.kind='applicant_rejected'),'not queued'),
+		EXISTS (SELECT 1 FROM professional_credit_grants g WHERE g.source=$3::text || r.account_id::text),free.given,free.used
 		FROM professional_pilot_requests r JOIN workspace_accounts a ON a.id=r.account_id
 		LEFT JOIN LATERAL (SELECT id,decision FROM professional_pilot_decisions d WHERE d.account_id=r.account_id ORDER BY d.id DESC LIMIT 1) latest ON true
-		WHERE a.identity_subject LIKE $1 ORDER BY (latest.id IS NULL) DESC,r.updated_at DESC,r.account_id LIMIT 100`, googleSubjectPrefix+"%")
+		CROSS JOIN LATERAL (SELECT count(*) AS given,count(c.consumed_at) AS used FROM professional_organizations o
+			JOIN professional_credit_grants g ON g.organization_id=o.id AND g.mode=$2 AND g.kind='complimentary'
+			JOIN professional_wedding_credits c ON c.grant_id=g.id AND c.revoked_at IS NULL WHERE o.owner_account_id=r.account_id) free
+		WHERE a.identity_subject LIKE $1 ORDER BY (latest.id IS NULL) DESC,r.updated_at DESC,r.account_id LIMIT 100`, googleSubjectPrefix+"%", creditMode, freeWeddingSource(creditMode, ""))
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +121,8 @@ func (s *workspaceStore) professionalAnalytics(ctx context.Context, start, end, 
 		var row professionalApplicationRow
 		var submitted, updated time.Time
 		if err := rows.Scan(&row.AccountID, &row.Email, &row.BusinessName, &row.Volume, &submitted, &updated, &row.HasOrganization,
-			&row.Status, &row.Version, &row.ReviewHistory, &row.AdminNotice, &row.ApplicantReceipt, &row.ApprovedMail, &row.RejectedMail); err != nil {
+			&row.Status, &row.Version, &row.ReviewHistory, &row.AdminNotice, &row.ApplicantReceipt, &row.ApprovedMail, &row.RejectedMail,
+			&row.FreeWeddingGiven, &row.FreeCredits, &row.FreeCreditsUsed); err != nil {
 			return nil, err
 		}
 		row.Submitted = submitted.In(indiaTime).Format("2 Jan 2006, 15:04")

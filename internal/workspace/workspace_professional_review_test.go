@@ -335,6 +335,59 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	if status(paused, "applicant_received") != "uncertain" {
 		t.Fatal("stale send was not marked uncertain")
 	}
+	// One free wedding for each planner, once they have an agency.
+	freeCredits := func(who user) int {
+		return count(`SELECT count(*) FROM professional_wedding_credits c JOIN professional_credit_grants g ON g.id=c.grant_id
+   JOIN professional_organizations o ON o.id=g.organization_id WHERE o.owner_account_id=$1 AND g.mode='live' AND g.kind='complimentary' AND g.quantity=1`, who.id)
+	}
+	const giveButton = "Give a free wedding</button>"
+	review(mux, applicant, "free-wedding", approvedVersion, origin, admin, 409)
+	if strings.Contains(get(mux, "/admin", admin, 200).Body.String(), giveButton) {
+		t.Fatal("free wedding offered while credits are off")
+	}
+	app.professionalCreditMode = "live"
+	if strings.Count(get(mux, "/admin", admin, 200).Body.String(), giveButton) != 1 {
+		t.Fatal("free wedding must be offered only to the planner with an agency")
+	}
+	review(mux, applicant, "free-wedding", approvedVersion, origin, user{}, 403)
+	review(mux, applicant, "free-wedding", approvedVersion, origin, applicant, 403)
+	review(mux, applicant, "free-wedding", approvedVersion, "https://other.example.test", admin, 403)
+	review(mux, paused, "free-wedding", "0", origin, admin, 409)
+	if count("SELECT count(*) FROM professional_credit_grants") != 0 {
+		t.Fatal("refused request gave a free wedding")
+	}
+	var gifts sync.WaitGroup
+	for range 5 {
+		gifts.Add(1)
+		go func() {
+			defer gifts.Done()
+			req := httptest.NewRequest("POST", origin+"/admin/professional-pilot/"+applicant.id, strings.NewReader("action=free-wedding&version="+approvedVersion)).WithContext(ctx)
+			req.Header.Set("Origin", origin)
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.AddCookie(admin.cookie)
+			w := httptest.NewRecorder()
+			mux.ServeHTTP(w, req)
+			if w.Code != 303 {
+				t.Errorf("free wedding got %d: %s", w.Code, w.Body)
+			}
+		}()
+	}
+	gifts.Wait()
+	if freeCredits(applicant) != 1 || count("SELECT count(*) FROM professional_credit_grants") != 1 {
+		t.Fatal("repeated taps must give exactly one free wedding")
+	}
+	given := get(mux, "/admin?pilot=free-wedding", admin, 200).Body.String()
+	if strings.Contains(given, giveButton) || !strings.Contains(given, "Free weddings: 1 given, 0 used") || !strings.Contains(given, "Free wedding given.") {
+		t.Fatal("admin page doesn't show the free wedding")
+	}
+	// The operator's command still works beside it.
+	org := id("SELECT organization_id FROM professional_credit_grants")
+	if _, created, err := GrantProfessionalCredits(ctx, connection, "live", org, "PILOT-9", 2); err != nil || !created {
+		t.Fatalf("operator grant: %t %v", created, err)
+	}
+	if !strings.Contains(get(mux, "/admin", admin, 200).Body.String(), "Free weddings: 3 given, 0 used") {
+		t.Fatal("operator credits missing from the count")
+	}
 	// Existing user/admin isolation and review history are visible only to admin.
 	denied := get(mux, "/admin", other, 403)
 	if strings.Contains(denied.Body.String(), old.email) {

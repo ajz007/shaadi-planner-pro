@@ -67,7 +67,7 @@ func (a *workspaceHTTP) reviewProfessionalPilot(w http.ResponseWriter, r *http.R
 	}
 	action := r.PostForm.Get("action")
 	expected, err := strconv.ParseInt(r.PostForm.Get("version"), 10, 64)
-	if err != nil || expected < 0 || (action != "approved" && action != "rejected" && action != "notify") {
+	if err != nil || expected < 0 || (action != "approved" && action != "rejected" && action != "notify" && action != "free-wedding") {
 		http.Error(w, "Invalid review action.", http.StatusBadRequest)
 		return
 	}
@@ -120,6 +120,10 @@ func (a *workspaceHTTP) reviewProfessionalPilot(w http.ResponseWriter, r *http.R
 		http.Error(w, "This request changed. Reload the admin dashboard before reviewing it again.", http.StatusConflict)
 		return
 	}
+	if action == "free-wedding" {
+		a.giveFreeWedding(w, r, tx, target)
+		return
+	}
 	if action == "notify" {
 		if !a.professionalPilotNotifications {
 			http.Error(w, "Pilot email notifications are disabled.", http.StatusConflict)
@@ -161,6 +165,36 @@ func (a *workspaceHTTP) reviewProfessionalPilot(w http.ResponseWriter, r *http.R
 		return
 	}
 	http.Redirect(w, r, "/admin?pilot=reviewed#professional-pilot-requests", http.StatusSeeOther)
+}
+
+// giveFreeWedding adds one complimentary credit to the planner's first agency, once
+// for each planner. It commits tx, which has already checked the admin.
+func (a *workspaceHTTP) giveFreeWedding(w http.ResponseWriter, r *http.Request, tx *sql.Tx, account string) {
+	if a.professionalCreditMode == "" {
+		http.Error(w, "Wedding credits are switched off.", http.StatusConflict)
+		return
+	}
+	ctx := r.Context()
+	source := freeWeddingSource(a.professionalCreditMode, account)
+	var org string
+	var given bool
+	err := scanWorkspace(tx.QueryRowContext(ctx, `SELECT id,EXISTS(SELECT 1 FROM professional_credit_grants WHERE source=$2)
+ FROM professional_organizations WHERE owner_account_id=$1 ORDER BY created_at,id LIMIT 1`, account, source), &org, &given)
+	if errors.Is(err, errWorkspaceNotFound) {
+		http.Error(w, "The planner has to create their organization first.", http.StatusConflict)
+		return
+	}
+	if err == nil && !given {
+		_, _, err = grantComplimentaryCredits(ctx, tx, a.professionalCreditMode, org, source, 1)
+	}
+	if err == nil {
+		err = tx.Commit()
+	}
+	if err != nil {
+		workspaceFailure(w, err)
+		return
+	}
+	http.Redirect(w, r, "/admin?pilot=free-wedding#professional-pilot-requests", http.StatusSeeOther)
 }
 
 // Ensure the interface remains usable by both the transaction and store.
