@@ -121,7 +121,7 @@ func (a *workspaceHTTP) renderAnalytics(ctx context.Context, w http.ResponseWrit
 		// Keep existing admin analytics usable even if optional pilot analytics fail.
 		y, m, d := now.In(indiaTime).Date()
 		today := time.Date(y, m, d, 0, 0, 0, 0, indiaTime)
-		pro, proErr := a.store.professionalAnalytics(ctx, today.AddDate(0, 0, 1-days), today.AddDate(0, 0, 1), now)
+		pro, proErr := a.store.professionalAnalytics(ctx, today.AddDate(0, 0, 1-days), today.AddDate(0, 0, 1), now, a.professionalCreditMode)
 		if proErr != nil {
 			log.Printf("professional analytics unavailable: %T", proErr)
 			report.ProfessionalUnavailable = true
@@ -132,11 +132,14 @@ func (a *workspaceHTTP) renderAnalytics(ctx context.Context, w http.ResponseWrit
 				row.Approved = row.Allowlisted || row.Status == "approved"
 			}
 			pro.ReviewEnabled = a.professionalOnboarding
+			pro.CreditsEnabled = a.professionalCreditMode != ""
 			pro.MailEnabled = a.professionalPilotNotifications
 			pro.MailWorker = a.professionalPilotMailWorker
 			switch r.URL.Query().Get("pilot") {
 			case "reviewed":
 				pro.ReviewMessage = "Pilot decision saved."
+			case "free-wedding":
+				pro.ReviewMessage = "Free wedding given. The planner can use it the next time they create a wedding."
 			case "queued":
 				pro.ReviewMessage = "Missing or definitively failed emails queued. Sent and uncertain deliveries are not resent."
 			}

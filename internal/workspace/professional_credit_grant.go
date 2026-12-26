@@ -7,7 +7,8 @@ import (
 	"strings"
 )
 
-// GrantProfessionalCredits is a database-operator-only complimentary grant.
+// GrantProfessionalCredits is the operator's command for complimentary credits. An
+// admin gives a planner's one free wedding from /admin instead (reviewProfessionalPilot).
 // A support case is unique, and repeating it cannot issue another grant.
 func GrantProfessionalCredits(ctx context.Context, connection, mode, org, supportCase string, quantity int) (string, bool, error) {
 	if connection == "" {
@@ -27,34 +28,46 @@ func GrantProfessionalCredits(ctx context.Context, connection, mode, org, suppor
 		return "", false, err
 	}
 	defer tx.Rollback()
+	id, created, err := grantComplimentaryCredits(ctx, tx, mode, org, "support:"+supportCase, quantity)
+	if err != nil {
+		return "", false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", false, err
+	}
+	return id, created, nil
+}
+
+// grantComplimentaryCredits adds free wedding credits once for each source, which
+// is unique, so repeating a grant never adds more.
+func grantComplimentaryCredits(ctx context.Context, tx *sql.Tx, mode, org, source string, quantity int) (string, bool, error) {
 	var id string
-	err = tx.QueryRowContext(ctx, `INSERT INTO professional_credit_grants (organization_id,mode,source,kind,quantity)
+	err := tx.QueryRowContext(ctx, `INSERT INTO professional_credit_grants (organization_id,mode,source,kind,quantity)
 		SELECT id,$2,$3,'complimentary',$4 FROM professional_organizations WHERE id=$1
-		ON CONFLICT(source) DO NOTHING RETURNING id`, org, mode, "support:"+supportCase, quantity).Scan(&id)
-	created := err == nil
+		ON CONFLICT(source) DO NOTHING RETURNING id`, org, mode, source, quantity).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		var existingOrg, existingMode, kind string
 		var existingQuantity int
 		err = tx.QueryRowContext(ctx, `SELECT id,organization_id,mode,kind,quantity FROM professional_credit_grants WHERE source=$1`,
-			"support:"+supportCase).Scan(&id, &existingOrg, &existingMode, &kind, &existingQuantity)
+			source).Scan(&id, &existingOrg, &existingMode, &kind, &existingQuantity)
 		if errors.Is(err, sql.ErrNoRows) {
 			return "", false, errors.New("organization not found")
 		}
 		if err == nil && (!strings.EqualFold(existingOrg, org) || existingMode != mode || kind != "complimentary" || existingQuantity != quantity) {
 			return "", false, errors.New("this support case already has a different grant")
 		}
+		return id, false, err
 	}
 	if err != nil {
 		return "", false, err
 	}
-	if created {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO professional_wedding_credits (grant_id)
-			SELECT $1 FROM generate_series(1,$2::integer)`, id, quantity); err != nil {
-			return "", false, err
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return "", false, err
-	}
-	return id, created, nil
+	_, err = tx.ExecContext(ctx, `INSERT INTO professional_wedding_credits (grant_id)
+		SELECT $1 FROM generate_series(1,$2::integer)`, id, quantity)
+	return id, err == nil, err
+}
+
+// freeWeddingSource names the one free wedding an admin can give a planner. The
+// planner's account is in it, so a second agency doesn't get another.
+func freeWeddingSource(mode, account string) string {
+	return "free-wedding:" + mode + ":" + account
 }

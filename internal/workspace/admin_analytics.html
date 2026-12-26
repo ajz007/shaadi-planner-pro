@@ -35,7 +35,7 @@
     tbody th { font-weight: 550; }
     .pilot-actions { display:flex; flex-wrap:wrap; gap:.4rem; min-width:13rem; }
     .pilot-actions button { font:inherit; font-weight:650; padding:.45rem .65rem; border:1px solid #c3b1d2; background:#f6f0fb; color:#49375a; border-radius:.4rem; cursor:pointer; white-space:normal; }
-    .pilot-actions button[value=approved] { background:#e3f0e5; border-color:#a8c6ae; color:#225132; }
+    .pilot-actions button:is([value=approved],[value=free-wedding]) { background:#e3f0e5; border-color:#a8c6ae; color:#225132; }
     .pilot-actions button[value=rejected] { background:#fff3f0; border-color:#d0aaa3; color:#8a3327; }
     .pilot-history,.pilot-email-state { min-width:12rem; max-width:22rem; white-space:normal; line-height:1.45; text-align:left; overflow-wrap:anywhere; }
     .pilot-message { background:#edf4ea; padding:.7rem; border-radius:.4rem; margin:.6rem 0; }
@@ -174,7 +174,7 @@
       {{else}}<p class="note">No first observed professional visitors in this period.</p>{{end}}
       <h3 id="professional-pilot-requests">Professional pilot requests · pending first (up to 100)</h3>
       {{if .ReviewMessage}}<p class="pilot-message" role="status">{{.ReviewMessage}}</p>{{end}}
-      <p class="note">Review business requests here. Approval allows the verified Google account to create its organization; it never grants a wedding credit or changes existing wedding access. Existing allowlisted accounts keep their current access. A rejected request may be reconsidered, but an approval cannot be revoked here.</p>
+      <p class="note">Review business requests here. Approval allows the verified Google account to create its organization; it doesn’t give a wedding credit or change existing wedding access. {{if .CreditsEnabled}}To let a planner run their first wedding free, tap “Give a free wedding” once they have created their organization. Each planner can get one this way, and it can’t be taken back here.{{else}}To give planners a free wedding from here, set SHAADI_PROFESSIONAL_CREDITS=1.{{end}} Existing allowlisted accounts keep their current access. A rejected request may be reconsidered, but an approval cannot be revoked here.</p>
       {{if .MailEnabled}}{{if .MailWorker}}<p class="note">Email notifications enabled. Delivery is queued, not immediate.</p>{{else}}<p class="note">Email notifications configured, but the mailer is unavailable. Queued requests remain saved.</p>{{end}}{{else}}<p class="note">Email notifications disabled. Enable SHAADI_PROFESSIONAL_PILOT_EMAIL_NOTIFICATIONS to send pilot emails with the existing SES mailer.</p>{{end}}
       {{if .Applications}}
       <div class="scroll limited-height" role="region" aria-label="Pilot requests" tabindex="0">
@@ -182,7 +182,7 @@
           <thead><tr><th scope="col">Business</th><th scope="col" class="text">Verified email</th><th scope="col">Weddings/year</th><th scope="col">Submitted</th><th scope="col">Updated</th><th scope="col">Access</th><th scope="col" class="text">Decision history</th><th scope="col" class="text">Email delivery</th><th scope="col" class="text">Review actions</th></tr></thead>
           <tbody>{{range .Applications}}
             <tr><th scope="row">{{.BusinessName}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{end}}</td><td>{{.Volume}}</td><td>{{.Submitted}}</td><td>{{.Updated}}</td>
-              <td>{{if .HasOrganization}}Organization created{{else if .Approved}}{{if .Allowlisted}}Approved via allowlist{{else}}Approved · awaiting setup{{end}}{{else if eq .Status "rejected"}}Rejected{{else}}Pending review{{end}}</td>
+              <td>{{if .HasOrganization}}Organization created{{else if .Approved}}{{if .Allowlisted}}Approved via allowlist{{else}}Approved · awaiting setup{{end}}{{else if eq .Status "rejected"}}Rejected{{else}}Pending review{{end}}{{if .FreeCredits}}<br>Free weddings: {{.FreeCredits}} given, {{.FreeCreditsUsed}} used{{end}}</td>
               <td class="pilot-history">{{if .ReviewHistory}}{{.ReviewHistory}}{{else}}No recorded decision{{end}}</td>
               <td class="pilot-email-state">Admin notice: {{.AdminNotice}}<br>Applicant confirmation: {{.ApplicantReceipt}}<br>Approval: {{.ApprovedMail}}<br>Rejection: {{.RejectedMail}}</td>
               <td class="text">{{if and $.Professional.ReviewEnabled .Email}}
@@ -190,6 +190,7 @@
                   <input type="hidden" name="version" value="{{.Version}}">
                   {{if not .Approved}}<button type="submit" name="action" value="approved">{{if eq .Status "rejected"}}Reconsider &amp; approve{{else}}Approve{{end}}</button>{{end}}
                   {{if and (not .Approved) (not .HasOrganization) (eq .Status "pending")}}<button type="submit" name="action" value="rejected">Reject request</button>{{end}}
+                  {{if and $.Professional.CreditsEnabled .HasOrganization (not .FreeWeddingGiven)}}<button type="submit" name="action" value="free-wedding">Give a free wedding</button>{{end}}
                   {{if $.Professional.MailEnabled}}<button type="submit" name="action" value="notify">Queue missing / retry failed email</button>{{end}}
                 </form>{{else}}Review paused{{end}}
               </td>

@@ -291,7 +291,7 @@ func TestProfessionalOnboarding(t *testing.T) {
 	today := time.Date(y, m, d, 0, 0, 0, 0, indiaTime)
 	exec("INSERT INTO professional_home_visit_days (account_id,day,approved) VALUES ($1,$2,false),($1,$3,true),($4,$5,false)", applicant.id, today.AddDate(0, 0, -10).Format(time.DateOnly), today.AddDate(0, 0, -8).Format(time.DateOnly), other.id, today.AddDate(0, 0, -2).Format(time.DateOnly))
 	exec("INSERT INTO professional_organization_visit_days (organization_id,day,owner_opened) VALUES ($1,$2,true)", org.ID, today.AddDate(0, 0, -1).Format(time.DateOnly))
-	report, err := store.professionalAnalytics(ctx, today.AddDate(0, 0, -29), today.AddDate(0, 0, 1), now)
+	report, err := store.professionalAnalytics(ctx, today.AddDate(0, 0, -29), today.AddDate(0, 0, 1), now, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +302,7 @@ func TestProfessionalOnboarding(t *testing.T) {
 		report.WithRepeatProject != 0 || report.WithLivePurchase != 0 || len(report.Applications) != 1 {
 		t.Fatalf("analytics mismatch %+v", report)
 	}
-	week, err := store.professionalAnalytics(ctx, today.AddDate(0, 0, -6), today.AddDate(0, 0, 1), now)
+	week, err := store.professionalAnalytics(ctx, today.AddDate(0, 0, -6), today.AddDate(0, 0, 1), now, "")
 	if err != nil || week.FirstVisitors != 1 || week.MaturedFirstVisitors != 0 {
 		t.Fatalf("seven-day cohort %+v %v", week, err)
 	}
