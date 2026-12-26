@@ -1360,7 +1360,8 @@ try {
     // A page whose records didn't load can try again without leaving it.
     for (const [path, heading, records] of [['/functions-events', 'Functions & Events', 'planning'], ['/guests', 'Guest List', 'guests'],
       ['/accommodation', 'Accommodation', 'rooms'], ['/transportation', 'Transportation', 'transportation'], ['/guest-rsvp', 'Guest RSVP', 'guest-rsvp'],
-      ['/vendor-payments', 'Vendor Payments', 'finance'], ['/settle-up', 'Settle Up', 'settle-up'], ['/gifts', 'Gifts', 'imported-sections']]) {
+      ['/vendor-payments', 'Vendor Payments', 'finance'], ['/settle-up', 'Settle Up', 'settle-up'], ['/gifts', 'Gifts', 'details/gifts'],
+      ['/import-history', 'Import history', 'imported-sections']]) {
       const glob = '**/api/workspace/weddings/*/' + '{' + records + ',*/' + records + '}'
       await context.route(glob, route => route.fulfill({ status: 503, json: { error: 'Resting: ' + records } }))
       await open(path); await title(heading).waitFor()
@@ -1372,16 +1373,39 @@ try {
       await page.waitForFunction(() => !document.querySelector('.notice-error, .notice-loading'))
     }
 
+    // Outfits, gifts and contacts can be added, changed and removed.
+    for (const [path, heading, noun, field] of [['/outfits-jewellery', 'Outfits & Jewellery', 'outfit', 'Outfit'], ['/gifts', 'Gifts', 'gift', 'Gift'], ['/emergency-contacts', 'Contacts', 'contact', 'Name']]) {
+      await open(path); await title(heading).waitFor()
+      await page.getByText('No ' + noun + 's yet.').waitFor()
+      await page.getByRole('button', { name: 'Add ' + noun }).click()
+      const form = page.locator('.wedding-details form')
+      await form.getByLabel(field, { exact: true }).fill('First ' + noun)
+      if (noun === 'gift') { await form.getByLabel('Quantity').fill('3'); await form.getByLabel('Cost or value of each').fill('1200') }
+      if (noun === 'contact') await form.getByLabel('Phone', { exact: true }).fill('98765 43210')
+      await form.getByRole('button', { name: 'Save ' + noun }).click()
+      await page.getByText('First ' + noun + ' saved.').waitFor()
+      if (noun === 'gift') await page.locator('.focus-summary').getByText('₹3,600').waitFor()
+      if (noun === 'contact') assert.equal(await page.getByRole('link', { name: 'Call First contact' }).getAttribute('href'), 'tel:9876543210')
+      await page.getByRole('button', { name: 'Edit First ' + noun }).click()
+      await form.getByLabel(field, { exact: true }).fill('Changed ' + noun)
+      await form.getByRole('button', { name: 'Save ' + noun }).click()
+      await page.getByRole('heading', { name: 'Changed ' + noun }).waitFor()
+      await page.getByRole('button', { name: 'Edit Changed ' + noun }).click()
+      page.once('dialog', dialog => dialog.accept())
+      await form.getByRole('button', { name: 'Remove ' + noun }).click()
+      await page.getByText('No ' + noun + 's yet.').waitFor()
+    }
+
     // One failed load of the workbook records or wedding list is tried again on the next section.
     for (const [glob, failed] of [['**/api/workspace/weddings/*/imported-sections', 'Records are resting.'], ['**/api/workspace/weddings', 'List is resting.']]) {
       await context.route(glob, route => route.fulfill({ status: 503, json: { error: failed } }))
-      await open('/gifts')
+      await open('/import-history')
       await page.reload()
       await page.getByText(failed).waitFor()
       await context.unroute(glob)
       await open('/budget-vs-actual'); await title('Budget vs Actual').waitFor()
-      await open('/gifts')
-      await page.getByText('No gifts records have been imported for this wedding.').waitFor()
+      await open('/import-history')
+      await page.getByText('No Excel workbook was imported for this wedding.').waitFor()
       await page.waitForLoadState('networkidle')
       assert.equal(await page.getByText(failed).count(), 0, name + ': error stayed after recovery')
     }
