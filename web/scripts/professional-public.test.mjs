@@ -37,7 +37,7 @@ try {
     await page.route('**/api/professional-pricing',route=>route.fulfill({json:{published:true,onSale:false,packs:[{quantity:5,amount:749900}]}}))
     await page.reload()
     await ready(page.getByRole('heading',{name:'5 wedding credits'}))
-    await ready(page.getByText('Published planned pilot prices.',{exact:false}))
+    await ready(page.getByText('Online payment isn’t open yet',{exact:false}))
     assert.equal(await page.getByRole('button',{name:/checkout|buy/i}).count(),0,'public pricing must not create orders')
     await overflow(page,name+' published pricing')
     await page.close()
