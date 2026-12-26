@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
+import { PlannerVideoLink } from './PlannerVideoLink'
 
 export type ProfessionalPilotRequest = { businessName: string; weddingVolume: string; submittedAt: string; updatedAt: string; status?: 'pending' | 'approved' | 'rejected' }
 type Props = {
@@ -49,5 +50,6 @@ export function ProfessionalPilotRequestForm({ request, busy, mutate }: Props) {
     </>}
     <p><strong>Joining someone else’s team?</strong> Ask the organization owner to invite your exact Google email. An invitation appears here after signing in.</p>
     <a className="focus-secondary" href="/for-wedding-planners/demo">Explore a fictional sample agency</a>
+    <p><PlannerVideoLink /></p>
   </section>
 }

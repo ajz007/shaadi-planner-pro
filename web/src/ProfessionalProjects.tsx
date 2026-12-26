@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { workspaceRequest } from './WorkspaceData'
+import { PlannerVideoLink } from './PlannerVideoLink'
 import './professional-projects.css'
 import { ProfessionalCreditCheckout } from './ProfessionalCreditCheckout'
 import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
@@ -122,7 +123,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
     {owner && onboarding && (!activeWedding || !activation?.hasGuests || staff.length === 0 || !activation?.hasPublishedPortal) &&
       <details className="professional-getting-started" open={!activeWedding || !activation?.hasGuests}>
         <summary>Get your first client wedding running · {finished.length} of {setup.length} done</summary>
-        <p className="professional-help">Done: {finished.map(step => step.label.toLocaleLowerCase()).join(', ')}.</p>
+        <p className="professional-help">Done: {finished.map(step => step.label.toLocaleLowerCase()).join(', ')}. <PlannerVideoLink /></p>
         <ul className="professional-setup-list">
           {!activeWedding && <li><div><strong>Wedding access</strong><span>{fundingReady ? 'You have a wedding credit or Family Pass to use.' : 'Request a pilot credit or use an available personal Family Pass.'}</span></div>
             {fundingReady ? <span className="professional-setup-state">Ready</span> : <a href={trialLink}>Ask about pilot credit</a>}</li>}
