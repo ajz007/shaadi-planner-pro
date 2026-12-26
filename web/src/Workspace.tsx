@@ -35,6 +35,7 @@ import { Icon } from './Icons'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
 import { WorkspaceRunSheet } from './WorkspaceRunSheet'
 import { WeddingDay } from './WeddingDay'
+import { WeddingSettings } from './WeddingSettings'
 import { WorkspaceTasks } from './WorkspaceTasks'
 import { WeddingTeamAccess } from './WeddingTeamAccess'
 import { detailPages, WorkspaceDetails } from './WorkspaceDetails'
@@ -483,10 +484,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
           </table></div> : functionDays.shown.map(event => <div className="focus-item" key={event.id}><span><strong>{event.name}</strong>
           <small>{eventTime.format(new Date(event.startsAt))}{event.venue && ' · ' + event.venue}</small></span></div>)}
       </section>}
-      {section === 'Settings' && <section className="focus-card">
-        {activeSection ? <PlanningSection section="Settings" table={{ columns: activeSection.columns, rows: sectionRows(activeSection) }}
-          weddingName={wedding.name} workbookView={workbookView} /> : <><h2>Wedding settings</h2><p>{wedding.name} · {shownDate(wedding.date)} · {wedding.timeZone}</p></>}
-      </section>}
+      {section === 'Settings' && <WeddingSettings wedding={wedding} imported={activeSection?.rows.map(row => row.values)} onChanged={refresh} />}
       {preview && section === 'Invitations' && <section className="focus-card">
         <h2>Invite your planning team</h2><p>Wedding owners can invite family members and co-organizers to plan together.</p>
         <a href="#workspace">Open your wedding to invite family</a>

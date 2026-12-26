@@ -1307,6 +1307,20 @@ try {
     await title('Functions & Events').waitFor()
     await page.locator('.wedding-hero').getByText('15 Mar 2027').waitFor()
 
+    // Settings changes the name and date together, and changes them back.
+    await open('/settings'); await title('Settings').waitFor()
+    const settings = page.locator('.wedding-settings')
+    const called = await settings.getByLabel('Wedding name').inputValue()
+    for (const [newName, newDate, shown] of [['Renamed wedding', '2027-03-16', '16 Mar 2027'], [called, '2027-03-15', '15 Mar 2027']]) {
+      assert.ok(await settings.getByRole('button', { name: 'Save changes' }).isDisabled())
+      await settings.getByLabel('Wedding name').fill(newName)
+      await settings.getByLabel('Wedding date').fill(newDate)
+      await settings.getByText('Moving from').waitFor()
+      await settings.getByRole('button', { name: 'Save changes' }).click()
+      await settings.getByText('Name saved. Date saved, and your functions moved with it.').waitFor()
+      await page.locator('.wedding-hero').getByText(newName + ' · ' + shown).waitFor()
+    }
+
     // An invite link doesn't follow its maker to another section and back.
     await open('/invitations')
     await api(page, '/api/workspace/weddings/' + id + '/people', { name: 'Sample cousin' })
@@ -1482,6 +1496,14 @@ try {
         await title(heading).waitFor()
         assert.equal(await row.locator('[aria-current]').innerText(), tab)
         assert.equal(await page.locator('.planner-nav [aria-current]').textContent(), label)
+        // On a narrow phone the row scrolls, and the tab you are on is in view.
+        if (name === 'mobile') {
+          const size = page.viewportSize()
+          await page.setViewportSize({ width: 320, height: size.height })
+          await page.reload(); await title(heading).waitFor()
+          assert.ok(await row.locator('[aria-current]').evaluate(link => { const { left, right } = link.getBoundingClientRect(); return left >= 0 && right <= innerWidth }), heading + ': its tab is cut off')
+          await page.setViewportSize(size)
+        }
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), label + ' tabs widen the page')
     }

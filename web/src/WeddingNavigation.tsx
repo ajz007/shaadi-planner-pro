@@ -15,14 +15,26 @@ const shared: { label: string; pages: [page: string, tab: string][] }[] = [
   { label: 'Settings', pages: [['Settings', 'Wedding'], ['Invitations', 'People & access'], ['Import history', 'Import history']] },
 ]
 
+// On a narrow phone the current page's link can start past the edge of its row.
+function useCurrentInView(section?: string) {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const row = ref.current
+    const link = row?.querySelector<HTMLElement>('[aria-current]')
+    if (row && link) row.scrollLeft += link.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - link.offsetWidth) / 2
+  }, [section])
+  return ref
+}
+
 /** The tabs of a page that shares its link, for those someone may open. */
 export function PageTabs({ section, href, canSee }: { section?: string; href: (page?: string) => string; canSee: (page: string) => boolean }) {
+  const row = useCurrentInView(section)
   const group = shared.find(item => item.pages.some(([page]) => page === section))
   const pages = group?.pages.filter(([page]) => canSee(page)) ?? []
   if (!group || pages.length < 2) return null
   // On a phone the Guests tab already has a row with these pages.
   const inBar = tabs.some(tab => section !== undefined && tab.pages.includes(section))
-  return <nav className={'page-tabs' + (inBar ? ' is-in-bar' : '')} aria-label={group.label + ' tabs'}>
+  return <nav ref={row} className={'page-tabs' + (inBar ? ' is-in-bar' : '')} aria-label={group.label + ' tabs'}>
     {pages.map(([page, tab]) => <a href={href(page)} key={page} aria-current={page === section ? 'page' : undefined}>{tab}</a>)}
   </nav>
 }
@@ -55,13 +67,7 @@ export function WeddingNavigation({ section, href, canSee, overviewLabel, labelF
   const activeTab = shownTabs.find(tab => section !== undefined && tab.pages.includes(section))
   // The open list covers the page, so the keyboard and screen readers go to it.
   useEffect(() => { if (open && bar) list.current?.focus() }, [open, bar])
-  // On a narrow phone the current page's link can start past the edge of its row.
-  const tabPages = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const row = tabPages.current
-    const link = row?.querySelector<HTMLElement>('[aria-current]')
-    if (row && link) row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2
-  }, [section])
+  const tabPages = useCurrentInView(section)
   return <aside className={'planner-sidebar wedding-sidebar' + (bar ? ' has-tabs' : '')} onKeyDown={event => {
     if (event.key !== 'Escape' || !open) return
     setOpen(false)

@@ -205,6 +205,33 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 	} {
 		request("POST", detailsURL+"gifts/new", invalid, origin, owner, 422)
 	}
+	if rec := request("POST", detailsURL+"gifts/new", strings.Replace(gift, "1200.50", "about 5", 1), origin, owner, 422); !strings.Contains(rec.Body.String(), "Unit Cost must be a number") {
+		t.Fatalf("the refusal should name the field: %s", rec.Body)
+	}
+	// Values a workbook brought in that the form wouldn't take don't block other changes to the row.
+	var odd string
+	if err := store.db.QueryRowContext(ctx, `INSERT INTO wedding_details (wedding_id, section, fields)
+		VALUES ($1, 'Outfits & Jewellery', $2::jsonb) RETURNING id`, wedding,
+		`["Bride","","","","","","","about 5k","","`+strings.Repeat("n", 3000)+`"]`).Scan(&odd); err != nil {
+		t.Fatal(err)
+	}
+	oddEdit := `{"values":["Bride","","","","","Ready","","about 5k","","` + strings.Repeat("n", 3000) + `"],"revision":1}`
+	request("POST", detailsURL+"outfits/"+odd, strings.Replace(oddEdit, "about 5k", "about 6k", 1), origin, owner, 422)
+	request("POST", detailsURL+"outfits/"+odd, oddEdit, origin, owner, 204)
+	request("POST", detailsURL+"outfits/"+odd, `{"remove":true,"revision":2}`, origin, owner, 204)
+	if err := store.db.QueryRowContext(ctx, `INSERT INTO wedding_details (wedding_id, section, fields)
+		VALUES ($1, 'Gifts', '["To Give","Neighbours","Sweets","2 dozen","500","12000","","","",""]') RETURNING id`, wedding).Scan(&odd); err != nil {
+		t.Fatal(err)
+	}
+	for revision, edit := range []struct{ cost, total string }{{"500", "12000"}, {"600", ""}} {
+		body := fmt.Sprintf(`{"values":["To Give","Neighbours","Sweets","2 dozen","%s","1","","Purchased","",""],"revision":%d}`, edit.cost, revision+1)
+		request("POST", detailsURL+"gifts/"+odd, body, origin, owner, 204)
+		var total string
+		if err := store.db.QueryRowContext(ctx, "SELECT fields->>5 FROM wedding_details WHERE id = $1", odd).Scan(&total); err != nil || total != edit.total {
+			t.Fatalf("gift total with cost %s = %q (%v), want %q", edit.cost, total, err, edit.total)
+		}
+	}
+	request("POST", detailsURL+"gifts/"+odd, `{"remove":true,"revision":3}`, origin, owner, 204)
 	readDetail := func(kind string) weddingDetail {
 		t.Helper()
 		var details []weddingDetail
