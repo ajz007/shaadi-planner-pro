@@ -7,8 +7,11 @@ export const inr = (paise: number) => (Math.round(paise) % 100 ? exact : whole).
 
 const day = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' })
 export const displayDay = (value: string) => day.format(new Date(value + 'T00:00:00Z'))
-// Saved records and details from the server hold dates as 2027-01-18. Anything else, a typed note included, stays as it is.
-export const displayValue = (value: string) => /^\d{4}-\d\d-\d\d(?: (?:· )?\d\d:\d\d)?$/.test(value) && !Number.isNaN(Date.parse(value.slice(0, 10)))
-  ? displayDay(value.slice(0, 10)) + value.slice(10).replace(/^ (?!·)/, ' · ') : value
+// A guest's room, pickup or follow-up from the server starts with a date or a stay: "2027-01-12 – 2027-01-15 · Confirmed", "2027-01-18 13:00".
+export const displayDetail = (detail: string) => detail
+  .replace(/^\d{4}-\d\d-\d\d(?: – \d{4}-\d\d-\d\d)?(?= |$)/, dates => dates.replace(/\d{4}-\d\d-\d\d/g, date => Number.isNaN(Date.parse(date)) ? date : displayDay(date)))
+  .replace(/^(\d+ \S+ \d{4}) (?=\d\d:\d\d$)/, '$1 · ')
+// A saved record's value is only rewritten when it is nothing but a date, so a typed note stays as it is.
+export const displayValue = (value: string) => /^\d{4}-\d\d-\d\d(?: (?:· )?\d\d:\d\d)?$/.test(value) ? displayDetail(value) : value
 
 export const dayAndTime = (timeZone: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone })
