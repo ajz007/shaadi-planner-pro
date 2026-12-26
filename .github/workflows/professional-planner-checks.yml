@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
         working-directory: web
       - name: Wedding list filters and guest search
-        run: node --experimental-strip-types --test scripts/wedding-list-filters.test.mjs scripts/guest-search.test.mjs scripts/wedding-logistics.test.mjs
+        run: node --experimental-strip-types --test scripts/wedding-list-filters.test.mjs scripts/guest-search.test.mjs scripts/wedding-logistics.test.mjs scripts/sky-plan.test.mjs
         working-directory: web
       - name: Build production frontend
         run: npm run build

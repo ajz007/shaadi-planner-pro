@@ -1,0 +1,66 @@
+import type { ScheduleEntry } from './ScheduleBoard'
+
+// The Schedule Board's day as minutes from midnight. Kept apart from the screen so it can be tested.
+
+const dayMinutes = 1440
+const midnight = (date: string) => Date.parse(date + 'T00:00:00Z') / 60_000
+export const minuteOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+
+/** An entry's part of one day. One that began the day before starts at midnight, and one that runs late stops there. */
+export function partOfDay(entry: ScheduleEntry, date: string) {
+  const start = midnight(entry.date) + minuteOf(entry.time) - midnight(date)
+  return { from: Math.max(0, start), to: Math.min(dayMinutes, start + (entry.duration ?? 0)) }
+}
+
+export const isDone = (entry: ScheduleEntry) => ['done', 'completed'].includes(entry.status.trim().toLowerCase())
+
+/** Everyone an entry is known to need: its required people, and whoever looks after it. */
+export const peopleIn = (entry: ScheduleEntry, personLabel: (id: string) => string) =>
+  [...new Set([...(entry.required ?? []).map(personLabel), entry.owner].filter(Boolean))]
+
+/** Pairs that are on at the same time, with the people both need. One without a length counts from the moment it starts. */
+export function overlaps(entries: ScheduleEntry[], personLabel: (id: string) => string) {
+  const start = (entry: ScheduleEntry) => midnight(entry.date) + minuteOf(entry.time)
+  const end = (entry: ScheduleEntry) => start(entry) + Math.max(entry.duration ?? 0, 1)
+  const open = entries.filter(entry => !isDone(entry))
+  return open.flatMap((a, index) => open.slice(index + 1).flatMap(b => {
+    if (start(a) >= end(b) || start(b) >= end(a)) return []
+    const people = peopleIn(b, personLabel)
+    return [{ a, b, shared: peopleIn(a, personLabel).filter(person => people.includes(person)) }]
+  }))
+}
+
+/** Whole hours around what is on, so the sky starts and ends close to the first and last event. */
+export function dayRange(spans: { from: number; to: number }[]) {
+  const first = Math.min(...spans.map(span => span.from))
+  const last = Math.max(...spans.map(span => span.to))
+  const from = Math.max(0, Math.floor((first - 30) / 60) * 60)
+  return { from, to: Math.min(dayMinutes, Math.max(from + 360, Math.ceil((last + 90) / 60) * 60)) }
+}
+
+/** Places cards that would cover each other side by side. room is the least time a card takes up on screen. */
+export function sideBySide<T extends { from: number; to: number }>(spans: T[], room: number) {
+  const placed: (T & { column: number; columns: number })[] = []
+  let group: typeof placed = []
+  let groupEnd = -Infinity
+  for (const span of [...spans].sort((a, b) => a.from - b.from || b.to - a.to)) {
+    if (span.from >= groupEnd) { group = []; groupEnd = -Infinity }
+    let column = 0
+    while (group.some(other => other.column === column && Math.max(other.to, other.from + room) > span.from)) column++
+    const card = { ...span, column, columns: 1 }
+    group.push(card)
+    placed.push(card)
+    groupEnd = Math.max(groupEnd, span.to, span.from + room)
+    const columns = Math.max(...group.map(other => other.column)) + 1
+    for (const other of group) other.columns = columns
+  }
+  return placed
+}
+
+// The sky's colour through a clear day: about 06:30 sunrise and 17:50 sunset.
+const sky: [number, string][] = [[0, '#110e2e'], [300, '#1b1742'], [360, '#4a3672'], [395, '#d9808a'], [440, '#f7bb95'], [540, '#cfe6ec'],
+  [720, '#8fcbe8'], [930, '#a8d5e6'], [1020, '#f9d28c'], [1072, '#f08a5b'], [1115, '#93507c'], [1170, '#3a2a63'], [1290, '#1b1742'], [1440, '#110e2e']]
+export const skyColours = (from: number, to: number, position: (minute: number) => string) =>
+  sky.filter(([minute], index) => (sky[index + 1]?.[0] ?? minute) >= from && (sky[index - 1]?.[0] ?? minute) <= to)
+    .map(([minute, colour]) => colour + ' ' + position(minute)).join(', ')
+export const isDark = (minute: number) => minute < 385 || minute > 1095
