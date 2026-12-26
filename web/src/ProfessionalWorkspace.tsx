@@ -256,7 +256,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
                 <label className="focus-field">Business or agency name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} placeholder="Your wedding planning business" /></label>
                 <button type="submit" disabled={busy || !name.trim()}>{busy ? 'Creating organization…' : 'Create organization'}</button>
               </form>
-              <p className="professional-help">Next you can invite your team and create a client wedding.{home.pilotRequest && ' Your first one is free: we add the credit after you create your organization.'}</p>
+              <p className="professional-help">Next you can invite your team and create a client wedding. Your first one is free: the credit is added when you create your organization.</p>
             </section> :
             <ProfessionalPilotRequestForm key={home.pilotRequest?.updatedAt || 'new'} request={home.pilotRequest} busy={busy} mutate={mutate} />)}
           {current && !opened && <section className="focus-card professional-org-heading"><div><h2>{current.name}</h2><LoadingNotice>Opening organization…</LoadingNotice></div>

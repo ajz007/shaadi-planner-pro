@@ -75,7 +75,7 @@ export function ProfessionalPlannerLanding() {
         <p>We’re inviting wedding planning firms to try the agency tools on a real project.</p>
         <ol>
           <li>Request pilot access with your business details.</li>
-          <li>Once approved, create your organization. We’ll add a free wedding credit for your first client wedding.</li>
+          <li>Once approved, create your organization. It comes with a free wedding credit for your first client wedding.</li>
           <li>Add guests, invite staff and share a private client progress portal.</li>
         </ol>
       </div>

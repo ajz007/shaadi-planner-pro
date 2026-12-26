@@ -150,7 +150,7 @@ func (a *workspaceHTTP) professionalPilotMessage(item professionalPilotMailItem)
 		body = fmt.Sprintf("Thank you for requesting professional pilot access for %s. Your request is saved. Check its review status using your Google account:\n%s\n\nNo payment is needed. If your request is approved, your first client wedding is free.\n", name, workspace)
 	case "applicant_approved":
 		subject = "Your Shaadi Planner Pro pilot access is approved"
-		body = fmt.Sprintf("Your professional pilot access for %s is approved. Sign in with your Google account to create your organization:\n%s\n\nYour first client wedding is free. We add the credit after you create your organization. Contact us if you need help getting started.\n", name, workspace)
+		body = fmt.Sprintf("Your professional pilot access for %s is approved. Sign in with your Google account to create your organization:\n%s\n\nYour first client wedding is free. The credit is added when you create your organization. Contact us if you need help getting started.\n", name, workspace)
 	case "applicant_rejected":
 		subject = "Update on your Shaadi Planner Pro pilot request"
 		body = fmt.Sprintf("We reviewed your professional pilot request for %s. We are unable to approve it at this time. Your existing family wedding or team access is unchanged. If you have questions, contact us.\n%s\n", name, workspace)

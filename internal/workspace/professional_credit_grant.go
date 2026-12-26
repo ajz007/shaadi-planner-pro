@@ -7,8 +7,9 @@ import (
 	"strings"
 )
 
-// GrantProfessionalCredits is the operator's command for complimentary credits. An
-// admin gives a planner's one free wedding from /admin instead (reviewProfessionalPilot).
+// GrantProfessionalCredits is the operator's command for complimentary credits. A
+// planner's one free wedding is added with their first organization instead, or by the
+// admin from /admin (giveFreeWedding).
 // A support case is unique, and repeating it cannot issue another grant.
 func GrantProfessionalCredits(ctx context.Context, connection, mode, org, supportCase string, quantity int) (string, bool, error) {
 	if connection == "" {
@@ -66,7 +67,7 @@ func grantComplimentaryCredits(ctx context.Context, tx *sql.Tx, mode, org, sourc
 	return id, err == nil, err
 }
 
-// freeWeddingSource names the one free wedding an admin can give a planner. The
+// freeWeddingSource names the one free wedding each planner gets. The
 // planner's account is in it, so a second agency doesn't get another.
 func freeWeddingSource(mode, account string) string {
 	return "free-wedding:" + mode + ":" + account

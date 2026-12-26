@@ -40,7 +40,7 @@ export function ProfessionalPricing() {
           <ProfessionalPublicCTA session={session} placement="pricing_pack" />
         </article>)}</div>
         <p className="agency-demo-note">Prices are subject to the final checkout quote. No payment on this page.</p>
-      </> : <article className="professional-price-card"><h3>Pilot access</h3><p>{!offer && !failed ? 'Checking package availability…' : 'Credit package pricing is not publicly available yet. Contact us to discuss your wedding volume and pilot access.'}</p><p>Requesting access is free, and so is your first client wedding. We add it after you’re approved and create your organization.</p><ProfessionalPublicCTA session={session} placement="pricing_pilot" /></article>}
+      </> : <article className="professional-price-card"><h3>Pilot access</h3><p>{!offer && !failed ? 'Checking package availability…' : 'Credit package pricing is not publicly available yet. Contact us to discuss your wedding volume and pilot access.'}</p><p>Requesting access is free, and so is your first client wedding. It’s added when you’re approved and create your organization.</p><ProfessionalPublicCTA session={session} placement="pricing_pilot" /></article>}
     </section>
     <section className="professional-section"><h2>What one credit covers</h2><div className="professional-price-grid">
       <article className="professional-price-card"><h3>Full wedding planner</h3><p>Guest lists, household RSVPs, room allocation, transport, budget, vendors and run sheets.</p></article>
@@ -49,7 +49,7 @@ export function ProfessionalPricing() {
     </div></section>
     <section className="professional-section professional-pricing-faq"><h2>Questions about wedding credits</h2>
       <details><summary>Are credits a subscription?</summary><p>No. Each credit is redeemed for one client wedding project. Unused credits do not expire.</p></details>
-      <details><summary>Can I try the planner before buying?</summary><p>Yes. Your first client wedding is free. Request pilot access, and once you’re approved and create your organization, we add one free wedding credit to it. Each planner gets one. You can also explore the sample agency now, without signing in.</p></details>
+      <details><summary>Can I try the planner before buying?</summary><p>Yes. Your first client wedding is free. Request pilot access. Once you’re approved, one free wedding credit is added when you create your organization. Each planner gets one. You can also explore the sample agency now, without signing in.</p></details>
       <details><summary>What happens after a wedding?</summary><p>Access follows the existing wedding retention policy. Export your data before access ends. A spent credit does not become available again simply because the wedding is over.</p></details>
       <details><summary>What about my personal weddings?</summary><p>Personal weddings and Family Passes remain separate from professional organization projects.</p></details>
       <details><summary>Where are payments made?</summary><p>Approved organization owners buy from their agency page when purchases are enabled, using the verified Razorpay checkout. See <a href="/refunds">refund information</a> and confirm terms before purchase.</p></details>
