@@ -93,6 +93,7 @@
 .invite-event small { display: block; margin-top: .2rem; }
 .invite-reply-status { display: block; margin: 0 0 .2rem; font-size: .8rem; }
 .invite-save { margin-top: 1rem; }
+.invite-back { display: grid; justify-items: center; padding: 1rem; }
 .invite-feedback { position: sticky; bottom: .6rem; z-index: 1; margin: .6rem auto; padding: .7rem 1rem; background: var(--invite-paper); border: 1px solid var(--invite-line); border-radius: .65rem; }
 .guest-page-editor .invite-cover { min-height: 14rem; margin-top: .9rem; }
 .guest-page-editor summary { cursor: pointer; font-weight: 700; }

@@ -1144,6 +1144,20 @@ try {
     const plannedBy = brandedPage.locator('.agency-planned-by')
     await plannedBy.getByText(agency.name).waitFor()
     assert.ok(await plannedBy.locator('img').evaluate(async image => { await image.decode(); return image.naturalWidth > 0 }), 'the logo does not load for guests')
+    // A schedule link opens the schedule even once an invitation is published, with the invitation one tap away.
+    const invitationPath = '/api/workspace/weddings/' + project.id + '/guest-rsvp/invitation'
+    await api(page, invitationPath, { revision: 0, content: { groom: { name: 'Aarav Sharma', shortName: 'Aarav' }, bride: { name: 'Meera Iyer', shortName: 'Meera' } },
+      template: { id: 'blush-envelope', options: {} } })
+    await api(page, invitationPath + '/publish', { action: 'publish', revision: 1 })
+    await brandedPage.reload()
+    const planned = brandedPage.getByRole('heading', { name: 'What’s planned' }), toInvitation = brandedPage.getByRole('button', { name: 'View the invitation' })
+    await planned.waitFor()
+    assert.ok(await brandedPage.locator('.invite-event').count() > 0, 'the schedule link lists no functions')
+    await toInvitation.click()
+    await planned.waitFor({ state: 'detached' })
+    await brandedPage.getByRole('button', { name: 'Back to the schedule' }).waitFor({ state: 'attached' })
+    await brandedPage.goBack()
+    await planned.waitFor()
     await brandedContext.close()
     await page.goto(base + '/#workspace/' + project.id + '/vendor-comparison'); await page.reload()
     await title('Vendor Comparison').waitFor()
