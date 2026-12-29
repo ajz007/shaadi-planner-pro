@@ -1,49 +1,101 @@
-.professional-landing { max-width: 68rem; }
-.professional-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
-.professional-brief {
-  min-width: 0;
-  background: #fffefa;
-  color: #20372f;
-  border-radius: 1rem;
-  padding: clamp(1rem, 3vw, 1.8rem);
-  border: 1px solid #d5dacb;
+/* The public pages for wedding planners take the planner's own colours and fonts,
+   so nothing changes when a visitor opens the demo or signs in. */
+.professional-landing {
+  --heading: Marcellus, Georgia, serif;
+  --ink: #30202a;
+  --muted: #6b515b;
+  --line: #eddfd6;
+  --surface: #fffdfa;
+  --strong: #762747;
+  --dark: #3e1929;
+  max-width: 68rem;
+  font-family: Mukta, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--ink);
 }
-.professional-brief h2 { margin: 0; font-size: 1.4rem; }
-.professional-brief ul { list-style: none; padding: 0; margin: 1rem 0 0; }
-.professional-brief li { padding: .8rem 0; border-top: 1px solid #dce2d5; }
-.professional-brief li:last-child { padding-bottom: 0; }
-.professional-brief li strong, .professional-brief li span { display: block; }
-.professional-brief li span { font-size: .9rem; color: #4a5c53; }
-.professional-section { margin-top: 2.75rem; }
-.professional-section h2 { font: 700 clamp(1.65rem, 3vw, 2.3rem)/1.2 Georgia, serif; margin: 0 0 1rem; }
-.professional-modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.professional-modules h3 { margin: 0 0 .45rem; font-size: 1.1rem; }
-.professional-modules p { margin-bottom: .6rem; }
-.professional-modules a, .professional-invitations a { color: #294c3c; }
-.professional-pilot {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, .85fr);
-  gap: 1.5rem 2.5rem;
-  padding: clamp(1.2rem, 4vw, 2.5rem);
-  background: #f1e7dc;
-  border-radius: 1rem;
-}
-.professional-pilot ol { padding-left: 1.4rem; }
-.professional-pilot li + li { margin-top: .55rem; }
-.professional-status { background: #fffefa; border-radius: .8rem; padding: 1.2rem; border: 1px solid #e1d9ca; }
-.professional-status h3 { margin: 0 0 .55rem; }
-.professional-status p { margin: 0 0 .85rem; }
-.professional-status .professional-contact {
-  display: inline-flex; align-items: center; min-height: 2.75rem;
-  padding: .6rem .9rem; background: #294c3c; color: #fffefa;
-  font-weight: 700; text-decoration: none; border-radius: .6rem;
-}
-.professional-status .professional-contact:hover { background: #20372f; }
-.professional-status .professional-email { margin: .8rem 0 0; font-size: .9rem; overflow-wrap: anywhere; }
-.professional-email a { color: #294c3c; }
+.professional-landing :is(h1, h2) { font-family: var(--heading); font-weight: 400; }
+.professional-landing a { color: var(--strong); }
+.professional-landing .site-nav { border-color: var(--line); }
+.professional-landing .site-brand { font: 400 1.35rem var(--heading); color: var(--dark); }
+.professional-landing .site-nav .site-account { border-color: var(--strong); }
+.professional-landing .site-nav .site-account:hover { background: var(--strong); color: #fff; }
+.professional-landing ~ .public-footer { font-family: Mukta, system-ui, sans-serif; border-color: #eddfd6; }
+.professional-landing ~ .public-footer a { color: #762747; }
 .professional-landing :focus-visible { outline: 2px solid #a35821; outline-offset: 3px; }
+.professional-landing :is(.public-primary, .professional-second, .professional-whatsapp) {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 3rem; padding: .55rem 1.35rem;
+  border-radius: .65rem; font-weight: 700; text-decoration: none;
+}
+.professional-landing .public-primary { background: var(--strong); color: #fff; }
+.professional-landing .public-primary:hover { background: var(--dark); }
+.professional-section { margin-top: 3rem; }
+.professional-section h2 { font-size: clamp(1.65rem, 3vw, 2.2rem); line-height: 1.2; margin: 0 0 1rem; }
+
+/* The opening: what it is, what it costs, and the app itself. */
+.professional-hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); padding-block: 0; background: var(--dark); overflow: hidden; }
+.professional-hero .public-hero-copy { padding-block: clamp(1.6rem, 5vw, 3.5rem); }
+.professional-audience { margin: 0 0 .5rem; color: #f0c9b0; font-weight: 600; }
+.professional-landing .professional-hero h1 { font-size: clamp(2.3rem, 4.6vw, 3.7rem); line-height: 1.1; margin: 0; }
+.professional-hero .public-intro { max-width: 32rem; margin: 1rem 0 0; font-size: 1.15rem; color: #fbeee7; }
+.professional-offer { margin: 1rem 0 0; color: #fbeee7; }
+.professional-landing .professional-hero .public-primary { background: #fbeee7; color: var(--dark); }
+.professional-landing .professional-hero .public-primary:hover { background: #fff; }
+.professional-landing .professional-hero .professional-second { border: 1.5px solid #c99fae; color: #fff; }
+.professional-landing .professional-hero .professional-second:hover { background: #5a2a3f; }
+.professional-hero .public-actions { gap: .75rem; }
+.professional-hero-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: .75rem 0 0; }
+.professional-hero-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.professional-landing .professional-hero p a { color: #fbeee7; }
+.professional-in-app { margin: 1rem 0 0; padding: .7rem .9rem; border-radius: .6rem; background: #5a2a3f; color: #fff; }
 .professional-hero :focus-visible { outline-color: #ffc981; }
+.professional-phone { align-self: end; justify-self: center; width: min(100%, 18.5rem); margin: 2rem 0 0; display: flex; flex-direction: column-reverse; }
+.professional-phone > div { height: 26rem; overflow: hidden; border: .5rem solid #1c0b13; border-bottom: 0; border-radius: 1.75rem 1.75rem 0 0; background: #faf4ee; }
+.professional-phone img { display: block; width: 100%; height: auto; }
+.professional-phone figcaption { margin-bottom: .6rem; text-align: center; font-size: .9rem; color: #e6c9d3; }
+
+.professional-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.professional-features article { display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
+.professional-features article > :not(.professional-picture) { margin-inline: 1.15rem; }
+.professional-picture { height: 14rem; overflow: hidden; padding: .9rem .9rem 0; background: #f3e3da; }
+.professional-picture img { display: block; width: 100%; height: auto; border-radius: .7rem .7rem 0 0; }
+.professional-features h3 { margin-block: 1rem .25rem; font-size: 1.15rem; }
+.professional-features p { margin-block: 0 .25rem; color: var(--muted); }
+.professional-features a { align-self: flex-start; display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; margin-top: auto; margin-bottom: .5rem; font-weight: 700; }
+
+.professional-start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 1.5rem 3rem; align-items: center; padding: clamp(1.25rem, 4vw, 2.5rem); background: #f3e3da; border-radius: 1rem; }
+.professional-start ol { margin: 0; padding-left: 1.4rem; }
+.professional-start li + li { margin-top: .8rem; }
+.professional-start li strong { display: block; }
+.professional-status { background: var(--surface); border: 1px solid var(--line); border-radius: .8rem; padding: 1.4rem; }
+.professional-status h3 { margin: 0; font-size: 1.15rem; }
+.professional-status p { margin: .9rem 0; }
+.professional-status p:last-child { margin: .6rem 0 0; }
+.professional-status dl { margin: .6rem 0 0; }
+.professional-status dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.professional-status dd { margin: 0; font-weight: 700; white-space: nowrap; }
+
+.professional-landing details { padding: .3rem 0; border-bottom: 1px solid var(--line); }
+.professional-landing summary { padding: .6rem 0; font-weight: 600; cursor: pointer; }
+.professional-landing details p { margin: 0 0 .8rem; max-width: 44rem; color: var(--muted); }
+
+.professional-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+.professional-contact h2 { margin-bottom: .35rem; }
+.professional-contact p { margin: 0; overflow-wrap: anywhere; }
+.professional-landing .professional-whatsapp { border: 1.5px solid var(--strong); }
+.professional-landing .professional-whatsapp:hover { background: var(--strong); color: #fff; }
+@media (max-width: 900px) { .professional-features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 740px) {
-  .professional-hero, .professional-modules, .professional-pilot { grid-template-columns: minmax(0, 1fr); }
-  .professional-section { margin-top: 2rem; }
+  .professional-hero, .professional-start { grid-template-columns: minmax(0, 1fr); }
+  .professional-hero { gap: 0; }
+  .professional-hero .public-hero-copy { padding-bottom: 0; }
+  .professional-hero .public-actions > a { flex: 1 1 8rem; }
+  .professional-phone { margin-top: 1rem; }
+  .professional-phone > div { height: 19rem; }
+  .professional-section { margin-top: 2.25rem; }
+}
+@media (max-width: 560px) {
+  .professional-features { grid-template-columns: minmax(0, 1fr); }
+  .professional-picture { height: 12rem; }
+  .professional-whatsapp { width: 100%; }
 }

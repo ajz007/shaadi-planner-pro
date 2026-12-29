@@ -35,7 +35,7 @@ export function ProfessionalAgencyDemo({ hash }: { hash: string }) {
   useEffect(() => { window.scrollTo(0, 0); if (role) measureProfessional('planner_agency_demo_section', role) }, [role])
 
   if (!role) return <main className="public-shell professional-landing">
-    <SiteNav />
+    <SiteNav planner />
     <section className="professional-public-heading">
       <a href="/for-wedding-planners">← For wedding planners</a>
       <h1>Explore a wedding planning agency</h1>
@@ -58,7 +58,7 @@ export function ProfessionalAgencyDemo({ hash }: { hash: string }) {
       </ol>
       <p>Your changes stay in this tab and are gone when you reload the page.</p>
     </section>
-    <section className="professional-public-bottom"><div><h2>Try this on a real client wedding</h2><p>Your first client wedding is free. Request pilot access and our team will help you get started.</p></div>
+    <section className="professional-public-bottom"><div><h2>Try this on a real client wedding</h2><p>Your first client wedding is free. Send us your business details and our team will help you get started.</p></div>
       <div className="agency-demo-actions"><ProfessionalPublicCTA session={session} placement="agency_demo_footer" />
         <a className="public-sample-link" href="/for-wedding-planners/pricing" onClick={() => measureProfessional('planner_pricing_click', 'agency_demo')}>View pricing</a></div></section>
     <p className="agency-demo-note">Planning your own family’s wedding? <a href="/#demo">See the family demo</a>.</p>

@@ -1,17 +1,17 @@
-/* Professional public sample and pricing use the existing site palette. */
+/* The demo's first page and the prices, in the colours professional-planner.css names. */
 .professional-public-heading { max-width: 54rem; margin: 2rem 0 1.6rem; }
 .professional-public-heading h1 { font-size: clamp(2rem, 4vw, 3.4rem); line-height: 1.12; margin: .85rem 0; }
-.professional-public-heading p { color: #52635b; max-width: 48rem; line-height: 1.65; }
+.professional-public-heading p { color: #6b515b; max-width: 48rem; line-height: 1.65; }
 .agency-demo-roles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 16rem),1fr)); gap: 1rem; }
-.agency-demo-roles a { display: flex; flex-direction: column; gap: .5rem; height: 100%; box-sizing: border-box; padding: 1.25rem; background: #fffefa; border: 1px solid #cfd9c6; border-radius: 1rem; color: #233f33; text-decoration: none; }
-.agency-demo-roles a:hover,.agency-demo-roles a:focus-visible { border-color: #52775e; background: #f3f7ef; }
+.agency-demo-roles a { display: flex; flex-direction: column; gap: .5rem; height: 100%; box-sizing: border-box; padding: 1.25rem; background: #fffefa; border: 1px solid #eddfd6; border-radius: 1rem; color: #30202a; text-decoration: none; }
+.agency-demo-roles a:hover,.agency-demo-roles a:focus-visible { border-color: #762747; background: #fbeee7; }
 .agency-demo-roles h2 { margin: 0; font-size: 1.5rem; }
-.agency-demo-roles span { color: #52635b; line-height: 1.55; }
+.agency-demo-roles span { color: #6b515b; line-height: 1.55; }
 .agency-demo-roles em { margin-top: auto; padding-top: .5rem; font-style: normal; font-weight: 700; text-decoration: underline; }
 .agency-demo-tour { margin: 2rem 0; max-width: 48rem; line-height: 1.6; }
 .agency-demo-tour ol { padding-left: 1.3rem; }
 .agency-demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
-.agency-demo-actions .public-primary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .65rem 1rem; border-radius: .65rem; background: #20372f; color: #fff9ed; font-weight: 750; text-decoration: none; }
+.agency-demo-actions .public-primary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .65rem 1rem; border-radius: .65rem; background: #762747; color: #fff9ed; font-weight: 750; text-decoration: none; }
 .agency-demo-actions .public-sample-link { color: inherit; }
 /* Above the app's own page: which of the three people is looking. */
 .agency-demo-bar { display: flex; align-items: center; gap: .75rem; padding: .4rem clamp(.75rem, 2vw, 1.5rem); background: #2a121d; color: #fbeee7; font-family: Mukta, system-ui, sans-serif; font-size: .95rem; }
@@ -21,12 +21,13 @@
 .agency-demo-bar > div a[aria-current] { background: #fbeee7; color: #3e1929; border-color: #fbeee7; font-weight: 700; }
 .agency-demo-bar .agency-demo-exit { padding: 0 .25rem; }
 @media (max-width: 540px) { .agency-demo-bar { gap: .5rem; } .agency-demo-bar > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } .agency-demo-bar > div { flex: 1; } .agency-demo-bar > div a { flex: 1; padding: 0 .4rem; } }
-.agency-demo-note { font-size: .87rem; color: #52635b; }
+.agency-demo-note { font-size: .87rem; color: #6b515b; }
+.professional-price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.professional-price-card { padding: 1.25rem; background: #fffdfa; border: 1px solid #eddfd6; border-radius: 1rem; }
 .professional-price-card h3 { margin: 0 0 .6rem; }
-.professional-price-card p { color: #52635b; line-height: 1.5; }
-.professional-price { display: block; color: #294c3c; font-size: clamp(1.5rem,3vw,2.2rem); }
-.professional-price-card .public-primary { display: inline-block; white-space: normal; }
-.professional-pricing-faq details { padding: .85rem 0; border-bottom: 1px solid #d9dfd3; }
+.professional-price-card p { color: #6b515b; line-height: 1.5; }
+.professional-price { display: block; color: #762747; font-size: clamp(1.5rem,3vw,2.2rem); }
+.professional-pricing-faq details { padding: .85rem 0; border-bottom: 1px solid #eddfd6; }
 .professional-pricing-faq summary { font-weight: 650; cursor: pointer; }
 .professional-public-bottom { margin: 2rem 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; }
 .professional-public-bottom h2 { margin: .3rem 0; }

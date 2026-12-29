@@ -29,8 +29,17 @@ export function useAccountLink() {
   return link
 }
 
-export function SiteNav({ shop = false, plannerDemoHref }: { shop?: boolean; plannerDemoHref?: string }) {
+export function SiteNav({ shop = false, plannerDemoHref, planner = false }: { shop?: boolean; plannerDemoHref?: string; planner?: boolean }) {
   const link = useAccountLink()
+  // Wedding planners get their own demo, prices and sign-in, not the family ones.
+  if (planner) return <nav className="site-nav" aria-label="Site">
+    <a className="site-brand" href="/for-wedding-planners">Shaadi Planner Pro</a>
+    <div>
+      <a href="/for-wedding-planners/demo">Demo</a>
+      <a className="site-nav-optional" href="/for-wedding-planners/pricing">Prices</a>
+      <a className="site-account" href="/#professional">{link.signedIn ? 'Your agency' : 'Sign in'}</a>
+    </div>
+  </nav>
   return <nav className="site-nav" aria-label="Site">
     <a className="site-brand" href="/">Shaadi Planner Pro</a>
     <div>

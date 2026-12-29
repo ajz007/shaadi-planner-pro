@@ -223,9 +223,9 @@ function AgencyWorkspace({ session }: { session?: Session }) {
     {session && !session.name && <section className="focus-card">
       <h2>Sign in to continue</h2>
       {session.professionalOnboarding && !session.localTest ? <>
-        <p>Use your Google account to request pilot access, accept a team invitation or open your organization.</p>
+        <p>Use your Google account to start your agency, join a team or open the agency you already have.</p>
         <a className="package-button" href={session.professionalURL || '/auth/google/start?professional=1'}>Continue with Google</a>
-        <p><a href="/for-wedding-planners">See how the professional planner works</a></p>
+        <p><a href="/for-wedding-planners">See what it does for wedding planners</a></p>
         <p><PlannerVideoLink /></p>
       </> : <>
         <p>Sign in with your Google account, then come back here from My weddings.</p>
@@ -243,7 +243,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
         {/* An invitation comes first: someone invited to a team has nothing to set up. */}
         {!!home.invitations.length && <section className="focus-card">
           <h2>{home.organizations.length ? 'Team invitations' : 'Join a team'}</h2>
-          <p>Accept an invitation to join the organization you were invited to. You do not need to request pilot creator access.</p>
+          <p>Accept an invitation to join the organization you were invited to. You do not need to request an account of your own.</p>
           <ul className="professional-team-list">{home.invitations.map(item => <li key={item.id}>
             <div><strong>{item.name}</strong>{item.expiresAt && <small>Expires {invitationExpiry(item.expiresAt)}</small>}</div>
             <button type="button" disabled={busy} onClick={() => void mutate(async () => {
@@ -262,7 +262,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
           {session.professionalOnboarding && !current && home.organizations.length === 0 && (home.canCreate ?
             <section className="focus-card professional-onboarding-card">
               <h2>Set up your wedding planning business</h2>
-              {home.pilotRequest && <p role="status">Your pilot access is approved. Create your organization to get started.</p>}
+              {home.pilotRequest && <p role="status">Your request is approved. Create your organization to get started.</p>}
               <p>Create an organization for your team and clients. Your existing personal weddings stay separate.</p>
               <form onSubmit={create}>
                 <label className="focus-field">Business or agency name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} placeholder="Your wedding planning business" /></label>
