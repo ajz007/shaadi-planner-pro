@@ -178,3 +178,22 @@ export function roomSizes(rooms: { beds: number }[]): [number, number][] {
   for (const room of rooms) sizes.set(room.beds, (sizes.get(room.beds) ?? 0) + 1)
   return [...sizes].sort((a, b) => b[0] - a[0])
 }
+
+// The side using a room: 'bride' or 'groom' when only that side's guests are
+// in it, or '' when it is empty, shared by both, or has no side known.
+export function sideOf(room: { guests: string[] }, byId: Map<string, PlanGuest>): '' | 'bride' | 'groom' {
+  const sides = room.guests.map(id => byId.get(id)?.side.toLowerCase())
+  const bride = sides.includes('bride'), groom = sides.includes('groom')
+  return bride === groom ? '' : bride ? 'bride' : 'groom'
+}
+
+export type SideRooms = { rooms: number; used: number }
+
+// How a hotel's rooms divide between the sides, given how many are the
+// bride's; the rest are the groom's. `unclear` counts rooms in use that
+// belong to neither count. One side may use more rooms than it has.
+export function splitRooms(rooms: { guests: string[] }[], brideRooms: number, byId: Map<string, PlanGuest>) {
+  const share = Math.min(brideRooms, rooms.length)
+  const used = (side: string) => rooms.filter(room => room.guests.length && sideOf(room, byId) === side).length
+  return { bride: { rooms: share, used: used('bride') }, groom: { rooms: rooms.length - share, used: used('groom') }, unclear: used('') }
+}

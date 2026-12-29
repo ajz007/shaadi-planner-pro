@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DragEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
-import { guessGender, needsCheck, needsRoom, planRooms, roomSizes as sizesOf, roomWarnings } from './roomPlan'
-import type { Gender, PlanGuest, PlanRules } from './roomPlan'
+import { guessGender, needsCheck, needsRoom, planRooms, roomSizes as sizesOf, roomWarnings, splitRooms } from './roomPlan'
+import type { Gender, PlanGuest, PlanRules, SideRooms } from './roomPlan'
 import './room-planner.css'
 import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import { Icon } from './Icons'
@@ -16,7 +16,9 @@ const rupees = (paise: number) => new Intl.NumberFormat('en-IN', { style: 'curre
 // Nights between check-in and check-out, or 0 when either is missing.
 const nightsBetween = (checkIn: string, checkOut: string) => checkIn && checkOut
   ? Math.max(0, Math.round((Date.parse(checkOut + 'T00:00:00Z') - Date.parse(checkIn + 'T00:00:00Z')) / 86400000)) : 0
-type Hotel = { id: string; name: string; placeId: string; checkIn: string; checkOut: string; showGuests?: boolean }
+type Hotel = { id: string; name: string; placeId: string; checkIn: string; checkOut: string; showGuests?: boolean
+  // How many of its rooms are the bride's side's, when the two sides divide them; the rest are the groom's.
+  brideRooms?: number | null }
 const sharingChoices = [2, 3, 4]
 // Room sizes a hotel is booked in, by beds.
 const roomSizes: [number, string][] = [[1, 'Single'], [2, 'Double'], [3, 'Triple'], [4, 'Quad']]
@@ -321,12 +323,22 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       // A rate cleared while editing goes back to unknown.
       else if (rate === '' && hotelRooms.some(room => room.beds === beds && room.ratePaise)) rates[String(beds)] = 0
     }
+    // The number may be given for either side; it is kept as the bride's.
+    const total = formSizes.reduce((sum, [beds]) => sum + Math.floor(Number(data.get('rooms-' + beds) || 0)), 0)
+    const sideInput = form.elements.namedItem('sideRooms') as HTMLInputElement
+    const sideRooms = sideInput.value.trim() === '' ? -1 : Math.floor(Number(sideInput.value))
+    if (sideRooms > total) {
+      sideInput.setCustomValidity('This hotel has ' + total + (total === 1 ? ' room' : ' rooms') + ' in all.')
+      sideInput.reportValidity()
+      return
+    }
+    const brideRooms = sideRooms >= 0 && data.get('sideOwner') === 'groom' ? total - sideRooms : sideRooms
     if (change < 0 && !window.confirm('Take ' + -change + (change === -1 ? ' room' : ' rooms') + ' away from ' + editingHotel!.name
       + '? Only empty rooms can go.')) return
     const place = places.find(item => item.id === hotelPlace)
     const body = { id: editingHotel?.id ?? '', placeId: hotelPlace, name: place?.name ?? String(data.get('name') ?? '').trim(),
       checkIn: String(data.get('checkIn') ?? ''), checkOut: String(data.get('checkOut') ?? ''),
-      ...(editingHotel ? { rooms: counts } : { add }), rates, showGuests: data.has('showGuests') }
+      ...(editingHotel ? { rooms: counts } : { add }), rates, showGuests: data.has('showGuests'), brideRooms }
     void run(async () => { await request(path + '/rooms/hotel', body); setHotelForm(undefined) })
   }
 
@@ -337,9 +349,20 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       for (const guests of result.left) sizes.set(guests, (sizes.get(guests) ?? 0) + 1)
       const still = [...sizes].sort((a, b) => b[0] - a[0]).map(([guests, count]) => count + ' for ' + guests).join(', ')
       setNotice(result.fitted + (result.fitted === 1 ? ' room' : ' rooms') + ' fitted into your hotels.'
-        + (still ? ' Still to book: rooms ' + still + '.' : ' Everyone planned has a booked room.'))
+        + (still ? ' Still to book: rooms ' + still + '.' + (split.length ? ' Neither side was given more rooms than its share.' : '') : ' Everyone planned has a booked room.'))
     })
   }
+
+  // Hotels whose rooms the two sides divide, and what each side has and uses in them.
+  const inHotels = rooms.length - planned.length
+  const split = hotels.filter(hotel => hotel.brideRooms != null).map(hotel => {
+    const booked = rooms.filter(room => room.hotelId === hotel.id)
+    return { id: hotel.id, total: booked.length, ...splitRooms(booked, hotel.brideRooms!, byId) }
+  })
+  const sum = (count: (hotel: typeof split[number]) => number) => split.reduce((total, hotel) => total + count(hotel), 0)
+  const sideTotals = (['bride', 'groom'] as const).map(side => ({ side, rooms: sum(hotel => hotel[side].rooms), used: sum(hotel => hotel[side].used) }))
+  const unclear = sum(hotel => hotel.unclear), unsplit = inHotels - sum(hotel => hotel.total)
+  const sideUse = ({ rooms, used }: SideRooms) => used + ' in use, ' + (used > rooms ? used - rooms + ' too many' : rooms - used + ' free')
 
   const warningsOf = new Map(rooms.map(room => [room.id, roomWarnings(room, byId, rules)]))
   const spare = (room: Room) => Math.max(0, room.beds - room.guests.length)
@@ -427,9 +450,16 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     </div>
     <dl className="room-planner-summary">
       <div><dt>Need a room</dt><dd>{unplaced.length} <small>of {staying.length} staying</small></dd></div>
-      <div><dt>Free beds</dt><dd>{freeBeds} <small>in {rooms.length} {rooms.length === 1 ? 'room' : 'rooms'}</small></dd></div>
+      <div><dt>Free beds</dt><dd>{freeBeds} <small>in {rooms.length} {rooms.length === 1 ? 'room' : 'rooms'}{inHotels > 0 && planned.length > 0
+        && ': ' + inHotels + ' in hotels, ' + planned.length + ' not booked yet'}</small></dd></div>
       <div><dt>First check-in</dt><dd>{dayLabel(firstCheckIn) || 'Not set'} {undated > 0 && <small>{undated} without an arrival date</small>}</dd></div>
+      {split.length > 0 && sideTotals.map(({ side, ...count }) => <div key={side}><dt>{side === 'bride' ? 'Bride’s' : 'Groom’s'} side rooms</dt>
+        <dd>{count.rooms} <small>of {inHotels} booked</small><small>{sideUse(count)}</small></dd></div>)}
     </dl>
+    {split.length > 0 && (unclear > 0 || unsplit > 0) && <p className="focus-note">{[
+      unclear > 0 && unclear + (unclear === 1 ? ' room in use isn’t' : ' rooms in use aren’t') + ' counted for either side: the guests are from both sides, or have no single side in the Guest List.',
+      unsplit > 0 && unsplit + (unsplit === 1 ? ' booked room is' : ' booked rooms are') + ' in a hotel not divided between the sides.',
+    ].filter(Boolean).join(' ')}</p>}
     {!staying.length && <p className="focus-note">Mark guests with “Stay required: Yes” in the Guest List, and they appear here.</p>}
     {preview && <p className="focus-note">This is a sample: the planner is read-only.</p>}
 
@@ -521,6 +551,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         return <li key={hotel.id}><span><strong>{hotel.name}</strong>
           {(hotel.checkIn || hotel.checkOut) && <small> · {dayLabel(hotel.checkIn) || '?'} – {dayLabel(hotel.checkOut) || '?'}{stay > 0 && ' · ' + stay + (stay === 1 ? ' night' : ' nights')}</small>}
           <small> · {booked.length} booked, {booked.filter(room => room.status === 'confirmed').length} confirmed, {booked.filter(room => !room.guests.length).length} empty</small>
+          {split.filter(item => item.id === hotel.id).map(item => <small key="sides"> · bride’s side has {item.bride.rooms} and uses {item.bride.used},
+            groom’s side has {item.groom.rooms} and uses {item.groom.used}</small>)}
           {cost > 0 && <small> · about {rupees(cost)}{unpriced > 0 && ' (' + unpriced + ' rooms without a rate)'}</small>}
           <small> · {hotel.showGuests ? 'shown to guests' : 'hidden from guests'}</small></span>
           <span className="room-hotel-actions">
@@ -563,6 +595,13 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
                   defaultValue={current ? current / 100 : ''} aria-label={name + ' rate per night in rupees'} /></label>
             </div>
           })}
+        </fieldset>
+        <fieldset className="room-sizes"><legend>Divided between the two sides? (optional)</legend>
+          <p className="focus-note">Enter how many of these rooms one side has; the rest count for the other side. Leave it blank if you don’t divide them.</p>
+          <label>Rooms<input name="sideRooms" type="number" min={0} max={500} inputMode="numeric" placeholder="Not divided"
+            defaultValue={editingHotel?.brideRooms != null ? Math.min(editingHotel.brideRooms, hotelRooms.length) : ''}
+            onInput={event => event.currentTarget.setCustomValidity('')} /></label>
+          <label>For<select name="sideOwner" defaultValue="bride"><option value="bride">Bride’s side</option><option value="groom">Groom’s side</option></select></label>
         </fieldset>
         <div className="focus-actions">
           <button disabled={busy}><Icon name="check" />{editingHotel ? 'Save hotel' : 'Add hotel'}</button>
