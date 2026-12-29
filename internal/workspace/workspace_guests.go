@@ -25,6 +25,7 @@ type liveGuest struct {
 	Phone             string `json:"phone"`
 	ArrivalTime       string `json:"arrivalTime"`
 	ArrivalMode       string `json:"arrivalMode"`
+	ArrivalPlace      string `json:"arrivalPlace"`
 	TransportRequired string `json:"transportRequired"`
 	StayRequired      string `json:"stayRequired"`
 	// Gender is "", "male" or "female"; Child means under 16. Both are
@@ -44,7 +45,7 @@ type guestPlanLink struct {
 
 const guestColumns = `g.id, g.workbook_id, g.name, g.household, g.side, g.wedding_rsvp,
 	COALESCE(g.arrival_date::text, ''), COALESCE(g.departure_date::text, ''), g.phone, COALESCE(to_char(g.arrival_time, 'HH24:MI'), ''),
-	g.arrival_mode, g.transport_required, g.stay_required, g.gender, g.child, g.revision,
+	g.arrival_mode, g.arrival_place, g.transport_required, g.stay_required, g.gender, g.child, g.revision,
 	COALESCE((SELECT jsonb_agg(l.name ORDER BY lower(l.name), l.name)
 		FROM wedding_guest_label_assignments a JOIN wedding_guest_labels l ON l.wedding_id=a.wedding_id AND l.id=a.label_id
 		WHERE a.wedding_id=g.wedding_id AND a.guest_id=g.id), '[]'::jsonb)`
@@ -52,7 +53,7 @@ const guestColumns = `g.id, g.workbook_id, g.name, g.household, g.side, g.weddin
 func scanGuest(row *sql.Rows, guest *liveGuest) error {
 	var labels []byte
 	if err := row.Scan(&guest.ID, &guest.WorkbookID, &guest.Name, &guest.Household, &guest.Side, &guest.RSVP,
-		&guest.ArrivalDate, &guest.DepartureDate, &guest.Phone, &guest.ArrivalTime, &guest.ArrivalMode, &guest.TransportRequired, &guest.StayRequired, &guest.Gender, &guest.Child, &guest.Revision, &labels); err != nil {
+		&guest.ArrivalDate, &guest.DepartureDate, &guest.Phone, &guest.ArrivalTime, &guest.ArrivalMode, &guest.ArrivalPlace, &guest.TransportRequired, &guest.StayRequired, &guest.Gender, &guest.Child, &guest.Revision, &labels); err != nil {
 		return err
 	}
 	return json.Unmarshal(labels, &guest.Labels)
@@ -184,6 +185,7 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 		// Changes only when sent, like gender: an older tab never clears it.
 		DepartureDate *string `json:"departureDate"`
 		Phone         *string `json:"phone"`
+		ArrivalPlace  *string `json:"arrivalPlace"`
 	}
 	if !httpx.ReadJSON(w, r, &input) {
 		return
@@ -208,6 +210,15 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 			return
 		}
 		phone = value
+	}
+	var place any
+	if input.ArrivalPlace != nil {
+		value := strings.TrimSpace(*input.ArrivalPlace)
+		if !validArrivalPlace(value) {
+			workspaceFailure(w, errWorkspaceInput)
+			return
+		}
+		place = value
 	}
 	arrival := strings.TrimSpace(input.ArrivalDate)
 	if !validGuestDate(arrival) {
@@ -255,19 +266,19 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 	if id == "" {
 		err = scanWorkspace(tx.QueryRowContext(ctx, `
 			INSERT INTO wedding_guests (wedding_id, workbook_id, name, household, side, wedding_rsvp,
-				arrival_date, arrival_time, arrival_mode, transport_required, stay_required, gender, child, departure_date, phone)
+				arrival_date, arrival_time, arrival_mode, transport_required, stay_required, gender, child, departure_date, phone, arrival_place)
 			SELECT wedding_id, 'G-' || gen_random_uuid()::text, $3, $4, $5, $6,
 				NULLIF($7, '')::date, NULLIF($8, '')::time, $9, $10, COALESCE($11, ''), COALESCE($12::text, ''), COALESCE($13::boolean, false),
-				NULLIF($14::text, '')::date, COALESCE($15::text, '')
+				NULLIF($14::text, '')::date, COALESCE($15::text, ''), COALESCE($16::text, '')
 			FROM wedding_memberships WHERE wedding_id = $1 AND account_id = $2 AND role IN ('owner', 'co-organizer')
-			RETURNING id`, append(args, gender, child, departure, phone)...), &id)
+			RETURNING id`, append(args, gender, child, departure, phone, place)...), &id)
 		if err == nil {
 			err = tx.Commit()
 		}
 		workspaceCreated(w, id, err)
 		return
 	}
-	args = append(args, id, guest.Revision, gender, child, departure, phone)
+	args = append(args, id, guest.Revision, gender, child, departure, phone, place)
 	var revision int
 	err = scanWorkspace(tx.QueryRowContext(ctx, `
 		UPDATE wedding_guests g SET name = $3, household = $4, side = $5, wedding_rsvp = $6,
@@ -276,6 +287,7 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 			gender = COALESCE($14::text, g.gender), child = COALESCE($15::boolean, g.child),
 			departure_date = CASE WHEN $16::text IS NULL THEN g.departure_date ELSE NULLIF($16::text, '')::date END,
 			phone = COALESCE($17::text, g.phone),
+			arrival_place = COALESCE($18::text, g.arrival_place),
 			revision = g.revision + 1
 		FROM wedding_memberships m
 		WHERE g.wedding_id = $1 AND g.id = $12 AND g.revision = $13
@@ -359,6 +371,11 @@ func validGuestDate(value string) bool {
 	}
 	day, err := time.Parse(time.DateOnly, value)
 	return err == nil && day.Format(time.DateOnly) == value
+}
+
+// validArrivalPlace allows a station, airport or stop on one line, or none.
+func validArrivalPlace(value string) bool {
+	return utf8.RuneCountInString(value) <= 120 && !strings.ContainsFunc(value, unicode.IsControl)
 }
 
 // validGuestPhone accepts a mobile number as people write it, including

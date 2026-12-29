@@ -244,7 +244,12 @@ form.focus-card + .focus-summary { margin-top: 1rem; }
 .pickup-others { padding: .55rem .75rem; border-radius: .5rem; background: #ffedc9; color: #694900; }
 .pickup-arrivals { margin: .5rem 0; padding: .5rem .75rem; border: 1px solid var(--planner-line, #dce4d8); border-radius: .5rem; }
 .pickup-arrivals label { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; min-height: 2.75rem; }
-.pickup-arrivals input { width: 1.25rem; height: 1.25rem; }
+.pickup-arrivals input { width: 1.25rem; height: 1.25rem; accent-color: var(--planner-accent); }
+.pickup-arrivals small { display: block; }
+.focus-field.pickup-from { width: min(100%, 20rem); }
+.pickup-target { min-height: 2.75rem; max-width: min(100%, 18rem); padding: .4rem .55rem; font: inherit; color: inherit; background: var(--planner-surface, #fffefa); border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .5rem; }
+.pickup-place { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .75rem; width: 100%; }
+.pickup-place .focus-field { flex: 1 1 14rem; max-width: 24rem; }
 .transport-review-filter { display: flex; align-items: center; min-height: 2.75rem; gap: .35rem; }
 .workspace-sheet { border-collapse: separate; border-spacing: 0; }
 .workspace-sheet th:first-child { position: sticky; left: 0; z-index: 1; min-width: 8rem; background: var(--planner-surface, #fffefa); box-shadow: 1px 0 var(--planner-line, #dce4d8); }

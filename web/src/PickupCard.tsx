@@ -4,7 +4,7 @@ import type { Guest } from './WorkspaceGuests'
 import { shownDate } from './WorkspaceGuests'
 import { Icon } from './Icons'
 
-export type Arrival = { date: string; time: string; mode: string; transport: string }
+export type Arrival = { date: string; time: string; mode: string; transport: string; place?: string }
 export type Passenger = { id: string; name: string; arrival: Arrival; reviewed: Arrival }
 export type Pickup = {
   id: string; date: string; time: string; pickupPoint: string; dropPoint: string; vehicle: string

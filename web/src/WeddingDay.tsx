@@ -253,7 +253,7 @@ export function WeddingDay({ plan, entries, now, preview, vendorsHref, href, rel
           <ShortList items={uncertain} label="Arrivals to verify">{guest => <li key={guest.id}>
             <div><h3>{guest.name}</h3><p>Ride on departure day. Check whether it also covers arrival.</p></div></li>}</ShortList>
           <ShortList items={stranded} label="Guests without a pickup">{guest => <li key={guest.id}>
-            <div><h3>{guest.name}</h3><p>{[(guest.arrivalDate === day ? 'Arrives ' : 'Yesterday, ') + (guest.arrivalTime || 'at a time not recorded'), guest.arrivalMode].filter(Boolean).join(' · ')} <CallLink name={guest.name} phone={guest.phone} /></p></div></li>}</ShortList>
+            <div><h3>{guest.name}</h3><p>{[(guest.arrivalDate === day ? 'Arrives ' : 'Yesterday, ') + (guest.arrivalTime || 'at a time not recorded'), guest.arrivalMode, guest.arrivalPlace].filter(Boolean).join(' · ')} <CallLink name={guest.name} phone={guest.phone} /></p></div></li>}</ShortList>
         </>}
       </section>}
       {organizer && <section className="focus-card" tabIndex={-1} aria-label="Rooms">
