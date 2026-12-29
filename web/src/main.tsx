@@ -302,7 +302,7 @@ function App() {
     loading = 'Opening professional pricing…'
   } else if (path === '/for-wedding-planners') {
     page = <ProfessionalPlannerLanding />
-    loading = 'Opening the professional planner pilot…'
+    loading = 'Opening the page for wedding planners…'
   } else if (path === '/excel-kit/purchase' || path === '/shop/purchase') {
     page = <ShopPurchase key={hash} code={hash.slice(1)} />
   } else if (item) {
