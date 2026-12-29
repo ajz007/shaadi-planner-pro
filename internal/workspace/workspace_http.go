@@ -373,6 +373,8 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 		httpx.Fail(w, http.StatusUnprocessableEntity, "Check the details and try again.")
 	case errors.Is(err, errRoomFull):
 		httpx.Fail(w, http.StatusConflict, "That room has just filled up. Choose another room.")
+	case errors.Is(err, errRoomsHaveGuests):
+		httpx.Fail(w, http.StatusConflict, "Some of the rooms you are taking away have guests in them. Move those guests out first, then lower the number.")
 	case errors.Is(err, errWorkspaceConflict):
 		httpx.Fail(w, http.StatusConflict, "The plan changed. Refresh and try again.")
 	case errors.As(err, &dbError) && dbError.Code == "23505":

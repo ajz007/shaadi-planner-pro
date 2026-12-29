@@ -299,21 +299,34 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     setHotelForm(hotel?.id ?? 'new')
   }
 
+  // Any size the hotel already has shows in its form, along with the usual ones.
+  const hotelRooms = rooms.filter(room => editingHotel && room.hotelId === editingHotel.id)
+  const countOf = (beds: number) => hotelRooms.filter(room => room.beds === beds).length
+  const formSizes: [number, string][] = [...roomSizes, ...[...new Set(hotelRooms.map(room => room.beds))]
+    .filter(beds => !roomSizes.some(([size]) => size === beds)).sort((a, b) => a - b).map((beds): [number, string] => [beds, beds + '-bed'])]
+
   function saveHotel(form: HTMLFormElement) {
     const data = new FormData(form)
+    // A new hotel adds rooms; editing one sets how many it has in all, sending only the sizes that changed.
     const add: Record<string, number> = {}
+    const counts: Record<string, number> = {}
+    let change = 0
     const rates: Record<string, number> = {}
-    for (const [beds] of roomSizes) {
-      const count = Number(data.get('add-' + beds) || 0)
-      if (count > 0) add[String(beds)] = Math.floor(count)
+    for (const [beds] of formSizes) {
+      const count = Math.floor(Number(data.get('rooms-' + beds) || 0))
+      if (editingHotel && count !== countOf(beds)) { counts[String(beds)] = count; change += count - countOf(beds) }
+      else if (!editingHotel && count > 0) add[String(beds)] = count
       const rate = String(data.get('rate-' + beds) ?? '').trim()
       if (rate !== '' && Number(rate) >= 0) rates[String(beds)] = Math.round(Number(rate) * 100)
       // A rate cleared while editing goes back to unknown.
-      else if (rate === '' && editingHotel && rooms!.some(room => room.hotelId === editingHotel.id && room.beds === beds && room.ratePaise)) rates[String(beds)] = 0
+      else if (rate === '' && hotelRooms.some(room => room.beds === beds && room.ratePaise)) rates[String(beds)] = 0
     }
+    if (change < 0 && !window.confirm('Take ' + -change + (change === -1 ? ' room' : ' rooms') + ' away from ' + editingHotel!.name
+      + '? Only empty rooms can go.')) return
     const place = places.find(item => item.id === hotelPlace)
     const body = { id: editingHotel?.id ?? '', placeId: hotelPlace, name: place?.name ?? String(data.get('name') ?? '').trim(),
-      checkIn: String(data.get('checkIn') ?? ''), checkOut: String(data.get('checkOut') ?? ''), add, rates, showGuests: data.has('showGuests') }
+      checkIn: String(data.get('checkIn') ?? ''), checkOut: String(data.get('checkOut') ?? ''),
+      ...(editingHotel ? { rooms: counts } : { add }), rates, showGuests: data.has('showGuests') }
     void run(async () => { await request(path + '/rooms/hotel', body); setHotelForm(undefined) })
   }
 
@@ -499,7 +512,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
             {booked.some(room => room.guests.length) && <>
               <button type="button" className="studio-link" onClick={() => printList(hotel)}>Print rooming list</button>
               <button type="button" className="studio-link" onClick={() => downloadList(hotel)}>Download for Excel</button></>}
-            <button type="button" className="studio-link" disabled={busy || preview} onClick={() => openHotel(hotel)}>Edit or add rooms</button>
+            <button type="button" className="studio-link" disabled={busy || preview} onClick={() => openHotel(hotel)}>Edit hotel and rooms</button>
           </span></li>
       })}</ul>
       {canEditBudget && hotelsCost > 0 && !hotelForm && <div className="room-budget">
@@ -510,7 +523,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
           : <button type="button" className="studio-link" disabled={busy || preview} onClick={() => void sendToBudget(false)}>
             Use {rupees(hotelsCost)} as the Accommodation budget</button>}
       </div>}
-      {hotelForm && <form className="room-hotel-form" onSubmit={event => { event.preventDefault(); saveHotel(event.currentTarget) }}>
+      {hotelForm && <form key={hotelForm} className="room-hotel-form" onSubmit={event => { event.preventDefault(); saveHotel(event.currentTarget) }}>
         <h4>{editingHotel ? editingHotel.name : 'Add a hotel'}</h4>
         <div className="focus-form-grid">
           {places.length > 0 && <label className="focus-field">Saved place<select value={hotelPlace} onChange={event => setHotelPlace(event.target.value)}>
@@ -522,12 +535,14 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         </div>
         <label className="focus-field focus-check"><span><input type="checkbox" name="showGuests" defaultChecked={editingHotel?.showGuests ?? false} />
           Show confirmed rooms here to guests on their RSVP links</span></label>
-        <fieldset className="room-sizes"><legend>{editingHotel ? 'Book more rooms' : 'Rooms booked'}</legend>
-          {roomSizes.map(([beds, name]) => {
-            const current = rooms.find(room => room.hotelId === editingHotel?.id && room.beds === beds && room.ratePaise)?.ratePaise
+        <fieldset className="room-sizes"><legend>Rooms booked</legend>
+          {editingHotel && <p className="focus-note">These are the rooms you have now. To make 5 doubles into triples, take 5 off Double and add 5 to Triple:
+            the rooms keep their guests and numbers.</p>}
+          {formSizes.map(([beds, name]) => {
+            const current = hotelRooms.find(room => room.beds === beds && room.ratePaise)?.ratePaise
             return <div key={beds} className="room-size">
               <label>{name} <small>({beds} {beds === 1 ? 'bed' : 'beds'})</small>
-                <input name={'add-' + beds} type="number" min={0} max={200} inputMode="numeric" placeholder="0" aria-label={name + ' rooms'} /></label>
+                <input name={'rooms-' + beds} type="number" min={0} max={500} inputMode="numeric" placeholder="0" defaultValue={countOf(beds) || ''} aria-label={name + ' rooms'} /></label>
               <label><small>₹ per night</small>
                 <input name={'rate-' + beds} type="number" min={0} max={1000000} inputMode="numeric" placeholder="Optional"
                   defaultValue={current ? current / 100 : ''} aria-label={name + ' rate per night in rupees'} /></label>

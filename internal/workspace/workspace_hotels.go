@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -31,6 +33,9 @@ type hotelInput struct {
 	CheckOut string
 	// Add books more rooms: beds per room ("1" to "12") to how many.
 	Add map[string]int
+	// Rooms sets how many rooms of a size an existing hotel has in all: beds
+	// per room to how many. Sizes left out keep their rooms.
+	Rooms map[string]int
 	// Rates sets the rate per night in paise for the hotel's rooms of a
 	// size, new and existing: beds per room to rate.
 	Rates  map[string]int64
@@ -69,16 +74,19 @@ func validDay(value string) bool {
 	return err == nil && day.Format(time.DateOnly) == value
 }
 
-// saveHotel adds or edits a hotel and books more rooms in it, or removes it.
+// saveHotel adds or edits a hotel and books, resizes or drops rooms in it, or removes it.
 // Removing a hotel keeps its rooms that have guests, as planned rooms with
 // no hotel, and drops its empty rooms.
 func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, input hotelInput) (string, error) {
-	adding := 0
-	for beds, count := range input.Add {
-		if _, err := parseBeds(beds); err != nil || count < 0 || count > maxRooms {
-			return "", errWorkspaceInput
+	for _, counts := range []map[string]int{input.Add, input.Rooms} {
+		for beds, count := range counts {
+			if _, err := parseBeds(beds); err != nil || count < 0 || count > maxRooms {
+				return "", errWorkspaceInput
+			}
 		}
-		adding += count
+	}
+	if len(input.Rooms) > 0 && (input.ID == "" || len(input.Add) > 0) {
+		return "", errWorkspaceInput
 	}
 	for beds, rate := range input.Rates {
 		if _, err := parseBeds(beds); err != nil || rate < 0 || rate > 100000000 {
@@ -119,13 +127,6 @@ func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, i
 		}
 		return id, tx.Commit()
 	}
-	var count int
-	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM wedding_rooms WHERE wedding_id = $1", wedding).Scan(&count); err != nil {
-		return "", err
-	}
-	if count+adding > maxRooms {
-		return "", errWorkspaceInput
-	}
 	place := any(nil)
 	if input.PlaceID != "" {
 		place = input.PlaceID
@@ -151,23 +152,35 @@ func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, i
 	} else if err != nil {
 		return "", errWorkspaceInput
 	}
-	sizes := make([]int, 0, len(input.Add))
-	for beds := range input.Add {
+	add := make(map[int]int)
+	for beds, rooms := range input.Add {
 		size, _ := parseBeds(beds)
-		sizes = append(sizes, size)
+		add[size] = rooms
 	}
-	sort.Ints(sizes)
-	for _, size := range sizes {
-		kind := roomKind(size)
-		// New rooms are numbered on from the hotel's rooms of the same kind: Double 1, Double 2…
-		var existing int
-		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM wedding_rooms WHERE wedding_id = $1 AND hotel_id = $2 AND beds = $3`,
-			wedding, id, size).Scan(&existing); err != nil {
+	if len(input.Rooms) > 0 {
+		if add, err = resizeHotelRooms(ctx, tx, wedding, id, input.Rooms); err != nil {
 			return "", err
 		}
-		for index := 0; index < input.Add[fmt.Sprint(size)]; index++ {
+	}
+	var count int
+	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM wedding_rooms WHERE wedding_id = $1", wedding).Scan(&count); err != nil {
+		return "", err
+	}
+	adding := 0
+	for _, rooms := range add {
+		adding += rooms
+	}
+	if count+adding > maxRooms {
+		return "", errWorkspaceInput
+	}
+	for _, size := range slices.Sorted(maps.Keys(add)) {
+		for range add[size] {
+			label, err := nextRoomLabel(ctx, tx, wedding, id, size)
+			if err != nil {
+				return "", err
+			}
 			if _, err := tx.ExecContext(ctx, `INSERT INTO wedding_rooms (wedding_id, label, beds, position, hotel_id)
-				VALUES ($1, $2, $3, $4, $5)`, wedding, fmt.Sprintf("%s %d", kind, existing+index+1), size, count, id); err != nil {
+				VALUES ($1, $2, $3, $4, $5)`, wedding, label, size, count, id); err != nil {
 				return "", err
 			}
 			count++
@@ -181,6 +194,89 @@ func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, i
 		}
 	}
 	return id, tx.Commit()
+}
+
+// nextRoomLabel numbers a room on from the hotel's rooms of the same kind:
+// Double 1, Double 2 and so on.
+func nextRoomLabel(ctx context.Context, tx *sql.Tx, wedding, hotel string, beds int) (string, error) {
+	var last int
+	err := tx.QueryRowContext(ctx, `SELECT COALESCE(max(substring(label FROM length($3::text) + 2)::int), 0) FROM wedding_rooms
+		WHERE wedding_id = $1 AND hotel_id = $2 AND label ~ ('^' || $3::text || ' [0-9]{1,6}$')`,
+		wedding, hotel, roomKind(beds)).Scan(&last)
+	return fmt.Sprintf("%s %d", roomKind(beds), last+1), err
+}
+
+// resizeHotelRooms brings a hotel's rooms to the wanted number of each size.
+// Rooms over the number wanted in one size become the size that is short,
+// keeping their guests, number and status; empty ones still left over go. It
+// returns how many rooms of each size are still to be added. A room with
+// guests is never dropped: that is refused with errRoomsHaveGuests.
+func resizeHotelRooms(ctx context.Context, tx *sql.Tx, wedding, hotel string, wanted map[string]int) (map[int]int, error) {
+	type hotelRoom struct {
+		id, label    string
+		beds, guests int
+	}
+	// The rooms to give up first come first: empty, with the fewest details, newest.
+	rooms, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, room *hotelRoom) error {
+		return rows.Scan(&room.id, &room.label, &room.beds, &room.guests)
+	}, `SELECT r.id, r.label, r.beds, (SELECT count(*) FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)::int AS guests
+		FROM wedding_rooms r WHERE r.wedding_id = $1 AND r.hotel_id = $2
+		ORDER BY guests, (r.number <> '')::int + (r.status <> '')::int + (r.managed_by <> '')::int, r.position DESC, r.id`, wedding, hotel)
+	if err != nil {
+		return nil, err
+	}
+	have := make(map[int]int)
+	for _, room := range rooms {
+		have[room.beds]++
+	}
+	over, short, missing := make(map[int]int), make(map[int]int), 0
+	for beds, count := range wanted {
+		size, _ := parseBeds(beds)
+		if count < have[size] {
+			over[size] = have[size] - count
+		} else if count > have[size] {
+			short[size] = count - have[size]
+			missing += short[size]
+		}
+	}
+	var spare []hotelRoom
+	for _, room := range rooms {
+		if over[room.beds] > 0 {
+			over[room.beds]--
+			spare = append(spare, room)
+		}
+	}
+	// The fullest spare rooms are resized; the rest are dropped.
+	drop := max(0, len(spare)-missing)
+	for _, room := range spare[:drop] {
+		if room.guests > 0 {
+			return nil, errRoomsHaveGuests
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, room.id); err != nil {
+			return nil, err
+		}
+	}
+	for index := len(spare) - 1; index >= drop; index-- {
+		room := spare[index]
+		// The fullest room takes the largest size that is short.
+		size := slices.Max(slices.Collect(maps.Keys(short)))
+		if short[size]--; short[size] == 0 {
+			delete(short, size)
+		}
+		label := room.label
+		// A room still named after its old size takes a name for the new one.
+		if number, ok := strings.CutPrefix(label, roomKind(room.beds)+" "); ok && number != "" && strings.Trim(number, "0123456789") == "" {
+			if label, err = nextRoomLabel(ctx, tx, wedding, hotel, size); err != nil {
+				return nil, err
+			}
+		}
+		// Its rate was for the old size; the new size's rate is set with the hotel.
+		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET beds = $3, label = $4, rate_paise = 0 WHERE wedding_id = $1 AND id = $2`,
+			wedding, room.id, size, label); err != nil {
+			return nil, err
+		}
+	}
+	return short, nil
 }
 
 func parseBeds(value string) (int, error) {
