@@ -8,8 +8,9 @@ import (
 )
 
 // GrantProfessionalCredits is the operator's command for complimentary credits. A
-// planner's one free wedding is added with their first organization instead, or by the
-// admin from /admin (giveFreeWedding).
+// planner's one free wedding is added with their first organization instead, by the
+// planner if that organization is older (claimFreeWedding), or by the admin from
+// /admin (giveFreeWedding).
 // A support case is unique, and repeating it cannot issue another grant.
 func GrantProfessionalCredits(ctx context.Context, connection, mode, org, supportCase string, quantity int) (string, bool, error) {
 	if connection == "" {

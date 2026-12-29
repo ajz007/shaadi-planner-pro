@@ -12,6 +12,7 @@ export type ProfessionalWedding = {
 }
 export type ProfessionalCredits = {
   available: number; used: number; revoked: number
+  freeWedding?: boolean; freeWeddingIn?: string
   grants: { id: string; kind: 'complimentary' | 'purchase'; quantity: number; available: number; used: number; revoked: number; grantedAt: string }[]
 }
 export type ProfessionalActivation = { hasGuests: boolean; hasPublishedPortal: boolean }
@@ -64,6 +65,12 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
   const activeWedding = weddings.find(item => !item.exportOnly)
   const fundingReady = !passRequired || passAvailable || (credits?.available ?? 0) > 0
   const trialLink = 'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Request pilot wedding credit — ' + organizationId)
+  // An agency made before the free wedding was automatic can still add it here.
+  const freeWedding = credits?.freeWedding && <button type="button" disabled={busy} onClick={() => void mutate(async () => {
+    await workspaceRequest('/professional/organizations/' + encodeURIComponent(organizationId) + '/free-wedding', {})
+    setFunding('credit'); setConfirmPass(false)
+  }, 'Your free wedding is added. You can create your first client wedding now.')}>Add my free wedding</button>
+  const freeWeddingIn = credits?.freeWeddingIn && 'Your free wedding is waiting in ' + credits.freeWeddingIn + '. Switch to that organization to use it.'
   function openCreate() {
     setCreating(true)
     requestAnimationFrame(() => document.getElementById('professional-project-create-form')?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
@@ -125,8 +132,8 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
         <summary>Get your first client wedding running · {finished.length} of {setup.length} done</summary>
         <p className="professional-help">Done: {finished.map(step => step.label.toLocaleLowerCase()).join(', ')}. <PlannerVideoLink /></p>
         <ul className="professional-setup-list">
-          {!activeWedding && <li><div><strong>Wedding access</strong><span>{fundingReady ? 'You have a wedding credit or Family Pass to use.' : 'Request a pilot credit or use an available personal Family Pass.'}</span></div>
-            {fundingReady ? <span className="professional-setup-state">Ready</span> : <a href={trialLink}>Ask about pilot credit</a>}</li>}
+          {!activeWedding && <li><div><strong>Wedding access</strong><span>{fundingReady ? 'You have a wedding credit or Family Pass to use.' : freeWedding ? 'Your first client wedding is free. Add it to start.' : freeWeddingIn || 'Email us for a wedding credit, or use a personal Family Pass.'}</span></div>
+            {fundingReady ? <span className="professional-setup-state">Ready</span> : freeWedding || (!freeWeddingIn && <a href={trialLink}>Email us for a credit</a>)}</li>}
           {!activeWedding && <li><div><strong>Create your first wedding</strong><span>Start from a blank plan or a reusable template.</span></div>
             <button type="button" className="focus-secondary" disabled={busy} onClick={openCreate}>Set up wedding</button></li>}
           {!activation?.hasGuests && <li><div><strong>Add or import your guest list</strong><span>Use the existing planner’s guest management.</span></div>
@@ -167,7 +174,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
           <input type="checkbox" disabled={busy} checked={confirmPass} onChange={event => setConfirmPass(event.target.checked)} required />
           {useCredit ? 'Spend one organization wedding credit for this project.' + (credits?.available ? ' ' + (credits.available - 1) + ' will remain.' : '') : 'Use one available Family Pass for this organization wedding.'}
         </label>}
-        {credits && !fundsAvailable && !creationKey.current && <p>No unused {useCredit ? 'organization credit' : 'Family Pass'} is available.</p>}
+        {credits && !fundsAvailable && !creationKey.current && <p>No unused {useCredit ? 'organization credit' : 'Family Pass'} is available. {useCredit && (freeWedding || freeWeddingIn)}</p>}
         <button type="submit" disabled={busy || !name.trim() || !date || !zone.trim() || (templateId !== '' && !selectedTemplate) || (needsConfirm && ((!fundsAvailable && !creationKey.current) || !confirmPass))}>Create wedding</button>
       </form>
     </div>}
@@ -184,6 +191,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
         <div><strong>{credits.revoked}</strong><span>Revoked (all time)</span></div>
       </div>
       <p>One credit creates one full wedding project. Unused credits do not expire. Existing personal passes remain separate.</p>
+      {(freeWedding || freeWeddingIn) && <p>{freeWedding ? <>Your first client wedding is free. {freeWedding}</> : freeWeddingIn}</p>}
       <ProfessionalCreditCheckout organizationId={organizationId} busy={busy} />
       <p><a href={'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Professional wedding credits — ' + organizationId)}>Contact support about wedding credits</a></p>
       {(credits.grants ?? []).length > 0 && <details>

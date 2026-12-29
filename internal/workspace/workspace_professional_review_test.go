@@ -426,6 +426,64 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 		t.Fatal("free wedding added while credits are off")
 	}
 	app.professionalCreditMode = "live"
+	// Their owner adds it from the agency page instead, once across all their agencies.
+	credits := func(who user, org string) professionalCreditStatus {
+		t.Helper()
+		var detail professionalDetail
+		if err := json.Unmarshal(get(mux, root+"/organizations/"+org, who, 200).Body.Bytes(), &detail); err != nil || detail.Credits == nil {
+			t.Fatalf("no credits: %v", err)
+		}
+		return *detail.Credits
+	}
+	claim := func(org string) string { return root + "/organizations/" + org + "/free-wedding" }
+	agency := func(who user, name string) string {
+		return id("SELECT id FROM professional_organizations WHERE owner_account_id=$1 AND name=$2", who.id, name)
+	}
+	earlier, later := agency(reconsider, "Earlier agency"), agency(reconsider, "Later agency")
+	if !credits(reconsider, earlier).FreeWedding || !credits(reconsider, later).FreeWedding {
+		t.Fatal("free wedding not offered to an earlier agency")
+	}
+	post(mux, claim(earlier), "{}", other, 403)
+	post(mux, claim(earlier), "{}", paused, 404)
+	call(mux, "POST", claim(earlier), "{}", "https://other.example.test", "application/json", reconsider, 403)
+	post(mux, claim(agency(paused, "New agency 1")), "{}", paused, 409)
+	post(mux, claim(org), "{}", applicant, 409)
+	if freeCredits(reconsider) != 0 || freeCredits(paused) != 1 {
+		t.Fatal("refused claim gave a free wedding")
+	}
+	var claims sync.WaitGroup
+	for n := range 6 {
+		claims.Add(1)
+		go func() {
+			defer claims.Done()
+			req := httptest.NewRequest("POST", origin+claim([]string{earlier, later}[n%2]), strings.NewReader("{}")).WithContext(ctx)
+			req.Header.Set("Origin", origin)
+			req.Header.Set("Content-Type", "application/json")
+			req.AddCookie(reconsider.cookie)
+			w := httptest.NewRecorder()
+			mux.ServeHTTP(w, req)
+			if w.Code != 204 && w.Code != 409 {
+				t.Errorf("claim got %d: %s", w.Code, w.Body)
+			}
+		}()
+	}
+	claims.Wait()
+	if freeCredits(reconsider) != 1 {
+		t.Fatal("claims must give exactly one free wedding")
+	}
+	holds, waits, held := earlier, later, "Earlier agency"
+	if credits(reconsider, earlier).Available == 0 {
+		holds, waits, held = later, earlier, "Later agency"
+	}
+	if got := credits(reconsider, holds); got.Available != 1 || got.FreeWedding || got.FreeWeddingIn != "" {
+		t.Fatalf("claimed credit: %+v", got)
+	}
+	if got := credits(reconsider, waits); got.Available != 0 || got.FreeWedding || got.FreeWeddingIn != held {
+		t.Fatalf("other agency: %+v", got)
+	}
+	app.professionalCreditMode = ""
+	post(mux, claim(agency(old, "Credits off agency")), "{}", old, 404)
+	app.professionalCreditMode = "live"
 	// Existing user/admin isolation and review history are visible only to admin.
 	denied := get(mux, "/admin", other, 403)
 	if strings.Contains(denied.Body.String(), old.email) {
