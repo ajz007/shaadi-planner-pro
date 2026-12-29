@@ -1,0 +1,581 @@
+/* Himalayan Dawn. Every rule is scoped to .t-himalayan-dawn. Colours are
+   tokens per palette; motion uses only opacity and transform and switches
+   off for reduced motion. Layered snow ridges at sunrise, pines, valley mist,
+   a wooden cabin and a cairn-marked trail. */
+
+.t-himalayan-dawn {
+  --hd-bg: #f7eee8;
+  --hd-cool-1: #dde1ee;
+  --hd-cool-2: #f5ede9;
+  --hd-warm-1: #fbdcc9;
+  --hd-warm-2: #fdf1e7;
+  --hd-card: #fffdfa;
+  --hd-ink: #232d40;
+  --hd-text: #2d3749;
+  --hd-muted: #566072;
+  --hd-accent: #de7d5f;
+  --hd-accent-ink: #a3442a;
+  --hd-on-ink: #fffaf5;
+  --hd-line: rgb(35 45 64 / .16);
+  --hd-shadow: rgb(45 40 80 / .22);
+  --hd-sun: #ffc796;
+  --hd-sun-core: #fff0dc;
+  --hd-night-1: #121735;
+  --hd-night-2: #2d2b5a;
+  --hd-night-3: #5a4570;
+  --hd-dawn-1: #4a4a80;
+  --hd-dawn-2: #b87a95;
+  --hd-dawn-3: #f4ae8a;
+  --hd-morn-1: #f3d3c6;
+  --hd-morn-2: #fde5d3;
+  --hd-night-veil: rgb(16 20 50 / .72);
+  --hd-rock: #b9b5d2;
+  --hd-rock-shade: #9d98bd;
+  --hd-snow: #fdfaf8;
+  --hd-alpen: #f7ae98;
+  --hd-hill-0: #a6a8ca;
+  --hd-hill-1: #8085ae;
+  --hd-hill-2: #5f6593;
+  --hd-hill-3: #383d63;
+  --hd-pine-1: #6c7099;
+  --hd-pine-2: #4b5180;
+  --hd-pine-3: #282c4d;
+  --hd-mist: rgb(255 244 238 / .78);
+  --hd-haze: #e4dbe9;
+  --hd-wood: #7a4a33;
+  --hd-wood-2: #5c3524;
+  --hd-light: #ffd27e;
+  --hd-stone-1: #9b9cb5;
+  --hd-stone-2: #c4c4d6;
+  --hd-display: 'Libre Caslon Display', 'Didot', 'Bodoni 72', Georgia, serif;
+  --hd-serif: 'Libre Caslon Text', 'Iowan Old Style', Georgia, serif;
+  --hd-sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --hd-deva: 'Noto Serif Devanagari', 'Nirmala UI', 'Kohinoor Devanagari', serif;
+  --inv-gold-light: #ffe0c8;
+  --inv-gold: #e99474;
+  --inv-gold-deep: #9c4329;
+  --inv-medallion-face: #fffaf6;
+  --inv-sindoor: #c4463a;
+  --invite-ink: var(--hd-text);
+  --invite-accent: var(--hd-ink);
+  --invite-line: var(--hd-line);
+  --invite-paper: var(--hd-card);
+  --invite-gold: var(--hd-accent-ink);
+  --H: min(calc(max(100vw, 1000px) * .3125), 40vh);
+
+  position: relative; display: flow-root; min-height: 100vh; overflow-x: clip;
+  background: var(--hd-bg); color: var(--hd-text);
+  font-family: var(--hd-sans); -webkit-font-smoothing: antialiased;
+}
+.t-himalayan-dawn[data-palette="pine-snow"] {
+  --hd-bg: #f3f6f2;
+  --hd-cool-1: #d8e4e0;
+  --hd-cool-2: #f1f4f0;
+  --hd-warm-1: #f5ddcb;
+  --hd-warm-2: #faf2e9;
+  --hd-card: #ffffff;
+  --hd-ink: #14302a;
+  --hd-text: #1d3a32;
+  --hd-muted: #4a6158;
+  --hd-accent: #b4652f;
+  --hd-accent-ink: #8f4a1b;
+  --hd-on-ink: #fbfaf6;
+  --hd-line: rgb(20 48 42 / .16);
+  --hd-shadow: rgb(20 48 42 / .22);
+  --hd-sun: #f6b886;
+  --hd-sun-core: #fff1df;
+  --hd-night-1: #0a1a19;
+  --hd-night-2: #19332f;
+  --hd-night-3: #3b4a45;
+  --hd-dawn-1: #2c4a48;
+  --hd-dawn-2: #a07a6b;
+  --hd-dawn-3: #eaa985;
+  --hd-morn-1: #ecd8c6;
+  --hd-morn-2: #fbeadb;
+  --hd-night-veil: rgb(8 22 20 / .72);
+  --hd-rock: #b6c6c0;
+  --hd-rock-shade: #93a8a0;
+  --hd-snow: #fbfdfc;
+  --hd-alpen: #f2bb9b;
+  --hd-hill-0: #93aca2;
+  --hd-hill-1: #6a8b7e;
+  --hd-hill-2: #44665a;
+  --hd-hill-3: #1f3d34;
+  --hd-pine-1: #557a6c;
+  --hd-pine-2: #2f5446;
+  --hd-pine-3: #132b24;
+  --hd-mist: rgb(250 246 240 / .78);
+  --hd-haze: #dfe8e3;
+  --hd-wood: #8a4f2a;
+  --hd-wood-2: #5e3218;
+  --hd-light: #ffcf7a;
+  --hd-stone-1: #8fa39b;
+  --hd-stone-2: #c3d0ca;
+  --inv-gold-light: #f6d3b2;
+  --inv-gold: #c97d47;
+  --inv-gold-deep: #84431a;
+  --inv-medallion-face: #fbfdfb;
+}
+
+html.t-himalayan-dawn-locked, html.t-himalayan-dawn-locked body { overflow: hidden; }
+.t-himalayan-dawn *, .t-himalayan-dawn *::before, .t-himalayan-dawn *::after { box-sizing: border-box; }
+.t-himalayan-dawn :where(h1, h2, h3, p, figure, ol) { margin: 0; padding: 0; }
+.t-himalayan-dawn :where(a, button):focus-visible { outline: 3px solid var(--hd-accent-ink); outline-offset: 3px; }
+.t-himalayan-dawn .hd-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Artwork colours ---------- */
+.t-himalayan-dawn .hd-rock { fill: var(--hd-rock); }
+.t-himalayan-dawn .hd-shade { fill: var(--hd-rock-shade); opacity: .75; }
+.t-himalayan-dawn .hd-snow { fill: var(--hd-snow); }
+.t-himalayan-dawn .hd-glow { fill: var(--hd-alpen); opacity: .5; }
+.t-himalayan-dawn .hd-haze-top { stop-color: var(--hd-haze); stop-opacity: 0; }
+.t-himalayan-dawn .hd-haze-low { stop-color: var(--hd-haze); stop-opacity: .9; }
+.t-himalayan-dawn .hd-crest { fill: none; stroke: var(--hd-snow); stroke-width: 1; opacity: .6; }
+.t-himalayan-dawn .hd-hill.is-0 .hd-land { fill: var(--hd-hill-0); }
+.t-himalayan-dawn .hd-hill.is-1 .hd-land { fill: var(--hd-hill-1); }
+.t-himalayan-dawn .hd-hill.is-2 .hd-land { fill: var(--hd-hill-2); }
+.t-himalayan-dawn .hd-hill.is-3 .hd-land { fill: var(--hd-hill-3); }
+.t-himalayan-dawn .hd-hill.is-1 .hd-pines { fill: var(--hd-pine-1); }
+.t-himalayan-dawn .hd-hill.is-2 .hd-pines { fill: var(--hd-pine-2); }
+.t-himalayan-dawn .hd-hill.is-3 .hd-pines { fill: var(--hd-pine-3); }
+.t-himalayan-dawn .hd-cabin-wall { fill: var(--hd-wood); }
+.t-himalayan-dawn .hd-cabin-gable { fill: var(--hd-wood-2); }
+.t-himalayan-dawn .hd-cabin-roof, .t-himalayan-dawn .hd-cabin-chimney { fill: var(--hd-pine-3); }
+.t-himalayan-dawn .hd-cabin-roof { stroke: var(--hd-snow); stroke-width: 3; stroke-linejoin: round; paint-order: stroke; }
+.t-himalayan-dawn .hd-cabin-light { fill: var(--hd-light); }
+.t-himalayan-dawn .hd-cabin-door { fill: var(--hd-wood-2); }
+.t-himalayan-dawn .hd-cabin-logs { fill: none; stroke: var(--hd-wood-2); stroke-width: 1.5; opacity: .6; }
+.t-himalayan-dawn .hd-smoke circle { fill: var(--hd-snow); opacity: .55; transform-box: fill-box; transform-origin: center; animation: hd-smoke 6s ease-out infinite; }
+.t-himalayan-dawn .hd-smoke circle:nth-child(2) { animation-delay: -2s; }
+.t-himalayan-dawn .hd-smoke circle:nth-child(3) { animation-delay: -4s; }
+@keyframes hd-smoke { 0% { transform: translate(0, 18px) scale(.4); opacity: 0; } 25% { opacity: .6; } 100% { transform: translate(14px, -30px) scale(1.5); opacity: 0; } }
+
+.t-himalayan-dawn .hd-stone.is-a { fill: var(--hd-stone-1); }
+.t-himalayan-dawn .hd-stone.is-b { fill: var(--hd-stone-2); }
+.t-himalayan-dawn .hd-summit-snow { fill: var(--hd-snow); }
+.t-himalayan-dawn .hd-summit-pole { stroke: var(--hd-ink); stroke-width: 2; stroke-linecap: round; }
+.t-himalayan-dawn .hd-summit-flag { fill: var(--hd-accent); }
+.t-himalayan-dawn .hd-peak-body { fill: var(--hd-hill-2); }
+.t-himalayan-dawn .hd-peak-shade { fill: var(--hd-hill-3); opacity: .45; }
+.t-himalayan-dawn .hd-peak-snow { fill: var(--hd-snow); }
+.t-himalayan-dawn .hd-profile { display: block; width: 190px; height: auto; margin: 1rem auto 0; overflow: visible; }
+.t-himalayan-dawn .hd-profile-line { fill: none; stroke: var(--hd-accent-ink); stroke-width: 1.4; stroke-linejoin: round; opacity: .75; }
+.t-himalayan-dawn .hd-profile-sun { fill: var(--hd-accent); }
+.t-himalayan-dawn .hd-profile.is-quiet { margin: 2rem auto 1.6rem; }
+
+.t-himalayan-dawn .inv-ic-a { fill: color-mix(in srgb, var(--hd-accent) 28%, transparent); }
+.t-himalayan-dawn .inv-ic-b { fill: color-mix(in srgb, var(--hd-sun) 70%, transparent); }
+.t-himalayan-dawn .inv-glyph { font: 600 44px var(--hd-deva); fill: var(--inv-gold-deep); }
+.t-himalayan-dawn .inv-glyph-shri { font-size: 30px; }
+
+/* ---------- Landscapes: sun, layered ridges and mist ---------- */
+.t-himalayan-dawn :is(.hd-op-land, .hd-hero-land, .hd-closing-land) { position: relative; overflow: hidden; pointer-events: none; }
+.t-himalayan-dawn .hd-layer {
+  position: absolute; left: 50%; display: block; width: max(100%, 1000px); height: var(--H);
+  margin-left: calc(max(100%, 1000px) * -.5); transition: transform 1s cubic-bezier(.5, 0, .2, 1);
+}
+.t-himalayan-dawn .hd-layer.is-0 { bottom: calc(var(--H) * .3); }
+.t-himalayan-dawn .hd-layer.is-1 { bottom: calc(var(--H) * .22); }
+.t-himalayan-dawn .hd-layer.is-2 { bottom: calc(var(--H) * .13); }
+.t-himalayan-dawn .hd-layer.is-3 { bottom: calc(var(--H) * .05); }
+.t-himalayan-dawn .hd-layer.is-4 { bottom: calc(var(--H) * -.06); }
+.t-himalayan-dawn .hd-sun-wrap {
+  position: absolute; left: calc(50% - min(10vw, 110px)); bottom: calc(var(--H) * .92); width: calc(var(--H) * .36); aspect-ratio: 1;
+  margin-left: calc(var(--H) * -.18); transition: transform 2.4s cubic-bezier(.25, .6, .3, 1);
+}
+.t-himalayan-dawn .hd-sun {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle, var(--hd-sun-core) 0 24%, var(--hd-sun) 33% 34.5%, color-mix(in srgb, var(--hd-sun) 45%, transparent) 36%, transparent 70%);
+  transform: scale(1.6);
+}
+.t-himalayan-dawn .hd-mist {
+  position: absolute; left: -30%; width: 160%; height: calc(var(--H) * .3); pointer-events: none;
+  background: radial-gradient(50% 50% at 50% 50%, var(--hd-mist), transparent 72%);
+  animation: hd-drift 22s ease-in-out infinite alternate;
+}
+.t-himalayan-dawn .hd-mist.is-high { bottom: calc(var(--H) * .5); opacity: .8; }
+.t-himalayan-dawn .hd-mist.is-low { bottom: calc(var(--H) * .14); animation-duration: 28s; animation-direction: alternate-reverse; opacity: .7; }
+@keyframes hd-drift { from { transform: translateX(-8%); } to { transform: translateX(8%); } }
+.t-himalayan-dawn[data-mist="off"] .hd-mist, .t-himalayan-dawn[data-mist="off"] .hd-band-mist { display: none; }
+
+/* ---------- Opening: night turns to dawn behind the peaks ---------- */
+.t-himalayan-dawn .hd-opening { position: fixed; inset: 0; z-index: 40; overflow: hidden; transition: opacity .9s ease .15s; }
+.t-himalayan-dawn .hd-sky { position: absolute; inset: 0; transition: opacity 1.4s ease; }
+.t-himalayan-dawn .hd-sky.is-night { background: linear-gradient(var(--hd-night-1) 0%, var(--hd-night-2) 55%, var(--hd-night-3) 100%); }
+.t-himalayan-dawn .hd-sky.is-dawn { background: linear-gradient(var(--hd-dawn-1) 0%, var(--hd-dawn-2) 50%, var(--hd-dawn-3) 78%); opacity: 0; }
+.t-himalayan-dawn .hd-sky.is-morning { background: linear-gradient(var(--hd-morn-1) 0%, var(--hd-morn-2) 60%, var(--hd-sun-core) 100%); opacity: 0; transition-delay: 1s; transition-duration: 1.6s; }
+.t-himalayan-dawn .hd-stars {
+  position: absolute; inset: 0 0 35%; transition: opacity 1.4s ease;
+  background:
+    radial-gradient(circle, rgb(255 255 255 / .95) 0 1px, transparent 1.6px) 13px 21px / 97px 83px,
+    radial-gradient(circle, rgb(255 255 255 / .7) 0 .8px, transparent 1.3px) 51px 7px / 61px 71px,
+    radial-gradient(circle, rgb(255 240 220 / .9) 0 1.4px, transparent 2px) 30px 44px / 173px 139px,
+    radial-gradient(circle, rgb(255 255 255 / .5) 0 .7px, transparent 1.2px) 5px 33px / 43px 37px;
+  -webkit-mask: linear-gradient(black 40%, transparent); mask: linear-gradient(black 40%, transparent);
+}
+.t-himalayan-dawn .hd-op-land { position: absolute; inset: 0; }
+.t-himalayan-dawn .hd-opening .hd-sun-wrap { transform: translateY(calc(var(--H) * .62)); }
+.t-himalayan-dawn .hd-night {
+  position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--H) * 1.5);
+  background: linear-gradient(transparent, var(--hd-night-veil) 35%); transition: opacity 1.8s ease .2s;
+}
+.t-himalayan-dawn .hd-opening .hd-glow { opacity: 0; transition: opacity 1.2s ease 1s; }
+
+.t-himalayan-dawn :is(.hd-op-pre, .hd-op-text) {
+  position: absolute; left: 16px; right: 16px; top: max(7svh, 40px); z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .55rem; text-align: center;
+}
+.t-himalayan-dawn .hd-op-pre { top: max(17svh, 70px); color: #f7f1ff; transition: opacity .7s ease, transform .9s ease; }
+.t-himalayan-dawn .hd-op-pre .hd-op-dear { color: #ffe6d4; }
+.t-himalayan-dawn .hd-op-pre .hd-op-title { color: rgb(247 241 255 / .82); }
+.t-himalayan-dawn .hd-op-wait { margin-top: .6rem; font: italic 400 clamp(1.25rem, 5vw, 1.6rem)/1.3 var(--hd-serif); color: #f7f1ff; }
+.t-himalayan-dawn .hd-op-text > * { opacity: 0; transform: translateY(26px); transition: opacity 1s ease, transform 1.3s cubic-bezier(.2, .7, .2, 1); }
+.t-himalayan-dawn .hd-op-dear { font: italic 400 clamp(1.3rem, 5vw, 1.6rem)/1.2 var(--hd-serif); color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-op-title { font: 500 .78rem/1.3 var(--hd-sans); letter-spacing: .34em; text-transform: uppercase; color: var(--hd-muted); }
+.t-himalayan-dawn .hd-op-names { display: grid; justify-items: center; width: 100%; margin-top: .2rem; }
+.t-himalayan-dawn .hd-op-name { display: block; max-width: 100%; white-space: nowrap; font: 400 clamp(3.2rem, 15vw, 5.4rem)/1 var(--hd-display); color: var(--hd-ink); letter-spacing: -.01em; }
+.t-himalayan-dawn .hd-op-amp { font: italic 400 clamp(1.6rem, 6vw, 2.2rem)/1.2 var(--hd-serif); color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-op-date { margin-top: .4rem; font: 500 .9rem/1.3 var(--hd-sans); letter-spacing: .26em; text-transform: uppercase; color: var(--hd-text); }
+
+.t-himalayan-dawn .hd-op-button {
+  position: absolute; inset: 0; z-index: 3; display: block; width: 100%; height: 100%; padding: 0; border: 0;
+  background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.t-himalayan-dawn .hd-op-button:focus-visible { outline: 3px solid var(--hd-sun); outline-offset: -6px; }
+.t-himalayan-dawn .hd-op-pill {
+  display: inline-flex; align-items: center; gap: .7rem; margin-top: 1.6rem; padding: .8rem 1.4rem .8rem 1rem; border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / .4); background: rgb(255 255 255 / .12); color: #fffaf4;
+  font: 500 1rem/1.25 var(--hd-sans); letter-spacing: .04em; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .5);
+  animation: hd-breathe 2.6s ease-in-out infinite;
+}
+.t-himalayan-dawn .hd-op-hint-sun {
+  flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  background: radial-gradient(circle at 50% 100%, var(--hd-sun-core) 0 35%, var(--hd-sun) 36% 52%, transparent 54%);
+  box-shadow: inset 0 -2px 0 rgb(255 255 255 / .8);
+  animation: hd-peep 2.4s ease-in-out infinite;
+}
+@keyframes hd-peep { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
+@keyframes hd-breathe { 50% { transform: scale(1.04); } }
+.t-himalayan-dawn .hd-op-next {
+  margin-top: 1.2rem; padding: .55rem 1.2rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--hd-ink) 25%, transparent);
+  font: 500 .95rem/1.25 var(--hd-sans); letter-spacing: .04em; color: var(--hd-ink);
+}
+.t-himalayan-dawn .hd-opening[data-stage="risen"] .hd-op-next { animation: hd-fade 2.6s ease-in-out infinite; }
+@keyframes hd-fade { 50% { opacity: .55; } }
+
+.t-himalayan-dawn .hd-opening:not([data-stage="closed"]) .hd-sky.is-dawn,
+.t-himalayan-dawn .hd-opening:not([data-stage="closed"]) .hd-sky.is-morning { opacity: 1; }
+.t-himalayan-dawn .hd-opening:not([data-stage="closed"]) .hd-glow { opacity: .62; }
+.t-himalayan-dawn .hd-opening:not([data-stage="closed"]) :is(.hd-stars, .hd-night, .hd-op-pre) { opacity: 0; }
+.t-himalayan-dawn .hd-opening:not([data-stage="closed"]) .hd-op-pre { transform: translateY(-20px); }
+.t-himalayan-dawn .hd-opening:not([data-stage="closed"]) .hd-sun-wrap { transform: none; }
+.t-himalayan-dawn .hd-opening:not([data-stage="closed"]) .hd-op-text > * { opacity: 1; transform: none; }
+.t-himalayan-dawn .hd-op-text > :nth-child(1) { transition-delay: .9s; }
+.t-himalayan-dawn .hd-op-text > :nth-child(2) { transition-delay: 1.1s; }
+.t-himalayan-dawn .hd-op-text > :nth-child(3) { transition-delay: 1.3s; }
+.t-himalayan-dawn .hd-op-text > :nth-child(4) { transition-delay: 1.6s; }
+.t-himalayan-dawn .hd-op-text > .hd-op-next { transition-delay: 2.3s; }
+.t-himalayan-dawn .hd-opening[data-stage="leaving"] { opacity: 0; pointer-events: none; }
+.t-himalayan-dawn .hd-opening[data-stage="leaving"] .hd-op-text { transform: translateY(-12vh); transition: transform 1s ease; }
+.t-himalayan-dawn .hd-opening[data-stage="leaving"] .hd-layer.is-4 { transform: translateY(40vh); }
+.t-himalayan-dawn .hd-opening[data-stage="leaving"] .hd-layer.is-3 { transform: translateY(30vh); }
+.t-himalayan-dawn .hd-opening[data-stage="leaving"] .hd-layer.is-2 { transform: translateY(21vh); }
+.t-himalayan-dawn .hd-opening[data-stage="leaving"] .hd-layer.is-1 { transform: translateY(13vh); }
+.t-himalayan-dawn .hd-opening[data-stage="leaving"] .hd-layer.is-0 { transform: translateY(7vh); }
+
+/* ---------- Page backdrop: the sky warms as the guest scrolls ---------- */
+.t-himalayan-dawn .hd-backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.t-himalayan-dawn .hd-back { position: absolute; inset: 0; }
+.t-himalayan-dawn .hd-back.is-cool { background: linear-gradient(var(--hd-cool-1), var(--hd-cool-2) 70%); }
+.t-himalayan-dawn .hd-back.is-warm { background: linear-gradient(var(--hd-warm-1), var(--hd-warm-2) 70%); opacity: var(--hd-p, 0); }
+.t-himalayan-dawn .hd-back-glow {
+  position: absolute; left: 50%; bottom: -40vh; width: 120vmax; height: 80vh; margin-left: -60vmax; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--hd-sun) 55%, transparent), transparent);
+  transform: translateY(calc((1 - var(--hd-p, 0)) * 20vh)); opacity: .7;
+}
+
+.t-himalayan-dawn .hd-main { position: relative; z-index: 1; display: flow-root; width: auto; margin: 0; }
+.t-himalayan-dawn .hd-preview {
+  position: relative; z-index: 2; margin: 0; padding: .65rem 16px; text-align: center;
+  background: var(--hd-ink); color: var(--hd-on-ink); font: 500 .85rem/1.4 var(--hd-sans);
+}
+.t-himalayan-dawn [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .9s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
+.t-himalayan-dawn [data-reveal].is-in { opacity: 1; transform: none; }
+
+/* ---------- Shared pieces ---------- */
+.t-himalayan-dawn .hd-section { position: relative; width: min(100%, 46rem); margin: 0 auto; padding: 4rem 16px; text-align: center; }
+.t-himalayan-dawn .hd-head { margin-bottom: 2.4rem; }
+.t-himalayan-dawn .hd-kicker { font: 500 .78rem/1.4 var(--hd-sans); letter-spacing: .3em; text-transform: uppercase; color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-head h2 { margin-top: .5rem; font: 400 clamp(2.3rem, 9vw, 3.4rem)/1.05 var(--hd-display); color: var(--hd-ink); text-wrap: balance; }
+.t-himalayan-dawn .hd-label { font: 500 .76rem/1.4 var(--hd-sans); letter-spacing: .22em; text-transform: uppercase; color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-label.is-soft { color: var(--hd-muted); }
+.t-himalayan-dawn .hd-soft { font: italic 400 1.15rem/1.45 var(--hd-serif); color: var(--hd-muted); text-wrap: balance; }
+.t-himalayan-dawn .hd-caps { margin-top: .3rem; font: 500 1rem/1.5 var(--hd-sans); letter-spacing: .2em; text-transform: uppercase; color: var(--hd-ink); }
+.t-himalayan-dawn .hd-elders { margin-top: .25rem; font: 400 1.3rem/1.45 var(--hd-serif); color: var(--hd-ink); }
+.t-himalayan-dawn .hd-note { margin-top: .4rem; font-size: .95rem; color: var(--hd-muted); }
+
+/* Snowfield cards with a little ridge along the top edge. */
+.t-himalayan-dawn .hd-card {
+  position: relative; margin-top: 18px; padding: 1.6rem 1.3rem; border-radius: 0 0 6px 6px; background: var(--hd-card);
+  filter: drop-shadow(0 18px 26px var(--hd-shadow));
+}
+.t-himalayan-dawn .hd-card::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 18px; background: var(--hd-card);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 24V17L28 11L50 16L80 3L102 13L128 8L160 18L196 5L224 15L258 8L290 17L318 10L350 19L376 11L400 17V24Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 24V17L28 11L50 16L80 3L102 13L128 8L160 18L196 5L224 15L258 8L290 17L318 10L350 19L376 11L400 17V24Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+
+.t-himalayan-dawn .hd-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; margin-top: 1.6rem; }
+.t-himalayan-dawn .hd-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .7rem 1.4rem;
+  border: 1.5px solid var(--hd-ink); border-radius: 999px; background: var(--hd-ink); color: var(--hd-on-ink);
+  font: 500 .98rem/1.2 var(--hd-sans); letter-spacing: .04em; text-decoration: none; cursor: pointer;
+  transition: transform .2s ease;
+}
+.t-himalayan-dawn .hd-button:hover { transform: translateY(-2px); }
+.t-himalayan-dawn .hd-button.is-line { background: transparent; color: var(--hd-ink); }
+.t-himalayan-dawn .hd-button.is-small { min-height: 2.6rem; padding: .5rem 1rem; font-size: .92rem; }
+.t-himalayan-dawn .hd-button svg { width: 1.15rem; height: 1.15rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Ridge bands between sections: peaks rising out of valley mist. */
+.t-himalayan-dawn .hd-band {
+  position: relative; left: 50%; width: 100vw; height: calc(var(--H) * 1.05); margin: -1rem 0 1rem -50vw; overflow: hidden; pointer-events: none;
+  -webkit-mask: linear-gradient(black 45%, transparent 96%); mask: linear-gradient(black 45%, transparent 96%);
+}
+.t-himalayan-dawn .hd-band-layer {
+  position: absolute; left: 50%; display: block; width: max(100%, 1000px); height: var(--H); margin-left: calc(max(100%, 1000px) * -.5);
+}
+.t-himalayan-dawn .hd-band-layer.is-far { bottom: calc(var(--H) * -.14); opacity: .7; transform: translateY(calc(var(--d, 0) * -70px)) scaleX(var(--flip, 1)); }
+.t-himalayan-dawn .hd-band-layer.is-mid { bottom: calc(var(--H) * -.34); transform: translateY(calc(var(--d, 0) * -35px)) scaleX(calc(var(--flip, 1) * -1)); }
+.t-himalayan-dawn .hd-band-layer.is-near { bottom: calc(var(--H) * -.52); }
+.t-himalayan-dawn .hd-band-mist {
+  position: absolute; left: -20%; right: -20%; bottom: 8%; height: 40%;
+  background: radial-gradient(50% 50% at 50% 50%, var(--hd-mist), transparent 75%); animation: hd-drift 24s ease-in-out infinite alternate;
+}
+
+/* ---------- Blessing ---------- */
+.t-himalayan-dawn .hd-blessing { padding-top: 4.5rem; }
+.t-himalayan-dawn .hd-rays {
+  display: block; width: 150px; height: 70px; margin: 0 auto 1.8rem;
+  background:
+    radial-gradient(circle at 50% 100%, var(--hd-sun) 0 32px, transparent 33px),
+    repeating-conic-gradient(from -90deg at 50% 100%, var(--hd-accent) 0 1.6deg, transparent 1.6deg 12deg);
+  -webkit-mask: radial-gradient(circle at 50% 100%, black 0 33px, transparent 34px 40px, black 41px 52px, transparent 74px);
+          mask: radial-gradient(circle at 50% 100%, black 0 33px, transparent 34px 40px, black 41px 52px, transparent 74px);
+  border-bottom: 1.5px solid var(--hd-accent-ink);
+}
+.t-himalayan-dawn .hd-symbols { display: flex; justify-content: center; align-items: center; gap: .8rem; margin-bottom: 1.6rem; }
+.t-himalayan-dawn .inv-medallion { width: clamp(54px, 14vw, 66px); height: auto; filter: drop-shadow(0 6px 10px var(--hd-shadow)); }
+.t-himalayan-dawn .inv-medallion.is-large { width: clamp(70px, 19vw, 86px); }
+.t-himalayan-dawn .hd-invocation { font: 600 clamp(1.4rem, 5.5vw, 1.75rem)/1.5 var(--hd-deva); color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-shloka { display: grid; gap: .2rem; margin: 1rem auto 0; max-width: 34rem; font: 500 clamp(1.05rem, 4.2vw, 1.25rem)/1.7 var(--hd-deva); color: var(--hd-ink); }
+.t-himalayan-dawn .hd-grace { margin-top: 1.8rem; }
+.t-himalayan-dawn .hd-dear { font: italic 400 clamp(1.5rem, 6vw, 1.9rem)/1.2 var(--hd-serif); color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-intro { margin: .9rem auto 0; max-width: 32rem; text-wrap: balance; font: 400 1.15rem/1.65 var(--hd-serif); color: var(--hd-text); }
+.t-himalayan-dawn .hd-photo { width: min(240px, 70vw); aspect-ratio: 1; margin: 2.4rem auto 0; padding: 8px; border-radius: 50%; border: 1.5px solid var(--hd-accent); box-shadow: 0 0 0 10px color-mix(in srgb, var(--hd-sun) 30%, transparent); }
+.t-himalayan-dawn .hd-photo img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+
+/* ---------- Hero ---------- */
+.t-himalayan-dawn .hd-hero { position: relative; display: grid; grid-template-rows: auto auto; padding-top: 2rem; }
+.t-himalayan-dawn .hd-hero-text { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .3rem; padding: 2rem 16px 0; text-align: center; }
+.t-himalayan-dawn .hd-hero-title { font: 500 .8rem/1.3 var(--hd-sans); letter-spacing: .36em; text-transform: uppercase; color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-names { display: grid; justify-items: center; width: min(100%, 50rem); margin-top: .6rem; font-weight: 400; }
+.t-himalayan-dawn .hd-name { display: block; max-width: 100%; white-space: nowrap; font: 400 clamp(3.4rem, 16vw, 6.4rem)/1 var(--hd-display); color: var(--hd-ink); letter-spacing: -.01em; }
+.t-himalayan-dawn .hd-amp { font: italic 400 clamp(1.7rem, 6.5vw, 2.4rem)/1.25 var(--hd-serif); color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-date { margin-top: .9rem; padding: .45rem 1.1rem; border-top: 1px solid var(--hd-line); border-bottom: 1px solid var(--hd-line); font: 500 .95rem/1.3 var(--hd-sans); letter-spacing: .28em; text-transform: uppercase; color: var(--hd-text); }
+.t-himalayan-dawn .hd-hero-land { height: calc(var(--H) * 1.5); margin-top: -1rem; }
+.t-himalayan-dawn .hd-hero::after { content: ""; display: block; height: 110px; background: linear-gradient(var(--hd-hill-3), transparent); }
+.t-himalayan-dawn .hd-hero-land .hd-layer.is-0 { transform: translateY(calc(var(--d, 0) * -50px)); }
+.t-himalayan-dawn .hd-hero-land .hd-layer.is-1 { transform: translateY(calc(var(--d, 0) * -36px)); }
+.t-himalayan-dawn .hd-hero-land .hd-layer.is-2 { transform: translateY(calc(var(--d, 0) * -22px)); }
+.t-himalayan-dawn .hd-hero-land .hd-layer.is-3 { transform: translateY(calc(var(--d, 0) * -10px)); }
+.t-himalayan-dawn .hd-hero-land .hd-sun-wrap { transform: translateY(calc(var(--d, 0) * -70px)); }
+.t-himalayan-dawn :is(.hd-hero-land, .hd-closing-land) .hd-layer { transition: none; }
+.t-himalayan-dawn :is(.hd-hero-land, .hd-closing-land) .hd-sun-wrap { transition: none; }
+
+/* ---------- Countdown: four small peaks ---------- */
+.t-himalayan-dawn .hd-countdown { padding-top: 1.5rem; }
+.t-himalayan-dawn .hd-peaks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; width: min(100%, 32rem); margin: 1.6rem auto 0; }
+.t-himalayan-dawn .hd-peak-cell { position: relative; display: grid; justify-items: center; padding-top: 2.5rem; }
+.t-himalayan-dawn .hd-peak { position: absolute; left: 0; top: 0; width: 100%; height: 5.6rem; filter: drop-shadow(0 8px 10px var(--hd-shadow)); }
+.t-himalayan-dawn .hd-peak-cell strong { position: relative; height: 3.1rem; font: 400 clamp(1.7rem, 7vw, 2.3rem)/1.4 var(--hd-display); color: var(--hd-on-ink); font-variant-numeric: lining-nums tabular-nums; }
+.t-himalayan-dawn .hd-peak-cell span { margin-top: .5rem; font: 500 .7rem/1.3 var(--hd-sans); letter-spacing: .2em; text-transform: uppercase; color: var(--hd-text); }
+
+/* ---------- Couple ---------- */
+.t-himalayan-dawn .hd-pair { display: grid; gap: .6rem; }
+.t-himalayan-dawn .hd-person { display: grid; justify-items: center; gap: .3rem; padding: 2rem 1.3rem 1.8rem; }
+.t-himalayan-dawn .hd-honorific { margin-top: .4rem; font: italic 400 1.05rem/1.3 var(--hd-serif); color: var(--hd-muted); }
+.t-himalayan-dawn .hd-person h3 { font: 400 clamp(1.9rem, 7.5vw, 2.4rem)/1.1 var(--hd-display); color: var(--hd-ink); overflow-wrap: anywhere; }
+.t-himalayan-dawn .hd-person-parents { display: grid; gap: .25rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--hd-line); }
+.t-himalayan-dawn .hd-parents { font: 400 1.1rem/1.5 var(--hd-serif); color: var(--hd-text); }
+.t-himalayan-dawn .hd-pair-and { display: grid; place-items: center; }
+.t-himalayan-dawn .hd-pair-and span {
+  display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: 50%; padding-bottom: .2rem;
+  background: radial-gradient(circle, var(--hd-sun-core), var(--hd-sun)); box-shadow: 0 0 0 8px color-mix(in srgb, var(--hd-sun) 25%, transparent);
+  font: italic 400 1.7rem/1 var(--hd-serif); color: var(--hd-accent-ink);
+}
+
+/* ---------- Functions: a trail of cairns ---------- */
+.t-himalayan-dawn .hd-events { width: min(100%, 60rem); padding-top: 0; }
+.t-himalayan-dawn .hd-where { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .4rem .6rem; margin: -1rem auto 2.4rem; font-size: 1rem; color: var(--hd-text); }
+.t-himalayan-dawn .hd-where strong { font-weight: 600; color: var(--hd-ink); }
+.t-himalayan-dawn :is(.hd-where, .hd-stop-place) svg { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: var(--hd-accent-ink); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.t-himalayan-dawn :is(.hd-where, .hd-stop-place, .hd-venue) a:not(.hd-button) { color: var(--hd-accent-ink); font-weight: 600; text-underline-offset: 3px; }
+.t-himalayan-dawn .hd-trail { --rail: 56px; position: relative; display: grid; gap: 2.2rem; list-style: none; text-align: left; }
+.t-himalayan-dawn .hd-trail::before {
+  content: ""; position: absolute; left: calc(var(--rail) / 2 - 1px); top: 1rem; bottom: 2rem; width: 3px;
+  background: repeating-linear-gradient(var(--hd-wood) 0 9px, transparent 9px 17px); opacity: .55; border-radius: 2px;
+}
+.t-himalayan-dawn .hd-day { position: relative; display: grid; gap: 1.6rem; }
+.t-himalayan-dawn .hd-day-sign {
+  position: relative; justify-self: start; display: grid; gap: .1rem; margin-left: calc(var(--rail) / 2 - 8px); padding: .55rem 2rem .6rem 1rem;
+  background: var(--hd-wood); color: #fff8ef; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
+}
+.t-himalayan-dawn .hd-day-no { font: 600 .7rem/1.3 var(--hd-sans); letter-spacing: .26em; text-transform: uppercase; opacity: .85; }
+.t-himalayan-dawn .hd-day-date { font: 400 1.08rem/1.3 var(--hd-serif); }
+.t-himalayan-dawn .hd-stops { display: grid; gap: 1.4rem; list-style: none; }
+.t-himalayan-dawn .hd-stop { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); gap: .7rem; align-items: start; }
+.t-himalayan-dawn .hd-marker { position: relative; display: grid; place-items: center; width: var(--rail); padding-top: 1.4rem; }
+.t-himalayan-dawn :is(.hd-cairn, .hd-summit) { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 6px var(--hd-shadow)); }
+.t-himalayan-dawn .hd-summit { width: 120%; margin-top: -.6rem; }
+.t-himalayan-dawn .hd-marker-no { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: 600 .95rem/1 var(--hd-sans); color: var(--hd-ink); }
+.t-himalayan-dawn .hd-stop.is-in .hd-cairn { animation: hd-settle .8s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes hd-settle { from { transform: translateY(-10px) scale(.92); } }
+.t-himalayan-dawn .hd-stop-card { padding: 1.3rem 1.2rem 1.25rem; }
+.t-himalayan-dawn .hd-stop-camp { font: 600 .72rem/1.3 var(--hd-sans); letter-spacing: .26em; text-transform: uppercase; color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-stop-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .9rem; align-items: center; margin-top: .55rem; }
+.t-himalayan-dawn .hd-stop-icon {
+  display: grid; place-items: center; width: 3.3rem; height: 3.3rem; border-radius: 50%; color: var(--hd-accent-ink);
+  background: color-mix(in srgb, var(--hd-sun) 28%, transparent); box-shadow: inset 0 0 0 1px var(--hd-line);
+}
+.t-himalayan-dawn .hd-stop-icon .inv-event-icon { width: 2.35rem; height: 2.35rem; }
+.t-himalayan-dawn .hd-stop h3 { font: 400 clamp(1.6rem, 6vw, 1.95rem)/1.1 var(--hd-display); color: var(--hd-ink); overflow-wrap: anywhere; }
+.t-himalayan-dawn .hd-stop-sub { margin-top: .2rem; font: italic 400 1.02rem/1.4 var(--hd-serif); color: var(--hd-muted); }
+.t-himalayan-dawn .hd-stop .inv-x-function { justify-items: start; text-align: left; margin: .45rem 0 0; color: var(--hd-text); }
+.t-himalayan-dawn .hd-stop-time {
+  display: inline-block; margin-top: .9rem; padding: .3rem .85rem; border-radius: 999px; border: 1px solid var(--hd-line);
+  background: color-mix(in srgb, var(--hd-cool-1) 55%, transparent); font: 600 .9rem/1.3 var(--hd-sans); letter-spacing: .06em; color: var(--hd-ink);
+}
+.t-himalayan-dawn .hd-stop-place { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; margin-top: .7rem; font-size: .95rem; color: var(--hd-text); }
+.t-himalayan-dawn .hd-stop.is-top .hd-stop-card { box-shadow: inset 0 3px 0 var(--hd-accent); }
+
+/* ---------- RSVP ---------- */
+.t-himalayan-dawn .hd-lede { margin: -1.2rem 0 1.8rem; font: italic 400 1.15rem/1.4 var(--hd-serif); color: var(--hd-muted); }
+.t-himalayan-dawn .hd-rsvp-body { text-align: left; }
+.t-himalayan-dawn .invite-panel {
+  margin: 0; border: 0; border-radius: 6px; background: var(--hd-card); color: var(--hd-text);
+  box-shadow: 0 0 0 1px var(--hd-line), 0 24px 40px -28px var(--hd-shadow);
+}
+.t-himalayan-dawn .invite-panel ~ .invite-panel { margin-top: 1rem; }
+.t-himalayan-dawn .invite-panel h2 { font: 400 clamp(1.7rem, 6.5vw, 2.2rem)/1.1 var(--hd-display); color: var(--hd-ink); }
+.t-himalayan-dawn .invite-panel h3, .t-himalayan-dawn .invite-panel p { color: var(--hd-text); }
+.t-himalayan-dawn .invite-panel button { border-radius: 999px; background: var(--hd-ink); border-color: var(--hd-ink); color: var(--hd-on-ink); font-family: var(--hd-sans); font-weight: 500; }
+.t-himalayan-dawn .invite-panel .invite-secondary { background: transparent; color: var(--hd-ink); border-color: var(--hd-ink); }
+.t-himalayan-dawn .invite-panel .invite-secondary[aria-pressed="true"] { background: var(--hd-accent-ink); border-color: var(--hd-accent-ink); color: var(--hd-on-ink); }
+.t-himalayan-dawn .invite-panel a { color: var(--hd-accent-ink); }
+.t-himalayan-dawn .invite-day { border-color: var(--hd-line); }
+.t-himalayan-dawn .invite-toolbar :is(select, input) { background: var(--hd-bg); color: var(--hd-text); border-color: var(--hd-line); }
+.t-himalayan-dawn .invite-feedback { background: var(--hd-card); color: var(--hd-text); border-color: var(--hd-line); }
+
+/* ---------- Family ---------- */
+.t-himalayan-dawn .hd-family-section { padding-top: 0; }
+.t-himalayan-dawn .hd-family { display: grid; gap: 2rem; }
+.t-himalayan-dawn .hd-family-card h3 { margin-bottom: .3rem; font: italic 400 1.4rem/1.25 var(--hd-serif); color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-family-line { padding: .75rem 0; }
+.t-himalayan-dawn .hd-family-line ~ .hd-family-line { border-top: 1px solid var(--hd-line); }
+.t-himalayan-dawn .hd-family-line .hd-label { margin-bottom: .25rem; color: var(--hd-muted); }
+.t-himalayan-dawn .hd-family-name { font: 400 clamp(1.15rem, 4.4vw, 1.3rem)/1.4 var(--hd-serif); color: var(--hd-ink); }
+
+/* ---------- Venue ---------- */
+.t-himalayan-dawn .hd-venue { display: grid; justify-items: center; gap: .6rem; padding: 2rem 1.4rem 2.2rem; }
+.t-himalayan-dawn .hd-venue-list { display: grid; gap: 1.1rem; max-width: 28rem; }
+.t-himalayan-dawn .hd-venue-item h3 { font: 400 1.6rem/1.15 var(--hd-display); color: var(--hd-ink); }
+.t-himalayan-dawn .hd-venue-item p:not(.hd-label) { font: 400 1.08rem/1.55 var(--hd-serif); color: var(--hd-text); }
+.t-himalayan-dawn .hd-venue-item.is-dress { padding-top: 1rem; border-top: 1px solid var(--hd-line); }
+.t-himalayan-dawn .hd-venue-item.is-dress .hd-label { margin-bottom: .3rem; }
+.t-himalayan-dawn .hd-venue .hd-actions { margin-top: .8rem; }
+
+/* ---------- Contacts ---------- */
+.t-himalayan-dawn .hd-contacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 2rem 1.4rem; }
+.t-himalayan-dawn .hd-contact { display: grid; justify-items: center; gap: .3rem; padding: 1.5rem 1rem; }
+.t-himalayan-dawn .hd-contact h3 { font: 400 1.6rem/1.15 var(--hd-display); color: var(--hd-ink); }
+.t-himalayan-dawn .hd-contact-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; margin-top: .8rem; }
+
+/* ---------- Closing ---------- */
+.t-himalayan-dawn .hd-closing { position: relative; padding-top: 3rem; }
+.t-himalayan-dawn .hd-closing-text { position: relative; z-index: 2; display: grid; justify-items: center; gap: .8rem; width: min(100%, 40rem); margin: 0 auto; padding: 0 16px; text-align: center; }
+.t-himalayan-dawn .hd-closing-line { font: italic 400 clamp(1.4rem, 5.5vw, 1.9rem)/1.35 var(--hd-serif); color: var(--hd-text); max-width: 30rem; text-wrap: balance; }
+.t-himalayan-dawn .hd-closing-names { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 .6rem; max-width: 100%; margin-top: .4rem; font: 400 clamp(2.4rem, 11vw, 4.2rem)/1.08 var(--hd-display); color: var(--hd-ink); overflow-wrap: anywhere; }
+.t-himalayan-dawn .hd-closing-names b { font: italic 400 .55em/1 var(--hd-serif); color: var(--hd-accent-ink); }
+.t-himalayan-dawn .hd-hosts { display: grid; gap: .15rem; margin-top: .8rem; }
+.t-himalayan-dawn .hd-echo-wrap { position: relative; margin-top: 1.4rem; }
+.t-himalayan-dawn .hd-echo { position: absolute; left: 50%; top: calc(100% + 1.4rem); width: 0; height: 0; pointer-events: none; animation: hd-hold 3.4s linear forwards; }
+.t-himalayan-dawn .hd-echo i {
+  position: absolute; left: 0; top: 0; white-space: nowrap; font: italic 400 1.4rem/1 var(--hd-serif); color: var(--hd-accent-ink);
+  opacity: 0; transform: translate(-50%, 0); animation: hd-echo 2s ease-out forwards;
+}
+.t-himalayan-dawn .hd-echo i:nth-child(1) { --x0: 0px; --x: 0px; --y: 0px; }
+.t-himalayan-dawn .hd-echo i:nth-child(2) { --x0: -40px; --x: -110px; --y: 30px; font-size: 1.15rem; animation-delay: .6s; }
+.t-himalayan-dawn .hd-echo i:nth-child(3) { --x0: 45px; --x: 115px; --y: 56px; font-size: .95rem; animation-delay: 1.2s; }
+@keyframes hd-echo {
+  0% { opacity: 0; transform: translate(calc(-50% + var(--x0)), var(--y)) rotate(var(--tilt)) scale(.95); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(var(--y) + 8px)) rotate(var(--tilt)) scale(.85); }
+}
+@keyframes hd-hold { to { opacity: 1; } }
+.t-himalayan-dawn .hd-closing-land { height: calc(var(--H) * 1.5); margin-top: 1rem; }
+.t-himalayan-dawn .hd-closing-land .hd-layer.is-0 { transform: translateY(calc(var(--d, 0) * -40px)); }
+.t-himalayan-dawn .hd-closing-land .hd-layer.is-1 { transform: translateY(calc(var(--d, 0) * -28px)); }
+.t-himalayan-dawn .hd-closing-land .hd-layer.is-2 { transform: translateY(calc(var(--d, 0) * -16px)); }
+.t-himalayan-dawn .hd-closing-land .hd-sun-wrap { transform: translateY(calc(var(--d, 0) * -60px)); }
+
+/* ---------- Shared family sections ---------- */
+.t-himalayan-dawn .inv-x-section { position: relative; }
+.t-himalayan-dawn .inv-x-section h2 { font: 400 clamp(2.3rem, 9vw, 3.2rem)/1.05 var(--hd-display); color: var(--hd-ink); }
+.t-himalayan-dawn .inv-x-when { font: 500 .78rem/1.3 var(--hd-sans); letter-spacing: .24em; color: var(--hd-accent-ink); opacity: 1; }
+.t-himalayan-dawn .inv-x-text { font: 400 1.12rem/1.6 var(--hd-serif); color: var(--hd-text); }
+.t-himalayan-dawn .inv-x-attire span { color: var(--hd-muted); opacity: 1; }
+.t-himalayan-dawn .inv-x-monogram { position: relative; z-index: 1; margin-top: -1rem; font: 400 2rem/1 var(--hd-display); color: var(--hd-on-ink); background: var(--hd-hill-3); border-color: var(--hd-on-ink); }
+
+/* ---------- Music ---------- */
+.t-himalayan-dawn .hd-music {
+  position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 26;
+  display: inline-flex; align-items: center; gap: .55rem; min-height: 3.1rem; padding: .6rem 1.25rem;
+  border: 1.5px solid color-mix(in srgb, var(--hd-on-ink) 40%, transparent); border-radius: 999px; background: var(--hd-ink); color: var(--hd-on-ink);
+  font: 600 1rem var(--hd-sans); cursor: pointer; box-shadow: 0 14px 28px -12px var(--hd-shadow);
+}
+.t-himalayan-dawn .hd-music svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.t-himalayan-dawn .hd-music.is-pulse { animation: hd-breathe 1.6s ease-in-out infinite; }
+
+/* ---------- Wider screens ---------- */
+@media (min-width: 760px) {
+  .t-himalayan-dawn .hd-section { padding: 5rem 24px; }
+  .t-himalayan-dawn .hd-op-names { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 1.2rem; }
+  .t-himalayan-dawn .hd-op-name { font-size: clamp(4rem, 7vw, 6rem); }
+  .t-himalayan-dawn .hd-names { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 1.4rem; }
+  .t-himalayan-dawn .hd-name { font-size: clamp(4.4rem, 8vw, 7rem); }
+  .t-himalayan-dawn .hd-hero { padding-top: 4rem; }
+  .t-himalayan-dawn .hd-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1.2rem; }
+  .t-himalayan-dawn .hd-pair.is-single { grid-template-columns: minmax(0, 24rem); justify-content: center; }
+  .t-himalayan-dawn .hd-pair .hd-person { height: calc(100% - 18px); }
+  .t-himalayan-dawn .hd-family { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+  .t-himalayan-dawn .hd-trail { --rail: 76px; }
+  .t-himalayan-dawn .hd-trail::before { left: calc(50% - 1.5px); }
+  .t-himalayan-dawn .hd-day-sign { justify-self: center; margin-left: 0; padding: .6rem 1.6rem; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); text-align: center; }
+  .t-himalayan-dawn .hd-stop { grid-template-columns: minmax(0, 1fr) var(--rail) minmax(0, 1fr); gap: 1.4rem; }
+  .t-himalayan-dawn .hd-marker { grid-column: 2; grid-row: 1; }
+  .t-himalayan-dawn .hd-stop .hd-stop-card { width: min(100%, 25rem); }
+  .t-himalayan-dawn .hd-stop.is-odd .hd-stop-card { grid-column: 1; grid-row: 1; justify-self: end; }
+  .t-himalayan-dawn .hd-stop.is-even .hd-stop-card { grid-column: 3; grid-row: 1; }
+}
+
+@media (max-width: 380px) {
+  .t-himalayan-dawn .hd-stop-row { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .t-himalayan-dawn .hd-stop-icon { width: 2.8rem; height: 2.8rem; }
+  .t-himalayan-dawn .hd-music { min-height: 2.9rem; padding: .5rem 1rem; font-size: .95rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-himalayan-dawn *, .t-himalayan-dawn *::before, .t-himalayan-dawn *::after { animation: none !important; transition: none !important; }
+  .t-himalayan-dawn [data-reveal] { opacity: 1; transform: none; }
+  .t-himalayan-dawn .hd-smoke { display: none; }
+}
