@@ -1,0 +1,46 @@
+{
+  "id": "baraat-procession",
+  "version": 1,
+  "order": 38,
+  "name": "Baraat Parade",
+  "description": "Strike the drum and a whole baraat marches in from the left, brass band, lamp bearers and a decorated horse, until your names arrive on a banner under fireworks; then every function rolls by as a float in the procession, and one tap on “Join the Baraat” gets everyone dancing in step.",
+  "premium": false,
+  "tags": {
+    "mood": ["festive", "playful"],
+    "region": ["north", "west"],
+    "time": "any"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "night",
+      "choices": [
+        { "value": "night", "label": "Festive Night (dark)", "swatch": ["#1c1033", "#f5b83d", "#0e0820"] },
+        { "value": "day", "label": "Daylight Parade", "swatch": ["#fff4e0", "#c8262c", "#2a1208"] }
+      ]
+    },
+    {
+      "key": "drumLine",
+      "label": "Line under the drum",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the drum to bring in the baraat”."
+    },
+    {
+      "key": "fireworks",
+      "label": "Fireworks over the banner",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "joinButton",
+      "label": "“Join the Baraat” dance button",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}

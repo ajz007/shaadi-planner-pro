@@ -1,0 +1,538 @@
+/* Baraat Parade. Every rule is scoped to .t-baraat-procession. Colours are
+   tokens per palette; motion uses only opacity and transform and switches off
+   for reduced motion. A loud street procession: a brass band, lamp bearers,
+   a decorated horse, a banner with the names, floats for every function and
+   strings of lights between the strips. */
+
+.t-baraat-procession {
+  --bp-bg: #1c1033;
+  --bp-bg-2: #26164a;
+  --bp-text: #f7ecd8;
+  --bp-muted: #d6c9e8;
+  --bp-heading: #fff3dc;
+  --bp-gold: #f5b83d;
+  --bp-gold-deep: #b9791a;
+  --bp-pink: #ff5fa8;
+  --bp-on-pink: #0e0820;
+  --bp-cyan: #45e1d2;
+  --bp-kicker: #5ee8da;
+  --bp-ink: #0e0820;
+  --bp-card: #fff6e6;
+  --bp-card-ink: #2b1238;
+  --bp-card-muted: #644568;
+  --bp-cloth: #c2185b;
+  --bp-cloth-2: #85103f;
+  --bp-cloth-ink: #fff3dc;
+  --bp-shade: rgb(255 95 168 / .85);
+  --bp-shadow: rgb(5 2 12 / .45);
+  --bp-road: #2c2042;
+  --bp-road-line: #f5b83d;
+  --bp-sky-a: #0b0619;
+  --bp-sky-b: #241347;
+  --bp-sky-c: #5b2368;
+  --bp-house: #150d2a; --bp-house-2: #1d1338; --bp-house-3: #120a24; --bp-ledge: #2b1d48;
+  --bp-window: #ffcb5c; --bp-window-off: #2b1d48;
+  --bp-bulb: #ffe58a; --bp-bulb-2: #ffb3dc; --bp-bulb-glow: rgb(255 214 110 / .8); --bp-wire: #6e5a8c;
+  --bp-uni: #d8283a; --bp-uni-2: #a1182a; --bp-braid: #f5c04a; --bp-trouser: #f5eddc; --bp-trouser-2: #d4c8b2;
+  --bp-shoe: #170d20; --bp-skin: #c58a5c; --bp-skin-2: #a36b43; --bp-eye: #2a1208; --bp-plume: #ff5fa8;
+  --bp-safa: #ff8a1f; --bp-safa-2: #e4531b; --bp-kurta: #fbf3e2; --bp-kurta-2: #e3d6bf; --bp-kurta-3: #3fc7b6;
+  --bp-skirt: #ff5fa8; --bp-choli: #f5b83d; --bp-scarf: #ffe066; --bp-hair: #1a1022;
+  --bp-horse: #f7f0e4; --bp-horse-2: #ddd1bd; --bp-mane: #3b2b40; --bp-hoof: #2a1d2e; --bp-jhool: #c2185b; --bp-jhool-2: #6b2bb0;
+  --bp-sherwani: #fde7b0; --bp-sherwani-2: #ebcf8c; --bp-churidar: #fff7e6; --bp-umb: #d8283a; --bp-umb-2: #f5b83d;
+  --bp-pole-c: #d9a645; --bp-globe: #fff4c2; --bp-halo: rgb(255 220 120 / .38); --bp-drum: #c2185b; --bp-cord: #fff3dc;
+  --bp-wood: #9a5b2c;
+  --bp-display: 'Lilita One', 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+  --bp-sign: 'Bungee', 'Impact', 'Arial Black', sans-serif;
+  --bp-body: 'Baloo 2', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  --bp-deva: 'Noto Serif Devanagari', 'Tiro Devanagari Hindi', serif;
+  --inv-gold-light: #ffe29a;
+  --inv-gold: #f0b13a;
+  --inv-gold-deep: #9a6214;
+  --inv-medallion-face: #85103f;
+  --inv-sindoor: #ff7a45;
+  --invite-ink: var(--bp-card-ink);
+  --invite-accent: var(--bp-cloth);
+  --invite-line: rgb(43 18 56 / .2);
+  --invite-paper: var(--bp-card);
+  --invite-gold: var(--bp-gold-deep);
+}
+.t-baraat-procession[data-palette="day"] {
+  --bp-bg: #fff4e0;
+  --bp-bg-2: #ffe6bc;
+  --bp-text: #3b1a10;
+  --bp-muted: #6b3a26;
+  --bp-heading: #2a1208;
+  --bp-gold: #f2b631;
+  --bp-gold-deep: #9a5f00;
+  --bp-pink: #c8262c;
+  --bp-on-pink: #fff4e0;
+  --bp-cyan: #1d7a46;
+  --bp-kicker: #17663a;
+  --bp-ink: #2a1208;
+  --bp-card: #fffdf7;
+  --bp-card-ink: #2a1208;
+  --bp-card-muted: #6b3a26;
+  --bp-cloth: #c8262c;
+  --bp-cloth-2: #8f1419;
+  --bp-cloth-ink: #fff6e4;
+  --bp-shade: rgb(242 182 49 / .95);
+  --bp-shadow: rgb(120 50 10 / .22);
+  --bp-road: #e2bd8a;
+  --bp-road-line: #fffaf0;
+  --bp-sky-a: #fff3d6;
+  --bp-sky-b: #ffe0a3;
+  --bp-sky-c: #ffbf6b;
+  --bp-house: #f29e93; --bp-house-2: #8ecfbe; --bp-house-3: #f6cf6d; --bp-ledge: #fff6e6;
+  --bp-window: #2b8796; --bp-window-off: #c4574a;
+  --bp-bulb: #e8463c; --bp-bulb-2: #2f9e5c; --bp-bulb-glow: rgb(255 170 40 / .45); --bp-wire: #5a3a22;
+  --bp-uni: #1d7a46; --bp-uni-2: #135a32; --bp-braid: #f2b631; --bp-trouser: #fffaf0; --bp-trouser-2: #e4d8c2;
+  --bp-plume: #c8262c; --bp-kurta-3: #2b8796; --bp-skirt: #c8262c; --bp-choli: #1d7a46;
+  --bp-jhool: #c8262c; --bp-jhool-2: #1d7a46; --bp-umb: #c8262c; --bp-umb-2: #f2b631; --bp-drum: #1d7a46;
+  --inv-medallion-face: #8f1419;
+}
+
+html.t-baraat-procession-locked, html.t-baraat-procession-locked body { overflow: hidden; }
+.t-baraat-procession *, .t-baraat-procession *::before, .t-baraat-procession *::after { box-sizing: border-box; }
+.t-baraat-procession :is(h1, h2, h3, p, figure, ol) { margin: 0; }
+.t-baraat-procession :is(a, button):focus-visible { outline: 3px solid var(--bp-cyan); outline-offset: 3px; }
+.t-baraat-procession {
+  position: relative; min-height: 100vh; overflow-x: clip; background: var(--bp-bg); color: var(--bp-text);
+  font: 400 1.05rem/1.55 var(--bp-body); -webkit-font-smoothing: antialiased; }
+.t-baraat-procession .bp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.t-baraat-procession svg { overflow: visible; }
+
+/* Art fills */
+.t-baraat-procession .bp-a-shadow { fill: rgb(0 0 0 / .22); }
+.t-baraat-procession .bp-a-uni { fill: var(--bp-uni); } .t-baraat-procession .bp-a-uni-2 { fill: var(--bp-uni-2); }
+.t-baraat-procession .bp-a-braid { fill: var(--bp-braid); } .t-baraat-procession .bp-a-ink { fill: var(--bp-shoe); }
+.t-baraat-procession .bp-a-trouser { fill: var(--bp-trouser); } .t-baraat-procession .bp-a-trouser-2 { fill: var(--bp-trouser-2); }
+.t-baraat-procession .bp-a-shoe { fill: var(--bp-shoe); } .t-baraat-procession .bp-a-eye { fill: var(--bp-eye); }
+.t-baraat-procession .bp-a-skin { fill: var(--bp-skin); } .t-baraat-procession .bp-a-skin-2 { fill: var(--bp-skin-2); }
+.t-baraat-procession .bp-a-plume { fill: var(--bp-plume); } .t-baraat-procession .bp-a-hair { fill: var(--bp-hair); }
+.t-baraat-procession .bp-a-safa { fill: var(--bp-safa); } .t-baraat-procession .bp-a-safa-2 { fill: var(--bp-safa-2); }
+.t-baraat-procession .bp-a-kurta { fill: var(--bp-kurta); } .t-baraat-procession .bp-a-kurta-2 { fill: var(--bp-kurta-2); }
+.t-baraat-procession .bp-a-kurta-3 { fill: var(--bp-kurta-3); } .t-baraat-procession .bp-a-skirt { fill: var(--bp-skirt); }
+.t-baraat-procession .bp-a-skirt-band { fill: var(--bp-braid); } .t-baraat-procession .bp-a-choli { fill: var(--bp-choli); }
+.t-baraat-procession .bp-a-scarf { fill: var(--bp-scarf); }
+.t-baraat-procession .bp-a-horse { fill: var(--bp-horse); } .t-baraat-procession .bp-a-horse-2 { fill: var(--bp-horse-2); }
+.t-baraat-procession .bp-a-mane { fill: var(--bp-mane); } .t-baraat-procession .bp-a-hoof { fill: var(--bp-hoof); }
+.t-baraat-procession .bp-a-jhool { fill: var(--bp-jhool); } .t-baraat-procession .bp-a-jhool-2 { fill: var(--bp-jhool-2); }
+.t-baraat-procession .bp-a-sherwani { fill: var(--bp-sherwani); } .t-baraat-procession .bp-a-churidar { fill: var(--bp-churidar); }
+.t-baraat-procession .bp-a-umb { fill: var(--bp-umb); } .t-baraat-procession .bp-a-umb-2 { fill: var(--bp-umb-2); }
+.t-baraat-procession .bp-a-globe { fill: var(--bp-globe); } .t-baraat-procession .bp-a-globe-core { fill: #fff; }
+.t-baraat-procession .bp-a-halo { fill: var(--bp-halo); }
+.t-baraat-procession .bp-a-brass { fill: var(--bp-braid); } .t-baraat-procession .bp-a-drum { fill: var(--bp-drum); }
+.t-baraat-procession .bp-a-house { fill: var(--bp-house); } .t-baraat-procession .bp-a-house.is-2 { fill: var(--bp-house-2); }
+.t-baraat-procession .bp-a-house.is-3 { fill: var(--bp-house-3); } .t-baraat-procession .bp-a-ledge { fill: var(--bp-ledge); }
+.t-baraat-procession .bp-a-window { fill: var(--bp-window); } .t-baraat-procession .bp-a-window.is-dark { fill: var(--bp-window-off); }
+.t-baraat-procession .bp-a-bulb { fill: var(--bp-bulb); } .t-baraat-procession .bp-a-cap { fill: var(--bp-wire); }
+.t-baraat-procession .bp-a-tyre { fill: var(--bp-ink); } .t-baraat-procession .bp-a-rim { fill: var(--bp-gold); }
+.t-baraat-procession .bp-a-skin-face { fill: var(--bp-card); }
+.t-baraat-procession :is(.bp-a-limb, .bp-a-stick, .bp-a-strap, .bp-a-pole, .bp-a-brass-line, .bp-a-braid-line, .bp-a-cord, .bp-a-rein,
+  .bp-a-veil, .bp-a-tassel, .bp-a-garland, .bp-a-wire, .bp-a-spoke, .bp-a-face-ring, .bp-a-kurta-line, .bp-a-safa-line) {
+  fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.t-baraat-procession .bp-a-limb { stroke-width: 9; }
+.t-baraat-procession .bp-a-limb.is-thin { stroke-width: 7.5; }
+.t-baraat-procession .bp-a-limb.bp-a-uni { stroke: var(--bp-uni); } .t-baraat-procession .bp-a-limb.bp-a-uni-2 { stroke: var(--bp-uni-2); }
+.t-baraat-procession .bp-a-limb.bp-a-kurta-2 { stroke: var(--bp-kurta-2); } .t-baraat-procession .bp-a-limb.bp-a-skin-2 { stroke: var(--bp-skin-2); }
+.t-baraat-procession .bp-a-limb.bp-a-sherwani-2 { stroke: var(--bp-sherwani-2); }
+.t-baraat-procession .bp-a-stick { stroke: var(--bp-trouser); stroke-width: 3.5; }
+.t-baraat-procession .bp-a-strap { stroke: var(--bp-braid); stroke-width: 4; }
+.t-baraat-procession .bp-a-pole { stroke: var(--bp-pole-c); stroke-width: 5; }
+.t-baraat-procession .bp-a-brass-line { stroke: var(--bp-braid); stroke-width: 5; }
+.t-baraat-procession .bp-a-brass-line.is-thin { stroke-width: 2.5; }
+.t-baraat-procession .bp-a-braid-line { stroke: var(--bp-braid); stroke-width: 3; }
+.t-baraat-procession .bp-a-braid-line.is-thin { stroke-width: 2; }
+.t-baraat-procession .bp-a-cord { stroke: var(--bp-cord); stroke-width: 2.4; }
+.t-baraat-procession .bp-a-cord.is-thin { stroke-width: 1.6; opacity: .75; }
+.t-baraat-procession .bp-a-bulb.is-b { fill: var(--bp-bulb-2); }
+.t-baraat-procession .bp-a-rein { stroke: var(--bp-mane); stroke-width: 2; }
+.t-baraat-procession .bp-a-veil { stroke: #fff; stroke-width: 2.6; stroke-dasharray: .1 4.2; }
+.t-baraat-procession .bp-a-tassel { stroke: var(--bp-braid); stroke-width: 3; }
+.t-baraat-procession .bp-a-garland { stroke: #ff9f1c; stroke-width: 7; stroke-dasharray: .1 7.5; }
+.t-baraat-procession .bp-a-wire { stroke: var(--bp-wire); stroke-width: 1.6; }
+.t-baraat-procession .bp-a-spoke { stroke: var(--bp-ink); stroke-width: 2.2; }
+.t-baraat-procession .bp-a-face-ring { stroke: var(--bp-gold); stroke-width: 1.2; stroke-dasharray: 2 3; }
+.t-baraat-procession .bp-a-kurta-line { stroke: var(--bp-kurta-2); stroke-width: 2; }
+.t-baraat-procession .bp-a-safa-line { stroke: var(--bp-safa-2); stroke-width: 2.4; }
+.t-baraat-procession .bp-lights { display: block; filter: drop-shadow(0 0 5px var(--bp-bulb-glow)); }
+.t-baraat-procession .bp-lights-a { animation: bp-blink 1.3s steps(1) infinite; }
+.t-baraat-procession .bp-lights-b { animation: bp-blink 1.3s -.65s steps(1) infinite; }
+
+/* Figures and their walk */
+.t-baraat-procession .bp-fig { display: block; flex: none; width: calc(var(--fig) * .5); height: var(--fig); }
+.t-baraat-procession .bp-fig.is-tall { height: calc(var(--fig) * 1.45); }
+.t-baraat-procession .bp-fig.is-horse { width: calc(var(--fig) * 1.2); height: calc(var(--fig) * 1.6); }
+.t-baraat-procession .bp-fig svg { display: block; width: 100%; height: 100%; animation: bp-bob .26s ease-in-out infinite alternate; }
+.t-baraat-procession :is(.bp-leg, .bp-hleg, .bp-arm, .bp-horn) { transform-box: view-box; }
+.t-baraat-procession .bp-leg { animation: bp-step .52s ease-in-out infinite alternate; }
+.t-baraat-procession .bp-leg.is-b, .t-baraat-procession .bp-hleg.is-b { animation-direction: alternate-reverse; }
+.t-baraat-procession .bp-hleg { animation: bp-trot .52s ease-in-out infinite alternate; }
+.t-baraat-procession .bp-arm.is-front, .t-baraat-procession .bp-arm.is-back { animation: bp-beat .26s ease-in-out infinite alternate; }
+.t-baraat-procession .bp-arm.is-back { animation-delay: -.13s; }
+.t-baraat-procession .bp-horn { animation: bp-toot .52s ease-in-out infinite alternate; }
+.t-baraat-procession .bp-arm.is-wave { animation: bp-wave .52s ease-in-out infinite alternate; }
+.t-baraat-procession .bp-arm.is-wave-2 { animation: bp-wave .52s ease-in-out infinite alternate-reverse; }
+.t-baraat-procession .bp-a-halo { animation: bp-glow 1s ease-in-out infinite alternate; }
+.t-baraat-procession .bp-a-halo.is-odd { animation-delay: -.5s; }
+@keyframes bp-bob { to { transform: translateY(-2.2%); } }
+@keyframes bp-step { from { transform: rotate(-17deg); } to { transform: rotate(17deg); } }
+@keyframes bp-trot { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } }
+@keyframes bp-beat { from { transform: rotate(6deg); } to { transform: rotate(-10deg); } }
+@keyframes bp-toot { from { transform: rotate(2deg); } to { transform: rotate(-6deg); } }
+@keyframes bp-wave { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+@keyframes bp-glow { from { opacity: .35; } to { opacity: 1; } }
+@keyframes bp-blink { 0% { opacity: 1; } 50% { opacity: .3; } }
+
+/* Everyone dances in step */
+.t-baraat-procession[data-dance="on"] .bp-frieze .bp-fig svg { animation: bp-hop .48s cubic-bezier(.3, 0, .5, 1) infinite; }
+.t-baraat-procession[data-dance="on"] .bp-frieze .bp-arm { animation: bp-cheer .48s ease-in-out infinite; }
+.t-baraat-procession[data-dance="on"] .bp-frieze .bp-leg { animation: bp-kick .48s ease-in-out infinite; }
+.t-baraat-procession[data-dance="on"] .bp-frieze .bp-leg.is-b { animation-direction: reverse; }
+.t-baraat-procession[data-dance="on"] .bp-float-deck { animation: bp-sway .96s ease-in-out infinite; }
+.t-baraat-procession[data-dance="on"] .bp-float.is-c1 .bp-float-deck { animation-direction: reverse; }
+.t-baraat-procession[data-dance="on"] :is(.bp-lights-a, .bp-lights-b) { animation-duration: .48s; }
+.t-baraat-procession[data-dance="on"] .bp-lights-b { animation-delay: -.24s; }
+.t-baraat-procession[data-dance="on"] .bp-placard-board { animation: bp-sway .96s ease-in-out infinite; }
+@keyframes bp-hop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-13%); } }
+@keyframes bp-cheer { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(-24deg); } }
+@keyframes bp-kick { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(24deg); } }
+@keyframes bp-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+
+/* Opening: the street, the drum and the procession */
+.t-baraat-procession .bp-opening {
+  --fig: clamp(118px, min(21vh, 42vw), 220px); --bw: min(76vw, 34rem); --ground: 12vh;
+  position: fixed; inset: 0; z-index: 60; overflow: hidden; background: var(--bp-sky-a); transition: opacity .8s ease; }
+.t-baraat-procession .bp-opening[data-stage="leaving"] { opacity: 0; pointer-events: none; }
+.t-baraat-procession .bp-opening[data-stage="arrived"] { cursor: pointer; }
+.t-baraat-procession .bp-sky { position: absolute; inset: 0; background: linear-gradient(180deg, var(--bp-sky-a), var(--bp-sky-b) 55%, var(--bp-sky-c)); }
+.t-baraat-procession .bp-street { position: absolute; left: 0; bottom: var(--ground); width: 100%; height: 36vh; }
+.t-baraat-procession .bp-ground { position: absolute; left: 0; right: 0; bottom: 0; height: var(--ground); background: var(--bp-road); box-shadow: 0 -6px 0 var(--bp-ledge); }
+.t-baraat-procession .bp-ground-line { position: absolute; left: 0; right: 0; top: 34%; height: 5px;
+  background: repeating-linear-gradient(90deg, var(--bp-road-line) 0 34px, transparent 34px 68px); opacity: .55; }
+.t-baraat-procession .bp-opening-lights { position: absolute; top: 0; left: 0; z-index: 2; }
+.t-baraat-procession .bp-opening[data-stage="closed"] .bp-opening-lights { filter: none; }
+.t-baraat-procession .bp-opening[data-stage="closed"] .bp-opening-lights :is(.bp-lights-a, .bp-lights-b) { opacity: .28; animation: none; }
+.t-baraat-procession .bp-opening-top { position: absolute; z-index: 3; top: max(3.2rem, 7vh); left: 16px; right: 16px; text-align: center; }
+.t-baraat-procession .bp-opening-dear { font-weight: 600; font-size: 1.15rem; color: var(--bp-heading); }
+.t-baraat-procession .bp-opening-kicker { font: 400 clamp(1.8rem, 7.5vw, 2.8rem)/1.1 var(--bp-display); color: var(--bp-gold);
+  text-shadow: 3px 3px 0 var(--bp-cloth-2); letter-spacing: .01em; }
+.t-baraat-procession[data-palette="day"] .bp-opening-kicker { color: var(--bp-cloth); text-shadow: 3px 3px 0 var(--bp-gold); }
+
+.t-baraat-procession .bp-drum-wrap { position: absolute; z-index: 4; left: 50%; top: 52%; transform: translate(-50%, -50%); transition: opacity .45s ease, transform .5s ease; }
+.t-baraat-procession .bp-opening:not([data-stage="closed"]) .bp-drum-wrap { opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(-20deg); pointer-events: none; }
+.t-baraat-procession .bp-drum-button { position: relative; display: block; width: min(62vw, 16rem); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%;
+  background: none; cursor: pointer; filter: drop-shadow(0 16px 24px var(--bp-shadow)); }
+.t-baraat-procession .bp-drum-body { position: absolute; inset: 0; animation: bp-throb 1.5s ease-in-out infinite; }
+.t-baraat-procession .bp-drum-face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.t-baraat-procession .bp-drum-text { position: absolute; inset: 0; display: grid; place-content: center; gap: .15rem; text-align: center; }
+.t-baraat-procession .bp-drum-text b { font: 400 clamp(1.7rem, 8vw, 2.3rem)/1 var(--bp-display); color: var(--bp-card-ink); }
+.t-baraat-procession .bp-drum-text span { font: 400 clamp(.75rem, 3.4vw, .95rem)/1 var(--bp-sign); color: var(--bp-cloth); letter-spacing: .04em; }
+.t-baraat-procession .bp-sticks i { position: absolute; top: -12%; left: 50%; width: 9px; height: 58%; border-radius: 6px; background: var(--bp-wood); transform-origin: 50% 100%; }
+.t-baraat-procession .bp-sticks i::before { content: ''; position: absolute; top: -8px; left: -4px; width: 17px; height: 17px; border-radius: 50%; background: var(--bp-trouser); }
+.t-baraat-procession .bp-sticks i:first-child { transform: translateX(-50%) rotate(-38deg); }
+.t-baraat-procession .bp-sticks i:last-child { transform: translateX(-50%) rotate(38deg); }
+@keyframes bp-throb { 50% { transform: scale(1.04) rotate(-1.5deg); } }
+
+.t-baraat-procession .bp-march { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(var(--ground) * .45); transition: transform .8s ease-in; }
+.t-baraat-procession .bp-opening[data-stage="leaving"] .bp-march { transform: translateX(45vw); }
+.t-baraat-procession .bp-opening[data-stage="closed"] .bp-march { visibility: hidden; }
+.t-baraat-procession .bp-parade { position: absolute; bottom: 0; left: 50%; width: var(--bw); transform: translateX(calc(-50vw - 50% - var(--fig) * 3.5)); }
+.t-baraat-procession .bp-opening:not([data-stage="closed"]) .bp-parade { animation: bp-arrive 2.6s cubic-bezier(.45, .05, .35, 1) forwards; }
+@keyframes bp-arrive { to { transform: translateX(-50%); } }
+.t-baraat-procession :is(.bp-parade-tail, .bp-parade-front) { position: absolute; bottom: 0; display: flex; align-items: flex-end; gap: calc(var(--fig) * .04); }
+.t-baraat-procession .bp-parade-tail { right: 100%; margin-right: calc(var(--fig) * .4); }
+.t-baraat-procession .bp-parade-front { left: 100%; margin-left: calc(var(--fig) * .18); }
+.t-baraat-procession .bp-standard { position: relative; display: flex; flex-direction: column; }
+.t-baraat-procession .bp-bearers { position: relative; height: var(--fig); margin-top: calc(var(--fig) * .3); }
+.t-baraat-procession .bp-bearers .bp-fig { position: absolute; bottom: 0; left: calc(var(--fig) * -.37); }
+.t-baraat-procession .bp-bearers .bp-fig + .bp-fig { left: calc(100% - var(--fig) * .37); }
+.t-baraat-procession .bp-pole { position: absolute; z-index: 1; top: -1.4rem; bottom: var(--fig); left: -3.5px; width: 7px; border-radius: 4px;
+  background: linear-gradient(90deg, var(--bp-gold-deep), var(--bp-gold), var(--bp-gold-deep)); }
+.t-baraat-procession .bp-pole.is-r { left: auto; right: -3.5px; }
+.t-baraat-procession .bp-pole::before { content: ''; position: absolute; top: -15px; left: -6px; width: 19px; height: 19px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3c4, var(--bp-gold) 45%, var(--bp-gold-deep)); }
+
+/* The banner cloth */
+.t-baraat-procession .bp-cloth { position: relative; z-index: 2; display: block; transform-origin: 50% 0; }
+.t-baraat-procession .bp-cloth-face { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 1.1rem 1rem 1.2rem; text-align: center;
+  background: radial-gradient(circle, rgb(255 255 255 / .1) 1.5px, transparent 2px) 0 0/16px 16px, var(--bp-cloth); color: var(--bp-cloth-ink);
+  border-radius: 6px 6px 0 0; box-shadow: inset 0 0 0 5px var(--bp-cloth), inset 0 0 0 8px var(--bp-gold), 0 14px 28px var(--bp-shadow); }
+.t-baraat-procession .bp-cloth-fringe { display: block; height: 22px; margin-top: -1px;
+  background: radial-gradient(circle at 50% 0, var(--bp-cloth) 9.5px, transparent 10px) 0 0/22px 22px repeat-x,
+    radial-gradient(circle at 50% 0, var(--bp-gold) 12.5px, transparent 13px) 0 0/22px 22px repeat-x; }
+.t-baraat-procession .bp-cloth-kicker { font: 600 .95rem/1.2 var(--bp-body); opacity: .95; }
+.t-baraat-procession .bp-cloth-title { font: 400 clamp(.78rem, 3.2vw, .95rem)/1.2 var(--bp-sign); letter-spacing: .08em; color: var(--bp-gold); }
+.t-baraat-procession[data-palette="day"] .bp-cloth-title { color: #ffe08a; }
+.t-baraat-procession .bp-cloth-names { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.t-baraat-procession .bp-cloth-line { display: block; width: 100%; overflow: hidden; }
+.t-baraat-procession .bp-cloth-name { display: inline-block; white-space: nowrap; font: 400 clamp(2.4rem, 12vw, 4.4rem)/1.05 var(--bp-display);
+  text-shadow: 3px 3px 0 var(--bp-cloth-2); }
+.t-baraat-procession .bp-cloth-amp { font: 400 clamp(1.4rem, 6vw, 2rem)/1 var(--bp-sign); color: var(--bp-gold); }
+.t-baraat-procession[data-palette="day"] .bp-cloth-amp { color: #ffe08a; }
+.t-baraat-procession .bp-cloth-date { margin-top: .35rem; padding: .35rem .9rem .3rem; border-radius: 999px; background: var(--bp-gold); color: var(--bp-ink);
+  font: 400 clamp(.75rem, 3.2vw, .9rem)/1.2 var(--bp-sign); letter-spacing: .04em; }
+.t-baraat-procession .bp-opening .bp-cloth-name { font-size: clamp(2.1rem, 10.5vw, 3.6rem); }
+.t-baraat-procession .bp-opening .bp-cloth { transform: scaleY(.04); }
+.t-baraat-procession .bp-opening .bp-cloth-face > * { opacity: 0; }
+.t-baraat-procession .bp-opening:not([data-stage="closed"]) .bp-cloth { animation: bp-unfurl .55s 2.3s cubic-bezier(.3, 1.35, .5, 1) forwards; }
+.t-baraat-procession .bp-opening:not([data-stage="closed"]) .bp-cloth-face > * { animation: bp-fade .4s 2.55s ease forwards; }
+@keyframes bp-unfurl { to { transform: none; } }
+@keyframes bp-fade { to { opacity: 1; } }
+.t-baraat-procession .bp-hint { position: absolute; z-index: 5; left: 16px; right: 16px; bottom: .7rem; text-align: center; font-weight: 600; color: var(--bp-heading); }
+
+/* Fireworks */
+.t-baraat-procession .bp-fireworks { position: absolute; inset: 0 0 50%; pointer-events: none; }
+.t-baraat-procession .bp-fireworks.is-dance { position: fixed; z-index: 41; }
+.t-baraat-procession .bp-opening[data-stage="closed"] .bp-fireworks { display: none; }
+.t-baraat-procession .bp-burst { position: absolute; width: 0; height: 0; --fw: var(--bp-gold); transform: scale(var(--s)); }
+.t-baraat-procession .bp-burst.is-b { --fw: var(--bp-pink); } .t-baraat-procession .bp-burst.is-c { --fw: var(--bp-cyan); }
+.t-baraat-procession .bp-burst i { position: absolute; left: -1.5px; top: 0; width: 3px; height: 28px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(to bottom, transparent, var(--fw)); transform-origin: 50% 0; animation: bp-spark 2.3s var(--d) ease-out infinite; }
+.t-baraat-procession .is-opening .bp-burst i { animation-delay: calc(var(--d) + 2.3s); }
+@keyframes bp-spark {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scaleY(.2); }
+  12% { opacity: 1; }
+  70% { opacity: .8; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(74px) scaleY(1); } }
+.t-baraat-procession .bp-rain { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.t-baraat-procession .bp-rain i { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 2px; background: var(--bp-gold);
+  animation: bp-fall var(--t) var(--d) linear infinite; transform: translateY(-5vh) rotate(var(--r)); }
+.t-baraat-procession .bp-rain .is-1 { background: var(--bp-pink); } .t-baraat-procession .bp-rain .is-2 { background: var(--bp-cyan); }
+.t-baraat-procession .bp-rain .is-3 { background: var(--bp-heading); width: 7px; }
+@keyframes bp-fall { to { transform: translateY(108vh) rotate(calc(var(--r) + 620deg)); } }
+
+/* Page strips */
+.t-baraat-procession .bp-preview { position: sticky; top: 0; z-index: 30; padding: .45rem 1rem; text-align: center; background: var(--bp-ink); color: var(--bp-gold); font-size: .85rem; font-weight: 600; }
+.t-baraat-procession[data-palette="day"] .bp-preview { color: #ffe08a; }
+.t-baraat-procession .bp-main { display: block; width: auto; max-width: none; margin: 0; padding: 0; }
+.t-baraat-procession .bp-section { position: relative; padding: 5.2rem 16px 4rem; background: var(--bp-bg); }
+.t-baraat-procession .bp-section.is-b { background: var(--bp-bg-2); }
+.t-baraat-procession .bp-inner { width: min(100%, 60rem); margin: 0 auto; text-align: center; }
+.t-baraat-procession .bp-strip-top { position: absolute; top: -8px; left: 0; right: 0; height: 60px; pointer-events: none; }
+.t-baraat-procession .bp-bits i { position: absolute; top: 40px; width: 8px; height: 13px; border-radius: 2px; background: var(--bp-gold); opacity: .8; transform: rotate(24deg); }
+.t-baraat-procession .bp-bits i:nth-child(1) { left: 6%; top: 44px; }
+.t-baraat-procession .bp-bits i:nth-child(2) { left: 17%; top: 54px; background: var(--bp-pink); transform: rotate(-30deg); }
+.t-baraat-procession .bp-bits i:nth-child(3) { left: 29%; top: 40px; background: var(--bp-cyan); }
+.t-baraat-procession .bp-bits i:nth-child(4) { left: 41%; top: 56px; transform: rotate(70deg); }
+.t-baraat-procession .bp-bits i:nth-child(5) { left: 56%; top: 42px; background: var(--bp-pink); }
+.t-baraat-procession .bp-bits i:nth-child(6) { left: 67%; top: 55px; background: var(--bp-cyan); transform: rotate(-60deg); }
+.t-baraat-procession .bp-bits i:nth-child(7) { left: 78%; top: 41px; }
+.t-baraat-procession .bp-bits i:nth-child(8) { left: 88%; top: 52px; background: var(--bp-pink); transform: rotate(-20deg); }
+.t-baraat-procession .bp-bits i:nth-child(9) { left: 95%; top: 40px; background: var(--bp-cyan); }
+.t-baraat-procession [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+.t-baraat-procession [data-reveal].is-in { opacity: 1; transform: none; }
+
+.t-baraat-procession .bp-head { margin: 0 auto 2.2rem; }
+.t-baraat-procession .bp-kicker { display: inline-block; margin-bottom: .5rem; font: 400 clamp(.72rem, 3vw, .85rem)/1.3 var(--bp-sign); letter-spacing: .06em; color: var(--bp-kicker); }
+.t-baraat-procession .bp-head h2 { font: 400 clamp(2.1rem, 8.6vw, 3.5rem)/1.05 var(--bp-display); color: var(--bp-heading); text-shadow: 3px 3px 0 var(--bp-shade); overflow-wrap: anywhere; }
+.t-baraat-procession .bp-soft { color: var(--bp-muted); font-weight: 500; }
+.t-baraat-procession .bp-label { font: 600 .78rem/1.3 var(--bp-body); letter-spacing: .12em; text-transform: uppercase; color: var(--bp-card-muted); }
+.t-baraat-procession .bp-lede { max-width: 32rem; margin: -1rem auto 1.6rem; color: var(--bp-muted); font-weight: 500; }
+
+/* Buttons */
+.t-baraat-procession .bp-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; margin-top: 1.6rem; }
+.t-baraat-procession .bp-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .75rem 1.3rem .65rem;
+  border: 0; border-radius: 999px; background: var(--bp-gold); color: var(--bp-ink); box-shadow: 0 4px 0 var(--bp-gold-deep);
+  font: 400 .88rem/1 var(--bp-sign); letter-spacing: .03em; text-decoration: none; cursor: pointer; transition: transform .15s ease; }
+.t-baraat-procession .bp-button:active { transform: translateY(3px); }
+.t-baraat-procession .bp-button.is-line { background: transparent; color: var(--bp-heading); box-shadow: inset 0 0 0 2.5px var(--bp-gold); }
+.t-baraat-procession .bp-button.is-dance { background: var(--bp-pink); color: var(--bp-on-pink); box-shadow: 0 4px 0 var(--bp-cloth-2); font-size: 1rem; padding-inline: 1.6rem; }
+.t-baraat-procession .bp-button.is-dance[aria-pressed="true"] { background: var(--bp-cyan); color: var(--bp-ink); box-shadow: 0 4px 0 var(--bp-ink); }
+.t-baraat-procession[data-palette="day"] .bp-button.is-dance[aria-pressed="true"] { color: #fff4e0; }
+.t-baraat-procession .bp-button.is-small { min-height: 44px; padding: .6rem 1rem .5rem; font-size: .78rem; }
+.t-baraat-procession :is(.bp-button, .bp-allat, .bp-float-place, .bp-link, .bp-music) svg { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.t-baraat-procession .bp-join { display: grid; justify-items: center; gap: .5rem; margin-top: 1.8rem; }
+
+/* Blessing board */
+.t-baraat-procession .bp-board { position: relative; display: grid; justify-items: center; gap: 1rem; max-width: 36rem; margin: 0 auto; padding: 2rem 1.25rem 2.2rem;
+  border-radius: 20px; background: var(--bp-card); color: var(--bp-card-ink);
+  box-shadow: 0 0 0 4px var(--bp-gold), 0 0 0 9px var(--bp-card), 0 0 0 12px var(--bp-pink), 0 22px 40px var(--bp-shadow); }
+.t-baraat-procession .bp-symbols { display: flex; align-items: center; justify-content: center; gap: .9rem; }
+.t-baraat-procession .inv-medallion { width: clamp(56px, 15vw, 70px); height: auto; }
+.t-baraat-procession .inv-medallion.is-large { width: clamp(72px, 19vw, 90px); }
+.t-baraat-procession .bp-invocation { font: 600 1.25rem/1.5 var(--bp-deva); color: var(--bp-cloth); }
+.t-baraat-procession .bp-shloka { display: grid; font: 500 1.02rem/1.85 var(--bp-deva); color: var(--bp-card-ink); }
+.t-baraat-procession .bp-grace { display: grid; gap: .1rem; }
+.t-baraat-procession .bp-board .bp-soft { color: var(--bp-card-muted); }
+.t-baraat-procession .bp-caps { font: 400 1.45rem/1.2 var(--bp-display); color: var(--bp-cloth); }
+.t-baraat-procession .bp-elders { font: 600 1.2rem/1.35 var(--bp-body); }
+.t-baraat-procession .bp-note { font-size: .92rem; color: var(--bp-card-muted); }
+.t-baraat-procession .bp-board-rule { display: flex; gap: .45rem; }
+.t-baraat-procession .bp-board-rule i { width: 10px; height: 10px; border-radius: 50%; background: var(--bp-pink); }
+.t-baraat-procession .bp-board-rule i:nth-child(2) { background: var(--bp-gold); } .t-baraat-procession .bp-board-rule i:nth-child(3) { background: var(--bp-cyan); }
+.t-baraat-procession .bp-dear { font: 400 1.5rem/1.2 var(--bp-display); color: var(--bp-cloth); }
+.t-baraat-procession .bp-intro { max-width: 26rem; font-size: 1.1rem; font-weight: 500; }
+.t-baraat-procession .bp-photo { max-width: 22rem; margin: 2.4rem auto 0; transform: rotate(-2deg); }
+.t-baraat-procession .bp-photo.is-in { transform: rotate(-2deg); }
+.t-baraat-procession .bp-photo-frame { display: block; padding: 10px; border-radius: 10px; background: var(--bp-gold); box-shadow: 0 18px 30px var(--bp-shadow); }
+.t-baraat-procession .bp-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; }
+
+/* Hero banner */
+.t-baraat-procession .bp-hero { padding-bottom: 0; }
+.t-baraat-procession .bp-hero-banner { position: relative; width: min(100%, 36rem); margin: 1.4rem auto 0; }
+.t-baraat-procession .bp-hero-banner .bp-pole { top: -1.6rem; bottom: -2.6rem; }
+.t-baraat-procession .bp-frieze { --fig: clamp(92px, 12vw, 132px); position: relative; overflow: hidden; height: calc(var(--fig) * 1.62 + 18px); margin: 2.6rem -16px 0; }
+.t-baraat-procession .bp-frieze-track { position: absolute; left: 0; bottom: 12px; display: flex; width: max-content; animation: bp-loop 40s linear infinite; }
+.t-baraat-procession .bp-frieze-copy { display: flex; align-items: flex-end; gap: calc(var(--fig) * .1); padding-right: calc(var(--fig) * .6); }
+.t-baraat-procession .bp-road { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: var(--bp-road); }
+.t-baraat-procession .bp-road::after { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 3px; opacity: .6;
+  background: repeating-linear-gradient(90deg, var(--bp-road-line) 0 24px, transparent 24px 48px); }
+@keyframes bp-loop { from { transform: translateX(-33.333%); } to { transform: none; } }
+
+/* Countdown drums */
+.t-baraat-procession .bp-drums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.5rem, 2.5vw, 1.4rem); max-width: 38rem; margin: 0 auto; }
+.t-baraat-procession .bp-drumcell { display: grid; justify-items: center; gap: .5rem; }
+.t-baraat-procession .bp-drumcell-face { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; }
+.t-baraat-procession .bp-drumcell:nth-child(odd) .bp-drumcell-face { transform: rotate(-5deg); }
+.t-baraat-procession .bp-drumcell:nth-child(even) .bp-drumcell-face { transform: rotate(4deg); }
+.t-baraat-procession .bp-drumcell-art { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 8px 10px var(--bp-shadow)); }
+.t-baraat-procession .bp-drumcell strong { position: relative; font: 400 clamp(1.5rem, 7vw, 2.6rem)/1 var(--bp-display); color: var(--bp-card-ink); }
+.t-baraat-procession .bp-drumcell-label { font: 400 clamp(.62rem, 2.6vw, .8rem)/1 var(--bp-sign); letter-spacing: .04em; color: var(--bp-heading); }
+
+/* Couple placards */
+.t-baraat-procession .bp-placards { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem 2.2rem; }
+.t-baraat-procession .bp-placard { display: grid; justify-items: center; width: min(100%, 21rem); }
+.t-baraat-procession .bp-placard-board { width: 100%; padding: 1.5rem 1.1rem 1.4rem; border-radius: 12px; background: var(--bp-card); color: var(--bp-card-ink);
+  box-shadow: inset 0 0 0 4px var(--bp-pink), 0 16px 28px var(--bp-shadow); transform: rotate(-2deg); }
+.t-baraat-procession .bp-placard.is-b .bp-placard-board { box-shadow: inset 0 0 0 4px var(--bp-cyan), 0 16px 28px var(--bp-shadow); transform: rotate(2deg); }
+.t-baraat-procession .bp-placard-role { display: inline-block; padding: .3rem .8rem .2rem; border-radius: 999px; background: var(--bp-pink); color: var(--bp-on-pink); font: 400 .78rem/1.2 var(--bp-sign); }
+.t-baraat-procession .bp-placard.is-b .bp-placard-role { background: var(--bp-cyan); color: var(--bp-ink); }
+.t-baraat-procession[data-palette="day"] .bp-placard.is-b .bp-placard-role { color: #fff4e0; }
+.t-baraat-procession .bp-placard-hon { margin-top: .8rem; font-weight: 600; color: var(--bp-card-muted); }
+.t-baraat-procession .bp-placard h3 { font: 400 clamp(1.8rem, 7.5vw, 2.3rem)/1.1 var(--bp-display); color: var(--bp-cloth); overflow-wrap: anywhere; }
+.t-baraat-procession .bp-placard .bp-label { margin-top: .9rem; }
+.t-baraat-procession .bp-placard-parents { font-weight: 600; font-size: 1.05rem; }
+.t-baraat-procession .bp-placard-stick { width: 14px; height: 64px; border-radius: 0 0 5px 5px; background: linear-gradient(90deg, var(--bp-wood), #c4834a, var(--bp-wood)); }
+.t-baraat-procession .bp-placard-and { font: 400 3rem/1 var(--bp-display); color: var(--bp-gold); text-shadow: 3px 3px 0 var(--bp-cloth-2); }
+
+/* Function floats */
+.t-baraat-procession .bp-allat { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .9rem; margin: -1rem auto 2rem; padding: .6rem 1.2rem;
+  border-radius: 16px; background: var(--bp-card); color: var(--bp-card-ink); font-weight: 500; }
+.t-baraat-procession .bp-allat a, .t-baraat-procession .bp-float-place a, .t-baraat-procession .bp-link { display: inline-flex; align-items: center; gap: .3rem; color: var(--bp-cloth); font-weight: 700; }
+.t-baraat-procession .bp-route, .t-baraat-procession .bp-floats { list-style: none; padding: 0; }
+.t-baraat-procession .bp-route { display: grid; gap: 3rem; }
+.t-baraat-procession .bp-roadsign { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .7rem; padding: .5rem .9rem .45rem .5rem;
+  border-radius: 10px; background: var(--bp-gold); color: var(--bp-ink); font-weight: 700; box-shadow: 0 0 0 3px var(--bp-ink), 0 0 0 5px var(--bp-gold); }
+.t-baraat-procession .bp-roadsign-no { padding: .25rem .55rem .15rem; border-radius: 6px; background: var(--bp-ink); color: var(--bp-gold); font: 400 .8rem/1.2 var(--bp-sign); }
+.t-baraat-procession[data-palette="day"] .bp-roadsign-no { color: #ffe08a; }
+.t-baraat-procession .bp-floats { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.6rem 1.6rem; margin: 2.4rem 0 0; }
+.t-baraat-procession .bp-float { --c1: var(--bp-pink); --c2: var(--bp-gold); --c-on: var(--bp-on-pink); position: relative; display: flex; flex-direction: column;
+  width: min(100%, 18.5rem); padding: 14px 0 42px; }
+.t-baraat-procession .bp-float.is-c2 { --c1: var(--bp-cyan); --c2: var(--bp-heading); --c-on: var(--bp-ink); }
+.t-baraat-procession .bp-float.is-c0 { --c1: var(--bp-gold); --c2: var(--bp-cloth); --c-on: var(--bp-ink); }
+.t-baraat-procession[data-palette="day"] .bp-float.is-c2 { --c2: var(--bp-gold); --c-on: #fff4e0; }
+.t-baraat-procession .bp-float[data-reveal] { transform: translateX(-70px); transition-duration: .9s; }
+.t-baraat-procession .bp-float[data-reveal].is-in { transform: none; }
+.t-baraat-procession .bp-float-canopy { position: relative; display: block; height: 30px; margin: 0 -10px; border-radius: 12px 12px 0 0;
+  background: repeating-linear-gradient(90deg, var(--c1) 0 22px, var(--c2) 22px 44px); }
+.t-baraat-procession .bp-float-canopy::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 11px;
+  background: radial-gradient(circle at 50% 0, var(--c1) 10.5px, transparent 11px) 0 0/22px 11px repeat-x; }
+.t-baraat-procession .bp-float-bulbs { position: absolute; top: -8px; left: 4px; right: 4px; display: flex; justify-content: space-between; }
+.t-baraat-procession .bp-float-bulbs i { width: 13px; height: 13px; border-radius: 50%; background: var(--bp-bulb); box-shadow: 0 0 10px var(--bp-bulb-glow); animation: bp-blink 1.3s steps(1) infinite; }
+.t-baraat-procession .bp-float-bulbs i:nth-child(even) { animation-delay: -.65s; }
+.t-baraat-procession .bp-float-deck { position: relative; flex: 1; display: grid; justify-items: center; align-content: start; gap: .35rem; padding: 1.8rem 1rem 2.1rem;
+  background: var(--bp-card); color: var(--bp-card-ink); border: 5px solid var(--c1); border-top: 0; border-radius: 0 0 8px 8px; box-shadow: 0 14px 24px var(--bp-shadow); }
+.t-baraat-procession .bp-float-deck::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 6px; height: 16px;
+  background: radial-gradient(circle, #ff9f1c 5px, transparent 5.5px) 0 0/14px 16px repeat-x, radial-gradient(circle at 50% 0, transparent 9px, var(--c1) 9.5px 11px, transparent 11.5px) 0 -4px/28px 16px repeat-x; }
+.t-baraat-procession .bp-float-no { position: absolute; top: 14px; left: 12px; font: 400 .66rem/1 var(--bp-sign); letter-spacing: .04em; color: var(--bp-card-muted); }
+.t-baraat-procession .bp-float-icon { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; margin-bottom: .2rem; border-radius: 50%;
+  background: var(--c1); color: var(--c-on); box-shadow: 0 0 0 4px var(--bp-card), 0 0 0 6px var(--c1); }
+.t-baraat-procession .inv-event-icon { width: 2.5rem; height: 2.5rem; }
+.t-baraat-procession .inv-ic-a { fill: rgb(255 255 255 / .35); } .t-baraat-procession .inv-ic-b { fill: currentColor; fill-opacity: .25; }
+.t-baraat-procession .bp-float h3 { font: 400 1.75rem/1.1 var(--bp-display); color: var(--bp-card-ink); }
+.t-baraat-procession .bp-float-sub { font-weight: 500; color: var(--bp-card-muted); }
+.t-baraat-procession .bp-float-time { margin-top: .3rem; padding: .4rem .9rem .3rem; border-radius: 999px; background: var(--bp-card-ink); color: var(--bp-card); font: 400 .8rem/1.2 var(--bp-sign); }
+.t-baraat-procession .bp-float-place { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .5rem; margin-top: .3rem; font-size: .95rem; }
+.t-baraat-procession .bp-float-chassis { position: absolute; left: 6%; right: 6%; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; height: 48px; }
+.t-baraat-procession .bp-float-chassis::before { content: ''; position: absolute; left: -4%; right: -4%; top: 0; height: 9px; border-radius: 0 0 4px 4px; background: var(--bp-ink); }
+.t-baraat-procession .bp-wheel { position: relative; width: 48px; height: 48px; }
+.t-baraat-procession .bp-spin { transform-box: view-box; }
+.t-baraat-procession .bp-float.is-in .bp-spin { animation: bp-roll .95s cubic-bezier(.2, .7, .2, 1); }
+@keyframes bp-roll { from { transform: rotate(-560deg); } to { transform: none; } }
+.t-baraat-procession .bp-float::after { content: ''; position: absolute; left: -1.2rem; right: -1.2rem; bottom: -4px; height: 8px; border-radius: 4px; background: var(--bp-road); }
+.t-baraat-procession .bp-float .inv-x-function { margin: .3rem 0; }
+
+/* RSVP */
+.t-baraat-procession .bp-rsvp-body { max-width: 36rem; margin: 0 auto; padding: .6rem; border-radius: 18px; background: var(--bp-gold); box-shadow: 0 18px 34px var(--bp-shadow); }
+.t-baraat-procession .invite-panel { margin: 0; border: 0; border-radius: 12px; background: var(--bp-card); color: var(--bp-card-ink); text-align: left; }
+.t-baraat-procession .invite-panel ~ .invite-panel { margin-top: .6rem; }
+.t-baraat-procession .invite-panel h2 { font: 400 clamp(1.4rem, 5.5vw, 1.9rem)/1.2 var(--bp-display); color: var(--bp-cloth); }
+.t-baraat-procession .invite-panel p { color: var(--bp-card-ink); }
+.t-baraat-procession .invite-panel button { border-radius: 999px; background: var(--bp-cloth); border: 2px solid var(--bp-cloth); color: var(--bp-cloth-ink); font-family: var(--bp-sign); font-weight: 400; letter-spacing: .03em; }
+.t-baraat-procession .invite-panel .invite-secondary { background: transparent; color: var(--bp-cloth); }
+.t-baraat-procession .invite-panel .invite-secondary[aria-pressed="true"] { background: var(--bp-cloth); color: var(--bp-cloth-ink); }
+.t-baraat-procession .invite-panel a { color: var(--bp-cloth); }
+.t-baraat-procession .invite-day { border-color: var(--invite-line); }
+.t-baraat-procession .invite-toolbar :is(select, input) { background: #fff; color: var(--bp-card-ink); border-color: var(--invite-line); }
+.t-baraat-procession .invite-feedback { background: var(--bp-card); color: var(--bp-card-ink); border-color: var(--invite-line); }
+
+/* Family under parade umbrellas */
+.t-baraat-procession .bp-umbrellas { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 2.4rem 1.6rem; }
+.t-baraat-procession .bp-family { display: grid; width: min(100%, 22rem); }
+.t-baraat-procession .bp-family-umb { display: block; width: 74%; height: auto; margin: 0 auto -2px; }
+.t-baraat-procession .bp-family-card { display: grid; gap: 1rem; padding: 1.4rem 1.1rem; border-radius: 16px; background: var(--bp-card); color: var(--bp-card-ink);
+  box-shadow: inset 0 6px 0 var(--bp-gold), 0 16px 28px var(--bp-shadow); }
+.t-baraat-procession .bp-family-card h3 { font: 400 1.5rem/1.15 var(--bp-display); color: var(--bp-cloth); }
+.t-baraat-procession .bp-family-line { display: grid; gap: .15rem; }
+.t-baraat-procession .bp-family-name { font-weight: 600; font-size: 1.06rem; }
+
+/* Venue gate */
+.t-baraat-procession .bp-gate { position: relative; max-width: 34rem; margin: 0 auto; padding: 4.4rem 18px 0; }
+.t-baraat-procession .bp-gate-arch { position: absolute; inset: 0; border: 9px solid var(--bp-pink); border-bottom: 0; border-radius: 50% 50% 0 0 / 6rem 6rem 0 0; }
+.t-baraat-procession .bp-gate-arch i { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--bp-bulb);
+  box-shadow: 0 0 12px var(--bp-bulb-glow); animation: bp-blink 1.3s steps(1) infinite; }
+.t-baraat-procession .bp-gate-arch i:nth-child(even) { animation-delay: -.65s; }
+.t-baraat-procession .bp-gate-body { position: relative; display: grid; gap: .9rem; justify-items: center; padding: 1.6rem 1.1rem 1.8rem; border-radius: 14px 14px 0 0;
+  background: var(--bp-card); color: var(--bp-card-ink); }
+.t-baraat-procession .bp-gate-welcome { padding: .35rem .9rem .25rem; border-radius: 999px; background: var(--bp-pink); color: var(--bp-on-pink); font: 400 .8rem/1.2 var(--bp-sign); }
+.t-baraat-procession .bp-gate-stop { display: grid; gap: .25rem; }
+.t-baraat-procession .bp-gate-stop h3 { font: 400 1.5rem/1.15 var(--bp-display); color: var(--bp-cloth); }
+.t-baraat-procession .bp-gate .bp-button.is-line { color: var(--bp-card-ink); box-shadow: inset 0 0 0 2.5px var(--bp-gold-deep); }
+.t-baraat-procession .bp-gate .bp-actions { margin-top: .4rem; }
+.t-baraat-procession .bp-gate::after { content: ''; display: block; height: 14px; margin: 0 -18px; border-radius: 4px; background: var(--bp-road); }
+.t-baraat-procession .bp-dress { max-width: 30rem; margin: 2rem auto 0; padding: 1rem 1.2rem; border-radius: 14px; border: 3px dashed var(--bp-gold); }
+.t-baraat-procession .bp-dress-head { font: 400 .8rem/1.3 var(--bp-sign); color: var(--bp-kicker); letter-spacing: .05em; margin-bottom: .3rem; }
+
+/* Contacts */
+.t-baraat-procession .bp-crew { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.1rem; max-width: 42rem; margin: 0 auto; }
+.t-baraat-procession .bp-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .9rem; padding: 1.2rem 1rem; border-radius: 16px;
+  background: var(--bp-card); color: var(--bp-card-ink); box-shadow: 0 14px 24px var(--bp-shadow); }
+.t-baraat-procession .bp-badge { display: grid; place-items: center; flex: none; width: 3.4rem; height: 3.4rem; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff1b8, var(--bp-gold) 50%, var(--bp-gold-deep)); color: var(--bp-ink); font: 400 1.5rem/1 var(--bp-display);
+  box-shadow: 0 0 0 3px var(--bp-card), 0 0 0 5px var(--bp-gold-deep); }
+.t-baraat-procession .bp-contact-who { flex: 1 1 9rem; text-align: left; }
+.t-baraat-procession .bp-contact h3 { font: 400 1.35rem/1.15 var(--bp-display); }
+.t-baraat-procession .bp-contact-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; width: 100%; }
+.t-baraat-procession .bp-contact .bp-button.is-line { color: var(--bp-card-ink); box-shadow: inset 0 0 0 2.5px var(--bp-gold-deep); }
+
+/* Closing */
+.t-baraat-procession .bp-closing { padding-bottom: 0; }
+.t-baraat-procession .bp-closing .bp-inner { display: grid; justify-items: center; gap: 1rem; }
+.t-baraat-procession .bp-closing-line { max-width: 30rem; font: 400 clamp(1.6rem, 6.4vw, 2.3rem)/1.2 var(--bp-display); color: var(--bp-gold); }
+.t-baraat-procession[data-palette="day"] .bp-closing-line { color: var(--bp-cloth); }
+.t-baraat-procession .bp-closing-names { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .6rem;
+  font: 400 clamp(2.6rem, 11vw, 4.6rem)/1.05 var(--bp-display); color: var(--bp-heading); text-shadow: 4px 4px 0 var(--bp-shade); overflow-wrap: anywhere; }
+.t-baraat-procession .bp-closing-names b { font: 400 .5em/1 var(--bp-sign); color: var(--bp-pink); text-shadow: none; }
+.t-baraat-procession .bp-hosts { display: grid; gap: .1rem; margin-top: .6rem; }
+.t-baraat-procession .bp-hosts .bp-elders { color: var(--bp-heading); }
+.t-baraat-procession .inv-x-section { color: var(--bp-text); }
+.t-baraat-procession .inv-x-section h2 { font-family: var(--bp-display); font-weight: 400; color: var(--bp-heading); text-shadow: 3px 3px 0 var(--bp-shade); }
+.t-baraat-procession .inv-x-monogram { font-family: var(--bp-display); color: var(--bp-gold); }
+
+/* Music */
+.t-baraat-procession .bp-music { position: fixed; z-index: 45; right: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: .5rem; min-height: 50px; padding: .7rem 1.1rem .6rem;
+  border: 0; border-radius: 999px; background: var(--bp-gold); color: var(--bp-ink); box-shadow: 0 4px 0 var(--bp-gold-deep), 0 10px 22px var(--bp-shadow);
+  font: 400 .85rem/1 var(--bp-sign); cursor: pointer; }
+.t-baraat-procession .bp-music.is-pulse { animation: bp-throb 1.4s ease-in-out infinite; }
+
+@media (min-width: 720px) {
+  .t-baraat-procession .bp-section { padding: 6rem 24px 5rem; }
+  .t-baraat-procession .bp-opening { --bw: min(60vw, 34rem); }
+  .t-baraat-procession .bp-frieze { margin-inline: -24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-baraat-procession *, .t-baraat-procession *::before, .t-baraat-procession *::after { animation: none !important; transition: none !important; }
+  .t-baraat-procession [data-reveal] { opacity: 1; transform: none; }
+  .t-baraat-procession .bp-rain, .t-baraat-procession .bp-fireworks { display: none; }
+}
