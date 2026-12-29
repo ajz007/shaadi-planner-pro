@@ -4,6 +4,7 @@ import { SiteNav, useAccountLink } from './SiteNav'
 
 const sellerName = import.meta.env.VITE_SELLER_NAME?.trim() || 'Ajit Shukla'
 const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL?.trim() || 'support@shaadiplannerpro.com'
+const supportWhatsApp = '919653176548'
 
 export const publicPages = {
   '/privacy': 'Privacy Policy',
@@ -91,6 +92,7 @@ export function PublicInfoPage({ path }: { path: keyof typeof publicPages }) {
       <h2>Get help with the planner</h2>
       <p>Shaadi Planner Pro is operated by {sellerName}.</p>
       <p>Email <a href={'mailto:' + supportEmail}>{supportEmail}</a> for support or privacy requests.</p>
+      <p>Or message us on <a href={'https://wa.me/' + supportWhatsApp} target="_blank" rel="noreferrer">WhatsApp at +91 96531 76548</a>.</p>
       <h2>What to include in a request</h2>
       <ul>
         <li><strong>Workbook import.</strong> Include the workbook version, tab name and row number from the import review.</li>
