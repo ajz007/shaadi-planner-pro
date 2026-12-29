@@ -1,0 +1,21 @@
+{
+  "id": "parsi-chalk",
+  "version": 1,
+  "order": 42,
+  "name": "Chalk & Toran",
+  "description": "A tin stencil rolls fresh white chalk fish, flowers and birds across the doorstep and a beaded toran drops over the door, then the invitation unfolds in soft pastels with gara-embroidered corners and chalk patterns that stamp in with a puff of dust.",
+  "premium": false,
+  "tags": { "mood": ["serene", "heritage", "romantic"], "region": ["west"], "time": "day" },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    { "key": "palette", "label": "Palette", "type": "choice", "default": "gara-pastel",
+      "choices": [
+        { "value": "gara-pastel", "label": "Gara Pastel", "swatch": ["#fbeff2", "#7b5ca6", "#3b2550"] },
+        { "value": "teal-ivory", "label": "Teal & Ivory", "swatch": ["#f8f3e8", "#1d7471", "#0f3a3b"] }
+      ] },
+    { "key": "openingLine", "label": "Line on the doorstep", "type": "text", "max": 100, "default": "",
+      "help": "Leave empty for “Tap the roller to chalk the doorstep”." },
+    { "key": "chalkDust", "label": "Puffs of chalk dust as patterns stamp in", "type": "boolean", "default": true },
+    { "key": "toran", "label": "Beaded toran along the top of the page", "type": "boolean", "default": true }
+  ]
+}
