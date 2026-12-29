@@ -175,6 +175,8 @@ type roomInput struct {
 	Label  string
 	Beds   int
 	Remove bool
+	// Clear takes every guest out and keeps the room, with its hotel, number and beds.
+	Clear bool
 	// These change only when sent; Hotel "" takes the room out of its hotel.
 	Number    *string
 	Hotel     *string
@@ -237,6 +239,55 @@ func (s *workspaceStore) saveRoom(ctx context.Context, wedding, actor, room stri
 	}
 	if changed, err := result.RowsAffected(); err != nil || changed != 1 {
 		return errWorkspaceNotFound
+	}
+	return tx.Commit()
+}
+
+// clearRoom takes every guest out of a room and keeps the room. Those who need
+// a stay are then waiting for a room again. A room named for the people who
+// were in it gets a plain name, so an empty room doesn't look taken.
+func (s *workspaceStore) clearRoom(ctx context.Context, wedding, actor, room string) error {
+	if !workspaceUUID.MatchString(room) {
+		return errWorkspaceInput
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := lockOrganizedWedding(ctx, tx, wedding, actor); err != nil {
+		return err
+	}
+	var label, hotel string
+	var beds int
+	var named bool
+	if err := tx.QueryRowContext(ctx, `SELECT r.label, r.beds, COALESCE(r.hotel_id::text, ''),
+		r.label ~ '^(Men|Women)’s room [0-9]+( · .*)?$' OR EXISTS (SELECT 1 FROM wedding_room_guests rg
+			JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
+			WHERE rg.wedding_id = r.wedding_id AND rg.room_id = r.id
+			AND regexp_replace(lower(r.label), '( family)?( [0-9]+)?$', '') IN
+				(regexp_replace(lower(btrim(g.household)), ' family$', ''), lower(btrim(g.name))))
+		FROM wedding_rooms r WHERE r.wedding_id = $1 AND r.id = $2`, wedding, room).Scan(&label, &beds, &hotel, &named); errors.Is(err, sql.ErrNoRows) {
+		return errWorkspaceNotFound
+	} else if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1 AND room_id = $2", wedding, room); err != nil {
+		return err
+	}
+	if named {
+		if hotel != "" {
+			label, err = nextRoomLabel(ctx, tx, wedding, hotel, beds)
+		} else {
+			err = tx.QueryRowContext(ctx, `SELECT 'Room ' || COALESCE(max(substring(label FROM 6)::int), 0) + 1 FROM wedding_rooms
+				WHERE wedding_id = $1 AND label ~ '^Room [0-9]{1,6}$'`, wedding).Scan(&label)
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE wedding_rooms SET label = $3 WHERE wedding_id = $1 AND id = $2", wedding, room, label); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }
@@ -383,12 +434,18 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 		}
 		httpx.Reply(w, http.StatusOK, map[string]int{"rooms": count})
 	default:
-		// Any other action names a room: rename, change beds, number or hotel, or remove it.
+		// Any other action names a room: rename, change beds, number or hotel, clear it, or remove it.
 		var input roomInput
 		if !httpx.ReadJSON(w, r, &input) {
 			return
 		}
-		if err := a.store.saveRoom(ctx, wedding, actor, action, input); err != nil {
+		var err error
+		if input.Clear {
+			err = a.store.clearRoom(ctx, wedding, actor, action)
+		} else {
+			err = a.store.saveRoom(ctx, wedding, actor, action, input)
+		}
+		if err != nil {
 			workspaceFailure(w, err)
 			return
 		}

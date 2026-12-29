@@ -350,6 +350,19 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const firstCheckIn = [...staying.map(guest => guest.arrivalDate ?? ''), ...hotels.map(hotel => hotel.checkIn)].filter(Boolean).sort()[0] ?? ''
   const undated = staying.filter(guest => !guest.arrivalDate).length
 
+  // Takes everyone out of a room, or removes it with everyone out. Asks first only
+  // when someone in it still needs a stay, as they go back to the waiting list.
+  function emptyRoom(room: Room, remove = false) {
+    const waiting = room.guests.map(id => byId.get(id)).filter((guest): guest is PlanGuest => Boolean(guest && needsRoom(guest)))
+    const back = waiting.length === 1 ? '1 guest needs' : waiting.length + ' guests need'
+    if (waiting.length && !window.confirm((remove ? 'Remove ' : 'Clear ') + room.label + '? ' + back + ' a room again.')) return
+    void run(async () => {
+      await request(path + '/rooms/' + room.id, remove ? { remove: true } : { clear: true })
+      setEditingRoom(undefined)
+      if (room.guests.length) setNotice(room.label + (remove ? ' is removed.' : ' is cleared, and the room is free.') + (waiting.length ? ' ' + back + ' a room again.' : ''))
+    })
+  }
+
   const roomCard = (room: Room) => {
     const warnings = warningsOf.get(room.id)!, editing = editingRoom === room.id
     const hotel = hotels.find(hotel => hotel.id === room.hotelId)
@@ -393,8 +406,10 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         </select></label>}
         {room.hotelId && <label>Handled by<input key={room.managedBy} defaultValue={room.managedBy ?? ''} maxLength={120} disabled={busy || preview}
           placeholder="Who’s on it" onBlur={event => { const value = event.currentTarget.value.trim(); if (value !== (room.managedBy ?? '')) saveRoom(room, { managedBy: value }) }} /></label>}
-        {!room.guests.length && !selected && <button type="button" className="focus-secondary" disabled={busy || preview}
-          onClick={() => void run(() => request(path + '/rooms/' + room.id, { remove: true }))}>Remove room</button>}
+        {room.guests.length > 0 && !selected && <button type="button" className="focus-secondary" disabled={busy || preview}
+          aria-label={'Clear ' + room.label} onClick={() => emptyRoom(room)}>Clear room</button>}
+        {(!room.guests.length || !room.hotelId) && !selected && <button type="button" className="focus-secondary" disabled={busy || preview}
+          aria-label={'Remove ' + room.label} onClick={() => emptyRoom(room, true)}>Remove room</button>}
       </div>}
       <div className="room-guests">{room.guests.map(id => chip(id))}</div>
       {warnings.length > 0 && <ul className="room-warnings">{warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>}
