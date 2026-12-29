@@ -232,6 +232,7 @@ var (
 	errWorkspaceConflict    = errors.New("record changed or no longer available")
 	errWorkspaceInput       = errors.New("invalid workspace data")
 	errRoomFull             = errors.New("room has no free bed")
+	errRoomsHaveGuests      = errors.New("rooms to drop have guests")
 	errFamilyPassRequired   = errors.New("family pass required")
 	errFamilyWeddingExpired = errors.New("wedding date is outside access period")
 )
