@@ -70,20 +70,23 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	}
 	old, legacy, admin, applicant, other, local, paused, reconsider := newUser("old", true), newUser("legacy", true), newUser("admin", true), newUser("applicant", true), newUser("other", true), newUser("local", false), newUser("paused", true), newUser("reconsider", true)
 	exec("INSERT INTO professional_pilot_requests(account_id,business_name,wedding_volume) VALUES ($1,'Old agency','6-15'),($2,'Legacy agency','1-5')", old.id, legacy.id)
-	before := id("SELECT row_to_json(r)::text FROM professional_pilot_requests r WHERE account_id=$1", old.id)
+	before := id("SELECT (to_jsonb(r)-'phone')::text FROM professional_pilot_requests r WHERE account_id=$1", old.id)
 	exec("UPDATE workspace_sessions SET admin_email=$2 WHERE account_id=$1", admin.id, admin.email)
 	store, err := openWorkspace(ctx, connection)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if count("SELECT max(version) FROM workspace_migrations") != 70 {
+	if count("SELECT max(version) FROM workspace_migrations") != 71 {
 		t.Fatal("expected v55")
 	}
 	if err := store.migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if id("SELECT row_to_json(r)::text FROM professional_pilot_requests r WHERE account_id=$1", old.id) != before ||
+	if count("SELECT count(*) FROM professional_pilot_requests WHERE phone<>''") != 0 {
+		t.Fatal("an earlier request has a phone number")
+	}
+	if id("SELECT (to_jsonb(r)-'phone')::text FROM professional_pilot_requests r WHERE account_id=$1", old.id) != before ||
 		count("SELECT count(*) FROM professional_pilot_mail") != 0 || count("SELECT count(*) FROM professional_pilot_decisions") != 0 {
 		t.Fatal("migration altered requests or backfilled emails")
 	}

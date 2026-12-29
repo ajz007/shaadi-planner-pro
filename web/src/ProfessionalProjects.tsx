@@ -4,11 +4,12 @@ import { useWorkspaceData } from './WorkspaceData'
 import { PlannerVideoLink } from './PlannerVideoLink'
 import './professional-projects.css'
 import { ProfessionalCreditCheckout } from './ProfessionalCreditCheckout'
+import { ProfessionalPhone } from './ProfessionalPhone'
 import type { ProfessionalTemplateSummary } from './ProfessionalTemplates'
 
 export type ProfessionalWedding = {
   id: string; name: string; date: string; timeZone: string; role: 'owner' | 'co-organizer'
-  exportOnly?: boolean; accessEndsAt?: string; assignedStaff?: string[]
+  exportOnly?: boolean; accessEndsAt?: string; assignedStaff?: string[]; clientPhone?: string
 }
 export type ProfessionalCredits = {
   available: number; used: number; revoked: number
@@ -49,6 +50,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
   const [dateFilter, setDateFilter] = useState<DateFilter>('all')
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
+  const [clientPhone, setClientPhone] = useState('')
   const [date, setDate] = useState('')
   const [zone, setZone] = useState(() => {
     const detected = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -102,13 +104,13 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
     // consume two passes for the same submit.
     creationKey.current ||= crypto.randomUUID()
     if (templateId && !selectedTemplate) return
-    const payload = { name, date, timeZone: zone.trim(), creationKey: creationKey.current, useFamilyPass: confirmPass && !useCredit,
+    const payload = { name, clientPhone, date, timeZone: zone.trim(), creationKey: creationKey.current, useFamilyPass: confirmPass && !useCredit,
       ...(useCredit ? { useProfessionalCredit: confirmPass } : {}),
       ...(selectedTemplate ? { templateId: selectedTemplate.id, templateRevision: selectedTemplate.revision } : {}) }
     void mutate(async () => {
       await workspaceRequest<{ id: string }>(projectRoot(organizationId), payload)
       creationKey.current = ''
-      setName(''); setDate(''); setConfirmPass(false); setCreating(false); setTemplateId('')
+      setName(''); setClientPhone(''); setDate(''); setConfirmPass(false); setCreating(false); setTemplateId('')
     }, 'Wedding project created.')
   }
 
@@ -153,6 +155,8 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
         <>No unused Family Pass is available. <a href={'mailto:' + supportEmail + '?subject=' + encodeURIComponent('Professional pilot wedding pass')}>Contact pilot support</a> about a pass before creating a wedding.</>}</p>}
       <form onSubmit={create}>
         <label className="focus-field">Wedding / client name<input required disabled={busy} maxLength={120} value={name} onChange={event => setName(event.target.value)} /></label>
+        <label className="focus-field">Client phone (optional)<input type="tel" maxLength={40} disabled={busy} value={clientPhone} placeholder="+91 98XXX XXXXX" onChange={event => setClientPhone(event.target.value)} /></label>
+        <p className="professional-help">Only you see the client’s number. Your staff don’t.</p>
         <div className="professional-project-fields">
           <label className="focus-field">Wedding date<input type="date" required disabled={busy} value={date} onChange={event => setDate(event.target.value)} /></label>
           <label className="focus-field">Venue time zone<input required disabled={busy} value={zone} onChange={event => setZone(event.target.value)} placeholder="Asia/Kolkata" /></label>
@@ -224,6 +228,8 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
                 <a className="package-button" href={links.wedding + encodeURIComponent(item.id)}>Open wedding →</a>}
             </div>
             {owner && <div className="professional-project-team">
+              <h4>Client phone</h4>
+              <ProfessionalPhone name={item.name} phone={item.clientPhone} path={projectRoot(organizationId) + '/' + encodeURIComponent(item.id) + '/client-phone'} busy={busy} mutate={mutate} />
               <h4>Assigned staff ({assigned.length})</h4>
               {assigned.length === 0 ? <p className={!item.exportOnly && staff.length > 0 && item.date >= today ? 'professional-unassigned' : undefined}>No staff assigned.</p> : <ul className="professional-team-list">{assigned.map(id => {
                 const member = staff.find(person => person.accountId === id)

@@ -102,7 +102,9 @@ function createAgency() {
     sample.records.set('call-sheets', [])
     return { ...sample, couple: client.couple, isNew }
   })
-  const staff = [{ accountId: 'ananya', name: ananya }, { accountId: 'kabir', name: kabir }]
+  let agencyPhone = phone(90)
+  const staff = [{ accountId: 'ananya', name: ananya, phone: phone(91) }, { accountId: 'kabir', name: kabir, phone: phone(92) }]
+  const clientPhones: Record<string, string> = Object.fromEntries(clients.map((client, index) => [client.id, phone(95 + index)]))
   const assigned: Record<string, string[]> = { 'aarav-meera': ['ananya', 'kabir'], 'rohan-nisha': ['kabir'], 'ishaan-kavya': ['ananya'] }
   const first = weddings[0].plan
   const milestone = (title: string, label: string, showDue = true) => ({ taskId: first.tasks.find(task => task.title === title)!.id, label, showDue })
@@ -199,8 +201,8 @@ function createAgency() {
   function organization(role: DemoRole) {
     const owner = role === 'owner'
     return {
-      organization: { ...agency, role }, staff: owner ? staff : [], invitations: [], passRequired: true, passAvailable: false,
-      weddings: visible(role).map(({ plan: { wedding: { id, name, date } } }) => ({ id, name, date, timeZone: zone, role: owner ? 'owner' : 'co-organizer', ...(owner && { assignedStaff: [...assigned[id]] }) })),
+      organization: { ...agency, role, phone: agencyPhone }, staff: owner ? staff : [], invitations: [], passRequired: true, passAvailable: false,
+      weddings: visible(role).map(({ plan: { wedding: { id, name, date } } }) => ({ id, name, date, timeZone: zone, role: owner ? 'owner' : 'co-organizer', ...(owner && { assignedStaff: [...assigned[id]], clientPhone: clientPhones[id] }) })),
       ...(owner && {
         brand, activation: { hasGuests: true, hasPublishedPortal: true },
         templates: templates.map(({ id, name, revision, contents }) => ({ id, name, revision, functionCount: contents.functions.length, taskCount: contents.tasks.length })),
@@ -320,8 +322,16 @@ function createAgency() {
         logoUrl: body.removeLogo ? '' : body.logo ? 'data:image/png;base64,' + body.logo : brand.logoUrl }
       return brand
     }
+    if (area === 'phone' && body) { agencyPhone = String(body.phone).trim(); return null }
+    if (area === 'staff' && parts[1] === 'phone' && body) {
+      const member = staff.find(item => item.accountId === parts[0])
+      if (!member) throw missing()
+      member.phone = String(body.phone).trim()
+      return null
+    }
     if (area === 'weddings' && parts.length) {
       const [weddingId, kind, member, verb] = parts
+      if (kind === 'client-phone' && body) { wedding(weddingId); clientPhones[weddingId] = String(body.phone).trim(); return null }
       if (kind === 'client-portal') return clientPortal(weddingId, parts.slice(2).join('/'), body)
       if (kind === 'template-draft') {
         const { plan } = wedding(weddingId), offset = (date: string) => Math.round((Date.parse(date.slice(0, 10)) - Date.parse(plan.wedding.date)) / day)

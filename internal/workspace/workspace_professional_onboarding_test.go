@@ -82,7 +82,7 @@ func TestProfessionalOnboarding(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if count("SELECT max(version) FROM workspace_migrations") != 70 {
+	if count("SELECT max(version) FROM workspace_migrations") != 71 {
 		t.Fatal("expected v55")
 	}
 	if err := store.migrate(ctx); err != nil {
@@ -222,6 +222,17 @@ func TestProfessionalOnboarding(t *testing.T) {
 	if updated == nil || updated.BusinessName != "Updated company" || !updated.SubmittedAt.Equal(first.SubmittedAt) {
 		t.Fatal("request update was not idempotent")
 	}
+	// The phone is optional, and an earlier page that doesn't send it keeps the saved one.
+	withPhone := func(field string) string {
+		return `{"businessName":"Updated company","weddingVolume":"16-30",` + field + `"contactConsent":true}`
+	}
+	for _, step := range []struct{ field, want string }{{`"phone":" +91 98765 43210 ",`, "+91 98765 43210"}, {"", "+91 98765 43210"}, {`"phone":"",`, ""}} {
+		post(enabled, path, withPhone(step.field), applicant, 200)
+		if got := home(enabled, applicant).PilotRequest; got == nil || got.Phone != step.want {
+			t.Fatalf("after %q the request has %+v", step.field, got)
+		}
+	}
+	post(enabled, path, withPhone(`"phone":"`+strings.Repeat("9", 41)+`",`), applicant, 422)
 	post(enabled, root+"/organizations", `{"name":"Cannot create"}`, applicant, 403)
 	if count("SELECT count(*) FROM professional_organizations") != 0 || count("SELECT count(*) FROM professional_credit_grants") != 0 {
 		t.Fatal("request secretly granted organization or credits")

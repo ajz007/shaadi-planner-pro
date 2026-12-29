@@ -20,6 +20,8 @@ type professionalWedding struct {
 	ExportOnly    bool       `json:"exportOnly,omitempty"`
 	AccessEndsAt  *time.Time `json:"accessEndsAt,omitempty"`
 	AssignedStaff []string   `json:"assignedStaff,omitempty"`
+	// The client's number, for the agency's owner only.
+	ClientPhone string `json:"clientPhone,omitempty"`
 }
 
 func (a *workspaceHTTP) professionalPassAvailable(ctx context.Context, actor string) (bool, error) {
@@ -38,8 +40,9 @@ func (a *workspaceHTTP) professionalWeddingPortfolio(ctx context.Context, org, a
 	// ownership or an explicitly granted, current agency assignment. Use the
 	// same access/retention window as the existing My weddings list.
 	projects, err := queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalWedding) error {
-		return row.Scan(&item.ID, &item.Name, &item.Date, &item.TimeZone, &item.Role, &item.ExportOnly, &item.AccessEndsAt)
-	}, `SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, wa.revoked_at IS NOT NULL, wa.delete_at
+		return row.Scan(&item.ID, &item.Name, &item.Date, &item.TimeZone, &item.Role, &item.ExportOnly, &item.AccessEndsAt, &item.ClientPhone)
+	}, `SELECT w.id, w.name, w.wedding_date::text, w.time_zone, m.role, wa.revoked_at IS NOT NULL, wa.delete_at,
+		CASE WHEN o.owner_account_id=$2 THEN p.client_phone ELSE '' END
 		FROM professional_organization_weddings p
 		JOIN professional_organizations o ON o.id=p.organization_id
 		JOIN weddings w ON w.id=p.wedding_id
@@ -85,6 +88,7 @@ func (a *workspaceHTTP) createProfessionalWedding(w http.ResponseWriter, r *http
 	}
 	var input struct {
 		Name, Date, TimeZone, CreationKey string
+		ClientPhone                       string
 		UseFamilyPass                     bool
 		UseProfessionalCredit             bool
 		TemplateID                        string
@@ -109,6 +113,10 @@ func (a *workspaceHTTP) createProfessionalWedding(w http.ResponseWriter, r *http
 		(input.TemplateID != "" && (!workspaceUUID.MatchString(input.TemplateID) || input.TemplateRevision < 1)) ||
 		(input.TemplateID == "" && input.TemplateRevision != 0) {
 		workspaceFailure(w, errWorkspaceInput)
+		return
+	}
+	clientPhone, ok := professionalPhone(w, input.ClientPhone)
+	if !ok {
 		return
 	}
 	ctx := r.Context()
@@ -173,7 +181,7 @@ func (a *workspaceHTTP) createProfessionalWedding(w http.ResponseWriter, r *http
 	}
 	if err == nil {
 		_, err = tx.ExecContext(ctx, `INSERT INTO professional_organization_weddings
-			(organization_id, wedding_id, creation_key) VALUES ($1,$2,$3)`, org, wedding, input.CreationKey)
+			(organization_id, wedding_id, creation_key, client_phone) VALUES ($1,$2,$3,$4)`, org, wedding, input.CreationKey, clientPhone)
 	}
 	if err == nil && input.TemplateID != "" {
 		err = applyProfessionalTemplate(ctx, tx, wedding, input.Date, location, template)

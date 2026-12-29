@@ -15,6 +15,8 @@ type professionalOrganization struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Role string `json:"role"`
+	// Left out when there is none.
+	Phone string `json:"phone,omitempty"`
 	// The account's own late and newly assigned tasks across the agency's weddings.
 	Late int `json:"late,omitempty"`
 	New  int `json:"new,omitempty"`
@@ -24,12 +26,14 @@ type professionalInvite struct {
 	ID        string     `json:"id"`
 	Name      string     `json:"name"`
 	Email     string     `json:"email,omitempty"`
+	Phone     string     `json:"phone,omitempty"`
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 }
 
 type professionalStaff struct {
 	AccountID string `json:"accountId"`
 	Name      string `json:"name"`
+	Phone     string `json:"phone,omitempty"`
 }
 
 type professionalHome struct {
@@ -123,6 +127,9 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/workspace/professional/organizations", guard(a.createProfessionalOrganization))
 	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}", guard(a.professionalDetail))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/free-wedding", guard(a.claimFreeWedding))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/phone", guard(a.saveProfessionalPhone("organization", saveOrganizationPhone)))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/staff/{member}/phone", guard(a.saveProfessionalPhone("member", saveStaffPhone)))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/weddings/{project}/client-phone", guard(a.saveProfessionalPhone("project", saveClientPhone)))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/brand", guard(a.saveProfessionalBrand))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/invitations", guard(a.inviteProfessionalStaff))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/invitations/{invite}/revoke", guard(a.revokeProfessionalInvite))
@@ -214,12 +221,16 @@ func (a *workspaceHTTP) createProfessionalOrganization(w http.ResponseWriter, r 
 		httpx.Fail(w, http.StatusForbidden, "Creating an agency is available to approved pilot accounts.")
 		return
 	}
-	var input struct{ Name string }
+	var input struct{ Name, Phone string }
 	if !httpx.ReadJSON(w, r, &input) {
 		return
 	}
 	if !validLabel(input.Name, 120) {
 		workspaceFailure(w, errWorkspaceInput)
+		return
+	}
+	phone, ok := professionalPhone(w, input.Phone)
+	if !ok {
 		return
 	}
 	// Retries or double-clicks with the same name return the same organization.
@@ -239,9 +250,9 @@ func (a *workspaceHTTP) createProfessionalOrganization(w http.ResponseWriter, r 
 		err = tx.QueryRowContext(ctx, `SELECT NOT EXISTS (SELECT 1 FROM professional_organizations WHERE owner_account_id = $1)`, actor).Scan(&first)
 	}
 	if err == nil {
-		err = scanWorkspace(tx.QueryRowContext(ctx, `INSERT INTO professional_organizations (owner_account_id, name)
-			VALUES ($1, $2) ON CONFLICT (owner_account_id, (lower(name))) DO UPDATE SET name = professional_organizations.name
-			RETURNING id, name`, actor, strings.TrimSpace(input.Name)), &item.ID, &item.Name)
+		err = scanWorkspace(tx.QueryRowContext(ctx, `INSERT INTO professional_organizations (owner_account_id, name, phone)
+			VALUES ($1, $2, $3) ON CONFLICT (owner_account_id, (lower(name))) DO UPDATE SET name = professional_organizations.name
+			RETURNING id, name, phone`, actor, strings.TrimSpace(input.Name), phone), &item.ID, &item.Name, &item.Phone)
 	}
 	if err == nil && first && a.professionalCreditMode != "" {
 		// A planner's first client wedding is free.
@@ -266,10 +277,10 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 	ctx := r.Context()
 	result := professionalDetail{Staff: []professionalStaff{}, Invitations: []professionalInvite{}, Weddings: []professionalWedding{}}
 	err := scanWorkspace(a.store.db.QueryRowContext(ctx, `SELECT o.id, o.name,
-		CASE WHEN o.owner_account_id = $2 THEN 'owner' ELSE 'staff' END
+		CASE WHEN o.owner_account_id = $2 THEN 'owner' ELSE 'staff' END, o.phone
 		FROM professional_organizations o WHERE o.id = $1 AND (o.owner_account_id = $2 OR EXISTS (
 			SELECT 1 FROM professional_organization_staff s WHERE s.organization_id = o.id AND s.account_id = $2
-		))`, org, actor), &result.Organization.ID, &result.Organization.Name, &result.Organization.Role)
+		))`, org, actor), &result.Organization.ID, &result.Organization.Name, &result.Organization.Role, &result.Organization.Phone)
 	if err != nil {
 		workspaceFailure(w, err)
 		return
@@ -279,15 +290,15 @@ func (a *workspaceHTTP) professionalDetail(w http.ResponseWriter, r *http.Reques
 	// Expired invitations stay on the owner's list, so they can be renewed or withdrawn.
 	if result.Organization.Role == "owner" {
 		result.Staff, err = queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalStaff) error {
-			return row.Scan(&item.AccountID, &item.Name)
-		}, `SELECT s.account_id, a.display_name FROM professional_organization_staff s
+			return row.Scan(&item.AccountID, &item.Name, &item.Phone)
+		}, `SELECT s.account_id, a.display_name, s.phone FROM professional_organization_staff s
 			JOIN professional_organizations o ON o.id = s.organization_id
 			JOIN workspace_accounts a ON a.id = s.account_id
 			WHERE o.id = $1 AND o.owner_account_id = $2 ORDER BY a.display_name, s.account_id`, org, actor)
 		if err == nil {
 			result.Invitations, err = queryWorkspace(ctx, a.store.db, func(row *sql.Rows, item *professionalInvite) error {
-				return row.Scan(&item.ID, &item.Name, &item.Email, &item.ExpiresAt)
-			}, `SELECT i.id, o.name, i.email, i.expires_at FROM professional_organization_invites i
+				return row.Scan(&item.ID, &item.Name, &item.Email, &item.ExpiresAt, &item.Phone)
+			}, `SELECT i.id, o.name, i.email, i.expires_at, i.phone FROM professional_organization_invites i
 				JOIN professional_organizations o ON o.id = i.organization_id
 				WHERE o.id = $1 AND o.owner_account_id = $2 AND i.state = 'pending'
 				ORDER BY i.email`, org, actor)
@@ -339,13 +350,17 @@ func (a *workspaceHTTP) inviteProfessionalStaff(w http.ResponseWriter, r *http.R
 		workspaceFailure(w, errWorkspaceNotFound)
 		return
 	}
-	var input struct{ Email string }
+	var input struct{ Email, Phone string }
 	if !httpx.ReadJSON(w, r, &input) {
 		return
 	}
 	email := professionalEmail(input.Email)
 	if email == "" {
 		workspaceFailure(w, errWorkspaceInput)
+		return
+	}
+	phone, ok := professionalPhone(w, input.Phone)
+	if !ok {
 		return
 	}
 	ctx := r.Context()
@@ -373,12 +388,14 @@ func (a *workspaceHTTP) inviteProfessionalStaff(w http.ResponseWriter, r *http.R
 		return
 	}
 	// Reinviting restores an expired/revoked invite; the same email can only
-	// have one outstanding invite per organization.
+	// have one outstanding invite per organization. Renewing one sends no phone,
+	// which keeps the number it had; a withdrawn or used invite starts again.
 	var id string
-	err = scanWorkspace(tx.QueryRowContext(ctx, `INSERT INTO professional_organization_invites (organization_id, email, expires_at)
-		VALUES ($1, $2, now() + interval '7 days') ON CONFLICT (organization_id, email)
-		DO UPDATE SET state = 'pending', expires_at = EXCLUDED.expires_at, created_at = now()
-		RETURNING id`, org, email), &id)
+	err = scanWorkspace(tx.QueryRowContext(ctx, `INSERT INTO professional_organization_invites AS i (organization_id, email, expires_at, phone)
+		VALUES ($1, $2, now() + interval '7 days', $3) ON CONFLICT (organization_id, email)
+		DO UPDATE SET state = 'pending', expires_at = EXCLUDED.expires_at, created_at = now(),
+			phone = CASE WHEN EXCLUDED.phone = '' AND i.state = 'pending' THEN i.phone ELSE EXCLUDED.phone END
+		RETURNING id`, org, email, phone), &id)
 	if err == nil {
 		err = tx.Commit()
 	}
@@ -418,14 +435,14 @@ func (a *workspaceHTTP) acceptProfessionalInvite(w http.ResponseWriter, r *http.
 		workspaceFailure(w, errWorkspaceConflict)
 		return
 	}
-	var consumed string
+	var phone string
 	err = scanWorkspace(tx.QueryRowContext(ctx, `UPDATE professional_organization_invites i SET state = 'accepted'
 		FROM workspace_accounts a WHERE i.id = $1 AND i.organization_id = $2 AND a.id = $3
 		AND i.email = lower(btrim(a.google_email)) AND a.identity_subject LIKE $4
-		AND i.state = 'pending' AND i.expires_at > now() RETURNING i.id`, invite, org, actor, googleSubjectPrefix+"%"), &consumed)
+		AND i.state = 'pending' AND i.expires_at > now() RETURNING i.phone`, invite, org, actor, googleSubjectPrefix+"%"), &phone)
 	if err == nil {
-		_, err = tx.ExecContext(ctx, `INSERT INTO professional_organization_staff (organization_id, account_id)
-			VALUES ($1, $2) ON CONFLICT DO NOTHING`, org, actor)
+		_, err = tx.ExecContext(ctx, `INSERT INTO professional_organization_staff (organization_id, account_id, phone)
+			VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, org, actor, phone)
 	}
 	if err == nil {
 		err = tx.Commit()
@@ -460,7 +477,7 @@ func (a *workspaceHTTP) removeProfessionalStaff(w http.ResponseWriter, r *http.R
 		WHERE organization_id = $1 AND account_id = $2 RETURNING account_id`, member)
 }
 
-func (a *workspaceHTTP) professionalOwnerWrite(w http.ResponseWriter, r *http.Request, actor, org, query, target string) {
+func (a *workspaceHTTP) professionalOwnerWrite(w http.ResponseWriter, r *http.Request, actor, org, query, target string, values ...any) {
 	ctx := r.Context()
 	tx, err := a.store.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -473,7 +490,7 @@ func (a *workspaceHTTP) professionalOwnerWrite(w http.ResponseWriter, r *http.Re
 		return
 	}
 	var id string
-	err = scanWorkspace(tx.QueryRowContext(ctx, query, org, target), &id)
+	err = scanWorkspace(tx.QueryRowContext(ctx, query, append([]any{org, target}, values...)...), &id)
 	if err == nil {
 		err = tx.Commit()
 	}
