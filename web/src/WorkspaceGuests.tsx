@@ -66,6 +66,14 @@ export function localDay(zone: string) {
 
 const travelFields = ['arrivalDate', 'arrivalTime', 'arrivalMode', 'transportRequired', 'stayRequired', 'departureDate'] as const
 
+// Points at the departure date itself when it falls before the arrival date.
+function checkStayDates(form: HTMLFormElement) {
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement
+  const arrival = field('arrivalDate').value, departure = field('departureDate')
+  departure.setCustomValidity(arrival && departure.value && departure.value < arrival
+    ? 'The departure date is before the arrival date. Choose ' + shownDate(arrival) + ' or later.' : '')
+}
+
 // Whether a guest's room and pickup are settled, without opening anything.
 function GuestArrangements({ guest }: { guest: Guest }) {
   const row = (label: string, section: string, required: string, missing: string) => {
@@ -365,6 +373,10 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       // The browser cannot show what is wrong with a field inside a closed section.
       const section = (event.target as HTMLElement).closest('details')
       if (section) section.open = true
+    }} onChange={event => {
+      checkStayDates(event.currentTarget)
+      // A failed save's message is about what was there before this change.
+      setError('')
     }} onSubmit={event => void save(event)}>
       <h3 ref={heading} tabIndex={-1}>{current ? 'Edit ' + current.name : 'Add guest'}</h3>
       <fieldset className="workspace-fields focus-form-grid" disabled={busy}>

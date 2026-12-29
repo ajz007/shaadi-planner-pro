@@ -209,16 +209,22 @@ func (a *workspaceHTTP) saveGuest(w http.ResponseWriter, r *http.Request, actor 
 		}
 		phone = value
 	}
+	arrival := strings.TrimSpace(input.ArrivalDate)
+	if !validGuestDate(arrival) {
+		httpx.Fail(w, http.StatusUnprocessableEntity, "Check the arrival date. It isn’t a valid date.")
+		return
+	}
 	var departure any
 	if input.DepartureDate != nil {
 		value := strings.TrimSpace(*input.DepartureDate)
-		if value != "" {
-			day, err := time.Parse(time.DateOnly, value)
-			arrival := strings.TrimSpace(input.ArrivalDate)
-			if err != nil || day.Format(time.DateOnly) != value || (arrival != "" && value < arrival) {
-				workspaceFailure(w, errWorkspaceInput)
-				return
-			}
+		if !validGuestDate(value) {
+			httpx.Fail(w, http.StatusUnprocessableEntity, "Check the departure date. It isn’t a valid date.")
+			return
+		}
+		// Dates as YYYY-MM-DD compare in order.
+		if value != "" && arrival != "" && value < arrival {
+			httpx.Fail(w, http.StatusUnprocessableEntity, "The departure date is before the arrival date. Choose a departure date on or after the arrival date.")
+			return
 		}
 		departure = value
 	}
@@ -344,6 +350,15 @@ func (a *workspaceHTTP) plannerRoomLinks(ctx context.Context, wedding string, li
 		broughtIn[id] = true
 	}
 	return broughtIn, nil
+}
+
+// validGuestDate allows no date, or a real day written YYYY-MM-DD.
+func validGuestDate(value string) bool {
+	if value == "" {
+		return true
+	}
+	day, err := time.Parse(time.DateOnly, value)
+	return err == nil && day.Format(time.DateOnly) == value
 }
 
 // validGuestPhone accepts a mobile number as people write it, including

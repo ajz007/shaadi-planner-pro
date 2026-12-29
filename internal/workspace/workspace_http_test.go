@@ -841,6 +841,16 @@ func testPrivateWorkspaceHTTP(t *testing.T, origin string) {
 		update := `{"name":"Rajiv Sharma","household":"Sharma Family","side":"Groom","rsvp":"Confirmed","arrivalDate":"2027-02-14","arrivalTime":"11:37","arrivalMode":"Flight","transportRequired":"Yes","revision":1}`
 		request("POST", path+"/guests/"+guestID, update, origin, brotherSession, 404)
 		request("GET", path+"/guests", "", "", brotherSession, 404)
+		for dates, message := range map[string]string{
+			`"departureDate":"2027-02-13"`: "The departure date is before the arrival date.",
+			`"departureDate":"2027-02-30"`: "Check the departure date.",
+			`"arrivalDate":"20270-02-14"`:  "Check the arrival date.",
+		} {
+			body := strings.TrimSuffix(update, "}") + "," + dates + "}"
+			if rec := request("POST", path+"/guests/"+guestID, body, origin, owner, 422); !strings.Contains(rec.Body.String(), message) {
+				t.Fatalf("%s should say %q: %s", dates, message, rec.Body)
+			}
+		}
 		request("POST", path+"/guests/"+guestID, update, origin, owner, 200)
 		request("POST", path+"/guests/"+guestID, update, origin, owner, 409)
 		changed := pickupList()[0]
