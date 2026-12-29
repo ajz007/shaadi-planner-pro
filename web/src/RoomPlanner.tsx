@@ -353,15 +353,6 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     })
   }
 
-  const warningsOf = new Map(rooms.map(room => [room.id, roomWarnings(room, byId, rules)]))
-  const spare = (room: Room) => Math.max(0, room.beds - room.guests.length)
-  const toCheck = rooms.filter(room => warningsOf.get(room.id)!.length)
-  const inView = (room: Room) => view === 'free' ? spare(room) > 0 : view !== 'check' || warningsOf.get(room.id)!.length > 0
-  const views = ([['', 'All rooms', rooms.length], ['free', 'With free beds', rooms.filter(spare).length], ['check', 'To check', toCheck.length]] as const)
-    .filter(([value, , count]) => !value || count > 0 || value === view)
-  const firstCheckIn = [...staying.map(guest => guest.arrivalDate ?? ''), ...hotels.map(hotel => hotel.checkIn)].filter(Boolean).sort()[0] ?? ''
-  const undated = staying.filter(guest => !guest.arrivalDate).length
-
   // Hotels whose rooms the two sides divide, and what each side has and uses in them.
   const inHotels = rooms.length - planned.length
   const split = hotels.filter(hotel => hotel.brideRooms != null).map(hotel => {
@@ -372,6 +363,15 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const sideTotals = (['bride', 'groom'] as const).map(side => ({ side, rooms: sum(hotel => hotel[side].rooms), used: sum(hotel => hotel[side].used) }))
   const unclear = sum(hotel => hotel.unclear), unsplit = inHotels - sum(hotel => hotel.total)
   const sideUse = ({ rooms, used }: SideRooms) => used + ' in use, ' + (used > rooms ? used - rooms + ' too many' : rooms - used + ' free')
+
+  const warningsOf = new Map(rooms.map(room => [room.id, roomWarnings(room, byId, rules)]))
+  const spare = (room: Room) => Math.max(0, room.beds - room.guests.length)
+  const toCheck = rooms.filter(room => warningsOf.get(room.id)!.length)
+  const inView = (room: Room) => view === 'free' ? spare(room) > 0 : view !== 'check' || warningsOf.get(room.id)!.length > 0
+  const views = ([['', 'All rooms', rooms.length], ['free', 'With free beds', rooms.filter(spare).length], ['check', 'To check', toCheck.length]] as const)
+    .filter(([value, , count]) => !value || count > 0 || value === view)
+  const firstCheckIn = [...staying.map(guest => guest.arrivalDate ?? ''), ...hotels.map(hotel => hotel.checkIn)].filter(Boolean).sort()[0] ?? ''
+  const undated = staying.filter(guest => !guest.arrivalDate).length
 
   const roomCard = (room: Room) => {
     const warnings = warningsOf.get(room.id)!, editing = editingRoom === room.id
