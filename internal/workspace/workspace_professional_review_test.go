@@ -94,6 +94,7 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	const root = "/api/workspace/professional"
 	app := &workspaceHTTP{store: store, origin: origin, professionalPilot: true, professionalOnboarding: true, professionalPilotNotifications: true,
 		professionalCreators: legacy.email, login: analyticsTestLogin{testWorkspaceLogin{prefix: googleSubjectPrefix + "review-login-"}}, adminEmail: admin.email}
+	app.OfferPlannerKit(func(account string) string { return origin + "/planner-kit/" + account })
 	mux := http.NewServeMux()
 	app.Register(mux)
 	app.RegisterAdmin(mux, nil)
@@ -217,11 +218,19 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	if h := home(mux, applicant); !h.CanCreate || h.PilotRequest.Status != "approved" {
 		t.Fatalf("approved applicant %+v", h)
 	}
+	for _, who := range []user{applicant, other, old} {
+		if got, want := home(mux, who).KitLink != "", who.id == applicant.id; got != want {
+			t.Fatalf("Excel download offered to %s: %t", who.email, got)
+		}
+	}
 	approvedVersion := id("SELECT id::text FROM professional_pilot_decisions WHERE account_id=$1", applicant.id)
 	review(mux, applicant, "rejected", approvedVersion, origin, admin, 409)
 	post(mux, root+"/organizations", `{"name":"Approved agency"}`, applicant, 200)
 	// Pausing new onboarding does not revoke prior creators or existing access.
 	post(off, root+"/organizations", `{"name":"Second approved agency"}`, applicant, 200)
+	if home(off, applicant).KitLink != "" || home(mux, applicant).KitLink == "" {
+		t.Fatal("an owner's Excel download needs the shop's files")
+	}
 	if !home(off, legacy).CanCreate || !home(off, applicant).CanCreate {
 		t.Fatal("flag pause revoked creator permission")
 	}

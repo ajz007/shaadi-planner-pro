@@ -61,3 +61,19 @@ func professionalApprovedMessage(origin, name, email string, freeWedding bool, k
 	err = professionalApprovedPage.Execute(&rich, page)
 	return page.Subject, plain.String(), rich.String(), err
 }
+
+// OfferPlannerKit gives planners a private download of the shop's Excel pack, in
+// their approval email and on their agency page. link returns "" for none. Call
+// it once, before serving requests.
+func (a *workspaceHTTP) OfferPlannerKit(link func(account string) string) {
+	if a != nil {
+		a.professionalKitLink = link
+	}
+}
+
+func (a *workspaceHTTP) plannerKit(account string) string {
+	if a.professionalKitLink == nil {
+		return ""
+	}
+	return a.professionalKitLink(account)
+}

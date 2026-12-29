@@ -17,8 +17,7 @@ const maxProfessionalPilotMailAttempts = 3
 
 // Called once before serving requests. No worker exists unless the operator
 // opts in and the existing SES mailer is configured. Queue rows are durable.
-// kitLink returns an approved planner's private Excel download, or "" for none.
-func (a *workspaceHTTP) StartProfessionalPilotNotifications(ctx context.Context, send ProfessionalPilotSender, kitLink func(account string) string) {
+func (a *workspaceHTTP) StartProfessionalPilotNotifications(ctx context.Context, send ProfessionalPilotSender) {
 	if a == nil || !a.professionalPilotNotifications || a.localTest {
 		return
 	}
@@ -27,7 +26,6 @@ func (a *workspaceHTTP) StartProfessionalPilotNotifications(ctx context.Context,
 		return
 	}
 	a.professionalPilotMailWorker = true
-	a.professionalKitLink = kitLink
 	go func() {
 		ticker := time.NewTicker(5 * time.Second)
 		defer ticker.Stop()
@@ -152,12 +150,8 @@ func (a *workspaceHTTP) professionalPilotMessage(item professionalPilotMailItem)
 		subject = "We received your Shaadi Planner Pro pilot request"
 		body = fmt.Sprintf("Thank you for requesting professional pilot access for %s. Your request is saved. Check its review status using your Google account:\n%s\n\nNo payment is needed. If your request is approved, your first client wedding is free.\n", name, workspace)
 	case "applicant_approved":
-		kit := ""
-		if a.professionalKitLink != nil {
-			kit = a.professionalKitLink(item.account)
-		}
 		var err error
-		subject, body, html, err = professionalApprovedMessage(a.origin, name, item.address, a.professionalCreditMode != "", kit)
+		subject, body, html, err = professionalApprovedMessage(a.origin, name, item.address, a.professionalCreditMode != "", a.plannerKit(item.account))
 		if err != nil {
 			// The plain text still has every step, so send that.
 			log.Printf("Professional approval email page: %v", err)

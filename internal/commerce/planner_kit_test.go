@@ -73,6 +73,11 @@ func TestPlannerKitDownload(t *testing.T) {
 	}
 	get(shop.PlannerKitLink(pending), 403)
 	get(shop.PlannerKitLink(rejected), 403)
+	owner := planner("owner")
+	if _, err := db.ExecContext(ctx, "INSERT INTO professional_organizations(owner_account_id,name) VALUES ($1,'Earlier agency')", owner); err != nil {
+		t.Fatal(err)
+	}
+	get(shop.PlannerKitLink(owner), 200)
 	// A link can't be changed to another planner's, or used at another shop.
 	_, signature, _ := strings.Cut(link, ".test/planner-kit/"+approved)
 	get(origin+"/planner-kit/"+pending+signature, 404)
