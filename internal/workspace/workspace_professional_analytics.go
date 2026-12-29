@@ -6,7 +6,7 @@ import (
 )
 
 type professionalApplicationRow struct {
-	AccountID, Email, BusinessName, Volume, Submitted, Updated                       string
+	AccountID, Email, BusinessName, Phone, Volume, Submitted, Updated                string
 	Status, ReviewHistory, AdminNotice, ApplicantReceipt, ApprovedMail, RejectedMail string
 	Version                                                                          int64
 	HasOrganization, Approved, Allowlisted, FreeWeddingGiven                         bool
@@ -96,7 +96,8 @@ func (s *workspaceStore) professionalAnalytics(ctx context.Context, start, end, 
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT r.account_id,COALESCE(a.google_email,''),r.business_name,r.wedding_volume,r.submitted_at,r.updated_at,
+	rows, err := s.db.QueryContext(ctx, `SELECT r.account_id,COALESCE(a.google_email,''),r.business_name,
+		COALESCE(NULLIF(r.phone,''),(SELECT o.phone FROM professional_organizations o WHERE o.owner_account_id=r.account_id AND o.phone<>'' ORDER BY o.created_at,o.id LIMIT 1),''),r.wedding_volume,r.submitted_at,r.updated_at,
 		EXISTS (SELECT 1 FROM professional_organizations o WHERE o.owner_account_id=r.account_id),
 		COALESCE(latest.decision,'pending'),COALESCE(latest.id,0),
 		COALESCE((SELECT string_agg(d.decision || ' · ' || to_char(d.reviewed_at AT TIME ZONE 'Asia/Kolkata','DD Mon YYYY HH24:MI') || ' IST' ||
@@ -120,7 +121,7 @@ func (s *workspaceStore) professionalAnalytics(ctx context.Context, start, end, 
 	for rows.Next() {
 		var row professionalApplicationRow
 		var submitted, updated time.Time
-		if err := rows.Scan(&row.AccountID, &row.Email, &row.BusinessName, &row.Volume, &submitted, &updated, &row.HasOrganization,
+		if err := rows.Scan(&row.AccountID, &row.Email, &row.BusinessName, &row.Phone, &row.Volume, &submitted, &updated, &row.HasOrganization,
 			&row.Status, &row.Version, &row.ReviewHistory, &row.AdminNotice, &row.ApplicantReceipt, &row.ApprovedMail, &row.RejectedMail,
 			&row.FreeWeddingGiven, &row.FreeCredits, &row.FreeCreditsUsed); err != nil {
 			return nil, err

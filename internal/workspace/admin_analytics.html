@@ -179,9 +179,9 @@
       {{if .Applications}}
       <div class="scroll limited-height" role="region" aria-label="Pilot requests" tabindex="0">
         <table>
-          <thead><tr><th scope="col">Business</th><th scope="col" class="text">Verified email</th><th scope="col">Weddings/year</th><th scope="col">Submitted</th><th scope="col">Updated</th><th scope="col">Access</th><th scope="col" class="text">Decision history</th><th scope="col" class="text">Email delivery</th><th scope="col" class="text">Review actions</th></tr></thead>
+          <thead><tr><th scope="col">Business</th><th scope="col" class="text">Verified email</th><th scope="col" class="text">Phone</th><th scope="col">Weddings/year</th><th scope="col">Submitted</th><th scope="col">Updated</th><th scope="col">Access</th><th scope="col" class="text">Decision history</th><th scope="col" class="text">Email delivery</th><th scope="col" class="text">Review actions</th></tr></thead>
           <tbody>{{range .Applications}}
-            <tr><th scope="row">{{.BusinessName}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{end}}</td><td>{{.Volume}}</td><td>{{.Submitted}}</td><td>{{.Updated}}</td>
+            <tr><th scope="row">{{.BusinessName}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{end}}</td><td class="text">{{.Phone}}</td><td>{{.Volume}}</td><td>{{.Submitted}}</td><td>{{.Updated}}</td>
               <td>{{if .HasOrganization}}Organization created{{else if .Approved}}{{if .Allowlisted}}Approved via allowlist{{else}}Approved · awaiting setup{{end}}{{else if eq .Status "rejected"}}Rejected{{else}}Pending review{{end}}{{if .FreeCredits}}<br>Free weddings: {{.FreeCredits}} given, {{.FreeCreditsUsed}} used{{end}}</td>
               <td class="pilot-history">{{if .ReviewHistory}}{{.ReviewHistory}}{{else}}No recorded decision{{end}}</td>
               <td class="pilot-email-state">Admin notice: {{.AdminNotice}}<br>Applicant confirmation: {{.ApplicantReceipt}}<br>Approval: {{.ApprovedMail}}<br>Rejection: {{.RejectedMail}}</td>

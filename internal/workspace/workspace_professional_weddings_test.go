@@ -184,6 +184,31 @@ func TestProfessionalWeddingPortfolio(t *testing.T) {
 	}
 	get(weddings+first, owner, 200)
 	get(weddings+first, staff, 404)
+	clientPhone := func(who user) string {
+		t.Helper()
+		for _, item := range portfolio(path, who).Weddings {
+			if item.ID == first {
+				return item.ClientPhone
+			}
+		}
+		t.Fatal("wedding missing from the portfolio")
+		return ""
+	}
+	if clientPhone(owner) != "" {
+		t.Fatal("a wedding made without a client number has one")
+	}
+	const clientNumber = "+91 98765 43210"
+	post(createPath+"/"+first+"/client-phone", `{"phone":"`+clientNumber+`"}`, owner, 204)
+	post(createPath+"/"+first+"/client-phone", `{"phone":"1"}`, staff, 404)
+	post(otherPath+"/weddings/"+first+"/client-phone", `{"phone":"1"}`, owner, 404)
+	if clientPhone(owner) != clientNumber {
+		t.Fatal("client number was not saved")
+	}
+	post(createPath+"/"+first+"/staff/"+staff.id+"/assign", "{}", owner, 204)
+	if clientPhone(staff) != "" {
+		t.Fatal("staff can see the client's number")
+	}
+	post(createPath+"/"+first+"/staff/"+staff.id+"/remove", "{}", owner, 204)
 	agency := func(server *http.ServeMux, wedding string, who user, want string) {
 		t.Helper()
 		var plan struct{ Wedding weddingSummary }

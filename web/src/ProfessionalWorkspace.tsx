@@ -11,6 +11,8 @@ import { ProfessionalMyWork } from './ProfessionalMyWork'
 import { ProfessionalOperations } from './ProfessionalOperations'
 import { ProfessionalClientAdmin } from './ProfessionalClientAdmin'
 import { ProfessionalVendors } from './ProfessionalVendors'
+import { ProfessionalPhone } from './ProfessionalPhone'
+import { VendorPhone } from './VendorContacts'
 import { ProfessionalTeam } from './ProfessionalTeam'
 import { ProfessionalBrand } from './ProfessionalBrand'
 import type { BrandSettings } from './ProfessionalBrand'
@@ -26,9 +28,9 @@ import { Icon } from './Icons'
 
 type View = 'my-work' | 'dashboard' | 'projects' | 'vendors' | 'templates' | 'clients' | 'team' | 'brand'
 type Session = { accountId?: string; configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
-type Organization = { id: string; name: string; role: 'owner' | 'staff'; late?: number; new?: number }
+type Organization = { id: string; name: string; role: 'owner' | 'staff'; phone?: string; late?: number; new?: number }
 type Invitation = TeamInvitation
-type Staff = { accountId: string; name: string }
+type Staff = { accountId: string; name: string; phone?: string }
 type Home = { canCreate: boolean; organizations: Organization[]; invitations: Invitation[]; pilotRequest?: ProfessionalPilotRequest }
 type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[]; weddings: ProfessionalWedding[]; passRequired: boolean; passAvailable: boolean; credits?: ProfessionalCredits; templates?: ProfessionalTemplateSummary[]; activation?: ProfessionalActivation; brand?: BrandSettings }
 
@@ -86,6 +88,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
   // Which organization "New wedding" was chosen in, so its form never opens in another one.
   const [createRequest, setCreateRequest] = useState({ organization: '', count: 0 })
   const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
@@ -151,19 +154,23 @@ function AgencyWorkspace({ session }: { session?: Session }) {
   function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     void mutate(async () => {
-      const organization = await workspaceRequest<Organization>(root + '/organizations', { name })
-      setName('')
+      const organization = await workspaceRequest<Organization>(root + '/organizations', { name, phone })
+      setName(''); setPhone('')
       setSelected(organization.id)
     }, 'Organization ready.')
   }
 
   useEffect(() => {
-    if (session?.professionalOnboarding && home?.canCreate && home.pilotRequest && home.organizations.length === 0)
+    if (session?.professionalOnboarding && home?.canCreate && home.pilotRequest && home.organizations.length === 0) {
       setName(current => current || home.pilotRequest!.businessName)
+      setPhone(current => current || home.pilotRequest!.phone || '')
+    }
   }, [session?.professionalOnboarding, home])
 
+  const phoneField = <label className="focus-field">Business phone (optional)<input type="tel" maxLength={40} value={phone} placeholder="+91 98XXX XXXXX" onChange={event => setPhone(event.target.value)} /></label>
   const createForm = <form onSubmit={create}>
     <label className="focus-field">Business name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} /></label>
+    {phoneField}
     <button type="submit" disabled={busy || !name.trim()}>Create organization</button>
   </form>
 
@@ -258,6 +265,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
               <p>Create an organization for your team and clients. Your existing personal weddings stay separate.</p>
               <form onSubmit={create}>
                 <label className="focus-field">Business or agency name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} placeholder="Your wedding planning business" /></label>
+                {phoneField}
                 <button type="submit" disabled={busy || !name.trim()}>{busy ? 'Creating organization…' : 'Create organization'}</button>
               </form>
               <p className="professional-help">Next you can invite your team and create a client wedding. Your first one is free: the credit is added when you create your organization.</p>
@@ -268,7 +276,9 @@ function AgencyWorkspace({ session }: { session?: Session }) {
             {home.organizations.length > 1 && switcher}</section>}
           {opened && home.organizations.some(org => org.id === opened.organization.id) && <>
             <section className="focus-card professional-org-heading">
-              <div><h2>{opened.organization.name}</h2><p>{isOwner ? 'Owner' : 'Staff member'}</p></div>
+              <div><h2>{opened.organization.name}</h2><p>{isOwner ? 'Owner' : 'Staff member'}</p>
+                {isOwner ? <ProfessionalPhone key={opened.organization.id} name={opened.organization.name} phone={opened.organization.phone} path={orgPath(opened.organization.id) + '/phone'} busy={busy} mutate={mutate} />
+                  : opened.organization.phone && <VendorPhone name={opened.organization.name} phone={opened.organization.phone} />}</div>
               <div className="focus-actions">
                 {(home.organizations.length > 1 || home.canCreate) && switcher}
                 {isOwner && <button type="button" disabled={busy} onClick={() => { setView('projects'); setCreateRequest(request => ({ organization: opened.organization.id, count: request.count + 1 })) }}><Icon name="add" />New wedding</button>}

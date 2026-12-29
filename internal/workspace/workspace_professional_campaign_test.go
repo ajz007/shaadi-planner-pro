@@ -67,19 +67,22 @@ func TestProfessionalCampaignUpgrade(t *testing.T) {
 	old := newUser("prior", true)
 	exec("INSERT INTO professional_home_visit_days (account_id,day) VALUES ($1,(now() AT TIME ZONE 'Asia/Kolkata')::date-1)", old.id)
 	exec("INSERT INTO professional_pilot_requests(account_id,business_name,wedding_volume) VALUES ($1,'Existing agency','6-15')", old.id)
-	before := id("SELECT row_to_json(p)::text FROM professional_pilot_requests p WHERE account_id=$1", old.id)
+	before := id("SELECT (to_jsonb(p)-'phone')::text FROM professional_pilot_requests p WHERE account_id=$1", old.id)
 	store, err := openWorkspace(ctx, connection)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer store.db.Close()
-	if count("SELECT max(version) FROM workspace_migrations") != 70 {
+	if count("SELECT max(version) FROM workspace_migrations") != 71 {
 		t.Fatal("expected v55")
 	}
 	if err := store.migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if count("SELECT count(*) FROM professional_home_visit_days WHERE account_id=$1", old.id) != 1 || id("SELECT row_to_json(p)::text FROM professional_pilot_requests p WHERE account_id=$1", old.id) != before {
+	if count("SELECT count(*) FROM professional_pilot_requests WHERE phone<>''") != 0 {
+		t.Fatal("an earlier request has a phone number")
+	}
+	if count("SELECT count(*) FROM professional_home_visit_days WHERE account_id=$1", old.id) != 1 || id("SELECT (to_jsonb(p)-'phone')::text FROM professional_pilot_requests p WHERE account_id=$1", old.id) != before {
 		t.Fatal("migration rewrote existing data")
 	}
 	const origin = "https://planner.example.test"

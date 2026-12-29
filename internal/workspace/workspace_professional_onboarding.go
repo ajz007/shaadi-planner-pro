@@ -15,6 +15,7 @@ import (
 type professionalPilotRequest struct {
 	BusinessName  string    `json:"businessName"`
 	WeddingVolume string    `json:"weddingVolume"`
+	Phone         string    `json:"phone,omitempty"`
 	SubmittedAt   time.Time `json:"submittedAt"`
 	UpdatedAt     time.Time `json:"updatedAt"`
 	Status        string    `json:"status,omitempty"`
@@ -32,8 +33,8 @@ func (a *workspaceHTTP) readProfessionalPilotRequest(ctx context.Context, actor 
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 	var request professionalPilotRequest
-	err := a.store.db.QueryRowContext(ctx, `SELECT r.business_name,r.wedding_volume,r.submitted_at,r.updated_at, COALESCE((SELECT d.decision FROM professional_pilot_decisions d WHERE d.account_id=r.account_id ORDER BY d.id DESC LIMIT 1),'pending')
-		FROM professional_pilot_requests r WHERE r.account_id=$1`, actor).Scan(&request.BusinessName, &request.WeddingVolume, &request.SubmittedAt, &request.UpdatedAt, &request.Status)
+	err := a.store.db.QueryRowContext(ctx, `SELECT r.business_name,r.wedding_volume,r.phone,r.submitted_at,r.updated_at, COALESCE((SELECT d.decision FROM professional_pilot_decisions d WHERE d.account_id=r.account_id ORDER BY d.id DESC LIMIT 1),'pending')
+		FROM professional_pilot_requests r WHERE r.account_id=$1`, actor).Scan(&request.BusinessName, &request.WeddingVolume, &request.Phone, &request.SubmittedAt, &request.UpdatedAt, &request.Status)
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			log.Printf("professional pilot request unavailable: %T", err)
@@ -67,7 +68,9 @@ func (a *workspaceHTTP) submitProfessionalPilotRequest(w http.ResponseWriter, r 
 	}
 	var input struct {
 		BusinessName, WeddingVolume string
-		ContactConsent              bool
+		// Leaving it out, as earlier pages do, keeps the saved one.
+		Phone          *string
+		ContactConsent bool
 	}
 	if !httpx.ReadJSON(w, r, &input) {
 		return
@@ -76,6 +79,13 @@ func (a *workspaceHTTP) submitProfessionalPilotRequest(w http.ResponseWriter, r 
 	if !validLabel(name, 120) || !validProfessionalVolume(input.WeddingVolume) || !input.ContactConsent {
 		httpx.Fail(w, http.StatusUnprocessableEntity, "Enter your business name, wedding volume and permission to contact you about this request.")
 		return
+	}
+	if input.Phone != nil {
+		phone, ok := professionalPhone(w, *input.Phone)
+		if !ok {
+			return
+		}
+		input.Phone = &phone
 	}
 	tx, err := a.store.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -86,16 +96,16 @@ func (a *workspaceHTTP) submitProfessionalPilotRequest(w http.ResponseWriter, r 
 	var request professionalPilotRequest
 	// Distinguish an original submission from an edit without relying on
 	// PostgreSQL tuple internals. Only original submissions enqueue mail.
-	err = tx.QueryRowContext(ctx, `INSERT INTO professional_pilot_requests (account_id,business_name,wedding_volume)
-		VALUES ($1,$2,$3) ON CONFLICT(account_id) DO NOTHING
-		RETURNING business_name,wedding_volume,submitted_at,updated_at`, actor, name, input.WeddingVolume).
-		Scan(&request.BusinessName, &request.WeddingVolume, &request.SubmittedAt, &request.UpdatedAt)
+	err = tx.QueryRowContext(ctx, `INSERT INTO professional_pilot_requests (account_id,business_name,wedding_volume,phone)
+		VALUES ($1,$2,$3,COALESCE($4,'')) ON CONFLICT(account_id) DO NOTHING
+		RETURNING business_name,wedding_volume,phone,submitted_at,updated_at`, actor, name, input.WeddingVolume, input.Phone).
+		Scan(&request.BusinessName, &request.WeddingVolume, &request.Phone, &request.SubmittedAt, &request.UpdatedAt)
 	created := err == nil
 	if errors.Is(err, sql.ErrNoRows) {
-		err = tx.QueryRowContext(ctx, `UPDATE professional_pilot_requests SET business_name=$2,wedding_volume=$3,
-		updated_at=CASE WHEN business_name IS DISTINCT FROM $2 OR wedding_volume IS DISTINCT FROM $3 THEN now() ELSE updated_at END
-		WHERE account_id=$1 RETURNING business_name,wedding_volume,submitted_at,updated_at`, actor, name, input.WeddingVolume).
-			Scan(&request.BusinessName, &request.WeddingVolume, &request.SubmittedAt, &request.UpdatedAt)
+		err = tx.QueryRowContext(ctx, `UPDATE professional_pilot_requests SET business_name=$2,wedding_volume=$3,phone=COALESCE($4,phone),
+		updated_at=CASE WHEN business_name IS DISTINCT FROM $2 OR wedding_volume IS DISTINCT FROM $3 OR phone<>COALESCE($4,phone) THEN now() ELSE updated_at END
+		WHERE account_id=$1 RETURNING business_name,wedding_volume,phone,submitted_at,updated_at`, actor, name, input.WeddingVolume, input.Phone).
+			Scan(&request.BusinessName, &request.WeddingVolume, &request.Phone, &request.SubmittedAt, &request.UpdatedAt)
 	}
 	if err == nil {
 		request.Status, _, err = readProfessionalPilotDecision(ctx, tx, actor)

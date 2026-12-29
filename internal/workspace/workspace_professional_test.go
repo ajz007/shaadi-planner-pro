@@ -304,4 +304,47 @@ func TestProfessionalWorkspacePilot(t *testing.T) {
 	if got := get("/api/workspace/weddings", staff, 200).Body.String(); got != staffOriginal {
 		t.Fatal("professionally rejoining changed existing wedding access")
 	}
+
+	// Phone numbers are optional: everything above was saved without one.
+	const number, changed = "+91 98765 43210", "+91 91234 56789"
+	phones := func(user testUser) professionalDetail {
+		t.Helper()
+		var d professionalDetail
+		decode(get(path, user, 200), &d)
+		return d
+	}
+	if d := phones(owner); d.Organization.Phone != "" || d.Staff[0].Phone != "" {
+		t.Fatalf("a number appeared by itself: %+v", d)
+	}
+	post(path+"/phone", `{"phone":" `+number+` "}`, owner, 204)
+	post(path+"/phone", `{"phone":"`+strings.Repeat("9", 41)+`"}`, owner, 422)
+	post(path+"/phone", `{"phone":"1"}`, staff, 404)
+	post(path+"/phone", `{"phone":"1"}`, outsider, 404)
+	post(path+"/staff/"+staff.id+"/phone", `{"phone":"`+number+`"}`, owner, 204)
+	post(path+"/staff/"+staff.id+"/phone", `{"phone":"1"}`, staff, 404)
+	post(path+"/staff/"+outsider.id+"/phone", `{"phone":"1"}`, owner, 404)
+	post(secondPath+"/staff/"+staff.id+"/phone", `{"phone":"1"}`, owner, 404)
+	if d := phones(owner); d.Organization.Phone != number || d.Staff[0].Phone != number {
+		t.Fatalf("numbers were not saved: %+v", d)
+	}
+	// Staff can call the agency, and still don't get the team list.
+	if d := phones(staff); d.Organization.Phone != number || len(d.Staff) != 0 {
+		t.Fatalf("unexpected numbers for staff: %+v", d)
+	}
+	post(path+"/staff/"+staff.id+"/phone", `{"phone":""}`, owner, 204)
+	if d := phones(owner); d.Staff[0].Phone != "" {
+		t.Fatal("a number could not be removed")
+	}
+	// A number given with an invitation survives a renewal and joins with the person.
+	post(path+"/staff/"+staff.id+"/remove", "{}", owner, 204)
+	post(path+"/invitations", `{"email":"`+staff.email+`","phone":"`+strings.Repeat("9", 41)+`"}`, owner, 422)
+	post(path+"/invitations", `{"email":"`+staff.email+`","phone":"`+changed+`"}`, owner, 200)
+	invite = makeInvite(staff)
+	if d := phones(owner); len(d.Invitations) != 1 || d.Invitations[0].Phone != changed {
+		t.Fatalf("renewing lost the number: %+v", d.Invitations)
+	}
+	post(root+"/invitations/"+invite+"/accept", "{}", staff, 200)
+	if d := phones(owner); d.Staff[0].Phone != changed {
+		t.Fatal("joining lost the number")
+	}
 }

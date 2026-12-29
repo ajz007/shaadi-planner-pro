@@ -57,3 +57,7 @@
 .professional-invite-scope dt { flex: 0 0 11rem; color: var(--planner-muted, #52635b); }
 .professional-invite-scope dd { flex: 1 1 14rem; margin: 0; font-weight: 650; }
 .professional-team h3:not(:first-of-type) { margin-top: 1.3rem; }
+
+.professional-phone { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; margin: .3rem 0 .6rem; }
+form.professional-phone { align-items: end; }
+.professional-workspace .professional-phone .focus-field { flex: 1 1 13rem; margin: 0; }

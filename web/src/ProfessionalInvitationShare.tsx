@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export type TeamInvitation = { id: string; name: string; email?: string; expiresAt?: string }
+export type TeamInvitation = { id: string; name: string; email?: string; phone?: string; expiresAt?: string }
 
 export const invitationExpired = (expiresAt?: string) => !!expiresAt && new Date(expiresAt).getTime() <= Date.now()
 
