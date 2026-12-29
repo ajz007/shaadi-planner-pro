@@ -82,6 +82,7 @@ type workspaceHTTP struct {
 	professionalPilot              bool
 	professionalCreators           string
 	professionalOnboarding         bool
+	professionalKitLink            func(account string) string
 	professionalPilotNotifications bool
 	professionalPilotMailWorker    bool
 	// Empty when organization credit redemption is disabled; otherwise test or live.

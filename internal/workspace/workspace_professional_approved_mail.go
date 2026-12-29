@@ -21,15 +21,17 @@ type professionalApprovedStep struct{ Title, Detail string }
 // professionalApprovedMessage tells an approved planner what to do next. The
 // steps name the buttons in ProfessionalWorkspace.tsx and ProfessionalProjects.tsx.
 // Mail apps that don't show HTML get the same details as plain text.
-func professionalApprovedMessage(origin, name, email string, freeWedding bool) (subject, text, html string, err error) {
+// kit is their private Excel download, left out of the email when empty.
+func professionalApprovedMessage(origin, name, email string, freeWedding bool, kit string) (subject, text, html string, err error) {
 	page := struct {
-		Subject, Preview, Name, Free, Workspace, Video, Contact string
-		Steps                                                   []professionalApprovedStep
+		Subject, Preview, Name, Free, Workspace, Kit, Video, Contact string
+		Steps                                                        []professionalApprovedStep
 	}{
 		Subject:   "You’re approved: set up your agency on Shaadi Planner Pro",
 		Preview:   "Sign in, create your organization and add your first client wedding.",
 		Name:      name,
 		Workspace: origin + "/#professional",
+		Kit:       kit,
 		Video:     plannerVideoURL,
 		Contact:   origin + "/contact",
 		Steps: []professionalApprovedStep{
@@ -51,6 +53,9 @@ func professionalApprovedMessage(origin, name, email string, freeWedding bool) (
 	fmt.Fprintf(&plain, "\nSet up your agency:\n%s\n\nYour next steps\n", page.Workspace)
 	for i, step := range page.Steps {
 		fmt.Fprintf(&plain, "\n%d. %s\n   %s\n", i+1, step.Title, step.Detail)
+	}
+	if page.Kit != "" {
+		fmt.Fprintf(&plain, "\nYour free Excel planner\nThe All-in-One pack: planning workbooks, vendor and message templates, and the Sangeet Host Kit, as Excel, Word and PDF files in one ZIP file. This link is private to you:\n%s\n", page.Kit)
 	}
 	fmt.Fprintf(&plain, "\nWatch how it works (a short video):\n%s\n\nNeed help getting started? Contact us:\n%s\n\nShaadi Planner Pro\n", page.Video, page.Contact)
 	err = professionalApprovedPage.Execute(&rich, page)

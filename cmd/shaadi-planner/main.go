@@ -80,9 +80,9 @@ func main() {
 	if shop != nil {
 		defer shop.Close()
 		go shop.SendReceipts(maintenance)
-		app.StartProfessionalPilotNotifications(maintenance, shop.SendProfessionalPilotNotification)
+		app.StartProfessionalPilotNotifications(maintenance, shop.SendProfessionalPilotNotification, shop.PlannerKitLink)
 	} else {
-		app.StartProfessionalPilotNotifications(maintenance, nil)
+		app.StartProfessionalPilotNotifications(maintenance, nil, nil)
 	}
 	if os.Getenv("SHAADI_INVITATION_REMINDERS") == "1" {
 		if app == nil || shop == nil {
