@@ -2,6 +2,7 @@ package commerce
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -50,5 +51,26 @@ func TestSendReminder(t *testing.T) {
 				t.Errorf("status %d: the request has no %q: %s", test.status, want, body)
 			}
 		}
+	}
+	// A formatted email carries the plain text beside the page; others have no page.
+	if strings.Contains(body, `"Html"`) {
+		t.Errorf("a plain email has a page: %s", body)
+	}
+	status = http.StatusOK
+	if _, err := shop.SendProfessionalPilotNotification(context.Background(), "asha@example.test", "Approved", "Plain steps", "<p>Formatted steps</p>"); err != nil {
+		t.Fatal(err)
+	}
+	var sent struct {
+		Content struct {
+			Simple struct {
+				Body struct{ Text, Html struct{ Data string } }
+			}
+		}
+	}
+	if err := json.Unmarshal([]byte(body), &sent); err != nil {
+		t.Fatal(err)
+	}
+	if got := sent.Content.Simple.Body; got.Text.Data != "Plain steps" || got.Html.Data != "<p>Formatted steps</p>" {
+		t.Errorf("sent %+v", got)
 	}
 }

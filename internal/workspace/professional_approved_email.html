@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{.Subject}}</title>
+</head>
+<body style="margin:0;padding:0;background:#fbeee7;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{.Preview}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fbeee7" style="background:#fbeee7;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fffdfa" style="max-width:560px;background:#fffdfa;border:1px solid #eddfd6;font-family:Arial,Helvetica,sans-serif;color:#30202a;">
+<tr><td align="center" bgcolor="#762747" style="background:#762747;padding:20px 24px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:28px;color:#fffdfa;">Shaadi Planner Pro</td></tr>
+<tr><td style="padding:32px 28px 8px;">
+<h1 style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:27px;line-height:34px;font-weight:normal;color:#762747;">You’re approved</h1>
+<p style="margin:0 0 14px;font-size:16px;line-height:25px;">Welcome! <strong style="overflow-wrap:anywhere;">{{.Name}}</strong> can now use Shaadi Planner Pro to run its weddings.</p>
+{{if .Free}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#fbeee7" style="background:#fbeee7;border-left:4px solid #762747;padding:12px 16px;font-size:16px;line-height:24px;">{{.Free}}</td></tr></table>{{end}}
+</td></tr>
+<tr><td align="center" style="padding:20px 28px 8px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#762747" style="background:#762747;border-radius:8px;">
+<a href="{{.Workspace}}" style="display:inline-block;padding:14px 28px;font-size:17px;line-height:22px;font-weight:bold;color:#ffffff;text-decoration:none;">Set up my agency</a>
+</td></tr></table>
+</td></tr>
+<tr><td style="padding:20px 28px 0;">
+<h2 style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:27px;font-weight:normal;color:#762747;">Your next steps</h2>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{range $i, $step := .Steps}}<tr>
+<td width="40" valign="top" style="width:40px;padding:11px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="28" height="28" align="center" valign="middle" bgcolor="#fbeee7" style="width:28px;height:28px;background:#fbeee7;border-radius:14px;font-size:15px;font-weight:bold;color:#762747;">{{number $i}}</td></tr></table></td>
+<td valign="top" style="padding:11px 0;font-size:16px;line-height:24px;overflow-wrap:anywhere;"><strong>{{$step.Title}}</strong><br><span style="color:#6b515b;">{{$step.Detail}}</span></td>
+</tr>{{end}}
+</table>
+</td></tr>
+<tr><td style="padding:16px 28px 28px;">
+<p style="margin:0;padding-top:18px;border-top:1px solid #eddfd6;font-size:16px;line-height:26px;"><a href="{{.Video}}" style="color:#762747;">Watch how it works</a> (a short video)<br><a href="{{.Contact}}" style="color:#762747;">Contact us</a> if you need help getting started</p>
+</td></tr>
+</table>
+<p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#6b515b;">You’re receiving this because you requested planner access to Shaadi Planner Pro.</p>
+</td></tr>
+</table>
+</body>
+</html>
