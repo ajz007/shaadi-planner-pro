@@ -35,6 +35,7 @@ const bulkFields = choices.filter(({ field }) =>
   field === 'side' || field === 'rsvp' || field === 'stayRequired' || field === 'transportRequired')
 type BulkField = typeof bulkFields[number]['field'] | 'addLabel' | 'removeLabel'
 const maxBulkTargets = 3500
+const guestCount = (count: number) => count + (count === 1 ? ' guest' : ' guests')
 const displayDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'UTC' })
 export const shownDate = (date: string) => date ? displayDate.format(new Date(date + 'T00:00:00Z')) : ''
 export const needsReply = (guest: Guest) => guest.rsvp === 'Pending' || guest.rsvp === 'Maybe'
@@ -132,7 +133,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
   const url = '/api/workspace/weddings/' + wedding.id + '/guests'
   const today = localDay(wedding.timeZone)
   const current = editing === 'new' ? undefined : editing
-  const menuButton = useRef<HTMLElement | null>(null)
+  const bulkButton = useRef<HTMLButtonElement>(null)
   const { heading, returnTarget, fallback } = useEditorFocus(editing ?? (bulkOpen || importOpen), busy)
 
   async function load(signal?: AbortSignal) {
@@ -256,6 +257,13 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
     setFilters(current => setGuestRule(current, 'labels', 'include', [label]))
   }
 
+  function startBulk() {
+    setEditing(undefined); setError(''); setMessage(''); setSaved(undefined)
+    // Filtering is already a choice of guests, so those it found start ticked.
+    setSelected(new Set(filterLabel ? filtered.map(guest => guest.id) : []))
+    setSelecting(true)
+  }
+
   function closeBulk() {
     setSelecting(false)
     setBulkOpen(false)
@@ -279,11 +287,11 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
           guests: selection.map(({ id, revision }) => ({ id, revision })) }),
       })
       const body = await response.json()
-      if (response.status === 409) throw new Error('A selected guest changed. Refresh guests and review the selection before applying again.')
+      if (response.status === 409) throw new Error('One of these guests has changed since you opened the list. Refresh guests, check who is ticked and try again.')
       if (!response.ok) throw new Error(body.error)
       closeBulk()
       // The button that opened the form goes away with the selection.
-      returnTarget.current = menuButton.current
+      returnTarget.current = bulkButton.current
       setMessage(body.updated === 1 ? 'Updated 1 guest.' : 'Updated ' + body.updated + ' guests.')
       await load().catch(() => { setGuests(undefined); setError('Changes were saved. Refresh guests to see the latest records.') })
     } catch (error) {
@@ -294,7 +302,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
   }
 
   function guestCheckbox(guest: Guest) {
-    return <label className="guest-select"><input type="checkbox" aria-label={'Select ' + guest.name}
+    return <label className="guest-select"><input type="checkbox" aria-label={'Tick ' + guest.name}
       checked={selected.has(guest.id)} disabled={busy}
       onChange={event => {
         const checked = event.target.checked
@@ -325,11 +333,6 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
     <div className="focus-heading"><h2 className="workspace-section-title" ref={fallback} tabIndex={-1}>Guest List</h2><div className="focus-actions">
       <PageAction><button disabled={busy || preview || importOpen} onClick={event => editGuest('new', event.currentTarget)}><Icon name="add" />Add guest</button></PageAction>
       <PageMenu>
-          {!!guests?.length && !selecting && <button type="button" className="focus-secondary" disabled={busy || importOpen} onClick={event => {
-            menuButton.current = closeMenu(event.currentTarget)
-            menuButton.current?.focus()
-            setEditing(undefined); setError(''); setMessage(''); setSaved(undefined); setSelecting(true)
-          }}><Icon name="select" />Select guests</button>}
           {!preview && <button type="button" className="focus-secondary" disabled={busy || importOpen} onClick={event => {
             returnTarget.current = closeMenu(event.currentTarget)
             setEditing(undefined); closeBulk(); setError(''); setMessage(''); setSaved(undefined); setImportOpen(true)
@@ -415,6 +418,8 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       onSortChange={setSortBy}>
       <div className="filter-summary">
         <p role="status">{guests ? filtered.length + ' of ' + guests.length + ' guests' : error ? 'Guest list unavailable' : 'Loading guests…'}</p>
+        {!!guests?.length && <button type="button" className="focus-secondary" ref={bulkButton} aria-pressed={selecting} disabled={busy || importOpen}
+          onClick={() => selecting ? closeBulk() : startBulk()}><Icon name="select" />Bulk edit</button>}
         {filterLabel && <ul className="filter-chips" aria-label="Active filters">
           {query && <li><button type="button" className="focus-secondary" aria-label={'Remove search: ' + search.trim()}
             onClick={() => setSearch('')}>Search: {search.trim()} <span aria-hidden="true">×</span></button></li>}
@@ -428,7 +433,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       </div>
     </GuestFilters>
     {bulkOpen && <form className="focus-card" onSubmit={event => void applyBulk(event)}>
-      <h3 ref={heading} tabIndex={-1}>Edit {selection.length} selected {selection.length === 1 ? 'guest' : 'guests'}</h3>
+      <h3 ref={heading} tabIndex={-1}>Edit {guestCount(selection.length)}</h3>
       <fieldset className="workspace-fields" disabled={busy}>
         <div className="focus-form-grid">
           <label className="focus-field">Change to make<select value={bulkField} onChange={event => {
@@ -451,38 +456,38 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
         </div>
         {labelChange ? <p className="focus-note">Use labels to group guests across households. A guest can have several labels.</p>
           : <label><input type="checkbox" checked={blanksOnly} onChange={event => setBlanksOnly(event.target.checked)} /> Fill blanks only</label>}
-        {value && <p role="status">{changedCount ? `${changeDescription} for ${changedCount} ${changedCount === 1 ? 'guest' : 'guests'}.`
-          : 'No selected guests need this change.'}</p>}
-        {selection.length > maxBulkTargets && <p>Select up to {maxBulkTargets.toLocaleString('en-IN')} guests per edit.</p>}
+        {value && <p role="status">{changedCount ? `${changeDescription} for ${guestCount(changedCount)}.`
+          : 'None of these guests need this change.'}</p>}
+        {selection.length > maxBulkTargets && <p>You can edit up to {maxBulkTargets.toLocaleString('en-IN')} guests at a time.</p>}
         <div className="focus-actions">
           <button disabled={preview || !canApply}>
             {preview ? 'Saving is disabled in the sample' : busy ? 'Applying…'
-              : changedCount ? 'Update ' + changedCount + (changedCount === 1 ? ' guest' : ' guests') : 'Apply bulk edit'}
+              : changedCount ? 'Update ' + guestCount(changedCount) : 'Update guests'}
           </button>
           <button type="button" className="focus-secondary" onClick={() => setBulkOpen(false)}>Cancel</button>
         </div>
       </fieldset>
     </form>}
     {selecting && <div className="guest-selection-bar">
-      <span role="status"><strong>{selection.length} selected</strong>
-        {outsideFilter > 0 && ' · ' + outsideFilter + ' outside filters'}</span>
+      <span role="status"><strong>{selection.length ? guestCount(selection.length) + ' ticked' : 'Tick the guests to edit'}</strong>
+        {outsideFilter > 0 && ' · ' + outsideFilter + ' hidden by filters'}</span>
       <div className="focus-actions">
         {!reviewSelected && filtered.some(guest => !selected.has(guest.id)) && <button type="button" className="focus-secondary" disabled={busy}
           onClick={() => setSelected(previous => new Set([...previous, ...filtered.map(guest => guest.id)]))}>
-          Select all {filtered.length}{filterLabel && ' matching'}</button>}
+          Tick all {filtered.length}{filterLabel && ' matching'}</button>}
         {(selection.length > 0 || reviewSelected) && <>
           <button type="button" className="focus-secondary" disabled={busy} onClick={() => setReviewSelected(review => !review)}>
-            {reviewSelected ? 'Back to filtered list' : 'Review'}</button>
-          <button type="button" className="focus-secondary" disabled={busy || !selection.length} onClick={() => { setSelected(new Set()); setBulkOpen(false) }}>Clear</button>
+            {reviewSelected ? 'Back to the list' : 'Show ticked only'}</button>
+          <button type="button" className="focus-secondary" disabled={busy || !selection.length} onClick={() => { setSelected(new Set()); setBulkOpen(false) }}>Untick all</button>
           <button type="button" disabled={busy || !selection.length || bulkOpen} onClick={event => {
             returnTarget.current = event.currentTarget
             setError(''); setMessage(''); setBulkOpen(true)
-          }}>Edit selected</button>
+          }}><Icon name="edit" />Edit {guestCount(selection.length)}</button>
         </>}
-        <button type="button" className="focus-secondary" disabled={busy} onClick={() => { closeBulk(); menuButton.current?.focus() }}>Stop selecting</button>
+        <button type="button" className="focus-secondary" disabled={busy} onClick={() => { closeBulk(); bulkButton.current?.focus() }}>Cancel</button>
       </div>
     </div>}
-    {guests && displayed.length === 0 && <EmptyNotice>{reviewSelected ? 'No guests selected.'
+    {guests && displayed.length === 0 && <EmptyNotice>{reviewSelected ? 'No guests ticked.'
       : guests.length ? 'No guests match these filters.' : 'No guests yet.'}</EmptyNotice>}
     {workbookView ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Guest List table">
       <table className="imported-records workspace-sheet"><thead><tr>{['Guest', 'Household', 'Side', 'RSVP', 'Arrival date', 'Time', 'Mode', 'Stay required', 'Transport', 'Linked records', 'Edit']
