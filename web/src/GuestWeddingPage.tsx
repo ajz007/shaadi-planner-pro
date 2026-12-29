@@ -336,6 +336,7 @@ function TravelForm({ person, busy, save }: { person: GuestTravel; busy: boolean
 
 export function LiveWeddingSchedule({ token }: { token: string }) {
   const [data, setData] = useState<Schedule>()
+  const [showInvitation, setShowInvitation] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     const controller = new AbortController()
@@ -346,7 +347,19 @@ export function LiveWeddingSchedule({ token }: { token: string }) {
   }, [token])
   const days = data ? [...new Set(data.events.map(row => weddingDay(row.startsAt, data.timeZone)))] : []
   const music = useCallback(() => loadMusic(token), [token])
-  if (data?.invitation) return <><Invitation page={data} invitation={data.invitation} loadMusic={music} /><PlannedBy brand={data.agency} /></>
+  // Opening the invitation adds a history entry, so a phone's Back button returns to the schedule.
+  useEffect(() => {
+    if (!showInvitation) return
+    window.history.pushState(null, '')
+    window.scrollTo(0, 0)
+    const back = () => { setShowInvitation(false); window.scrollTo(0, 0) }
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [showInvitation])
+  // The link is for the schedule, so a published invitation is one tap away rather than in its place.
+  if (data?.invitation && showInvitation) return <><Invitation page={data} invitation={data.invitation} loadMusic={music}
+    below={<div className="invite-back"><button type="button" onClick={() => window.history.back()}>Back to the schedule</button></div>} />
+    <PlannedBy brand={data.agency} /></>
   return <main className="guest-wedding-page" data-theme={data?.design.theme}>
     {data ? <WeddingInvitationHeader page={data} label="Wedding schedule" /> : <h1>Wedding schedule</h1>}
     {!data && !error && <p role="status">Opening the schedule…</p>}
@@ -361,6 +374,9 @@ export function LiveWeddingSchedule({ token }: { token: string }) {
             {row.mapUrl && <a href={row.mapUrl} rel="noreferrer" target="_blank">Open map</a>}
           </div>)}
       </section>)}
+      {data.invitation && <div className="invite-actions invite-save">
+        <button type="button" className="invite-secondary" onClick={() => setShowInvitation(true)}>View the invitation</button>
+      </div>}
     </section>}
     <PlannedBy brand={data?.agency} />
   </main>

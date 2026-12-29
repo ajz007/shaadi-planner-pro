@@ -245,7 +245,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
       showShare.current = true
       if (!settings!.everPublished) setView('publish')
     }
-    return action === 'publish' ? (rsvpHref ? 'Published. Guests now see this version on their RSVP and schedule links, and the share link below.'
+    return action === 'publish' ? (rsvpHref ? 'Published. Guests now see this version on their RSVP links and the share link below. Schedule links have a button that opens it.'
       : 'Published. Guests see this version on the share link below.')
       : action === 'unpublish' ? 'Hidden from guests. Their links show the simple RSVP page until you publish again.'
         : 'Unpublished changes discarded. The draft now matches what guests see.'
@@ -457,7 +457,7 @@ export function InvitationStudio({ wedding, rsvpHref, upgradable = false, onDate
       <div className="studio-publish-main">
       <section className="focus-card">
         <h2>Publish to guests</h2>
-        {rsvpHref ? <p>Guests see the <strong>published</strong> version when they open their RSVP or schedule link, with their own RSVP inside.
+        {rsvpHref ? <p>Guests see the <strong>published</strong> version when they open their RSVP link, with their own RSVP inside.
           Saving keeps your changes in a draft that only you see, until you publish. Publishing doesn’t message anyone: share the links
           from <a href={rsvpHref}>Guest RSVP</a>.</p>
           : <p>Guests see the <strong>published</strong> version. Saving keeps your changes in a draft that only you see, until you publish.</p>}
