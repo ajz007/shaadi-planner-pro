@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './Notices'
 import { dueSoonDays } from './financeLinks'
 import { displayDay as displayDate, inr } from './planFormat'
@@ -12,10 +12,11 @@ type Project = { id: string; name: string; date: string; open: number; overdue: 
 type Event = { id: string; weddingId: string; weddingName: string; name: string; startsAt: string; localStart: string; timeZone: string }
 type Due = { id: string; weddingId: string; weddingName: string; vendor: string; category: string; label: string; due: string; left: number; late: boolean; dueToday: boolean }
 type Operations = { projects: Project[]; tasks: Task[]; events: Event[]; dues: Due[] }
-const openWedding = (id: string) => '/#workspace/' + encodeURIComponent(id)
-const vendorPayments = (id: string, show: string) => openWedding(id) + '/vendor-payments?show=' + show
 
 export function ProfessionalOperations({ organizationId, revision }: { organizationId: string; revision: number }) {
+  const { request: workspaceRequest, links } = useWorkspaceData()
+  const openWedding = (id: string) => links.wedding + encodeURIComponent(id)
+  const vendorPayments = (id: string, show: string) => openWedding(id) + '/vendor-payments?show=' + show
   const [data, setData] = useState<Operations>()
   const [error, setError] = useState('')
   const [refresh, setRefresh] = useState(0)

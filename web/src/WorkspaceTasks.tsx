@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Plan, Task } from './Workspace'
 import { EmptyNotice } from './Notices'
 import { localDay, shownDate } from './WorkspaceGuests'
+import { useWorkspaceData } from './WorkspaceData'
 import { Icon } from './Icons'
 
 type View = '' | 'overdue' | 'unassigned'
@@ -14,6 +15,7 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
   update: (action: string, body: object) => Promise<boolean>; inviteHref?: string
 }) {
   const { wedding, people, functions, tasks } = plan
+  const { links } = useWorkspaceData()
   const organizer = wedding.role !== 'family'
   const today = localDay(wedding.timeZone)
   const [view, setView] = useState<View>('')
@@ -75,7 +77,7 @@ export function WorkspaceTasks({ plan, busy, preview, workbookView, update, invi
   const outcome = (task: Task) => task.done && finished.includes(task.id) && <p className="task-outcome" role="status">
     {open === 0 ? 'Nothing left open.' : open + (open === 1 ? ' task' : ' tasks') + ' still open.'}
     {task.shared && ' Your client’s shared progress shows this as complete.'}
-    {task.shared && wedding.role === 'owner' && wedding.organization && <> <a href={'#professional?organization=' + encodeURIComponent(wedding.organization.id) + '&client=' + encodeURIComponent(wedding.id)}>Check your message to them</a></>}</p>
+    {task.shared && wedding.role === 'owner' && wedding.organization && <> <a href={links.agency + '?organization=' + encodeURIComponent(wedding.organization.id) + '&client=' + encodeURIComponent(wedding.id)}>Check your message to them</a></>}</p>
 
   const rows = (items: Task[], label: string, claim = false) => workbookView
     ? <div className="table-scroll" tabIndex={0} role="region" aria-label={label + ' table'}>

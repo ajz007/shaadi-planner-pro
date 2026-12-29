@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import type { ProfessionalWedding } from './ProfessionalProjects'
 import './professional-phase2.css'
 import { Icon } from './Icons'
@@ -20,6 +20,7 @@ const blank = (): Template => ({ id: '', name: '', revision: 0, contents: { func
 const numeric = (value: string) => value === '' ? null : Number(value)
 
 export function ProfessionalTemplates({ organizationId, weddings, templates, busy, mutate }: Props) {
+  const { request: workspaceRequest } = useWorkspaceData()
   const [draft, setDraft] = useState<Template | null>(null)
   const [source, setSource] = useState('')
   const [reviewed, setReviewed] = useState(false)

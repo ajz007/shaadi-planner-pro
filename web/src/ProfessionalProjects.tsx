@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import { PlannerVideoLink } from './PlannerVideoLink'
 import './professional-projects.css'
 import { ProfessionalCreditCheckout } from './ProfessionalCreditCheckout'
@@ -44,6 +44,7 @@ function weddingDate(date: string) {
 }
 
 export function ProfessionalProjects({ organizationId, owner, staff, weddings, passRequired, passAvailable, credits, busy, templates, createRequest = 0, onboarding, activation, onNavigate, mutate }: Props) {
+  const { request: workspaceRequest, links } = useWorkspaceData()
   const [search, setSearch] = useState('')
   const [dateFilter, setDateFilter] = useState<DateFilter>('all')
   const [creating, setCreating] = useState(false)
@@ -137,7 +138,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
           {!activeWedding && <li><div><strong>Create your first wedding</strong><span>Start from a blank plan or a reusable template.</span></div>
             <button type="button" className="focus-secondary" disabled={busy} onClick={openCreate}>Set up wedding</button></li>}
           {!activation?.hasGuests && <li><div><strong>Add or import your guest list</strong><span>Use the existing planner’s guest management.</span></div>
-            {activeWedding ? <a href={'/#workspace/' + encodeURIComponent(activeWedding.id) + '/guests'}>Open guest list</a> : <span>After setup</span>}</li>}
+            {activeWedding ? <a href={links.wedding + encodeURIComponent(activeWedding.id) + '/guests'}>Open guest list</a> : <span>After setup</span>}</li>}
           {staff.length === 0 && <li><div><strong>Invite your team (optional)</strong><span>Assign staff only to the weddings they manage.</span></div>
             <button type="button" className="focus-secondary" disabled={busy} onClick={() => onNavigate?.('team')}>Invite staff</button></li>}
           {!activation?.hasPublishedPortal && <li><div><strong>Share client progress (optional)</strong><span>Publish a private portal with the milestones you choose.</span></div>
@@ -220,7 +221,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
               <div><h3>{item.name}</h3><p>{weddingDate(item.date)} · {item.date === today ? 'Today' : item.date > today ? 'Upcoming' : 'Past date'}
                 {item.exportOnly && ' · Refunded, export only'}</p></div>
               {item.exportOnly ? <a className="focus-secondary" href={'/api/workspace/weddings/' + encodeURIComponent(item.id) + '/snapshot.xlsx'}>Export wedding</a> :
-                <a className="package-button" href={'/#workspace/' + encodeURIComponent(item.id)}>Open wedding →</a>}
+                <a className="package-button" href={links.wedding + encodeURIComponent(item.id)}>Open wedding →</a>}
             </div>
             {owner && <div className="professional-project-team">
               <h4>Assigned staff ({assigned.length})</h4>

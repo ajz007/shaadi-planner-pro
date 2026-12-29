@@ -295,7 +295,7 @@ function App() {
     page = <GuestEditor />
     loading = 'Opening your invitation…'
   } else if (path === '/for-wedding-planners/demo') {
-    page = <ProfessionalAgencyDemo />
+    page = <ProfessionalAgencyDemo hash={hash} />
     loading = 'Opening sample agency…'
   } else if (path === '/for-wedding-planners/pricing') {
     page = <ProfessionalPricing />
@@ -349,14 +349,16 @@ function App() {
   const section = hash.split('?')[0]
   // One wedding stays open while its sections change, so its session and plan
   // aren't loaded again. Anything else starts fresh, including another wedding.
-  const screen = section.replace(/^(#workspace\/[0-9a-f-]{36})\/[a-z-]+$/i, '$1')
+  const screen = section.replace(/^(#workspace\/[0-9a-f-]{36}|#(?:owner|staff)\/[a-z-]+)\/[a-z-]+$/i, '$1')
   const demo = path === '/' && /^#demo(?:\/[a-z-]+)?$/.test(section)
   const sample = path === '/' && section === '#dashboard'
   const professionalPublic = ['/for-wedding-planners', '/for-wedding-planners/demo', '/for-wedding-planners/pricing'].includes(path)
-  const publicPage = (hash === '' && (path === '/' || path === '/shop' || path === '/invitations' || path === '/invitations/design' || professionalPublic || !!item)) || demo || sample
+  // The agency demo is one page to measure, whichever of its views is open.
+  const agencyDemo = path === '/for-wedding-planners/demo'
+  const publicPage = agencyDemo || (hash === '' && (path === '/' || path === '/shop' || path === '/invitations' || path === '/invitations/design' || professionalPublic || !!item)) || demo || sample
   const purchasePage = path === '/shop/purchase' || path === '/excel-kit/purchase'
   const analyticsPath = purchasePage || path === '/shop' || path === '/invitations' || path === '/invitations/design' || professionalPublic || item || (path === '/' && !hash) ? path : undefined
-  return <ShopMeasurement pageKey={publicPage ? path + section : undefined} analyticsPath={analyticsPath} item={item} demo={demo || sample}>
+  return <ShopMeasurement pageKey={publicPage ? agencyDemo ? path : path + section : undefined} analyticsPath={analyticsPath} item={item} demo={demo || sample}>
     {path === '/' && hash && <ConnectionNotice />}
     <AppErrorBoundary key={path + screen} resetKey={path + section}>{content}</AppErrorBoundary>
   </ShopMeasurement>

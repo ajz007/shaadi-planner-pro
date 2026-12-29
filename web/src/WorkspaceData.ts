@@ -1,18 +1,26 @@
 import { createContext, useContext, useMemo } from 'react'
 
-type WorkspaceFetch = (url: string, options?: RequestInit) => Promise<Response>
+export type WorkspaceFetch = (url: string, options?: RequestInit) => Promise<Response>
 const liveFetch: WorkspaceFetch = (url, options) => fetch(url, options)
 
 export const WorkspacePreview = createContext<WorkspaceFetch | null>(null)
 
+// Where an agency's pages link to. The public agency demo leads to its own copies of them.
+export type AgencyLinks = { agency: string; wedding: string; client: string }
+const liveLinks: AgencyLinks = { agency: '#professional', wedding: '/#workspace/', client: '/#client-portal' }
+export const AgencyPreview = createContext<AgencyLinks | null>(null)
+
 export function useWorkspaceData() {
   const preview = useContext(WorkspacePreview)
+  const agencyPreview = useContext(AgencyPreview)
   const fetchWorkspace = preview ?? liveFetch
   return useMemo(() => ({
     preview: preview !== null,
+    agencyPreview: agencyPreview !== null,
+    links: agencyPreview ?? liveLinks,
     fetchWorkspace,
     request: createWorkspaceRequest(fetchWorkspace),
-  }), [preview, fetchWorkspace])
+  }), [preview, agencyPreview, fetchWorkspace])
 }
 
 function createWorkspaceRequest(fetchWorkspace: WorkspaceFetch) {

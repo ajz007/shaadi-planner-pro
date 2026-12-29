@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { EmptyNotice, ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import { VendorPhone } from './VendorContacts'
 import { useEditorFocus } from './useEditorFocus'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import { Icon } from './Icons'
 
 export type AgencyVendor = { id: string; category: string; name: string; phone: string; notes: string; revision: number }
@@ -11,6 +11,7 @@ export const agencyVendorsPath = (organization: string) => '/professional/organi
 
 // The vendors an agency reuses across its weddings. The whole team reads and edits it, so it has no prices.
 export function ProfessionalVendors({ organizationId, owner }: { organizationId: string; owner: boolean }) {
+  const { request: workspaceRequest } = useWorkspaceData()
   const path = agencyVendorsPath(organizationId)
   const [vendors, setVendors] = useState<AgencyVendor[]>()
   const [editing, setEditing] = useState<AgencyVendor | 'new'>()

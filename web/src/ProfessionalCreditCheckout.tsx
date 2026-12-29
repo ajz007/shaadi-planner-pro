@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 
 type Pack = { quantity: number; amount: number }
 type Order = Pack & { code: string; state: 'pending' | 'paid' | 'refunded'; createdAt: string }
@@ -10,6 +10,7 @@ const purchase = (code: string) => '/shop/purchase#' + code
 const path = (id: string) => '/professional/organizations/' + encodeURIComponent(id) + '/credit-packs'
 
 export function ProfessionalCreditCheckout({ organizationId, busy }: { organizationId: string; busy: boolean }) {
+  const { request: workspaceRequest } = useWorkspaceData()
   const [status, setStatus] = useState<Status>()
   const [error, setError] = useState('')
   const [opening, setOpening] = useState(false)
