@@ -1,0 +1,22 @@
+{
+  "id": "mithai-box",
+  "version": 1,
+  "order": 37,
+  "name": "Mithai Box",
+  "description": "A ribboned box of sweets unties and its lid lifts to show your names inside, then the invitation is laid out in silver-lined compartments, with a sweet for every function that guests can tap to take a bite.",
+  "premium": false,
+  "tags": { "mood": ["festive", "playful"], "region": ["all-india"], "time": "any" },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    { "key": "palette", "label": "Palette", "type": "choice", "default": "pistachio",
+      "choices": [
+        { "value": "pistachio", "label": "Pistachio & Silver", "swatch": ["#eef3e2", "#5f8a3a", "#23361a"] },
+        { "value": "rose", "label": "Rose & Gold", "swatch": ["#fbeaec", "#b8365c", "#4a1426"] },
+        { "value": "kesar", "label": "Kesar & Cream", "swatch": ["#fdf3e1", "#d9731c", "#4a2410"] }
+      ] },
+    { "key": "openingLine", "label": "Line under the box", "type": "text", "max": 90, "default": "",
+      "help": "Leave empty for “Tap the bow to untie your box of sweets”." },
+    { "key": "bites", "label": "Guests can tap a sweet to take a bite", "type": "boolean", "default": true },
+    { "key": "sweetShower", "label": "“Share the sweets” button at the end", "type": "boolean", "default": true }
+  ]
+}
