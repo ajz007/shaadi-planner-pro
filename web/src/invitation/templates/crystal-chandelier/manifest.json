@@ -1,0 +1,41 @@
+{
+  "id": "crystal-chandelier",
+  "version": 1,
+  "order": 39,
+  "name": "Crystal Ballroom",
+  "description": "A crystal chandelier lowers into a darkened ballroom and lights tier by tier, scattering rainbows across your names, then the evening unfolds in gilded frames on panelled walls, with every function a place card on a long banquet table and crystals that sway as guests scroll.",
+  "premium": false,
+  "tags": {
+    "mood": ["glamorous", "royal", "romantic"],
+    "region": ["all-india"],
+    "time": "night"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "champagne",
+      "choices": [
+        { "value": "champagne", "label": "Champagne & Crystal", "swatch": ["#efe4d1", "#c49a4f", "#2e2218"] },
+        { "value": "midnight", "label": "Midnight & Silver (dark)", "swatch": ["#121a2d", "#b8c2d3", "#0a101e"] },
+        { "value": "blush", "label": "Blush Ballroom", "swatch": ["#f3dcd6", "#c48c6e", "#3b1d24"] }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the chandelier",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap to light the chandelier”."
+    },
+    {
+      "key": "glints",
+      "label": "Rainbow glints from the crystals while scrolling",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
