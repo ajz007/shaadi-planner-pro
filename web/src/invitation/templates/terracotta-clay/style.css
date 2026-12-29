@@ -1,0 +1,465 @@
+/* Terracotta Horses. A sun-baked mud wall set with clay tiles: pale slabs
+   for reading, fired terracotta for the moments that matter. Tiles press into
+   the wall as they appear. Only opacity and transform animate; reduced motion
+   shows everything at rest. */
+
+.t-terracotta-clay {
+  --c-wall: #e9d3b4;
+  --c-wall-2: #dcbd96;
+  --c-slab: #f6ead6;
+  --c-slab-2: #eddabc;
+  --c-clay: #a43f1b;
+  --c-clay-2: #7f2c10;
+  --c-clay-hi: #c9643a;
+  --c-pale: #efc69a;
+  --c-pale-hi: #f8dcb8;
+  --c-pale-lo: #d9a273;
+  --c-ink: #4a1f0e;
+  --c-text: #4b2c1d;
+  --c-muted: #765241;
+  --c-on-clay: #fdf1df;
+  --c-on-clay-muted: #f6dcc0;
+  --c-kiln: #2e1208;
+  --c-kiln-2: #5a2210;
+  --c-glow: rgb(255 158 84 / .55);
+  --c-horse-hi: #d9804c;
+  --c-horse: #b5502a;
+  --c-horse-lo: #823214;
+  --c-horse-line: #4f1c09;
+  --c-button: #973816;
+  --c-button-text: #fff6ea;
+  --c-shadow: rgb(74 31 14 / .5);
+  --c-focus: #1f6f78;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .16 0 0 0 0 .06 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --f-display: Corben, 'Petrona', Georgia, serif;
+  --f-serif: Petrona, Georgia, 'Times New Roman', serif;
+  --f-deva: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Nirmala UI', serif;
+
+  --invite-ink: var(--c-text);
+  --invite-accent: var(--c-button);
+  --invite-line: color-mix(in srgb, var(--c-clay) 30%, transparent);
+  --invite-paper: var(--c-slab);
+  --invite-gold: var(--c-clay);
+
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--c-text);
+  background-color: var(--c-wall);
+  background-image:
+    var(--grain),
+    radial-gradient(ellipse 9px 6px, rgb(0 0 0 / .07), transparent 70%),
+    repeating-linear-gradient(180deg, transparent 0 86px, rgb(120 60 30 / .07) 86px 88px, transparent 88px 90px),
+    radial-gradient(ellipse 70% 40% at 20% 30%, var(--c-wall-2), transparent),
+    radial-gradient(ellipse 60% 30% at 85% 70%, var(--c-wall-2), transparent);
+  background-size: 180px 180px, 46px 38px, 100% 90px, 100% 1500px, 100% 1900px;
+  font: 400 1.06rem/1.6 var(--f-serif);
+  -webkit-font-smoothing: antialiased;
+}
+.t-terracotta-clay[data-palette="sand-moss"] {
+  --c-wall: #e7dfc6;
+  --c-wall-2: #d6caa6;
+  --c-slab: #f5f1e2;
+  --c-slab-2: #e9e2c9;
+  --c-clay: #56632d;
+  --c-clay-2: #3c461d;
+  --c-clay-hi: #7f8e46;
+  --c-pale: #ead3a6;
+  --c-pale-hi: #f5e6c6;
+  --c-pale-lo: #cfb07a;
+  --c-ink: #262e14;
+  --c-text: #30361d;
+  --c-muted: #5b5e43;
+  --c-on-clay: #f7f2e1;
+  --c-on-clay-muted: #e6e6c7;
+  --c-kiln: #1d2210;
+  --c-kiln-2: #3c4520;
+  --c-glow: rgb(240 196 120 / .45);
+  --c-horse-hi: #e3b47c;
+  --c-horse: #c48a52;
+  --c-horse-lo: #8e5a2b;
+  --c-horse-line: #4a2b12;
+  --c-button: #4b5823;
+  --c-button-text: #f7f3e3;
+  --c-shadow: rgb(38 46 20 / .45);
+  --c-focus: #a2401c;
+}
+html.t-terracotta-clay-locked, html.t-terracotta-clay-locked body { overflow: hidden; }
+
+.t-terracotta-clay *, .t-terracotta-clay *::before, .t-terracotta-clay *::after { box-sizing: border-box; }
+.t-terracotta-clay :is(h1, h2, h3, p, figure, ol, ul) { margin: 0; padding: 0; }
+.t-terracotta-clay :where(ol, ul) { list-style: none; }
+.t-terracotta-clay :focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; border-radius: 6px; }
+
+/* Art strokes and fills shared by the horse, pots and wheel. */
+.t-terracotta-clay .tc-cut { fill: none; stroke: var(--c-horse-line); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.t-terracotta-clay .tc-hl { fill: none; stroke: rgb(255 238 214 / .5); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.t-terracotta-clay .tc-bead, .t-terracotta-clay .tc-boss, .t-terracotta-clay .tc-eye-ring { fill: var(--c-horse-hi); stroke: var(--c-horse-line); stroke-width: 1.2; }
+.t-terracotta-clay .tc-cut-dot { fill: var(--c-horse-line); }
+.t-terracotta-clay .tc-tail { fill: none; stroke: var(--c-horse); stroke-width: 10; stroke-linecap: round; }
+.t-terracotta-clay .tc-mane { fill: none; stroke: var(--c-horse-line); stroke-width: 2; stroke-linecap: round; stroke-dasharray: .5 5; }
+.t-terracotta-clay .tc-shadow { fill: rgb(30 10 0 / .2); }
+.t-terracotta-clay .tc-horse, .t-terracotta-clay .tc-pot { display: block; overflow: visible; }
+
+.t-terracotta-clay .tc-rosette { display: block; width: 28px; height: 28px; --r-fill: var(--c-clay-hi); --r-line: var(--c-clay-2); }
+.t-terracotta-clay .tc-rosette .tc-petal, .t-terracotta-clay .tc-rosette .tc-boss { fill: var(--r-fill); stroke: var(--r-line); stroke-width: 1.4; }
+.t-terracotta-clay .tc-rosette .tc-cut { stroke: var(--r-line); stroke-width: 1.4; }
+.t-terracotta-clay .tc-rosette .tc-cut-dot { fill: var(--r-line); }
+
+.t-terracotta-clay .tc-cornice { display: block; width: 100%; height: 22px; --k-line: rgb(0 0 0 / .35); --k-hl: rgb(255 240 220 / .35); }
+.t-terracotta-clay .tc-cornice .tc-cut { stroke: var(--k-line); stroke-width: 1.6; }
+.t-terracotta-clay .tc-cornice .tc-hl { stroke: var(--k-hl); stroke-width: 1.4; }
+.t-terracotta-clay .tc-cornice .tc-cut-dot { fill: var(--k-line); }
+.t-terracotta-clay .tc-cornice .tc-bead { fill: var(--c-clay-hi); stroke: var(--k-line); }
+
+/* ---------- Opening: the potter's wheel ---------- */
+.t-terracotta-clay .tc-opening {
+  position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(.6rem, 2.4vh, 1.3rem); padding: 1.2rem 16px; overflow: hidden; text-align: center; color: var(--c-on-clay);
+  background:
+    var(--grain),
+    radial-gradient(ellipse 80% 55% at 50% 62%, var(--c-kiln-2), var(--c-kiln) 75%);
+  transition: opacity .8s ease, transform .8s ease;
+}
+.t-terracotta-clay .tc-opening[data-stage="leaving"] { opacity: 0; transform: scale(1.05); pointer-events: none; }
+.t-terracotta-clay .tc-op-glow {
+  position: absolute; left: 50%; top: 58%; width: 130vmin; height: 130vmin; margin: -65vmin 0 0 -65vmin; border-radius: 50%;
+  background: radial-gradient(circle, var(--c-glow), transparent 62%); opacity: .35; pointer-events: none;
+  animation: tc-breathe 3.6s ease-in-out infinite;
+}
+.t-terracotta-clay .tc-opening:not([data-stage="closed"]) .tc-op-glow { animation: tc-flare 2.4s ease-out forwards; }
+@keyframes tc-breathe { 50% { opacity: .55; transform: scale(1.05); } }
+@keyframes tc-flare { 0% { opacity: .35; } 70% { opacity: .95; transform: scale(1.12); } 100% { opacity: .7; transform: scale(1.08); } }
+
+.t-terracotta-clay .tc-op-top { position: relative; display: grid; justify-items: center; gap: .35rem; }
+.t-terracotta-clay .tc-op-dear { font: italic 500 clamp(1.15rem, 4.4vw, 1.4rem) var(--f-serif); color: var(--c-on-clay-muted); }
+.t-terracotta-clay .tc-op-title { font: 600 .85rem var(--f-serif); letter-spacing: .32em; text-transform: uppercase; color: var(--c-on-clay); }
+.t-terracotta-clay .tc-op-rosette { width: 34px; height: 34px; --r-fill: var(--c-horse); --r-line: var(--c-horse-line); }
+
+.t-terracotta-clay .tc-op-stage {
+  position: relative; display: block; width: min(100%, 30rem, calc((100vh - 15.5rem) / 1.08)); width: min(100%, 30rem, calc((100dvh - 15.5rem) / 1.08)); aspect-ratio: 1 / 1.08; padding: 0; border: 0; border-radius: 18px;
+  background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.t-terracotta-clay .tc-op-names {
+  position: absolute; inset: 0 4% auto; height: 42%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  opacity: 0; transform: translateY(14px);
+}
+.t-terracotta-clay .tc-op-who { position: absolute; inset: 8% 6% auto; display: grid; gap: .3rem; font: 400 clamp(1.5rem, 6.4vw, 2rem)/1.2 var(--f-display); color: var(--c-on-clay); transition: opacity .5s ease, transform .5s ease; }
+.t-terracotta-clay .tc-op-who em { font: italic 500 1.05rem var(--f-serif); color: var(--c-on-clay-muted); }
+.t-terracotta-clay .tc-opening:not([data-stage="closed"]) .tc-op-who { opacity: 0; transform: translateY(-10px); }
+.t-terracotta-clay .tc-op-line { display: block; max-width: 100%; white-space: nowrap; font: 700 clamp(2.4rem, 11.5vw, 3.7rem)/1.02 var(--f-display); color: var(--c-on-clay);
+  text-shadow: 0 -1px 0 rgb(0 0 0 / .5), 0 2px 0 rgb(255 220 180 / .18), 0 10px 26px rgb(0 0 0 / .45); }
+.t-terracotta-clay .tc-op-names em { font: italic 500 clamp(1.4rem, 6vw, 2rem)/1.1 var(--f-serif); color: var(--c-pale); }
+.t-terracotta-clay .tc-wheel { position: absolute; left: 50%; bottom: 0; width: 62%; margin-left: -31%; overflow: visible; transform-origin: 50% 100%; transform: translateY(-34%) scale(1.3); }
+.t-terracotta-clay .tc-wheel-base { fill: var(--c-kiln); stroke: rgb(255 220 180 / .18); stroke-width: 1.5; }
+.t-terracotta-clay .tc-wheel .tc-cut { stroke: rgb(255 220 180 / .25); }
+.t-terracotta-clay .tc-wheel-rim { fill: #3a2418; }
+.t-terracotta-clay .tc-wheel-top { fill: #6b4630; stroke: #8b6045; stroke-width: 1.5; }
+.t-terracotta-clay .tc-wheel-groove { fill: none; stroke: rgb(0 0 0 / .25); stroke-width: 1.5; }
+.t-terracotta-clay .tc-spin-mark { stroke: rgb(255 220 180 / .3); stroke-width: 3; }
+.t-terracotta-clay .tc-spin { animation: tc-spin .9s linear infinite; }
+.t-terracotta-clay .tc-opening:not([data-stage="closed"]) .tc-spin { animation-duration: .3s; }
+@keyframes tc-spin { to { transform: translateX(30px); } }
+.t-terracotta-clay .tc-lump { transform-box: fill-box; transform-origin: 50% 100%; animation: tc-wobble 1.8s ease-in-out infinite; }
+.t-terracotta-clay .tc-throw { fill: none; stroke: rgb(60 20 5 / .35); stroke-width: 2; stroke-linecap: round; }
+@keyframes tc-wobble { 50% { transform: scale(1.03, .97); } }
+.t-terracotta-clay .tc-opening:not([data-stage="closed"]) .tc-lump { animation: tc-rise 1.15s cubic-bezier(.4, 0, .6, 1) forwards; }
+@keyframes tc-rise {
+  0% { transform: none; }
+  45% { transform: scale(.72, 1.5); }
+  78% { transform: scale(.56, 1.95); opacity: 1; }
+  100% { transform: scale(.4, 2.1) translateY(-6%); opacity: 0; }
+}
+.t-terracotta-clay .tc-opening:not([data-stage="closed"]) .tc-wheel { animation: tc-sink 1s ease-in-out .9s both; }
+@keyframes tc-sink { from { transform: translateY(-34%) scale(1.3); } to { transform: translateY(8%) scale(.9); opacity: 0; } }
+
+.t-terracotta-clay .tc-op-horse { position: absolute; bottom: 4.5%; width: 47%; transform-origin: 50% 100%; opacity: 0; }
+.t-terracotta-clay .tc-op-horse.is-left { left: 0; transform: translate(46%, -40%) scale(.25); }
+.t-terracotta-clay .tc-op-horse.is-right { right: 0; transform: translate(-46%, -40%) scale(.25); }
+.t-terracotta-clay .tc-opening:not([data-stage="closed"]) .tc-op-horse { animation: tc-emerge 1.25s cubic-bezier(.25, .9, .3, 1.15) .8s forwards; }
+@keyframes tc-emerge { 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+.t-terracotta-clay .tc-op-plinth { position: absolute; left: 1%; right: 1%; bottom: 0; height: 22px; border-radius: 4px; opacity: 0;
+  background: linear-gradient(180deg, var(--c-horse), var(--c-horse-lo)); box-shadow: 0 12px 24px -10px rgb(0 0 0 / .6), inset 0 2px 0 rgb(255 230 200 / .3); }
+.t-terracotta-clay .tc-op-plinth .tc-cornice { height: 100%; }
+.t-terracotta-clay .tc-opening:not([data-stage="closed"]) .tc-op-plinth { animation: tc-fade .6s ease 1.5s forwards; }
+.t-terracotta-clay .tc-opening:not([data-stage="closed"]) .tc-op-names { animation: tc-up .8s cubic-bezier(.2, .8, .3, 1) 1.6s forwards; }
+@keyframes tc-fade { to { opacity: 1; } }
+@keyframes tc-up { to { opacity: 1; transform: none; } }
+.t-terracotta-clay .tc-op-date { font: 600 clamp(1rem, 3.8vw, 1.2rem) var(--f-serif); letter-spacing: .14em; text-transform: uppercase; color: var(--c-on-clay); }
+.t-terracotta-clay .tc-op-hint { max-width: 22rem; min-height: 3em; font: italic 500 1.05rem/1.45 var(--f-serif); color: var(--c-on-clay-muted); }
+.t-terracotta-clay .tc-opening[data-stage="closed"] .tc-op-hint { animation: tc-blink 2.4s ease-in-out infinite; }
+@keyframes tc-blink { 50% { opacity: .55; } }
+
+/* ---------- The wall and its tiles ---------- */
+.t-terracotta-clay .tc-preview { position: relative; z-index: 5; padding: .55rem 1rem; background: var(--c-clay-2); color: var(--c-on-clay); font-size: .9rem; text-align: center; }
+.t-terracotta-clay .tc-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.4rem, 4vw, 2.2rem); width: min(100%, 46rem); margin: 0 auto; padding: clamp(1.2rem, 4vw, 2.6rem) 16px 5.5rem; }
+
+.t-terracotta-clay .tc-tile {
+  --t-line: color-mix(in srgb, var(--c-clay) 55%, transparent);
+  --t-hl: rgb(255 255 255 / .7);
+  --t-bead: color-mix(in srgb, var(--c-clay) 45%, transparent);
+  position: relative; padding: clamp(2.4rem, 7vw, 3.4rem) clamp(1.9rem, 7vw, 3rem); border-radius: 8px; text-align: center;
+  background: var(--grain), linear-gradient(150deg, var(--c-slab), var(--c-slab-2));
+  background-size: 180px 180px, auto;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / .6), inset 0 -4px 0 rgb(0 0 0 / .07), 0 3px 0 var(--c-wall-2), 0 26px 34px -24px var(--c-shadow);
+}
+.t-terracotta-clay .tc-tile.is-fired {
+  --t-line: rgb(0 0 0 / .32);
+  --t-hl: rgb(255 225 195 / .28);
+  --t-bead: rgb(255 225 195 / .32);
+  --c-horse-hi: #f6d8b0; --c-horse: #e6b27e; --c-horse-lo: #c4834e;
+  color: var(--c-on-clay);
+  background: var(--grain), radial-gradient(ellipse 90% 60% at 30% 20%, var(--c-clay-hi), transparent 70%), linear-gradient(160deg, var(--c-clay), var(--c-clay-2));
+  background-size: 180px 180px, auto, auto;
+}
+.t-terracotta-clay .tc-frame { position: absolute; inset: 12px; border: 1.5px solid var(--t-line); border-radius: 4px; box-shadow: 1px 1px 0 var(--t-hl), inset 1px 1px 0 var(--t-hl); pointer-events: none; }
+.t-terracotta-clay .tc-frame::after { content: ''; position: absolute; inset: 5px; border: 3px dotted var(--t-bead); border-radius: 2px; }
+.t-terracotta-clay .tc-corner { position: absolute; width: 30px; height: 30px; }
+.t-terracotta-clay .tc-corner.is-tl { top: -2px; left: -2px; }
+.t-terracotta-clay .tc-corner.is-tr { top: -2px; right: -2px; }
+.t-terracotta-clay .tc-corner.is-bl { bottom: -2px; left: -2px; }
+.t-terracotta-clay .tc-corner.is-br { bottom: -2px; right: -2px; }
+.t-terracotta-clay .is-fired .tc-rosette { --r-fill: var(--c-pale); --r-line: var(--c-clay-2); }
+.t-terracotta-clay .tc-press { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  box-shadow: inset 7px 9px 16px -6px rgb(40 12 0 / .4), inset -5px -5px 12px -6px rgb(255 255 255 / .55); }
+.t-terracotta-clay .tc-tile-body { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; justify-items: center; }
+
+/* Signature: tiles are pressed into the wall as they appear. */
+.t-terracotta-clay [data-reveal] { opacity: 0; transform: translateY(-10px) scale(1.035); }
+.t-terracotta-clay [data-reveal].is-in { animation: tc-press-in .95s cubic-bezier(.3, .7, .3, 1) both; }
+.t-terracotta-clay [data-reveal].is-in > .tc-press { animation: tc-press-shadow 1.3s ease-out both; }
+@keyframes tc-press-in {
+  0% { opacity: 0; transform: translateY(-10px) scale(1.035); }
+  50% { opacity: 1; transform: translateY(2px) scale(.988); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes tc-press-shadow { 0% { opacity: 0; } 45% { opacity: 1; } 100% { opacity: .22; } }
+
+.t-terracotta-clay .tc-kicker { font: 600 .8rem/1.4 var(--f-serif); letter-spacing: .24em; text-transform: uppercase; color: var(--c-clay); }
+.t-terracotta-clay .is-fired .tc-kicker { color: var(--c-on-clay-muted); }
+.t-terracotta-clay .tc-head { display: grid; justify-items: center; gap: .45rem; width: 100%; margin: 0; padding: 0; }
+.t-terracotta-clay .tc-head h2 { font: 400 clamp(1.75rem, 6.6vw, 2.5rem)/1.15 var(--f-display); color: var(--c-ink); text-wrap: balance;
+  text-shadow: 0 1px 0 rgb(255 255 255 / .6); }
+.t-terracotta-clay .tc-rule { display: flex; align-items: center; gap: .6rem; width: min(100%, 15rem); }
+.t-terracotta-clay .tc-rule::before, .t-terracotta-clay .tc-rule::after { content: ''; flex: 1; height: 3px; border-radius: 2px;
+  background: radial-gradient(circle, var(--c-clay) 1.4px, transparent 1.8px) 0 50% / 8px 3px repeat-x; opacity: .7; }
+.t-terracotta-clay .tc-soft { font: italic 400 1.08rem/1.5 var(--f-serif); color: var(--c-muted); }
+.t-terracotta-clay .is-fired .tc-soft { color: var(--c-on-clay-muted); }
+.t-terracotta-clay .tc-label { font: 600 .78rem/1.4 var(--f-serif); letter-spacing: .16em; text-transform: uppercase; color: var(--c-clay); }
+.t-terracotta-clay .tc-note { font: italic .98rem/1.45 var(--f-serif); color: var(--c-muted); }
+.t-terracotta-clay .is-fired .tc-note { color: var(--c-on-clay-muted); }
+.t-terracotta-clay .tc-center { text-align: center; }
+.t-terracotta-clay .tc-blessed { display: grid; gap: .25rem; }
+
+/* Buttons are small clay pills that sit proud of the tile. */
+.t-terracotta-clay .tc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .7rem; }
+.t-terracotta-clay .tc-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; padding: .55rem 1.35rem;
+  border: 2px solid var(--c-button); border-radius: 999px; background: var(--c-button); color: var(--c-button-text);
+  font: 700 1rem var(--f-serif); letter-spacing: .02em; text-decoration: none; cursor: pointer;
+  box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .25), 0 3px 0 rgb(0 0 0 / .18), 0 10px 18px -12px var(--c-shadow); transition: transform .15s ease;
+}
+.t-terracotta-clay .tc-button:active { transform: translateY(2px); }
+.t-terracotta-clay .tc-button svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.t-terracotta-clay .tc-button.is-outline { background: transparent; color: var(--c-button); box-shadow: none; }
+.t-terracotta-clay .tc-button.is-small { min-height: 2.6rem; padding: .4rem 1rem; font-size: .95rem; }
+.t-terracotta-clay .is-fired .tc-button { border-color: var(--c-on-clay); background: var(--c-on-clay); color: var(--c-clay-2); }
+.t-terracotta-clay .is-fired .tc-button.is-outline { background: transparent; color: var(--c-on-clay); }
+
+/* ---------- Hero ---------- */
+.t-terracotta-clay .tc-hero { padding-top: 1.6rem; padding-bottom: 1.6rem; }
+.t-terracotta-clay .tc-hero .tc-tile-body { gap: .9rem; }
+.t-terracotta-clay .tc-hero-cornice, .t-terracotta-clay .tc-hero-foot { width: calc(100% + 1rem); opacity: .9; }
+.t-terracotta-clay .tc-dear { font: italic 500 1.2rem var(--f-serif); color: var(--c-on-clay-muted); }
+.t-terracotta-clay .tc-names { display: grid; justify-items: center; width: 100%; margin-top: .3rem; }
+.t-terracotta-clay .tc-names > span { display: block; max-width: 100%; white-space: nowrap; font: 700 clamp(3rem, 14vw, 5.4rem)/1 var(--f-display); color: var(--c-on-clay);
+  text-shadow: 0 -1px 0 rgb(0 0 0 / .35), 0 2px 0 rgb(255 225 195 / .2), 0 10px 22px rgb(40 10 0 / .35); }
+.t-terracotta-clay .tc-names > .tc-amp { font: italic 500 clamp(1.6rem, 6vw, 2.3rem)/1.2 var(--f-serif); color: var(--c-pale); text-shadow: none; }
+.t-terracotta-clay .tc-date { font: 600 clamp(1rem, 3.8vw, 1.2rem) var(--f-serif); letter-spacing: .16em; text-transform: uppercase; }
+.t-terracotta-clay .tc-pair { display: grid; grid-template-columns: 1fr 3.2rem 1fr; align-items: end; gap: .2rem; width: min(100%, 30rem); margin-top: .4rem;
+  padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.t-terracotta-clay .tc-pair-pot { width: 100%; margin-bottom: 3px; }
+.t-terracotta-clay .tc-pair-horse.is-left { transform-origin: 72% 97%; }
+.t-terracotta-clay .tc-pair-horse.is-right { transform-origin: 28% 97%; }
+.t-terracotta-clay .tc-pair.is-nod .tc-pair-horse.is-left { animation: tc-nod-l 1.2s ease-in-out; }
+.t-terracotta-clay .tc-pair.is-nod .tc-pair-horse.is-right { animation: tc-nod-r 1.2s ease-in-out .08s; }
+@keyframes tc-nod-l { 25% { transform: rotate(6deg); } 50% { transform: rotate(-2deg); } 75% { transform: rotate(3deg); } }
+@keyframes tc-nod-r { 25% { transform: rotate(-6deg); } 50% { transform: rotate(2deg); } 75% { transform: rotate(-3deg); } }
+.t-terracotta-clay .tc-tap-note { margin-top: -.5rem; font: italic .9rem var(--f-serif); color: var(--c-on-clay-muted); }
+
+/* ---------- Blessing ---------- */
+.t-terracotta-clay .tc-seals { display: flex; align-items: center; justify-content: center; gap: clamp(.6rem, 3vw, 1.2rem); }
+.t-terracotta-clay .tc-seal-wrap { width: 4.2rem; filter: drop-shadow(0 4px 4px rgb(60 20 0 / .25)); }
+.t-terracotta-clay .tc-seal-wrap.is-large { width: 5.4rem; }
+.t-terracotta-clay .tc-seal { display: block; width: 100%; }
+.t-terracotta-clay .tc-seal-rim { fill: var(--c-clay); }
+.t-terracotta-clay .tc-seal-face { fill: var(--c-slab-2); stroke: var(--c-clay-2); stroke-width: 1.5; }
+.t-terracotta-clay .tc-seal .tc-cut-dot { fill: var(--c-pale); }
+.t-terracotta-clay .tc-glyph { font: 400 44px var(--f-deva); fill: var(--c-clay-2); }
+.t-terracotta-clay .tc-glyph.is-shri { font-size: 34px; }
+.t-terracotta-clay .tc-seal-line { fill: none; stroke: var(--c-clay-2); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.t-terracotta-clay .tc-seal-line.is-thin { stroke-width: 3; }
+.t-terracotta-clay .tc-invocation { font: 400 clamp(1.25rem, 4.6vw, 1.5rem)/1.5 var(--f-deva); color: var(--c-clay); }
+.t-terracotta-clay .tc-shloka { display: grid; gap: .2rem; font: 400 clamp(1.02rem, 3.9vw, 1.2rem)/1.6 var(--f-deva); color: var(--c-text); }
+.t-terracotta-clay .tc-deity { font: 400 clamp(1.4rem, 5vw, 1.7rem)/1.3 var(--f-display); color: var(--c-ink); }
+.t-terracotta-clay .tc-elders { font: 600 clamp(1.15rem, 4.2vw, 1.35rem)/1.4 var(--f-serif); color: var(--c-ink); }
+.t-terracotta-clay .tc-intro { max-width: 28rem; font: italic 500 clamp(1.15rem, 4.2vw, 1.35rem)/1.5 var(--f-serif); color: var(--c-text); }
+.t-terracotta-clay .tc-photo { width: min(100%, 17rem); padding: 7px; border-radius: 50% 50% 10px 10px / 34% 34% 10px 10px; background: var(--c-clay);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / .3), 0 14px 24px -16px var(--c-shadow); }
+.t-terracotta-clay .tc-photo img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: inherit; }
+
+/* ---------- Countdown ---------- */
+.t-terracotta-clay .tc-pots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.4rem, 2.4vw, 1.1rem); width: min(100%, 27rem); }
+.t-terracotta-clay .tc-pot-cell { position: relative; display: grid; justify-items: center; gap: .2rem; }
+.t-terracotta-clay .tc-pot-cell .tc-pot { width: 100%; }
+.t-terracotta-clay .tc-pot-cell strong { position: absolute; left: 0; right: 0; top: 37%; font: 700 clamp(1.3rem, 6vw, 2rem)/1 var(--f-display); color: var(--c-on-clay);
+  text-shadow: 0 -1px 0 rgb(0 0 0 / .45); font-variant-numeric: tabular-nums; }
+.t-terracotta-clay[data-palette="sand-moss"] .tc-pot-cell strong { color: var(--c-ink); text-shadow: 0 1px 0 rgb(255 255 255 / .35); }
+.t-terracotta-clay .tc-pot-cell span { font: 600 .74rem var(--f-serif); letter-spacing: .14em; text-transform: uppercase; color: var(--c-muted); }
+
+/* ---------- Plaques: sunken panels inside a tile ---------- */
+.t-terracotta-clay .tc-plaque { position: relative; display: grid; justify-items: center; gap: .3rem; min-width: 0; padding: 1.4rem 1.1rem; border-radius: 10px;
+  background: color-mix(in srgb, var(--c-slab-2) 75%, var(--c-wall-2));
+  box-shadow: inset 3px 4px 8px -3px rgb(60 25 5 / .25), inset -2px -2px 0 rgb(255 255 255 / .55); }
+.t-terracotta-clay .tc-people, .t-terracotta-clay .tc-family-grid, .t-terracotta-clay .tc-contacts { display: grid; gap: 1rem; width: 100%; }
+.t-terracotta-clay .tc-person-horse { width: 5.6rem; margin-bottom: .4rem; }
+.t-terracotta-clay .tc-tag { font: 600 .8rem var(--f-serif); letter-spacing: .22em; text-transform: uppercase; color: var(--c-clay); }
+.t-terracotta-clay .tc-honorific { font: italic 1rem var(--f-serif); color: var(--c-muted); }
+.t-terracotta-clay .tc-fit { width: 100%; overflow: hidden; }
+.t-terracotta-clay .tc-person h3 { white-space: nowrap; font: 400 clamp(1.5rem, 6vw, 1.9rem)/1.2 var(--f-display); color: var(--c-ink); }
+.t-terracotta-clay .tc-parents { font: 500 1.05rem/1.45 var(--f-serif); color: var(--c-text); text-wrap: balance; }
+
+/* ---------- Functions: a frieze of fired tiles on the wall ---------- */
+.t-terracotta-clay .tc-wall-sec { display: grid; gap: 1.2rem; }
+.t-terracotta-clay .tc-wall-head { display: grid; justify-items: center; gap: 1rem; padding: 0 .5rem; text-align: center; }
+.t-terracotta-clay .tc-chip { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; padding: .5rem 1.1rem; border-radius: 999px; text-decoration: none;
+  background: var(--c-slab); color: var(--c-text); font-size: 1rem; box-shadow: inset 2px 3px 6px -2px rgb(60 25 5 / .25), inset -1px -1px 0 rgb(255 255 255 / .6); }
+.t-terracotta-clay .tc-chip svg { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: var(--c-clay); stroke-width: 1.9; }
+.t-terracotta-clay .tc-days { display: grid; gap: 1.6rem; }
+.t-terracotta-clay .tc-day { display: grid; gap: .9rem; }
+.t-terracotta-clay .tc-day-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem .7rem; padding: .7rem 1rem; border-radius: 6px;
+  background: var(--grain), linear-gradient(180deg, var(--c-slab), var(--c-slab-2)); background-size: 180px 180px, auto; color: var(--c-ink); text-align: center;
+  font: 600 1.05rem/1.3 var(--f-serif); box-shadow: inset 0 2px 0 rgb(255 255 255 / .6), 0 3px 0 var(--c-wall-2), 0 14px 20px -16px var(--c-shadow); }
+.t-terracotta-clay .tc-day-no { padding: .15rem .7rem; border-radius: 999px; background: var(--c-clay); color: var(--c-on-clay); font-size: .76rem; letter-spacing: .18em; text-transform: uppercase; }
+.t-terracotta-clay .tc-fns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.t-terracotta-clay .tc-fns.is-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.t-terracotta-clay .tc-fns.is-single { grid-template-columns: minmax(0, 22rem); justify-content: center; }
+.t-terracotta-clay .tc-fn {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: .7rem; min-width: 0; padding: 1.5rem 1rem 1.3rem; border-radius: 6px;
+  color: var(--c-on-clay); text-align: center;
+  background: var(--grain), radial-gradient(ellipse 90% 60% at 30% 15%, var(--c-clay-hi), transparent 70%), linear-gradient(160deg, var(--c-clay), var(--c-clay-2));
+  background-size: 180px 180px, auto, auto;
+  outline: 1.5px solid rgb(0 0 0 / .3); outline-offset: -8px;
+  box-shadow: inset 0 2px 0 rgb(255 225 195 / .3), inset 0 -3px 0 rgb(0 0 0 / .2), 0 3px 0 var(--c-wall-2), 0 18px 24px -18px var(--c-shadow);
+}
+.t-terracotta-clay .tc-fn::after { content: ''; position: absolute; inset: 12px; border: 2.5px dotted rgb(255 225 195 / .28); border-radius: 3px; pointer-events: none; }
+.t-terracotta-clay .tc-fn:nth-child(3n + 2).is-in { animation-delay: .12s; }
+.t-terracotta-clay .tc-fn:nth-child(3n).is-in { animation-delay: .24s; }
+.t-terracotta-clay .tc-fn-mark { display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 50%; background: var(--c-clay-2);
+  box-shadow: inset 3px 4px 8px rgb(0 0 0 / .4), inset -2px -2px 0 rgb(255 225 195 / .25), 0 1px 0 rgb(255 225 195 / .25); }
+.t-terracotta-clay .tc-mark { width: 3.1rem; height: 3.1rem; overflow: visible; }
+.t-terracotta-clay .tc-mark g { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.t-terracotta-clay .tc-mark-hl { stroke: rgb(0 0 0 / .45); }
+.t-terracotta-clay .tc-mark-cut { stroke: var(--c-pale); }
+.t-terracotta-clay .tc-mark-cut .tc-fill { fill: var(--c-clay-hi); }
+.t-terracotta-clay .tc-fn-body { position: relative; z-index: 1; display: grid; justify-items: center; gap: .4rem; min-width: 0; width: 100%; }
+.t-terracotta-clay .tc-fn h3 { font: 400 clamp(1.3rem, 4.6vw, 1.5rem)/1.2 var(--f-display); overflow-wrap: anywhere; text-shadow: 0 -1px 0 rgb(0 0 0 / .3); }
+.t-terracotta-clay .tc-fn-sub { font: italic 1rem/1.4 var(--f-serif); color: var(--c-on-clay-muted); }
+.t-terracotta-clay .tc-fn .inv-x-function { margin: 0; color: var(--c-on-clay); }
+.t-terracotta-clay .tc-time { margin-top: .2rem; padding: .3rem .9rem; border-radius: 999px; background: var(--c-slab); color: var(--c-ink);
+  font: 700 .92rem/1.35 var(--f-serif); letter-spacing: .03em; box-shadow: inset 1px 2px 4px rgb(60 25 5 / .3); }
+.t-terracotta-clay .tc-fn-place { display: grid; gap: .25rem; justify-items: center; font-size: .98rem; }
+.t-terracotta-clay .tc-fn-place a { display: inline-flex; align-items: center; gap: .3rem; color: var(--c-on-clay); font-weight: 700; }
+.t-terracotta-clay .tc-fn-place svg, .t-terracotta-clay .tc-link svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.9; }
+
+/* ---------- RSVP ---------- */
+.t-terracotta-clay .tc-rsvp-body { width: 100%; text-align: left; }
+.t-terracotta-clay .invite-panel { margin: 0; padding: 1.2rem 1rem; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--c-slab-2) 70%, var(--c-wall-2)); color: var(--c-text);
+  box-shadow: inset 3px 4px 8px -3px rgb(60 25 5 / .25), inset -2px -2px 0 rgb(255 255 255 / .55); }
+.t-terracotta-clay .invite-panel ~ .invite-panel { margin-top: 1rem; }
+.t-terracotta-clay .invite-panel h2 { margin-bottom: .4rem; font: 400 clamp(1.4rem, 5vw, 1.8rem)/1.2 var(--f-display); color: var(--c-ink); text-align: center; }
+.t-terracotta-clay .invite-panel p { margin: 0 0 .65rem; color: var(--c-text); }
+.t-terracotta-clay .invite-panel button { border: 2px solid var(--c-button); border-radius: 999px; background: var(--c-button); color: var(--c-button-text); font: 700 1rem var(--f-serif); }
+.t-terracotta-clay .invite-panel .invite-secondary { background: transparent; color: var(--c-button); }
+.t-terracotta-clay .invite-panel .invite-secondary[aria-pressed="true"] { background: var(--c-button); color: var(--c-button-text); }
+.t-terracotta-clay .invite-panel a, .t-terracotta-clay .invite-day-details summary { color: var(--c-button); }
+.t-terracotta-clay .invite-toolbar :is(select, input), .t-terracotta-clay .invite-feedback { background: var(--c-slab); color: var(--c-text); border-color: color-mix(in srgb, var(--c-clay) 40%, transparent); }
+
+/* ---------- Family, venue, contacts ---------- */
+.t-terracotta-clay .tc-family h3 { font: 400 1.3rem/1.25 var(--f-display); color: var(--c-ink); }
+.t-terracotta-clay .tc-family-line { display: grid; gap: .15rem; width: 100%; padding: .7rem 0; }
+.t-terracotta-clay .tc-family-line ~ .tc-family-line { border-top: 2px dotted color-mix(in srgb, var(--c-clay) 35%, transparent); }
+.t-terracotta-clay .tc-name { font: 500 1.1rem/1.45 var(--f-serif); color: var(--c-text); }
+.t-terracotta-clay .tc-pot-row { display: flex; align-items: flex-end; justify-content: center; gap: .5rem; }
+.t-terracotta-clay .tc-pot-row .tc-pot { width: 3.4rem; }
+.t-terracotta-clay .tc-pot-row .tc-pot.is-tall { width: 4.6rem; }
+.t-terracotta-clay .tc-place { display: grid; gap: .3rem; }
+.t-terracotta-clay .tc-place h3 { font: 400 1.4rem var(--f-display); color: var(--c-ink); }
+.t-terracotta-clay .tc-address { font-size: 1.08rem; color: var(--c-text); }
+.t-terracotta-clay .tc-link { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; color: var(--c-button); font-weight: 700; }
+.t-terracotta-clay .tc-attire { display: grid; gap: .2rem; max-width: 26rem; padding: .9rem 1.2rem; border-radius: 10px; background: color-mix(in srgb, var(--c-slab-2) 75%, var(--c-wall-2));
+  box-shadow: inset 2px 3px 6px -2px rgb(60 25 5 / .25); }
+.t-terracotta-clay .tc-contact h3 { font: 400 1.35rem/1.2 var(--f-display); color: var(--c-ink); }
+.t-terracotta-clay .tc-contact-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: .6rem; }
+
+/* ---------- Closing and the thumbprint clay ---------- */
+.t-terracotta-clay .tc-closing-line { font: italic 500 clamp(1.45rem, 5.6vw, 2rem)/1.3 var(--f-serif); color: var(--c-on-clay); text-wrap: balance; }
+.t-terracotta-clay .tc-closing-names { max-width: 100%; white-space: nowrap; font: 700 clamp(2rem, 9vw, 3.2rem)/1.1 var(--f-display); text-shadow: 0 -1px 0 rgb(0 0 0 / .35), 0 8px 18px rgb(40 10 0 / .3); }
+.t-terracotta-clay .tc-closing-names em { margin: 0 .3em; font: italic 500 .6em var(--f-serif); color: var(--c-pale); }
+.t-terracotta-clay .tc-closing-place { font: 400 1.3rem var(--f-display); }
+.t-terracotta-clay .tc-hosts { font: 600 clamp(1.15rem, 4.4vw, 1.35rem)/1.4 var(--f-serif); }
+.t-terracotta-clay .tc-prints { display: grid; justify-items: center; gap: .5rem; width: 100%; }
+.t-terracotta-clay .tc-clay-wrap { width: min(100%, 15rem); }
+.t-terracotta-clay .tc-clay { display: block; width: 100%; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.t-terracotta-clay .tc-clay:disabled { cursor: default; }
+.t-terracotta-clay .tc-clay svg { display: block; width: 100%; overflow: visible; }
+.t-terracotta-clay .tc-clay-edge { fill: rgb(0 0 0 / .28); }
+.t-terracotta-clay .tc-clay-face { stroke: rgb(255 240 220 / .6); stroke-width: 1.5; }
+.t-terracotta-clay .tc-clay-ring { fill: none; stroke: rgb(90 40 10 / .22); stroke-width: 1.5; stroke-dasharray: 2 5; }
+.t-terracotta-clay .tc-clay-bead { fill: rgb(90 40 10 / .3); }
+.t-terracotta-clay .tc-print { transform-box: fill-box; transform-origin: 50% 50%; animation: tc-print .6s cubic-bezier(.3, .8, .3, 1) both; }
+.t-terracotta-clay .tc-print-dip { fill: rgb(90 40 10 / .12); }
+.t-terracotta-clay .tc-print-line { fill: none; stroke: rgb(90 40 10 / .45); stroke-width: 1.3; stroke-linecap: round; }
+@keyframes tc-print { from { opacity: 0; transform: scale(1.5); } }
+
+/* Shared family sections become slab tiles too. */
+.t-terracotta-clay .inv-x-section { border-radius: 8px; background: var(--grain), linear-gradient(150deg, var(--c-slab), var(--c-slab-2)); background-size: 180px 180px, auto;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / .6), 0 3px 0 var(--c-wall-2), 0 26px 34px -24px var(--c-shadow); }
+.t-terracotta-clay .inv-x-section h2 { font: 400 clamp(1.75rem, 6.6vw, 2.4rem)/1.15 var(--f-display); color: var(--c-ink); }
+.t-terracotta-clay .inv-x-when { color: var(--c-clay); font-weight: 600; }
+.t-terracotta-clay .inv-x-monogram { margin: .5rem auto 1rem; background: var(--c-clay); color: var(--c-on-clay); border-color: var(--c-clay-2); font-family: var(--f-display); }
+
+.t-terracotta-clay .tc-music {
+  position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 30;
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 3rem; padding: .55rem 1.2rem; border: 2px solid var(--c-on-clay); border-radius: 999px;
+  background: var(--c-clay); color: var(--c-on-clay); font: 700 1rem var(--f-serif); cursor: pointer; box-shadow: 0 12px 24px -10px var(--c-shadow);
+}
+.t-terracotta-clay .tc-music svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.t-terracotta-clay .tc-music.is-pulse { animation: tc-attention 1.6s ease-in-out infinite; }
+@keyframes tc-attention { 50% { transform: scale(1.06); } }
+
+@media (min-width: 640px) {
+  .t-terracotta-clay .tc-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .t-terracotta-clay .tc-people.is-single { grid-template-columns: minmax(0, 22rem); justify-content: center; }
+  .t-terracotta-clay .tc-family-grid { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+  .t-terracotta-clay .tc-contacts { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+  .t-terracotta-clay .tc-family-grid.is-single, .t-terracotta-clay .tc-contacts.is-single { grid-template-columns: minmax(0, 24rem); justify-content: center; }
+}
+@media (max-width: 639px) {
+  .t-terracotta-clay .tc-fns, .t-terracotta-clay .tc-fns.is-pair, .t-terracotta-clay .tc-fns.is-single { grid-template-columns: minmax(0, 1fr); }
+  .t-terracotta-clay .tc-fn { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 1rem; padding: 1.4rem 1.3rem; text-align: left; }
+  .t-terracotta-clay .tc-fn-body { justify-items: start; }
+  .t-terracotta-clay .tc-fn-place { justify-items: start; }
+  .t-terracotta-clay .tc-fn .inv-x-function { justify-items: start; }
+  .t-terracotta-clay .tc-fn:nth-child(n).is-in { animation-delay: 0s; }
+  .t-terracotta-clay .tc-corner { width: 24px; height: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-terracotta-clay *, .t-terracotta-clay *::before, .t-terracotta-clay *::after { animation: none !important; transition: none !important; }
+  .t-terracotta-clay [data-reveal] { opacity: 1; transform: none; }
+  .t-terracotta-clay .tc-press { opacity: .22; }
+  .t-terracotta-clay .tc-op-names, .t-terracotta-clay .tc-op-horse { opacity: 1; transform: none; }
+  .t-terracotta-clay .tc-wheel { opacity: 0; }
+  .t-terracotta-clay .tc-op-plinth { opacity: 1; }
+}
