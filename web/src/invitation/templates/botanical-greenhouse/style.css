@@ -1,0 +1,698 @@
+/* Glasshouse Botanica. Every rule is scoped to .t-botanical-greenhouse.
+   Colours are tokens per palette; motion uses only opacity and transform and
+   switches off for reduced motion. A Victorian glasshouse: ironwork panes,
+   misted glass that clears, and each section laid out as a pressed specimen. */
+
+.t-botanical-greenhouse {
+  --gb-bg: #f2eee3;
+  --gb-paper: #fbf8f0;
+  --gb-paper-2: #f3eee1;
+  --gb-label-paper: #fdfaf1;
+  --gb-label-ink: #1d3122;
+  --gb-label-accent: #35603c;
+  --gb-ink: #1d3122;
+  --gb-text: #2a3a2d;
+  --gb-muted: #56645a;
+  --gb-accent: #3f6b45;
+  --gb-accent-ink: #35603c;
+  --gb-on-accent: #f7f4ea;
+  --gb-brass: #a8812f;
+  --gb-brass-2: #e3c983;
+  --gb-brass-ink: #3d2c0c;
+  --gb-iron: #2d3a31;
+  --gb-frame: #2d3a31;
+  --gb-iron-soft: rgb(45 58 49 / .5);
+  --gb-line: rgb(45 58 49 / .18);
+  --gb-line-strong: rgb(45 58 49 / .42);
+  --gb-grid: rgb(45 58 49 / .075);
+  --gb-shadow: rgb(30 45 32 / .32);
+  --gb-glass: rgb(255 255 255 / .6);
+  --gb-glass-edge: rgb(45 58 49 / .3);
+  --gb-fog: rgb(243 245 239 / .8);
+  --gb-drop: rgb(255 255 255 / .95);
+  --gb-sky-1: #f7e3bd;
+  --gb-sky-2: #ecebd9;
+  --gb-sky-3: #cfdcc6;
+  --gb-sun: rgb(255 236 186 / .95);
+  --gb-lawn-1: #86a26a;
+  --gb-lawn-2: #4c6b40;
+  --gb-stone: #ddd3bd;
+  --gb-stone-2: #b1a68b;
+  --gb-pot: #b8653f;
+  --gb-pot-2: #94502f;
+  --gb-wood: #9a7a4f;
+  --gb-in-glow: #fff4d4;
+  --gb-in-deep: #b5c8ab;
+  --gb-in-plant: rgb(63 107 69 / .55);
+  --gb-in-plant-2: rgb(40 78 48 / .5);
+  --gb-glass-house: rgb(230 240 232 / .22);
+  --gb-leaf: #4f7a4f;
+  --gb-leaf-2: #6f9160;
+  --gb-leaf-3: #9bb47f;
+  --gb-stem: #5c6b40;
+  --gb-vein: rgb(255 255 255 / .55);
+  --gb-bloom: #c97a66;
+  --gb-bloom-2: #ebbaa8;
+  --gb-core: #b78a2e;
+  --gb-tape: rgb(234 224 196 / .88);
+  --gb-beam: rgb(255 246 214 / .75);
+  --gb-lattice: rgb(40 60 40 / .11);
+  --gb-inside-1: #fff6dc;
+  --gb-inside-2: #c3d3b8;
+  --gb-tag: #ebe2cb;
+  --gb-rule: rgb(84 120 150 / .16);
+  --gb-display: 'Libre Caslon Display', 'Didot', Georgia, serif;
+  --gb-serif: 'Libre Caslon Text', 'Baskerville', Georgia, serif;
+  --gb-hand: 'La Belle Aurore', 'Segoe Print', 'Bradley Hand', cursive;
+  --gb-deva: 'Noto Serif Devanagari', 'Nirmala UI', 'Kohinoor Devanagari', serif;
+  --inv-gold-light: #f4e3b0;
+  --inv-gold: #c39a45;
+  --inv-gold-deep: #7a5a1c;
+  --inv-medallion-face: #fbf8f0;
+  --inv-sindoor: #b8452f;
+  --invite-ink: var(--gb-text);
+  --invite-accent: var(--gb-accent);
+  --invite-line: var(--gb-line);
+  --invite-paper: var(--gb-paper);
+  --invite-gold: var(--gb-brass);
+
+  position: relative; display: flow-root; min-height: 100vh; overflow-x: clip;
+  background: var(--gb-bg); color: var(--gb-text);
+  font-family: var(--gb-serif); -webkit-font-smoothing: antialiased;
+}
+.t-botanical-greenhouse[data-palette="terracotta-sage"] {
+  --gb-bg: #f3e9df;
+  --gb-paper: #fcf6ef;
+  --gb-paper-2: #f5ebe0;
+  --gb-label-paper: #fff9f2;
+  --gb-label-ink: #3a2219;
+  --gb-label-accent: #9a4325;
+  --gb-ink: #3a2219;
+  --gb-text: #46302a;
+  --gb-muted: #6c564d;
+  --gb-accent: #b04f2c;
+  --gb-accent-ink: #9a4325;
+  --gb-on-accent: #fff6ef;
+  --gb-brass: #a07a3a;
+  --gb-brass-2: #e6c88e;
+  --gb-brass-ink: #3b2610;
+  --gb-iron: #4a3a33;
+  --gb-frame: #4a3a33;
+  --gb-iron-soft: rgb(74 58 51 / .5);
+  --gb-line: rgb(74 58 51 / .18);
+  --gb-line-strong: rgb(74 58 51 / .42);
+  --gb-grid: rgb(74 58 51 / .075);
+  --gb-shadow: rgb(70 40 25 / .3);
+  --gb-glass-edge: rgb(74 58 51 / .3);
+  --gb-fog: rgb(248 242 236 / .82);
+  --gb-sky-1: #f8d6b8;
+  --gb-sky-2: #f3e5d5;
+  --gb-sky-3: #e0e0cc;
+  --gb-sun: rgb(255 222 184 / .95);
+  --gb-lawn-1: #9fab84;
+  --gb-lawn-2: #6c7b56;
+  --gb-stone: #e3d0bb;
+  --gb-stone-2: #bea185;
+  --gb-pot: #b5532f;
+  --gb-pot-2: #8f3e22;
+  --gb-wood: #8d6a48;
+  --gb-in-glow: #fff0dc;
+  --gb-in-deep: #cdcdb3;
+  --gb-in-plant: rgb(110 135 100 / .55);
+  --gb-in-plant-2: rgb(80 105 75 / .5);
+  --gb-leaf: #7a9473;
+  --gb-leaf-2: #97ac8c;
+  --gb-leaf-3: #bccab0;
+  --gb-stem: #6f7a55;
+  --gb-bloom: #c65f3e;
+  --gb-bloom-2: #eca688;
+  --gb-core: #a8742e;
+  --gb-tape: rgb(242 226 206 / .88);
+  --gb-beam: rgb(255 238 214 / .75);
+  --gb-lattice: rgb(80 50 35 / .11);
+  --gb-inside-1: #fff3e3;
+  --gb-inside-2: #ddd2bb;
+  --gb-tag: #efe0cf;
+  --inv-gold-light: #f3ddb0;
+  --inv-gold: #c08d45;
+  --inv-gold-deep: #7c5320;
+  --inv-medallion-face: #fcf6ef;
+  --inv-sindoor: #b04f2c;
+}
+.t-botanical-greenhouse[data-palette="night-garden"] {
+  --gb-bg: #0e1a16;
+  --gb-paper: #16261f;
+  --gb-paper-2: #1c2f26;
+  --gb-label-paper: #f4efe0;
+  --gb-label-ink: #1d3122;
+  --gb-label-accent: #6c5418;
+  --gb-ink: #f4f1e4;
+  --gb-text: #e2e4d6;
+  --gb-muted: #aab5a6;
+  --gb-accent: #d8b766;
+  --gb-accent-ink: #e3c57d;
+  --gb-on-accent: #1c170a;
+  --gb-brass: #c9a45a;
+  --gb-brass-2: #f0d797;
+  --gb-brass-ink: #2a1f08;
+  --gb-iron: #0a1411;
+  --gb-frame: #7d8f80;
+  --gb-iron-soft: rgb(200 212 190 / .4);
+  --gb-line: rgb(230 225 200 / .16);
+  --gb-line-strong: rgb(230 225 200 / .4);
+  --gb-grid: rgb(220 230 210 / .05);
+  --gb-shadow: rgb(0 0 0 / .55);
+  --gb-glass: rgb(255 255 255 / .07);
+  --gb-glass-edge: rgb(230 225 200 / .28);
+  --gb-fog: rgb(26 44 36 / .84);
+  --gb-pane-fog: rgb(255 224 166 / .2);
+  --gb-drop: rgb(220 235 225 / .5);
+  --gb-sky-1: #08111f;
+  --gb-sky-2: #13233a;
+  --gb-sky-3: #1f3837;
+  --gb-sun: rgb(242 234 204 / .9);
+  --gb-lawn-1: #1b3024;
+  --gb-lawn-2: #0b1711;
+  --gb-stone: #3b463d;
+  --gb-stone-2: #262f28;
+  --gb-pot: #8a4a2e;
+  --gb-pot-2: #66331f;
+  --gb-wood: #5d4832;
+  --gb-in-glow: #ffd27a;
+  --gb-in-deep: #6a7a45;
+  --gb-in-plant: rgb(18 38 24 / .72);
+  --gb-in-plant-2: rgb(8 24 14 / .78);
+  --gb-glass-house: rgb(255 220 150 / .07);
+  --gb-leaf: #6f9a72;
+  --gb-leaf-2: #8eae89;
+  --gb-leaf-3: #b1c7a4;
+  --gb-stem: #a3ad86;
+  --gb-vein: rgb(0 0 0 / .22);
+  --gb-bloom: #e09a7e;
+  --gb-bloom-2: #f2c4b0;
+  --gb-core: #d8b766;
+  --gb-tape: rgb(240 230 200 / .22);
+  --gb-beam: rgb(255 214 140 / .3);
+  --gb-lattice: rgb(0 0 0 / .22);
+  --gb-inside-1: #c4a35c;
+  --gb-inside-2: #0f1f18;
+  --gb-tag: #22352b;
+  --gb-rule: rgb(220 230 210 / .08);
+  --inv-gold-light: #f6e2a8;
+  --inv-gold: #d1a650;
+  --inv-gold-deep: #8a6420;
+  --inv-medallion-face: #f4eedd;
+  --inv-sindoor: #c4563c;
+}
+
+html.t-botanical-greenhouse-locked, html.t-botanical-greenhouse-locked body { overflow: hidden; }
+.t-botanical-greenhouse *, .t-botanical-greenhouse *::before, .t-botanical-greenhouse *::after { box-sizing: border-box; }
+.t-botanical-greenhouse :is(h1, h2, h3, p, ol, dl, dd, figure) { margin: 0; }
+.t-botanical-greenhouse ol { padding: 0; list-style: none; }
+.t-botanical-greenhouse a { color: var(--gb-accent-ink); }
+.t-botanical-greenhouse :is(a, button):focus-visible { outline: 2px solid var(--gb-accent); outline-offset: 3px; }
+.t-botanical-greenhouse .gb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Plants and ironwork ---------- */
+.t-botanical-greenhouse .gb-p-leaf { fill: var(--gb-leaf); }
+.t-botanical-greenhouse .gb-p-leaf-2 { fill: var(--gb-leaf-2); }
+.t-botanical-greenhouse .gb-p-leaf-3 { fill: var(--gb-leaf-3); }
+.t-botanical-greenhouse .gb-p-stem { fill: none; stroke: var(--gb-stem); stroke-width: 1.6; stroke-linecap: round; }
+.t-botanical-greenhouse .gb-p-vein { fill: none; stroke: var(--gb-vein); stroke-width: .8; }
+.t-botanical-greenhouse .gb-p-bloom { fill: var(--gb-bloom); }
+.t-botanical-greenhouse .gb-p-bloom-2 { fill: var(--gb-bloom-2); }
+.t-botanical-greenhouse .gb-p-core { fill: var(--gb-core); }
+.t-botanical-greenhouse .gb-p-dot { fill: var(--gb-stem); }
+.t-botanical-greenhouse .gb-p-in { fill: var(--gb-in-plant); }
+.t-botanical-greenhouse .gb-p-in-2 { fill: var(--gb-in-plant-2); }
+.t-botanical-greenhouse .gb-in-plants .gb-p-stem { stroke: var(--gb-in-plant); stroke-width: 3; }
+.t-botanical-greenhouse pattern circle { fill: var(--gb-drop); }
+.t-botanical-greenhouse .gb-glass-tint { fill: var(--gb-glass-house); }
+.t-botanical-greenhouse .gb-fog-fill { fill: var(--gb-pane-fog, var(--gb-fog)); }
+.t-botanical-greenhouse .gb-iron path { fill: none; stroke: var(--gb-iron); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.t-botanical-greenhouse .gb-iron .is-heavy { stroke-width: 4.5; }
+.t-botanical-greenhouse .gb-finial { fill: var(--gb-iron); }
+.t-botanical-greenhouse .gb-plinth { fill: var(--gb-stone); }
+.t-botanical-greenhouse .gb-plinth-line { fill: none; stroke: var(--gb-stone-2); stroke-width: 1.4; }
+.t-botanical-greenhouse .gb-step { fill: var(--gb-stone); stroke: var(--gb-stone-2); stroke-width: 1.4; }
+.t-botanical-greenhouse .gb-pot { fill: var(--gb-pot); }
+.t-botanical-greenhouse .gb-pot-rim { fill: var(--gb-pot-2); }
+.t-botanical-greenhouse .gb-door-panel { fill: var(--gb-iron); opacity: .82; }
+.t-botanical-greenhouse .gb-handle { fill: none; stroke: var(--gb-brass); stroke-width: 3; stroke-linecap: round; }
+.t-botanical-greenhouse .gb-handle-knob { fill: var(--gb-brass-2); stroke: var(--gb-brass); stroke-width: 1; }
+.t-botanical-greenhouse .gb-specimen { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 1px 1px var(--gb-shadow)); }
+.t-botanical-greenhouse .gb-sprig, .t-botanical-greenhouse .gb-fern { display: block; height: auto; overflow: visible; }
+
+/* ---------- Opening: the glasshouse at morning ---------- */
+.t-botanical-greenhouse .gb-opening { position: fixed; inset: 0; z-index: 30; overflow: hidden; cursor: pointer; transition: opacity .8s ease; }
+.t-botanical-greenhouse .gb-sky { position: absolute; inset: 0; background: linear-gradient(180deg, var(--gb-sky-1), var(--gb-sky-2) 52%, var(--gb-sky-3)); }
+.t-botanical-greenhouse .gb-sun {
+  position: absolute; top: -12vmin; right: -6vmin; width: 70vmin; height: 70vmin; border-radius: 50%;
+  background: radial-gradient(circle, var(--gb-sun) 0 12%, transparent 62%);
+}
+.t-botanical-greenhouse .gb-haze {
+  position: absolute; inset: 0 0 45%;
+  background: radial-gradient(40% 9% at 22% 30%, rgb(255 255 255 / .55), transparent), radial-gradient(30% 7% at 70% 18%, rgb(255 255 255 / .45), transparent);
+}
+.t-botanical-greenhouse[data-palette="night-garden"] .gb-haze {
+  background: radial-gradient(circle at 12% 20%, #fff 0 1px, transparent 1.6px) 0 0 / 97px 83px, radial-gradient(circle at 60% 70%, rgb(255 255 255 / .7) 0 1px, transparent 1.6px) 0 0 / 61px 71px;
+  opacity: .8;
+}
+.t-botanical-greenhouse .gb-sky-line {
+  position: absolute; left: 16px; right: 16px; top: max(5svh, 28px); display: grid; justify-items: center; gap: .35rem; text-align: center; color: var(--gb-ink); pointer-events: none;
+}
+.t-botanical-greenhouse .gb-sky-line b { font: 700 .7rem/1 var(--gb-serif); letter-spacing: .34em; text-transform: uppercase; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-sky-line span { font: 400 clamp(1.5rem, 6.4vw, 2.1rem)/1.2 var(--gb-hand); }
+.t-botanical-greenhouse[data-palette="night-garden"] .gb-sky-line b { color: #c9d1c0; }
+.t-botanical-greenhouse .gb-opening:not([data-stage="closed"]) .gb-sky-line { opacity: 0; transition: opacity .5s ease; }
+.t-botanical-greenhouse .gb-front {
+  --pw: min(88vw, 60svh * .714, 470px);
+  position: absolute; left: 50%; bottom: 15svh; display: flex; align-items: flex-end;
+  transform: translateX(-50%); transform-origin: 50% 74.1%;
+  transition: transform 1.75s cubic-bezier(.62, 0, .3, 1) .85s, opacity .6s ease 1.95s;
+}
+.t-botanical-greenhouse .gb-front::before {
+  content: ''; position: absolute; z-index: -1; left: -100vw; right: -100vw; top: 95%; height: 70svh;
+  background: linear-gradient(var(--gb-lawn-1), var(--gb-lawn-2) 60%);
+}
+.t-botanical-greenhouse .gb-front::after {
+  content: ''; position: absolute; z-index: -1; left: 50%; top: 96%; width: calc(var(--pw) * 1.1); height: 40svh; transform: translateX(-50%);
+  background: linear-gradient(var(--gb-stone), var(--gb-stone-2)); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); opacity: .85;
+}
+.t-botanical-greenhouse .gb-pavilion { position: relative; flex: none; width: var(--pw); aspect-ratio: 400 / 560; }
+.t-botanical-greenhouse .gb-pavilion-art, .t-botanical-greenhouse .gb-wing-art { display: block; width: 100%; height: 100%; }
+.t-botanical-greenhouse .gb-wing { flex: none; width: calc(var(--pw) * .7); aspect-ratio: 280 / 560; margin: 0 -1px; }
+.t-botanical-greenhouse .gb-fogged { transition: opacity 1s ease .1s; }
+.t-botanical-greenhouse .gb-plaque {
+  position: absolute; left: 50%; top: 31.6%; width: 46%; transform: translateX(-50%);
+  display: grid; justify-items: center; gap: .1rem; padding: .45em .6em .5em; border-radius: 50%;
+  background: radial-gradient(120% 140% at 35% 25%, var(--gb-brass-2), var(--gb-brass)); color: var(--gb-brass-ink);
+  box-shadow: 0 0 0 2px var(--gb-iron), 0 6px 14px -6px var(--gb-shadow); text-align: center;
+  font-size: clamp(.62rem, 2.6vw, .9rem);
+}
+.t-botanical-greenhouse .gb-plaque-title { font: 400 1.3em/1 var(--gb-display); letter-spacing: .04em; }
+.t-botanical-greenhouse .gb-plaque-date { font: 700 .68em/1.2 var(--gb-serif); letter-spacing: .16em; text-transform: uppercase; }
+.t-botanical-greenhouse .gb-doors {
+  position: absolute; left: 35%; top: 58.93%; width: 30%; height: 30.36%; padding: 0; border: 0; background: none;
+  perspective: 900px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.t-botanical-greenhouse .gb-doors:focus-visible { outline: 3px solid var(--gb-brass-2); outline-offset: 2px; }
+.t-botanical-greenhouse .gb-door { position: absolute; top: 0; bottom: 0; width: 50%; transition: transform 1.35s cubic-bezier(.5, 0, .2, 1) .12s; }
+.t-botanical-greenhouse .gb-door.is-l { left: 0; transform-origin: 0 50%; }
+.t-botanical-greenhouse .gb-door.is-r { right: 0; transform-origin: 100% 50%; }
+.t-botanical-greenhouse .gb-door-art { display: block; width: 100%; height: 100%; }
+.t-botanical-greenhouse .gb-door.is-r .gb-door-art { transform: scaleX(-1); }
+.t-botanical-greenhouse .gb-tag {
+  position: absolute; left: 50%; top: 52%; display: grid; justify-items: center; transform: translateX(-50%) rotate(-3deg); transform-origin: 50% 0;
+  transition: transform .9s cubic-bezier(.5, 0, .7, .4), opacity .5s ease .3s; pointer-events: none;
+}
+.t-botanical-greenhouse .gb-tag-string { width: 34px; height: 16px; border: 1.5px solid var(--gb-wood); border-bottom: 0; border-radius: 50% 50% 0 0; }
+.t-botanical-greenhouse .gb-tag-card {
+  display: grid; gap: .1rem; width: max-content; max-width: min(12rem, 46vw); padding: .4rem .75rem .45rem; border-radius: 3px 3px 10px 10px;
+  background: var(--gb-tag); color: var(--gb-ink); box-shadow: 0 6px 12px -6px var(--gb-shadow);
+  font: 400 clamp(.95rem, 3.6vw, 1.1rem)/1.25 var(--gb-hand); text-align: center;
+}
+.t-botanical-greenhouse .gb-tag-card small { font: 700 .58rem/1 var(--gb-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-doors::after {
+  content: ''; position: absolute; inset: -8px; border-radius: 6px; box-shadow: 0 0 0 2px var(--gb-brass-2); opacity: 0;
+  animation: gb-call 2.6s ease-in-out infinite;
+}
+@keyframes gb-call { 0%, 100% { opacity: 0; transform: scale(.98); } 50% { opacity: .9; transform: scale(1.02); } }
+
+.t-botanical-greenhouse .gb-inside { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease 1.55s; pointer-events: none;
+  background: radial-gradient(ellipse 80% 70% at 50% 42%, var(--gb-inside-1), var(--gb-inside-2)); }
+.t-botanical-greenhouse .gb-beams { position: absolute; inset: -30% -20%; transform: rotate(-22deg); }
+.t-botanical-greenhouse .gb-beams i {
+  position: absolute; top: 0; bottom: 0; width: 7%; background: linear-gradient(var(--gb-beam), transparent 80%);
+  animation: gb-beam 5s ease-in-out infinite alternate;
+}
+.t-botanical-greenhouse .gb-beams i:nth-child(1) { left: 26%; }
+.t-botanical-greenhouse .gb-beams i:nth-child(2) { left: 40%; width: 11%; animation-delay: -1.4s; }
+.t-botanical-greenhouse .gb-beams i:nth-child(3) { left: 57%; width: 5%; animation-delay: -2.6s; }
+.t-botanical-greenhouse .gb-beams i:nth-child(4) { left: 68%; width: 9%; animation-delay: -3.7s; }
+@keyframes gb-beam { from { opacity: .45; } to { opacity: 1; } }
+.t-botanical-greenhouse .gb-lattice {
+  position: absolute; inset: -30%; transform: rotate(-12deg) skewX(-14deg);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(22vmax - 7px), var(--gb-lattice) calc(22vmax - 7px) 22vmax),
+    repeating-linear-gradient(0deg, transparent 0 calc(30vmax - 7px), var(--gb-lattice) calc(30vmax - 7px) 30vmax);
+  opacity: .6;
+  animation: gb-drift 16s ease-in-out infinite alternate;
+}
+@keyframes gb-drift { to { transform: rotate(-12deg) skewX(-14deg) translateX(60px); } }
+.t-botanical-greenhouse .gb-inside-fern { position: absolute; bottom: -3%; width: min(62vw, 440px); transform-origin: 30% 100%; animation: gb-sway 7s ease-in-out infinite alternate; }
+.t-botanical-greenhouse .gb-inside-fern.is-l { left: -10%; }
+.t-botanical-greenhouse .gb-inside-fern.is-tl, .t-botanical-greenhouse .gb-inside-fern.is-tr { top: -6%; bottom: auto; width: min(52vw, 380px); opacity: .55; animation-duration: 9s; }
+.t-botanical-greenhouse .gb-inside-fern.is-tl { left: -8%; transform-origin: 50% 50%; rotate: 180deg; scale: -1 1; }
+.t-botanical-greenhouse .gb-inside-fern.is-tr { right: -8%; transform-origin: 50% 50%; rotate: 180deg; }
+.t-botanical-greenhouse .gb-inside-fern.is-r { right: -10%; transform-origin: 70% 100%; animation-delay: -3s; }
+@keyframes gb-sway { from { transform: rotate(-1.5deg); } to { transform: rotate(2deg); } }
+
+.t-botanical-greenhouse .gb-label {
+  position: absolute; inset: 0 16px; display: grid; place-items: center; opacity: 0; pointer-events: none;
+  transform: translateY(28px) scale(.95); transition: opacity .9s ease 1.85s, transform 1.2s cubic-bezier(.2, .7, .2, 1) 1.85s;
+}
+.t-botanical-greenhouse .gb-label-sheet {
+  position: relative; display: flex; flex-direction: column; align-items: center; width: min(100%, 23rem); padding: 2rem 1.5rem 1.4rem;
+  background: var(--gb-label-paper); color: var(--gb-label-ink); text-align: center;
+  box-shadow: 0 2px 0 rgb(0 0 0 / .04), 0 30px 60px -26px var(--gb-shadow), 0 0 0 1px rgb(0 0 0 / .05);
+}
+.t-botanical-greenhouse .gb-label-sheet::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: repeating-linear-gradient(76deg, transparent 0 88px, var(--gb-lattice) 88px 94px);
+}
+.t-botanical-greenhouse .gb-label-sprig { width: 8.5rem; margin-bottom: .7rem; }
+.t-botanical-greenhouse .gb-label-dear { font: 400 1.25rem/1.2 var(--gb-hand); color: var(--gb-label-accent); }
+.t-botanical-greenhouse .gb-label-title { margin-top: .5rem; font: 700 .72rem/1.2 var(--gb-serif); letter-spacing: .3em; text-transform: uppercase; }
+.t-botanical-greenhouse .gb-label-names { display: grid; justify-items: center; width: 100%; margin: .5rem 0 1rem; }
+.t-botanical-greenhouse .gb-label-name { display: block; max-width: 100%; white-space: nowrap; font: 400 clamp(2.7rem, 12vw, 3.6rem)/1.02 var(--gb-display); }
+.t-botanical-greenhouse .gb-label-amp { font: italic 400 1.7rem/1 var(--gb-serif); color: var(--gb-label-accent); margin: .25rem 0 -.1rem; }
+.t-botanical-greenhouse .gb-label-box {
+  display: grid; gap: .2rem; width: 100%; padding: .6rem .8rem; border: 1px solid currentColor; outline: 1px solid currentColor; outline-offset: 3px;
+  font: 700 .66rem/1.3 var(--gb-serif); letter-spacing: .16em; text-transform: uppercase;
+}
+.t-botanical-greenhouse .gb-label-latin { font: italic 400 1.05rem/1.2 var(--gb-serif); letter-spacing: .02em; text-transform: none; }
+.t-botanical-greenhouse .gb-tape { position: absolute; width: 48px; height: 15px; background: var(--gb-tape); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.t-botanical-greenhouse .gb-label-sheet .gb-tape.is-a { top: -7px; left: 18px; transform: rotate(-8deg); }
+.t-botanical-greenhouse .gb-label-sheet .gb-tape.is-b { top: -6px; right: 20px; transform: rotate(6deg); }
+.t-botanical-greenhouse .gb-hint {
+  position: absolute; left: 50%; bottom: max(3.5svh, 18px); width: max-content; max-width: calc(100% - 32px); transform: translateX(-50%);
+  padding: .55rem 1.1rem; border-radius: 999px; background: rgb(18 28 22 / .62); color: #f8f4e8;
+  font: 400 .95rem/1.3 var(--gb-serif); font-style: italic; text-align: center; pointer-events: none;
+}
+.t-botanical-greenhouse .gb-opening:not([data-stage="closed"]) .gb-fogged { opacity: 0; }
+.t-botanical-greenhouse .gb-opening:not([data-stage="closed"]) .gb-door.is-l { transform: rotateY(104deg); }
+.t-botanical-greenhouse .gb-opening:not([data-stage="closed"]) .gb-door.is-r { transform: rotateY(-104deg); }
+.t-botanical-greenhouse .gb-opening:not([data-stage="closed"]) .gb-tag { transform: translateX(-50%) translateY(40vh) rotate(24deg); opacity: 0; }
+.t-botanical-greenhouse .gb-opening:not([data-stage="closed"]) .gb-doors::after { animation: none; opacity: 0; }
+.t-botanical-greenhouse .gb-opening:not([data-stage="closed"]) .gb-front { transform: translateX(-50%) scale(6.5); opacity: 0; }
+.t-botanical-greenhouse .gb-opening:not([data-stage="closed"]) .gb-inside { opacity: 1; }
+.t-botanical-greenhouse .gb-opening:not([data-stage="closed"]) .gb-label { opacity: 1; transform: none; }
+.t-botanical-greenhouse .gb-opening[data-stage="lit"] .gb-hint { animation: gb-breathe 2.4s ease-in-out infinite; }
+@keyframes gb-breathe { 50% { opacity: .6; } }
+.t-botanical-greenhouse .gb-opening[data-stage="leaving"] { opacity: 0; pointer-events: none; }
+.t-botanical-greenhouse .gb-opening[data-stage="leaving"] .gb-label { transform: scale(1.06); transition: transform .8s ease; }
+
+/* ---------- Page: the glasshouse frame behind everything ---------- */
+.t-botanical-greenhouse .gb-backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.t-botanical-greenhouse .gb-frame-grid {
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(25vw - 3px), var(--gb-grid) calc(25vw - 3px) 25vw),
+    repeating-linear-gradient(0deg, transparent 0 217px, var(--gb-grid) 217px 220px);
+}
+.t-botanical-greenhouse .gb-light {
+  position: absolute; inset: -20%;
+  background: linear-gradient(112deg, transparent 30%, var(--gb-beam) 36%, transparent 44%, transparent 56%, var(--gb-beam) 60%, transparent 66%);
+  opacity: .35;
+}
+.t-botanical-greenhouse .gb-back-fern { position: absolute; bottom: -2%; width: min(40vw, 380px); opacity: .22; }
+.t-botanical-greenhouse .gb-back-fern.is-l { left: -6%; }
+.t-botanical-greenhouse .gb-back-fern.is-r { right: -6%; }
+.t-botanical-greenhouse .gb-main { position: relative; z-index: 1; display: flow-root; padding-bottom: 6rem; }
+.t-botanical-greenhouse .gb-preview {
+  position: relative; z-index: 2; padding: .65rem 16px; text-align: center;
+  background: var(--gb-ink); color: var(--gb-bg); font: 700 .85rem/1.4 var(--gb-serif);
+}
+.t-botanical-greenhouse [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .9s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
+.t-botanical-greenhouse [data-reveal].is-in { opacity: 1; transform: none; }
+
+/* ---------- Shared pieces ---------- */
+.t-botanical-greenhouse .gb-section { position: relative; width: min(100%, 46rem); margin: 0 auto; padding: 3.5rem 16px; text-align: center; }
+.t-botanical-greenhouse .gb-head { display: grid; justify-items: center; gap: .45rem; margin-bottom: 2.2rem; }
+.t-botanical-greenhouse .gb-no { display: flex; align-items: center; gap: .7rem; font: 700 .7rem/1 var(--gb-serif); letter-spacing: .3em; text-transform: uppercase; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-no i { width: 30px; height: 1px; background: var(--gb-line-strong); }
+.t-botanical-greenhouse .gb-head h2 { font: 400 clamp(2.3rem, 9vw, 3.4rem)/1.05 var(--gb-display); color: var(--gb-ink); text-wrap: balance; overflow-wrap: anywhere; }
+.t-botanical-greenhouse .gb-latin { font: 400 clamp(1.3rem, 5vw, 1.55rem)/1.2 var(--gb-hand); color: var(--gb-accent-ink); transform: rotate(-2deg); }
+.t-botanical-greenhouse .gb-hand { font: 400 1.5rem/1.2 var(--gb-hand); color: var(--gb-accent-ink); }
+.t-botanical-greenhouse .gb-hand.is-small { font-size: 1.2rem; }
+.t-botanical-greenhouse .gb-soft { font-style: italic; font-size: 1.05rem; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-caps { margin-top: .25rem; font: 700 .95rem/1.4 var(--gb-serif); letter-spacing: .22em; text-transform: uppercase; color: var(--gb-ink); }
+.t-botanical-greenhouse .gb-elders { margin-top: .25rem; font: 400 clamp(1.35rem, 5vw, 1.6rem)/1.3 var(--gb-display); color: var(--gb-ink); }
+.t-botanical-greenhouse .gb-note { margin-top: .15rem; font-style: italic; color: var(--gb-muted); }
+.t-botanical-greenhouse .inv-x-section h2 { font: 400 clamp(2.3rem, 9vw, 3.2rem)/1.05 var(--gb-display); color: var(--gb-ink); }
+.t-botanical-greenhouse .inv-x-when { font: 400 1.3rem/1.1 var(--gb-hand); letter-spacing: 0; text-transform: none; color: var(--gb-accent-ink); opacity: 1; }
+.t-botanical-greenhouse .inv-x-text { font-style: italic; font-size: 1.1rem; color: var(--gb-text); }
+.t-botanical-greenhouse .inv-x-attire { color: var(--gb-text); }
+.t-botanical-greenhouse .inv-x-attire span { color: var(--gb-muted); opacity: 1; font-weight: 700; }
+.t-botanical-greenhouse .inv-x-function { justify-items: start; margin: .5rem 0; }
+.t-botanical-greenhouse .inv-x-monogram { position: relative; z-index: 1; font: 400 2rem/1 var(--gb-display); color: var(--gb-ink); background: var(--gb-paper); }
+
+/* The glass case: a sheet behind glass, with brass bolts and a mist that clears. */
+.t-botanical-greenhouse .gb-case {
+  position: relative; margin: 7px; padding: 2.4rem 1.4rem; border: 1px solid var(--gb-line); border-radius: 3px; background: var(--gb-paper);
+  box-shadow: 0 0 0 6px var(--gb-glass), 0 0 0 7px var(--gb-glass-edge), 0 26px 44px -30px var(--gb-shadow);
+}
+.t-botanical-greenhouse .gb-case::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(118deg, transparent 18%, rgb(255 255 255 / .16) 24%, transparent 31%, transparent 62%, rgb(255 255 255 / .1) 66%, transparent 70%);
+}
+.t-botanical-greenhouse .gb-bolt { position: absolute; z-index: 3; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--gb-brass-2), var(--gb-brass) 70%); box-shadow: 0 1px 1px rgb(0 0 0 / .3); }
+.t-botanical-greenhouse .gb-bolt.is-tl { top: -8px; left: -8px; }
+.t-botanical-greenhouse .gb-bolt.is-tr { top: -8px; right: -8px; }
+.t-botanical-greenhouse .gb-bolt.is-bl { bottom: -8px; left: -8px; }
+.t-botanical-greenhouse .gb-bolt.is-br { bottom: -8px; right: -8px; }
+.t-botanical-greenhouse .gb-mist {
+  position: absolute; inset: -7px; z-index: 4; border-radius: 4px; pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 40%, var(--gb-drop) 0 1.1px, transparent 1.9px) 0 0 / 19px 23px,
+    radial-gradient(ellipse 2.4px 3px at 70% 20%, var(--gb-drop) 0 60%, transparent) 5px 9px / 37px 31px,
+    radial-gradient(ellipse 3.4px 4.2px at 40% 70%, var(--gb-drop) 0 60%, transparent) 13px 3px / 71px 59px,
+    var(--gb-fog);
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  transition: opacity 1.9s ease .6s, visibility 0s linear 2.6s;
+}
+.t-botanical-greenhouse .is-in > .gb-mist { opacity: 0; visibility: hidden; }
+.t-botanical-greenhouse[data-mist="off"] .gb-mist { display: none; }
+
+.t-botanical-greenhouse .gb-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; padding: .7rem 1.3rem;
+  border: 1.5px solid var(--gb-accent); border-radius: 2px; background: var(--gb-accent); color: var(--gb-on-accent);
+  font: 700 .78rem/1 var(--gb-serif); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; cursor: pointer;
+}
+.t-botanical-greenhouse .gb-button.is-line { background: transparent; color: var(--gb-accent-ink); border-color: var(--gb-accent-ink); }
+.t-botanical-greenhouse .gb-button.is-small { min-height: 2.5rem; padding: .55rem .9rem; font-size: .7rem; }
+.t-botanical-greenhouse :is(.gb-button, .gb-where, .gb-music) svg { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.t-botanical-greenhouse .gb-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.6rem; }
+
+/* ---------- Blessing ---------- */
+.t-botanical-greenhouse .gb-etched { display: grid; justify-items: center; gap: 1.2rem; }
+.t-botanical-greenhouse .gb-symbols { display: flex; align-items: center; justify-content: center; gap: clamp(.8rem, 4vw, 1.6rem); }
+.t-botanical-greenhouse .inv-medallion { width: clamp(52px, 14vw, 64px); height: auto; filter: drop-shadow(0 5px 8px var(--gb-shadow)); }
+.t-botanical-greenhouse .inv-medallion.is-large { width: clamp(68px, 19vw, 84px); }
+.t-botanical-greenhouse .gb-invocation { font: 600 clamp(1.25rem, 5vw, 1.5rem)/1.5 var(--gb-deva); color: var(--gb-accent-ink); }
+.t-botanical-greenhouse .gb-shloka { display: grid; gap: .15rem; font: 500 clamp(1rem, 4vw, 1.15rem)/1.7 var(--gb-deva); color: var(--gb-text); }
+.t-botanical-greenhouse .gb-grace { display: grid; gap: .15rem; }
+.t-botanical-greenhouse .gb-rule-sprig { width: 7.5rem; opacity: .9; }
+.t-botanical-greenhouse .gb-dear { font: 400 clamp(1.6rem, 6vw, 2rem)/1.2 var(--gb-hand); color: var(--gb-accent-ink); }
+.t-botanical-greenhouse .gb-intro { max-width: 26rem; text-wrap: balance; font-style: italic; font-size: 1.15rem; line-height: 1.55; }
+.t-botanical-greenhouse .gb-photo { position: relative; display: grid; justify-items: center; margin-top: 2.4rem; }
+.t-botanical-greenhouse .gb-photo-frame {
+  display: block; width: min(76%, 300px); aspect-ratio: 3 / 4; overflow: hidden; border-radius: 50%;
+  border: 7px solid var(--gb-paper); box-shadow: 0 0 0 1.5px var(--gb-frame), 0 24px 40px -24px var(--gb-shadow);
+}
+.t-botanical-greenhouse .gb-photo-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.t-botanical-greenhouse .gb-photo-sprig { position: absolute; bottom: 6%; width: 7rem; }
+.t-botanical-greenhouse .gb-photo-sprig.is-l { left: 6%; transform: rotate(-30deg); }
+.t-botanical-greenhouse .gb-photo-sprig.is-r { right: 6%; transform: scaleX(-1) rotate(-30deg); }
+
+/* ---------- Hero: an arched glasshouse window ---------- */
+.t-botanical-greenhouse .gb-hero { position: relative; width: min(100% - 32px, 34rem); margin: 2.6rem auto 0; padding-bottom: 1rem; }
+.t-botanical-greenhouse .gb-arch {
+  position: relative; overflow: hidden; padding: 0 1.2rem 2.6rem; border: 7px solid var(--gb-frame); border-radius: 1000px 1000px 4px 4px;
+  background: linear-gradient(90deg, transparent calc(50% - 1px), var(--gb-line) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), var(--gb-paper);
+  box-shadow: 0 0 0 1px var(--gb-glass-edge), 0 30px 60px -36px var(--gb-shadow);
+}
+.t-botanical-greenhouse .gb-arch-fan {
+  display: block; width: calc(100% + 2.4rem); height: auto; aspect-ratio: 2 / 1; margin: 0 -1.2rem;
+  border-bottom: 5px solid var(--gb-frame);
+  background: radial-gradient(60% 80% at 50% 100%, var(--gb-beam), transparent 75%), linear-gradient(var(--gb-paper-2), var(--gb-paper));
+}
+.t-botanical-greenhouse .gb-fanlight .gb-iron path { stroke: var(--gb-frame); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.t-botanical-greenhouse .gb-arch-text { position: relative; display: grid; justify-items: center; padding-top: 1.8rem; background: var(--gb-paper); }
+.t-botanical-greenhouse .gb-hero-title { font: 700 .78rem/1.2 var(--gb-serif); letter-spacing: .32em; text-transform: uppercase; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-names { display: grid; justify-items: center; width: 100%; margin: .8rem 0 .6rem; font-weight: 400; }
+.t-botanical-greenhouse .gb-name { display: block; max-width: 100%; white-space: nowrap; font: 400 clamp(3.2rem, 15vw, 5.2rem)/1 var(--gb-display); color: var(--gb-ink); }
+.t-botanical-greenhouse .gb-amp { font: italic 400 clamp(1.8rem, 7vw, 2.4rem)/1 var(--gb-serif); color: var(--gb-accent-ink); margin: .3rem 0 -.2rem; }
+.t-botanical-greenhouse .gb-hero-sprig { width: 9rem; margin: .6rem 0 .5rem; }
+.t-botanical-greenhouse .gb-hero-date { font: 700 .95rem/1.3 var(--gb-serif); letter-spacing: .22em; text-transform: uppercase; color: var(--gb-ink); }
+.t-botanical-greenhouse .gb-hero-place { margin-top: .3rem; font-style: italic; font-size: 1.05rem; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-hero-fern { position: absolute; z-index: 2; bottom: -6px; width: 30%; max-width: 170px; pointer-events: none; }
+.t-botanical-greenhouse .gb-hero-fern.is-l { left: -9%; }
+.t-botanical-greenhouse .gb-hero-fern.is-r { right: -9%; }
+
+/* ---------- Countdown: four bell jars ---------- */
+.t-botanical-greenhouse .gb-cloches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.5rem, 3vw, 1.4rem); max-width: 30rem; margin: 0 auto; }
+.t-botanical-greenhouse .gb-jar { position: relative; display: grid; justify-items: center; }
+.t-botanical-greenhouse .gb-cloche { display: block; width: 100%; height: auto; }
+.t-botanical-greenhouse .gb-cloche-glass { fill: var(--gb-glass); stroke: var(--gb-iron-soft); stroke-width: 1.5; }
+.t-botanical-greenhouse .gb-cloche-shine { fill: none; stroke: rgb(255 255 255 / .75); stroke-width: 3; stroke-linecap: round; }
+.t-botanical-greenhouse .gb-cloche-knob { fill: var(--gb-brass); }
+.t-botanical-greenhouse .gb-cloche-base { fill: var(--gb-wood); }
+.t-botanical-greenhouse .gb-jar strong { position: absolute; top: 37%; left: 0; right: 0; font: 400 clamp(1.6rem, 7vw, 2.4rem)/1 var(--gb-display); color: var(--gb-ink); }
+.t-botanical-greenhouse .gb-jar span { margin-top: .45rem; font: 700 .64rem/1 var(--gb-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--gb-muted); }
+
+/* ---------- Couple ---------- */
+.t-botanical-greenhouse .gb-pair { display: grid; gap: 1.2rem; }
+.t-botanical-greenhouse .gb-pair-and { font: italic 400 2.4rem/1 var(--gb-serif); color: var(--gb-accent-ink); }
+.t-botanical-greenhouse .gb-person { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 1.1rem; align-items: center; padding: 1.6rem 1.2rem; text-align: left; }
+.t-botanical-greenhouse .gb-person-plant { position: relative; }
+.t-botanical-greenhouse .gb-tape.is-c { left: 50%; bottom: 22%; transform: translateX(-50%) rotate(-6deg); width: 40px; }
+.t-botanical-greenhouse .gb-person-text { display: grid; gap: .25rem; min-width: 0; }
+.t-botanical-greenhouse .gb-honorific { font: 700 .72rem/1.2 var(--gb-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-person h3 { font: 400 clamp(1.8rem, 7vw, 2.2rem)/1.1 var(--gb-display); color: var(--gb-ink); overflow-wrap: anywhere; }
+.t-botanical-greenhouse .gb-parents { margin-top: .4rem; font-size: 1rem; line-height: 1.45; }
+.t-botanical-greenhouse .gb-parents span { display: block; font-style: italic; color: var(--gb-muted); }
+
+/* ---------- Functions: herbarium sheets ---------- */
+.t-botanical-greenhouse .gb-events { width: min(100%, 52rem); }
+.t-botanical-greenhouse .gb-where { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem .6rem; margin: -.8rem 0 2.2rem; color: var(--gb-text); }
+.t-botanical-greenhouse .gb-where a { font-weight: 700; }
+.t-botanical-greenhouse .gb-folios { display: grid; gap: 2.8rem; }
+.t-botanical-greenhouse .gb-folio-tag {
+  display: grid; justify-items: center; gap: .3rem; margin-bottom: 1.4rem; padding: .7rem 0;
+  border-top: 1px solid var(--gb-line-strong); border-bottom: 1px solid var(--gb-line-strong);
+  font: 400 clamp(1.3rem, 5vw, 1.6rem)/1.2 var(--gb-display); color: var(--gb-ink);
+}
+.t-botanical-greenhouse .gb-folio-tag span { font: 700 .68rem/1 var(--gb-serif); letter-spacing: .3em; text-transform: uppercase; color: var(--gb-brass); }
+.t-botanical-greenhouse[data-palette="fern-linen"] .gb-folio-tag span, .t-botanical-greenhouse[data-palette="terracotta-sage"] .gb-folio-tag span { color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-sheets { display: grid; gap: 1.6rem; }
+.t-botanical-greenhouse .gb-sheet {
+  position: relative; display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: 1rem; align-items: center; padding: 1.2rem 1rem; text-align: left;
+  background: var(--gb-paper); border: 1px solid var(--gb-line); box-shadow: 0 1px 0 var(--gb-line), 0 18px 34px -26px var(--gb-shadow);
+}
+.t-botanical-greenhouse .gb-sheet.is-flip { grid-template-columns: minmax(0, 1fr) 5.4rem; }
+.t-botanical-greenhouse .gb-sheet.is-flip .gb-sheet-plant { order: 2; }
+.t-botanical-greenhouse .gb-sheet-plant { position: relative; }
+.t-botanical-greenhouse .gb-sheet-plant .gb-tape { width: 34px; height: 12px; }
+.t-botanical-greenhouse .gb-sheet-plant .gb-tape.is-a { top: 32%; left: -6px; transform: rotate(-12deg); }
+.t-botanical-greenhouse .gb-sheet-plant .gb-tape.is-b { bottom: 8%; right: -4px; transform: rotate(10deg); }
+.t-botanical-greenhouse .gb-sheet-label { position: relative; display: grid; gap: .3rem; padding: .9rem 1rem .7rem; border: 1px solid var(--gb-line-strong); outline: 1px solid var(--gb-line); outline-offset: 3px; background: var(--gb-paper-2); }
+.t-botanical-greenhouse .gb-sheet-no { font: 700 .62rem/1 var(--gb-serif); letter-spacing: .26em; text-transform: uppercase; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-sheet-head { display: flex; align-items: center; gap: .65rem; }
+.t-botanical-greenhouse .gb-sheet-icon { display: grid; place-items: center; flex: none; width: 2.7rem; height: 2.7rem; border-radius: 50%; border: 1.5px solid var(--gb-brass); color: var(--gb-accent-ink); background: var(--gb-paper); }
+.t-botanical-greenhouse .gb-sheet-icon .inv-event-icon { width: 1.9rem; height: 1.9rem; }
+.t-botanical-greenhouse .inv-ic-a { fill: var(--gb-leaf-3); fill-opacity: .55; }
+.t-botanical-greenhouse .inv-ic-b { fill: var(--gb-bloom-2); fill-opacity: .8; }
+.t-botanical-greenhouse .gb-sheet h3 { min-width: 0; font: 400 clamp(1.55rem, 6vw, 1.9rem)/1.1 var(--gb-display); color: var(--gb-ink); overflow-wrap: anywhere; }
+.t-botanical-greenhouse .gb-sheet-sub { font-style: italic; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-data { display: grid; gap: .25rem; margin-top: .2rem; padding-top: .45rem; border-top: 1px dotted var(--gb-line-strong); }
+.t-botanical-greenhouse .gb-data div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; }
+.t-botanical-greenhouse .gb-data dt { flex: none; width: 4.7rem; font: 700 .62rem/1.4 var(--gb-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-data dd { flex: 1 1 8rem; min-width: 0; font-size: 1rem; color: var(--gb-text); }
+.t-botanical-greenhouse .gb-data a { font-weight: 700; white-space: nowrap; }
+.t-botanical-greenhouse .gb-sheet-latin { justify-self: end; margin-top: .2rem; font: 400 1.2rem/1.2 var(--gb-hand); color: var(--gb-accent-ink); transform: rotate(-2deg); }
+
+/* ---------- RSVP ---------- */
+.t-botanical-greenhouse .gb-lede { margin: -1rem 0 1.6rem; font-style: italic; font-size: 1.1rem; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-rsvp-body { text-align: left; }
+.t-botanical-greenhouse .invite-panel {
+  margin: 0; border: 1px solid var(--gb-line); border-radius: 3px; background: var(--gb-paper); color: var(--gb-text);
+  box-shadow: 0 0 0 6px var(--gb-glass), 0 0 0 7px var(--gb-glass-edge), 0 26px 44px -30px var(--gb-shadow);
+}
+.t-botanical-greenhouse .invite-panel ~ .invite-panel { margin-top: 1.4rem; }
+.t-botanical-greenhouse .invite-panel h2 { font: 400 clamp(1.7rem, 6.5vw, 2.2rem)/1.1 var(--gb-display); color: var(--gb-ink); }
+.t-botanical-greenhouse .invite-panel h3, .t-botanical-greenhouse .invite-panel p { color: var(--gb-text); }
+.t-botanical-greenhouse .invite-panel button { border-radius: 2px; background: var(--gb-accent); border-color: var(--gb-accent); color: var(--gb-on-accent); font-family: var(--gb-serif); font-weight: 700; }
+.t-botanical-greenhouse .invite-panel .invite-secondary { background: transparent; color: var(--gb-accent-ink); border-color: var(--gb-accent-ink); }
+.t-botanical-greenhouse .invite-panel .invite-secondary[aria-pressed="true"] { background: var(--gb-accent); border-color: var(--gb-accent); color: var(--gb-on-accent); }
+.t-botanical-greenhouse .invite-panel a { color: var(--gb-accent-ink); }
+.t-botanical-greenhouse .invite-day { border-color: var(--gb-line); }
+.t-botanical-greenhouse .invite-toolbar :is(select, input) { background: var(--gb-bg); color: var(--gb-text); border-color: var(--gb-line-strong); }
+.t-botanical-greenhouse .invite-feedback { background: var(--gb-paper-2); color: var(--gb-text); border-color: var(--gb-line); }
+
+/* ---------- Family: catalogue cards ---------- */
+.t-botanical-greenhouse .gb-family { display: grid; gap: 1.6rem; }
+.t-botanical-greenhouse .gb-index {
+  position: relative; padding: 1.1rem 1.3rem 2.4rem; border-radius: 6px; background: var(--gb-paper);
+  box-shadow: 0 0 0 1px var(--gb-line), 0 18px 34px -26px var(--gb-shadow);
+}
+.t-botanical-greenhouse .gb-index::before { content: ''; position: absolute; left: 0; right: 0; top: 3.3rem; height: 1.5px; background: var(--gb-bloom); opacity: .7; }
+.t-botanical-greenhouse .gb-index h3 { height: 2.4rem; margin-bottom: .8rem; font: 400 1.6rem/2.4rem var(--gb-hand); color: var(--gb-accent-ink); }
+.t-botanical-greenhouse .gb-index-line { padding: .45rem 0; }
+.t-botanical-greenhouse .gb-index-rel { font: 700 .66rem/1.4 var(--gb-serif); letter-spacing: .2em; text-transform: uppercase; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-index-name { font: 400 clamp(1.15rem, 4.6vw, 1.35rem)/1.4 var(--gb-display); color: var(--gb-ink); }
+.t-botanical-greenhouse .gb-index-hole { position: absolute; left: 50%; bottom: .7rem; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--gb-bg); box-shadow: inset 0 1px 2px var(--gb-shadow); }
+
+/* ---------- Venue ---------- */
+.t-botanical-greenhouse .gb-locality { display: grid; justify-items: center; gap: .6rem; }
+.t-botanical-greenhouse .gb-locality-list { display: grid; gap: 1.2rem; max-width: 28rem; }
+.t-botanical-greenhouse .gb-locality-item { display: grid; gap: .3rem; }
+.t-botanical-greenhouse .gb-locality-item h3 { font: 400 1.6rem/1.15 var(--gb-display); color: var(--gb-ink); }
+.t-botanical-greenhouse .gb-locality-item p { font-size: 1.05rem; line-height: 1.55; }
+.t-botanical-greenhouse .gb-locality-item.is-dress { padding-top: 1.1rem; border-top: 1px dotted var(--gb-line-strong); }
+.t-botanical-greenhouse .gb-locality-item .gb-field { font: 700 .66rem/1.4 var(--gb-serif); letter-spacing: .24em; text-transform: uppercase; color: var(--gb-muted); }
+.t-botanical-greenhouse .gb-link { font-weight: 700; }
+
+/* ---------- Contacts: garden plant tags ---------- */
+.t-botanical-greenhouse .gb-tags { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 19rem)); justify-content: center; gap: 2.4rem 2rem; padding-top: 2.2rem; }
+.t-botanical-greenhouse .gb-plant-tag {
+  position: relative; display: grid; justify-items: center; gap: .35rem; padding: 2.4rem 1.2rem 4.2rem;
+  border-radius: 1.6rem 1.6rem 0 0; background: var(--gb-tag); color: var(--gb-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%);
+}
+.t-botanical-greenhouse .gb-plant-tag-hole { position: absolute; top: 1rem; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--gb-bg); box-shadow: inset 0 1px 2px var(--gb-shadow); }
+.t-botanical-greenhouse .gb-tag-wrap { position: relative; }
+.t-botanical-greenhouse .gb-tag-wrap::before { content: ''; position: absolute; z-index: 1; left: 50%; top: -2.2rem; width: 1.5px; height: 3.6rem; background: var(--gb-wood); transform: rotate(8deg); transform-origin: 50% 100%; }
+.t-botanical-greenhouse .gb-plant-tag::after { content: ''; position: absolute; left: 8%; right: 8%; top: 2.1rem; bottom: 24%; border: 1px dashed var(--gb-line-strong); border-radius: 1rem 1rem 0 0; pointer-events: none; }
+.t-botanical-greenhouse .gb-plant-tag h3 { font: 400 1.6rem/1.15 var(--gb-display); color: var(--gb-ink); }
+.t-botanical-greenhouse .gb-tag-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; margin-top: .6rem; }
+
+/* ---------- Closing ---------- */
+.t-botanical-greenhouse .gb-closing-case { display: grid; justify-items: center; gap: .55rem; padding: 3rem 1.4rem; }
+.t-botanical-greenhouse .gb-closing-fern { position: absolute; right: 0; bottom: 0; width: 46%; opacity: .16; pointer-events: none; }
+.t-botanical-greenhouse .gb-closing-line { position: relative; font: 400 clamp(1.8rem, 7vw, 2.5rem)/1.25 var(--gb-hand); color: var(--gb-accent-ink); text-wrap: balance; }
+.t-botanical-greenhouse .gb-closing-names { position: relative; margin: .4rem 0 .6rem; font: 400 clamp(2.6rem, 11vw, 4rem)/1.05 var(--gb-display); color: var(--gb-ink); overflow-wrap: anywhere; }
+.t-botanical-greenhouse .gb-closing-names b { margin: 0 .25em; font: italic 400 .62em/1 var(--gb-serif); color: var(--gb-accent-ink); }
+.t-botanical-greenhouse .gb-hosts { position: relative; display: grid; gap: .2rem; margin-top: .4rem; }
+.t-botanical-greenhouse .gb-closing-latin { position: relative; margin-top: 1.2rem; font: italic 400 .95rem/1.3 var(--gb-serif); letter-spacing: .04em; color: var(--gb-muted); }
+
+/* ---------- Music ---------- */
+.t-botanical-greenhouse .gb-music {
+  position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 26;
+  display: inline-flex; align-items: center; gap: .55rem; min-height: 3.1rem; padding: .6rem 1.25rem;
+  border: 1.5px solid var(--gb-brass-2); border-radius: 999px; background: var(--gb-ink); color: var(--gb-bg);
+  font: 700 .95rem var(--gb-serif); cursor: pointer; box-shadow: 0 14px 28px -12px var(--gb-shadow);
+}
+.t-botanical-greenhouse .gb-music.is-pulse { animation: gb-attention 1.6s ease-in-out infinite; }
+@keyframes gb-attention { 50% { transform: scale(1.06); } }
+
+/* ---------- Wider screens ---------- */
+@media (min-width: 760px) {
+  .t-botanical-greenhouse .gb-section { padding: 4.5rem 24px; }
+  .t-botanical-greenhouse .gb-case { padding: 3rem 2.6rem; }
+  .t-botanical-greenhouse .gb-front { --pw: min(70svh * .714, 470px); bottom: 13svh; }
+  .t-botanical-greenhouse .gb-hint { font-size: 1.05rem; }
+  .t-botanical-greenhouse .gb-hero { margin-top: 4rem; }
+  .t-botanical-greenhouse .gb-hero-fern { width: 40%; max-width: 230px; }
+  .t-botanical-greenhouse .gb-hero-fern.is-l { left: -22%; }
+  .t-botanical-greenhouse .gb-hero-fern.is-r { right: -22%; }
+  .t-botanical-greenhouse .gb-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+  .t-botanical-greenhouse .gb-pair.is-single { grid-template-columns: minmax(0, 26rem); justify-content: center; }
+  .t-botanical-greenhouse .gb-person { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 2rem 1.4rem; }
+  .t-botanical-greenhouse .gb-person-plant { width: 6.5rem; }
+  .t-botanical-greenhouse .gb-sheets { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem; }
+  .t-botanical-greenhouse .gb-sheet, .t-botanical-greenhouse .gb-sheet.is-flip {
+    width: calc(50% - 1rem); grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; justify-items: center; gap: 1.4rem; padding: 2rem 1.6rem 1.6rem;
+  }
+  .t-botanical-greenhouse .gb-sheet.is-flip .gb-sheet-plant { order: 0; }
+  .t-botanical-greenhouse .gb-sheet-plant { width: 8.5rem; align-self: center; }
+  .t-botanical-greenhouse .gb-sheet-label { justify-self: stretch; padding: 1rem 1.2rem .8rem; }
+  .t-botanical-greenhouse .gb-label-sheet { width: min(100%, 26rem); padding: 2.4rem 2rem 1.6rem; }
+  .t-botanical-greenhouse .gb-sky-line { top: 6svh; }
+  .t-botanical-greenhouse .gb-family { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+  .t-botanical-greenhouse .gb-back-fern { opacity: .3; }
+}
+@media (max-width: 380px) {
+  .t-botanical-greenhouse .gb-sheet, .t-botanical-greenhouse .gb-sheet.is-flip { grid-template-columns: minmax(0, 1fr); }
+  .t-botanical-greenhouse .gb-sheet-plant { width: 4.6rem; justify-self: center; }
+  .t-botanical-greenhouse .gb-sheet.is-flip .gb-sheet-plant { order: 0; }
+  .t-botanical-greenhouse .gb-person { grid-template-columns: 4.4rem minmax(0, 1fr); }
+  .t-botanical-greenhouse .gb-music { min-height: 2.9rem; padding: .5rem 1rem; font-size: .9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-botanical-greenhouse *, .t-botanical-greenhouse *::before, .t-botanical-greenhouse *::after { animation: none !important; transition: none !important; }
+  .t-botanical-greenhouse [data-reveal] { opacity: 1; transform: none; }
+  .t-botanical-greenhouse .gb-mist { display: none; }
+}
