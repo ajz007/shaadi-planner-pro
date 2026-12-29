@@ -58,7 +58,7 @@ type receiptMailer struct {
 }
 
 func (m receiptMailer) send(ctx context.Context, address, text, reference string) error {
-	if err := m.deliver(ctx, address, "Your ShaadiPlannerPro receipt", text, types.MessageTag{Name: aws.String("receipt"), Value: aws.String(reference)}); err != nil {
+	if err := m.deliver(ctx, address, "Your ShaadiPlannerPro receipt", text, "", types.MessageTag{Name: aws.String("receipt"), Value: aws.String(reference)}); err != nil {
 		return fmt.Errorf("SES receipt request failed: %w", awsFailure(err))
 	}
 	return nil
@@ -68,7 +68,7 @@ func (m receiptMailer) send(ctx context.Context, address, text, reference string
 // headers mail apps use for their own unsubscribe button. retry reports that
 // SES refused the email, so it was certainly not sent.
 func (s *Shop) SendReminder(ctx context.Context, address, subject, text, stopURL string) (retry bool, err error) {
-	err = s.mailer.deliver(ctx, address, subject, text, types.MessageTag{Name: aws.String("reminder"), Value: aws.String("invitation")},
+	err = s.mailer.deliver(ctx, address, subject, text, "", types.MessageTag{Name: aws.String("reminder"), Value: aws.String("invitation")},
 		types.MessageHeader{Name: aws.String("List-Unsubscribe"), Value: aws.String("<" + stopURL + ">")},
 		types.MessageHeader{Name: aws.String("List-Unsubscribe-Post"), Value: aws.String("List-Unsubscribe=One-Click")})
 	if err == nil {
@@ -81,11 +81,11 @@ func (s *Shop) SendReminder(ctx context.Context, address, subject, text, stopURL
 // SendProfessionalPilotNotification reuses the verified SES sender. Only
 // explicit SES client refusals are safe to retry; ambiguous transport/server
 // failures may have delivered the message. No automatic SDK retry.
-func (s *Shop) SendProfessionalPilotNotification(ctx context.Context, address, subject, text string) (bool, error) {
+func (s *Shop) SendProfessionalPilotNotification(ctx context.Context, address, subject, text, html string) (bool, error) {
 	if s == nil || s.mailer.client == nil {
 		return false, errors.New("pilot notification mailer unavailable")
 	}
-	err := s.mailer.deliver(ctx, address, subject, text, types.MessageTag{Name: aws.String("professional"), Value: aws.String("pilot")})
+	err := s.mailer.deliver(ctx, address, subject, text, html, types.MessageTag{Name: aws.String("professional"), Value: aws.String("pilot")})
 	if err == nil {
 		return false, nil
 	}
@@ -94,7 +94,8 @@ func (s *Shop) SendProfessionalPilotNotification(ctx context.Context, address, s
 	return retry, fmt.Errorf("SES pilot notification request failed: %w", awsFailure(err))
 }
 
-func (m receiptMailer) deliver(ctx context.Context, address, subject, text string, tag types.MessageTag, headers ...types.MessageHeader) error {
+// deliver sends text, and html beside it when there is any.
+func (m receiptMailer) deliver(ctx context.Context, address, subject, text, html string, tag types.MessageTag, headers ...types.MessageHeader) error {
 	input := &sesv2.SendEmailInput{
 		FromEmailAddress: aws.String(m.from),
 		Destination:      &types.Destination{ToAddresses: []string{address}},
@@ -104,6 +105,9 @@ func (m receiptMailer) deliver(ctx context.Context, address, subject, text strin
 			Body:    &types.Body{Text: &types.Content{Data: aws.String(text), Charset: aws.String("UTF-8")}},
 		}},
 		EmailTags: []types.MessageTag{tag},
+	}
+	if html != "" {
+		input.Content.Simple.Body.Html = &types.Content{Data: aws.String(html), Charset: aws.String("UTF-8")}
 	}
 	if m.replyTo != "" {
 		input.ReplyToAddresses = []string{m.replyTo}

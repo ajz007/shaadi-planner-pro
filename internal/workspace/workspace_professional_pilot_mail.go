@@ -10,7 +10,8 @@ import (
 	"time"
 )
 
-type ProfessionalPilotSender func(ctx context.Context, address, subject, text string) (retry bool, err error)
+// ProfessionalPilotSender sends one email. An empty html means plain text only.
+type ProfessionalPilotSender func(ctx context.Context, address, subject, text, html string) (retry bool, err error)
 
 const maxProfessionalPilotMailAttempts = 3
 
@@ -110,8 +111,8 @@ func (a *workspaceHTTP) sendProfessionalPilotMail(ctx context.Context, send Prof
 		return false, err
 	}
 
-	address, subject, body := a.professionalPilotMessage(item)
-	retry, sendErr := send(ctx, address, subject, body)
+	address, subject, body, html := a.professionalPilotMessage(item)
+	retry, sendErr := send(ctx, address, subject, body, html)
 	status := "sent"
 	if sendErr != nil {
 		status = "uncertain"
@@ -134,7 +135,7 @@ func (a *workspaceHTTP) sendProfessionalPilotMail(ctx context.Context, send Prof
 	return true, sendErr
 }
 
-func (a *workspaceHTTP) professionalPilotMessage(item professionalPilotMailItem) (address, subject, body string) {
+func (a *workspaceHTTP) professionalPilotMessage(item professionalPilotMailItem) (address, subject, body, html string) {
 	workspace := a.origin + "/#professional"
 	admin := a.origin + "/admin#professional-pilot-requests"
 	// Plain-text business name only, never a user-controlled subject or header.
@@ -149,8 +150,14 @@ func (a *workspaceHTTP) professionalPilotMessage(item professionalPilotMailItem)
 		subject = "We received your Shaadi Planner Pro pilot request"
 		body = fmt.Sprintf("Thank you for requesting professional pilot access for %s. Your request is saved. Check its review status using your Google account:\n%s\n\nNo payment is needed. If your request is approved, your first client wedding is free.\n", name, workspace)
 	case "applicant_approved":
-		subject = "Your Shaadi Planner Pro pilot access is approved"
-		body = fmt.Sprintf("Your professional pilot access for %s is approved. Sign in with your Google account to create your organization:\n%s\n\nYour first client wedding is free. The credit is added when you create your organization. Contact us if you need help getting started.\n", name, workspace)
+		var err error
+		subject, body, html, err = professionalApprovedMessage(a.origin, name, item.address, a.professionalCreditMode != "")
+		if err != nil {
+			// The plain text still has every step, so send that.
+			log.Printf("Professional approval email page: %v", err)
+			html = ""
+		}
+		return
 	case "applicant_rejected":
 		subject = "Update on your Shaadi Planner Pro pilot request"
 		body = fmt.Sprintf("We reviewed your professional pilot request for %s. We are unable to approve it at this time. Your existing family wedding or team access is unchanged. If you have questions, contact us.\n%s\n", name, workspace)

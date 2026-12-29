@@ -165,9 +165,12 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 		t.Fatal("existing request manual queue not idempotent")
 	}
 	var sent []string
-	fake := func(ctx context.Context, address, subject, body string) (bool, error) {
+	fake := func(ctx context.Context, address, subject, body, html string) (bool, error) {
 		if !strings.Contains(body, origin) || strings.Contains(body, "razorpay_order") {
 			t.Fatalf("invalid notification body: %s", body)
+		}
+		if approval := strings.Contains(subject, "approved"); approval != strings.Contains(html, origin+"/#professional") {
+			t.Fatalf("only the approval has a formatted page: %s", subject)
 		}
 		sent = append(sent, address+"|"+subject+"|"+body)
 		return false, nil
@@ -272,11 +275,15 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	review(mux, paused, "notify", "0", origin, admin, 303)
 	// Known SES refusal: retry safely after delay. Unknown transport failure:
 	// never automatically retry. A manual notify does not reset it either.
-	worked, err := app.sendProfessionalPilotMail(ctx, func(context.Context, string, string, string) (bool, error) { return true, errors.New("refused") })
+	worked, err := app.sendProfessionalPilotMail(ctx, func(context.Context, string, string, string, string) (bool, error) {
+		return true, errors.New("refused")
+	})
 	if !worked || err == nil || status(paused, "admin_request") != "pending" || count("SELECT attempts FROM professional_pilot_mail WHERE account_id=$1 AND kind='admin_request'", paused.id) != 1 {
 		t.Fatal("known refusal was not requeued")
 	}
-	worked, err = app.sendProfessionalPilotMail(ctx, func(context.Context, string, string, string) (bool, error) { return false, errors.New("ambiguous") })
+	worked, err = app.sendProfessionalPilotMail(ctx, func(context.Context, string, string, string, string) (bool, error) {
+		return false, errors.New("ambiguous")
+	})
 	if !worked || err == nil || status(paused, "applicant_received") != "uncertain" {
 		t.Fatal("ambiguous delivery retried")
 	}
@@ -287,7 +294,9 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	exec("UPDATE professional_pilot_mail SET due_at=now()-interval '1 second' WHERE account_id=$1 AND kind='admin_request'", paused.id)
 	// Exhaust known refusals, then explicitly retry the definitive failure.
 	for attempt := 2; attempt <= 3; attempt++ {
-		worked, err = app.sendProfessionalPilotMail(ctx, func(context.Context, string, string, string) (bool, error) { return true, errors.New("refused") })
+		worked, err = app.sendProfessionalPilotMail(ctx, func(context.Context, string, string, string, string) (bool, error) {
+			return true, errors.New("refused")
+		})
 		if !worked || err == nil {
 			t.Fatal("missing retry")
 		}
@@ -309,7 +318,7 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	var firstErr error
 	go func() {
 		defer wg.Done()
-		_, firstErr = app.sendProfessionalPilotMail(ctx, func(context.Context, string, string, string) (bool, error) {
+		_, firstErr = app.sendProfessionalPilotMail(ctx, func(context.Context, string, string, string, string) (bool, error) {
 			close(started)
 			<-release
 			return false, nil
@@ -322,7 +331,7 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 		wg.Wait()
 		t.Fatal("worker did not claim")
 	}
-	worked2, err2 := app.sendProfessionalPilotMail(ctx, func(context.Context, string, string, string) (bool, error) {
+	worked2, err2 := app.sendProfessionalPilotMail(ctx, func(context.Context, string, string, string, string) (bool, error) {
 		return false, errors.New("duplicate claim")
 	})
 	close(release)
