@@ -122,6 +122,7 @@ func (a *workspaceHTTP) registerProfessionalWorkspace(mux *http.ServeMux) {
 	}
 	mux.HandleFunc("POST /api/workspace/professional/organizations", guard(a.createProfessionalOrganization))
 	mux.HandleFunc("GET /api/workspace/professional/organizations/{organization}", guard(a.professionalDetail))
+	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/free-wedding", guard(a.claimFreeWedding))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/brand", guard(a.saveProfessionalBrand))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/invitations", guard(a.inviteProfessionalStaff))
 	mux.HandleFunc("POST /api/workspace/professional/organizations/{organization}/invitations/{invite}/revoke", guard(a.revokeProfessionalInvite))

@@ -18,9 +18,12 @@ export function useProfessionalPublic() {
   }, [])
   return session
 }
+// Email is only for when requests are closed. Until the session answers, or if it can't
+// be read, the agency page is the way in: it explains itself and can try again.
+export const pilotRequestsOpen = (session: ReturnType<typeof useProfessionalPublic>) => !session || !!session.professionalOnboarding
 export function ProfessionalPublicCTA({ session, placement }: { session: ReturnType<typeof useProfessionalPublic>; placement: string }) {
-  const enabled = session?.professionalOnboarding
-  return <a className="public-primary" href={enabled ? session.professionalURL || '/#professional' : professionalPilotEmail}
+  const enabled = pilotRequestsOpen(session)
+  return <a className="public-primary" href={enabled ? session?.professionalURL || '/#professional' : professionalPilotEmail}
     onClick={() => { if (enabled) captureProfessionalCampaign(); measureProfessional(enabled ? 'planner_pilot_open_click' : 'planner_pilot_contact_click', placement) }}>
     {enabled ? 'Request pilot access' : 'Enquire about the pilot'}
   </a>

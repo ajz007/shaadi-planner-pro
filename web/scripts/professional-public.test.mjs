@@ -71,6 +71,41 @@ try {
   await ready(optOut.getByRole('link',{name:'Get started with the pilot'}))
   assert.equal(await optOut.evaluate(()=>sessionStorage.getItem('spp-professional-campaign-v1')),null)
   await optOut.close()
+  // A slow or failed session check must not leave email as the only way in.
+  for(const [mode,answer] of [['slow',()=>{}],['failed',route=>route.abort()]]){
+    const waiting=await browser.newPage({viewport:{width:390,height:844}})
+    await waiting.route('**/api/workspace/session',answer)
+    for(const [path,count] of [['',2],['/pricing',3],['/demo',2]]){
+      await waiting.goto(base+'/for-wedding-planners'+path)
+      const actions=waiting.locator('main .public-primary, main .professional-contact')
+      await ready(actions.first())
+      await waiting.waitForTimeout(300)
+      const links=await actions.evaluateAll(items=>items.map(item=>item.getAttribute('href')))
+      assert.ok(links.length>=count && links.every(link=>link==='/#professional'),mode+path+': '+links)
+    }
+    await waiting.close()
+  }
+  // An agency from before the free wedding was automatic adds it without an email.
+  const agency=await browser.newPage({viewport:{width:390,height:844}})
+  agency.on('pageerror',error=>problems.push('free wedding: '+error.message))
+  let claimed=false
+  await agency.route('**/api/workspace/session',route=>route.fulfill({json:{configured:true,accountId:'a1',name:'Sample planner',professionalPilot:true,professionalOnboarding:true}}))
+  await agency.route('**/api/workspace/professional',route=>route.fulfill({json:{canCreate:true,organizations:[{id:'o1',name:'Jasmine Events',role:'owner'}],invitations:[]}}))
+  await agency.route('**/api/workspace/professional/organizations/o1/credit-packs',route=>route.fulfill({json:{onSale:false,packs:null,orders:[]}}))
+  await agency.route('**/api/workspace/professional/organizations/o1',route=>route.fulfill({json:{organization:{id:'o1',name:'Jasmine Events',role:'owner'},staff:[],invitations:[],weddings:[],
+    passRequired:true,passAvailable:false,activation:{hasGuests:false,hasPublishedPortal:false},credits:{available:claimed?1:0,used:0,revoked:0,freeWedding:!claimed,grants:[]}}}))
+  await agency.route('**/api/workspace/professional/organizations/o1/free-wedding',route=>{claimed=true;return route.fulfill({status:204})})
+  await agency.goto(base+'/#professional')
+  const add=agency.getByRole('button',{name:'Add my free wedding'})
+  await ready(add.first())
+  assert.equal(await agency.getByRole('link',{name:'Email us for a credit'}).count(),0)
+  await overflow(agency,'free wedding')
+  if(process.env.SHOT) await agency.screenshot({path:process.env.SHOT,fullPage:true})
+  await add.first().click()
+  await ready(agency.getByText('Your free wedding is added.',{exact:false}))
+  await ready(agency.getByText('1 wedding credit available',{exact:true}))
+  assert.equal(await add.count(),0)
+  await agency.close()
   // A client sees when the planner last saved, in the wedding's time zone.
   const client=await browser.newPage({viewport:{width:390,height:844}})
   client.on('pageerror',error=>problems.push('client portal: '+error.message))

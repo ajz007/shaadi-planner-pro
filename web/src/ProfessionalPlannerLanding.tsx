@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useProfessionalPublic } from './ProfessionalPublicActions'
+import { pilotRequestsOpen, useProfessionalPublic } from './ProfessionalPublicActions'
 import { SiteNav } from './SiteNav'
 import { PlannerExploreLink } from './PlannerExploreLink'
 import { PlannerVideoLink } from './PlannerVideoLink'
@@ -29,6 +29,7 @@ export function ProfessionalPlannerLanding() {
     document.querySelector('meta[name=description]')?.setAttribute('content',
       'Run every client wedding from one workspace: guests, RSVPs, rooms, transport, vendors and your team. Explore a sample wedding planning agency.')
   }, [])
+  const requestsOpen = pilotRequestsOpen(pilot)
   const workspaceURL = pilot?.professionalURL || '/#professional'
 
   return <main className="public-shell professional-landing">
@@ -39,7 +40,7 @@ export function ProfessionalPlannerLanding() {
         <h1 id="professional-title">Manage every client wedding from one workspace.</h1>
         <p className="public-intro">Plan guests, rooms, arrivals, RSVPs, vendors and team responsibilities for multiple weddings. Reuse your planning templates instead of rebuilding spreadsheets for every client.</p>
         <div className="public-actions">
-          {pilot?.professionalOnboarding ?
+          {requestsOpen ?
             <a className="public-primary" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'hero')}>Get started with the pilot</a> :
             <a className="public-primary" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'hero')}>Enquire about the pilot</a>}
           <a className="public-sample-link" href="/for-wedding-planners/demo" onClick={() => measure('planner_demo_click', 'agency_hero')}>Explore sample agency</a>
@@ -88,7 +89,7 @@ export function ProfessionalPlannerLanding() {
         <p>Your first client wedding is free. After that, one organization wedding credit unlocks one full wedding project. Credits are separate from personal Family Passes; unused credits do not expire. View available or proposed packages on our professional pricing page. Checkout is only available to approved owners when enabled.</p>
         <p>No payment is required to request pilot access.</p>
         <p><a href="/for-wedding-planners/pricing" onClick={() => measure('planner_pricing_click', 'pilot_details')}>View professional pricing →</a></p>
-        {pilot?.professionalOnboarding ?
+        {requestsOpen ?
           <a className="professional-contact" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'pilot_details')}>Open your agency</a> :
           <a className="professional-contact" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'pilot_details')}>Email us about the pilot</a>}
         <p className="professional-email">Or contact <a href={'mailto:' + supportEmail} onClick={() => measure('planner_pilot_contact_click', 'email')}>{supportEmail}</a>.</p>
