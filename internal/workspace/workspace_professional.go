@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"net/http"
 	"net/mail"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,6 +42,7 @@ type professionalHome struct {
 	Organizations []professionalOrganization `json:"organizations"`
 	Invitations   []professionalInvite       `json:"invitations"`
 	PilotRequest  *professionalPilotRequest  `json:"pilotRequest,omitempty"`
+	KitLink       string                     `json:"kitLink,omitempty"`
 }
 
 type professionalDetail struct {
@@ -206,6 +208,11 @@ func (a *workspaceHTTP) professionalHome(w http.ResponseWriter, r *http.Request,
 		// an existing workspace. Application read failure is isolated too.
 		result.PilotRequest = a.readProfessionalPilotRequest(ctx, actor)
 		a.noteProfessionalHomeVisit(ctx, actor, canCreate)
+	}
+	// The same planners the shop's download accepts: approved, or already an owner.
+	if result.PilotRequest != nil && result.PilotRequest.Status == "approved" ||
+		slices.ContainsFunc(orgs, func(org professionalOrganization) bool { return org.Role == "owner" }) {
+		result.KitLink = a.plannerKit(actor)
 	}
 	httpx.Reply(w, http.StatusOK, result)
 }

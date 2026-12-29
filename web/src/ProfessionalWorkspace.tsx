@@ -31,7 +31,7 @@ type Session = { accountId?: string; configured: boolean; name?: string; profess
 type Organization = { id: string; name: string; role: 'owner' | 'staff'; phone?: string; late?: number; new?: number }
 type Invitation = TeamInvitation
 type Staff = { accountId: string; name: string; phone?: string }
-type Home = { canCreate: boolean; organizations: Organization[]; invitations: Invitation[]; pilotRequest?: ProfessionalPilotRequest }
+type Home = { canCreate: boolean; organizations: Organization[]; invitations: Invitation[]; pilotRequest?: ProfessionalPilotRequest; kitLink?: string }
 type Detail = { organization: Organization; staff: Staff[]; invitations: Invitation[]; weddings: ProfessionalWedding[]; passRequired: boolean; passAvailable: boolean; credits?: ProfessionalCredits; templates?: ProfessionalTemplateSummary[]; activation?: ProfessionalActivation; brand?: BrandSettings }
 
 const root = '/professional'
@@ -206,6 +206,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
       {home.canCreate && <details className="professional-new-organization"><summary>Create an organization</summary>{createForm}</details>}
     </div>
   </details>
+  const kitDownload = home?.kitLink && <p className="professional-kit"><a href={home.kitLink}><Icon name="download" />Download your free Excel planner</a> (ZIP file)</p>
   return <main className="focus professional-workspace">
     <header className="wedding-entry-header professional-header">
       <div>
@@ -270,6 +271,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
               </form>
               <p className="professional-help">Next you can invite your team and create a client wedding. Your first one is free: the credit is added when you create your organization.</p>
               <p><PlannerVideoLink /></p>
+              {kitDownload}
             </section> :
             <ProfessionalPilotRequestForm key={home.pilotRequest?.updatedAt || 'new'} request={home.pilotRequest} busy={busy} mutate={mutate} />)}
           {current && !opened && <section className="focus-card professional-org-heading"><div><h2>{current.name}</h2><LoadingNotice>Opening organization…</LoadingNotice></div>
@@ -284,6 +286,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
                 {isOwner && <button type="button" disabled={busy} onClick={() => { setView('projects'); setCreateRequest(request => ({ organization: opened.organization.id, count: request.count + 1 })) }}><Icon name="add" />New wedding</button>}
               </div>
               {isOwner && opened.credits && <p className="professional-credit-balance">{opened.credits.available} wedding {opened.credits.available === 1 ? 'credit' : 'credits'} available</p>}
+              {isOwner && kitDownload}
             </section>
             <nav className="professional-tabs" aria-label="Organization sections">
               {!isOwner && myWorkTab}

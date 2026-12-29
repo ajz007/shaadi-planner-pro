@@ -197,6 +197,7 @@ func (s *Shop) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/excel/confirm", s.confirm)
 	mux.HandleFunc("POST /api/excel/download", s.download)
 	mux.HandleFunc("POST /api/excel/recover", s.recover)
+	mux.HandleFunc("GET /planner-kit/{code}", s.downloadPlannerKit)
 	mux.HandleFunc("POST /api/excel/webhook", s.webhook)
 }
 

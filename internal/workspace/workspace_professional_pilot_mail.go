@@ -151,7 +151,7 @@ func (a *workspaceHTTP) professionalPilotMessage(item professionalPilotMailItem)
 		body = fmt.Sprintf("Thank you for requesting professional pilot access for %s. Your request is saved. Check its review status using your Google account:\n%s\n\nNo payment is needed. If your request is approved, your first client wedding is free.\n", name, workspace)
 	case "applicant_approved":
 		var err error
-		subject, body, html, err = professionalApprovedMessage(a.origin, name, item.address, a.professionalCreditMode != "")
+		subject, body, html, err = professionalApprovedMessage(a.origin, name, item.address, a.professionalCreditMode != "", a.plannerKit(item.account))
 		if err != nil {
 			// The plain text still has every step, so send that.
 			log.Printf("Professional approval email page: %v", err)

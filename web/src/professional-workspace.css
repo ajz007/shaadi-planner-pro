@@ -19,6 +19,8 @@
 .professional-workspace .professional-team-list + h3 { margin-top: 1.3rem; }
 .professional-org-heading .professional-credit-balance { flex: 1 0 100%; color: var(--planner-muted, #52635b); font-size: .9rem; }
 .professional-org-heading > .professional-credit-balance { margin: 0; }
+.professional-org-heading .professional-kit { flex: 1 0 100%; font-size: .9rem; }
+.professional-kit .icon { margin-right: .35rem; vertical-align: -.2em; }
 .professional-switcher > div { width: min(20rem, 85vw); max-width: none; padding: .7rem; }
 .professional-switcher .professional-organization-list { margin: 0; max-height: 18rem; overflow: auto; }
 .professional-new-organization { margin-top: .7rem; padding-top: .3rem; border-top: 1px solid var(--planner-line, #e1dfd3); }
