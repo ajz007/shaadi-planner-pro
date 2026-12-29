@@ -150,6 +150,33 @@ func TestRoomPlanner(t *testing.T) {
 		t.Fatalf("unexpected rooms after editing: %+v", rooms)
 	}
 
+	// Clearing a room keeps it with its beds, frees its guests, and drops a name taken from them.
+	if _, err := store.moveGuest(ctx, wedding, owner, guests[0], rooms[1].ID, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.moveGuest(ctx, wedding, owner, guests[2], rooms[0].ID, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.clearRoom(ctx, wedding, stranger, rooms[0].ID); !errors.Is(err, errWorkspaceNotFound) {
+		t.Errorf("a stranger cleared a room: %v", err)
+	}
+	if err := store.clearRoom(ctx, other, owner, rooms[0].ID); !errors.Is(err, errWorkspaceNotFound) {
+		t.Errorf("cleared another wedding's room: %v", err)
+	}
+	if err := store.clearRoom(ctx, wedding, owner, rooms[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	if current := list(); len(current) != 2 || current[1].Label != "Suite" || current[1].Beds != 4 || len(current[1].Guests) != 0 ||
+		current[0].Label != "Sharma family" || !slices.Equal(current[0].Guests, []string{guests[2]}) {
+		t.Fatalf("unexpected rooms after clearing one: %+v", current)
+	}
+	if err := store.clearRoom(ctx, wedding, owner, rooms[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if current := list(); len(current) != 2 || current[0].Label != "Room 1" || current[0].Beds != 2 || len(current[0].Guests) != 0 {
+		t.Fatalf("a cleared family room kept its name: %+v", current)
+	}
+
 	// Gender and child, from the quick check.
 	if err := store.saveGuestProfiles(ctx, wedding, owner, []guestProfile{{ID: guests[0], Gender: "male"}, {ID: guests[1], Gender: "female", Child: true}}); err != nil {
 		t.Fatal(err)
