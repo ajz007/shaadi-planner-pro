@@ -1,0 +1,37 @@
+{
+  "id": "goan-azulejo",
+  "version": 1,
+  "order": 41,
+  "name": "Goan Tiles",
+  "description": "A wall of hand-painted tiles turns over one by one to show your names in a blue-and-white panel, then the invitation strolls past sunwashed Goan walls, shell windows, a tiled balcão and bougainvillea, with tiles guests can tap to turn.",
+  "premium": false,
+  "tags": {
+    "mood": ["romantic", "playful", "heritage"],
+    "region": ["west"],
+    "time": "day"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "azul",
+      "choices": [
+        { "value": "azul", "label": "Azulejo Blue & White", "swatch": ["#f4f1e8", "#2453a0", "#13295a"] },
+        { "value": "sol", "label": "Sunwashed Yellow & Blue", "swatch": ["#f4cf63", "#1f56a8", "#142d61"] },
+        { "value": "coral", "label": "Coral & Teal", "swatch": ["#ee9c84", "#13777a", "#0b4447"] }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the tile wall",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the plaque to turn the tiles”."
+    },
+    { "key": "spinTiles", "label": "Tiles guests can tap to turn", "type": "boolean", "default": true },
+    { "key": "petals", "label": "Drifting bougainvillea petals", "type": "boolean", "default": true }
+  ]
+}
