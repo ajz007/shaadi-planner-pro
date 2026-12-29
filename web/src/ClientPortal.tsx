@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { clearSavedWeddingData } from './signOut'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import { ClientPortalDetail } from './ClientPortalDetail'
 import type { ClientView } from './ClientPortalDetail'
 import './focus.css'
@@ -11,6 +11,7 @@ type Portal = { id: string; inviteId: string; title: string; organization: strin
 const errorText = (failure: unknown) => failure instanceof Error ? failure.message : 'The client portal could not be opened.'
 
 export function ClientPortal() {
+  const { request: workspaceRequest, preview } = useWorkspaceData()
   const [session, setSession] = useState<Session>()
   const [portals, setPortals] = useState<Portal[]>()
   const [selected, setSelected] = useState('')
@@ -58,13 +59,13 @@ export function ClientPortal() {
     <header className="wedding-entry-header">
       <div><a className="wedding-entry-brand" href="/">Shaadi Planner Pro</a><h1>Client portal</h1>
         {session?.name && <p className="client-muted">Signed in as {session.name}</p>}</div>
-      <div className="client-actions"><a className="focus-secondary" href="/#workspace">My weddings</a>
+      {!preview && <div className="client-actions"><a className="focus-secondary" href="/#workspace">My weddings</a>
         {session?.name && !session.localTest && <a className="focus-secondary" href="/auth/google/start?clientPortal=1">Switch account</a>}
         {session?.name && <button type="button" className="focus-secondary" disabled={busy} onClick={() => {
           setBusy(true); setError(''); setPortals(undefined); setView(undefined)
           void workspaceRequest('/logout', {}).then(() => { clearSavedWeddingData(); setSession(undefined); setSelected(''); refresh() })
             .catch(failure => setError(errorText(failure))).finally(() => setBusy(false))
-        }}>Sign out</button>}</div>
+        }}>Sign out</button>}</div>}
     </header>
     {error && <p role="alert" className="professional-feedback">{error} <button type="button" className="focus-secondary" onClick={refresh}>Retry</button></p>}
     {!session && !error && <p role="status">Opening your portal…</p>}

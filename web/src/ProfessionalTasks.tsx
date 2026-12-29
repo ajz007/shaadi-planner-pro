@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { displayDay } from './planFormat'
 import { ErrorNotice } from './Notices'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import { Icon } from './Icons'
 
 export type AgencyTask = { id: string; weddingId: string; weddingName: string; title: string; due: string; overdue: boolean; dueToday: boolean; revision: number; assignee: string; notJoined?: string; soon?: boolean; new?: boolean }
@@ -12,6 +12,7 @@ export function useAgencyTasks(tasks: AgencyTask[], { restore, reload, showAssig
   // Puts an undone task back until the list is read again, with the version it now has.
   restore: (task: AgencyTask) => void; reload: () => void; showAssignee: boolean
 }) {
+  const { request: workspaceRequest, links } = useWorkspaceData()
   const [busy, setBusy] = useState('')
   const [error, setError] = useState({ id: '', text: '' })
   const [finished, setFinished] = useState<AgencyTask[]>([])
@@ -33,7 +34,7 @@ export function useAgencyTasks(tasks: AgencyTask[], { restore, reload, showAssig
   }
 
   const rows = (items: AgencyTask[]) => <ul className="professional-project-list">{items.map(task => <li className="professional-project-item professional-deadline" key={task.id}>
-    <div><strong>{task.title}</strong><p><a href={'/#workspace/' + encodeURIComponent(task.weddingId) + '/family-responsibilities'}>{task.weddingName}</a>{showAssignee && ' · ' + (task.assignee || (task.notJoined ? task.notJoined + ', not joined' : 'No owner'))}</p></div>
+    <div><strong>{task.title}</strong><p><a href={links.wedding + encodeURIComponent(task.weddingId) + '/family-responsibilities'}>{task.weddingName}</a>{showAssignee && ' · ' + (task.assignee || (task.notJoined ? task.notJoined + ', not joined' : 'No owner'))}</p></div>
     <div className="professional-deadline-actions">
       <span className={task.overdue && !isFinished(task) ? 'professional-deadline-late' : ''}>{isFinished(task) ? 'Done · ' : task.overdue ? 'Overdue · ' : task.dueToday ? 'Today · ' : ''}{task.due ? displayDay(task.due) : 'No due date'}</span>
       <button type="button" className="focus-secondary" disabled={busy !== ''} onClick={() => void setDone(task, !isFinished(task))}>

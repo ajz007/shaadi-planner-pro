@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { AgencyMark } from './AgencyBrand'
 import { ErrorNotice, SavedNotice } from './Notices'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import { Icon } from './Icons'
 
 export type BrandSettings = { logoUrl: string; color: string; guestPages: boolean; revision: number }
@@ -34,6 +34,7 @@ async function prepareLogo(file: File) {
 export function ProfessionalBrand({ organizationId, name, brand, onSaved }: {
   organizationId: string; name: string; brand: BrandSettings; onSaved: (brand: BrandSettings) => void
 }) {
+  const { request: workspaceRequest } = useWorkspaceData()
   const [color, setColor] = useState(brand.color)
   // Off until the owner chooses it, because it also changes links that guests already have.
   const [guestPages, setGuestPages] = useState(brand.guestPages)

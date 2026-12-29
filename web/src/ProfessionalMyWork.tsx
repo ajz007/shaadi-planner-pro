@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { EmptyNotice, ErrorNotice, LoadingNotice } from './Notices'
 import { useAgencyTasks } from './ProfessionalTasks'
 import type { AgencyTask } from './ProfessionalTasks'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import './professional-phase2.css'
 import { Icon } from './Icons'
 
 // Everything one person has to do across the agency's weddings. New tasks come first until they say they've seen them.
 export function ProfessionalMyWork({ organizationId, onAlertsChange }: { organizationId: string; onAlertsChange: (alerts: { late?: number; new: number }) => void }) {
+  const { request: workspaceRequest } = useWorkspaceData()
   const path = '/professional/organizations/' + encodeURIComponent(organizationId) + '/my-work'
   const [data, setData] = useState<{ tasks: AgencyTask[]; more: boolean }>()
   const [error, setError] = useState('')

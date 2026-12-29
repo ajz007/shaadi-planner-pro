@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import type { ProfessionalWedding } from './ProfessionalProjects'
 import type { BrandSettings } from './ProfessionalBrand'
 import { ClientPortalDetail, savedLabel } from './ClientPortalDetail'
@@ -43,6 +43,7 @@ export function ProfessionalClientAdmin({ organizationId, organization, brand, i
 }
 
 function ClientPortalEditor({ path, organization, brand, wedding }: { path: string; organization: string; brand?: BrandSettings; wedding: ProfessionalWedding }) {
+  const { request: workspaceRequest, links } = useWorkspaceData()
   const [settings, setSettings] = useState<Settings>()
   // What clients have now: a milestone added but not saved yet can't make the message out of date.
   const [saved, setSaved] = useState<Settings>()
@@ -255,7 +256,7 @@ function ClientPortalEditor({ path, organization, brand, wedding }: { path: stri
     </form>
     <section className="client-admin-invitations">
       <h3>Client access</h3>
-      <p>Invite the client's verified Google email. We don’t email the invitation: you share it yourself after saving. They open it at <a href="/#client-portal">/#client-portal</a>.</p>
+      <p>Invite the client's verified Google email. We don’t email the invitation: you share it yourself after saving. They open it at <a href={links.client}>{links.client}</a>.</p>
       {settings.published ? <form className="client-picker" onSubmit={invite}>
         <label className="focus-field">Client Google email<input type="email" maxLength={254} required disabled={busy} value={email}
           placeholder="client@example.com" onChange={event => setEmail(event.target.value)}/></label>

@@ -60,7 +60,7 @@ const pendingInviteKey = 'shaadi-pending-invite'
 const inviteTokenPattern = /^[A-Za-z0-9_-]{43}$/
 const inviteRoute = (token: string) => '#workspace/join?invite=' + encodeURIComponent(token)
 
-const weddingPage = (id: string, section?: string, workbook = false, preview = false) => (preview ? '#demo' : '#workspace/' + id) +
+const weddingPage = (id: string, section?: string, workbook = false, root = '#workspace/' + id) => root +
   (section ? '/' + (section === 'Import history' ? 'import-history' : focusLink(section).slice(7)) : '') + (workbook ? '?layout=workbook' : '')
 
 const field = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
@@ -114,7 +114,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   plan: Plan; refresh: () => Promise<void>; section?: string; layout?: WeddingLayout
   guestSearch: string; awaitingReply: boolean; rsvpHousehold?: string; account?: Account
 }) {
-  const { preview, request } = useWorkspaceData()
+  const { preview, agencyPreview, links, request } = useWorkspaceData()
   const { wedding, people, functions, tasks } = plan
   // Invitation-only weddings have the invitation studio, its functions and
   // places, and nothing else, so they open straight in the studio.
@@ -153,7 +153,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
   const canEditFinance = owner || (coOrganizer && wedding.financeAccess === 'edit')
   const canViewFinance = canEditFinance || (coOrganizer && wedding.financeAccess === 'view')
   const inviteURL = invite ? window.location.origin + '/' + inviteRoute(invite) : ''
-  const imported = useImportedPlanningRecords(wedding.id, owner && !invitationOnly, section)
+  const imported = useImportedPlanningRecords(wedding.id, (owner || agencyPreview) && !invitationOnly, section)
   const [guests, setGuests] = useState<Guest[]>()
   const [planning, setPlanning] = useState<Planning>()
   // Rooms in the room planner: once there are some, the older room list folds away.
@@ -195,14 +195,14 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     return () => controller.abort()
   }, [path, request, showSpending])
   const spent = financeTotals(finance ?? { vendors: [], contracts: [], budgets: [] })
-  const href = (page?: string) => weddingPage(wedding.id, page, workbookView, preview)
+  const href = (page?: string) => weddingPage(wedding.id, page, workbookView, agencyPreview ? links.wedding + wedding.id : preview ? '#demo' : undefined)
   const financeLinks = { budget: href('Budget vs Actual'), payments: href('Vendor Payments') }
   const awaitingCount = guests?.filter(needsReply).length ?? 0
   // Agency staff without finance access still need to know who the vendors are, and send them their call sheets.
   const canSee = (page: string) => invitationOnly ? organizer && !preview && ['Digital Invitation', 'Functions & Events', 'Places'].includes(page)
     : page === 'Guest RSVP' || page === 'Digital Invitation' || page === 'Couple Page' ? organizer && !preview
     : page === 'Invitations' ? canInviteFamily
-    : page === 'Vendor Contacts' ? organizer && !preview && (canViewFinance || !!wedding.organization)
+    : page === 'Vendor Contacts' ? organizer && (!preview || agencyPreview) && (canViewFinance || !!wedding.organization)
     : ['Budget vs Actual', 'Vendor Comparison', 'Vendor Payments', 'Settle Up'].includes(page) ? canViewFinance
     : owner || (coOrganizer && page === 'Emergency Contacts') || page === 'Functions & Events' || page === 'Family Responsibilities' || page === 'Wedding Day' ||
     (organizer && ['Guest List', 'Wedding Timeline', 'Schedule Board', 'Settings', 'Transportation', 'Accommodation', 'RSVP Follow-up', 'Places'].includes(page))
@@ -321,8 +321,8 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
     <WeddingHeader subtitle={<>{wedding.name} · <span>{shownDate(wedding.date)}</span></>} title={<>
         {preview && <span className="demo-badge">Demo</span>}
         <h1>{section ? labelFor(section) : overviewLabel}</h1></>}
-      back={preview ? { href: plannerShowcaseURL(sourceWorkbook()?.slug), label: 'Online Planner' } : account?.back}
-      actions={preview && <a className="package-button" href="/#workspace/setup">Get the Family Pass</a>}
+      back={agencyPreview ? { href: links.agency, label: 'the agency' } : preview ? { href: plannerShowcaseURL(sourceWorkbook()?.slug), label: 'Online Planner' } : account?.back}
+      actions={preview && !agencyPreview && <a className="package-button" href="/#workspace/setup">Get the Family Pass</a>}
       menu={(switchable || account) && <>
         {switchable && <a className="focus-secondary" href={layoutTarget} onClick={event => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -344,8 +344,10 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       </>}>
     <PageTabs section={section} href={href} canSee={canSee} />
     <ErrorNotice>{account?.error}</ErrorNotice>
-    {preview && <p className="wedding-preview-note"><strong>Fictional wedding data.</strong> To save changes, invite family or export a plan, start planning your own wedding.
-      {' '}<a href="#dashboard">Explore the Excel workbook example</a>.</p>}
+    {agencyPreview && <p className="wedding-preview-note"><strong>Fictional client wedding.</strong> Tasks can be marked done or given to someone else. Other records are read-only here.</p>}
+    {preview && !agencyPreview && <p className="wedding-preview-note"><strong>Fictional wedding data.</strong> To save changes, invite family or export a plan, start planning your own wedding.
+      {' '}<a href="#dashboard">Explore the Excel workbook example</a>.
+      {' '}Planning weddings for clients? <a href="/for-wedding-planners/demo">See the agency demo</a>.</p>}
     {invitationOnly && <p className="wedding-preview-note"><strong>{wedding.paid ? 'Invitation Pack.' : 'Free to design.'}</strong>{' '}
       {wedding.paid ? 'Your invitation, its link and WhatsApp videos are ready to share.'
         : 'Try every design and make preview videos. Publishing and clean videos come with the Invitation Pack.'}
@@ -472,7 +474,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
           <label><input name="claimable" type="checkbox" /> Let {agency ? 'anyone in this wedding' : 'a family member'} claim this unassigned task</label>
         </WorkspaceForm>
       </details>}
-      {showTasks && <WorkspaceTasks plan={plan} busy={busy} preview={preview} workbookView={workbookView} update={update}
+      {showTasks && <WorkspaceTasks plan={plan} busy={busy} preview={preview && !agencyPreview} workbookView={workbookView} update={update}
         inviteHref={canInviteFamily ? href('Invitations') : undefined} />}
       {showFunctions && <section className="focus-card">
         <div className="focus-heading"><h2>Functions &amp; Events</h2>{organizer && <a href={href('Schedule Board')}>Open Schedule Board →</a>}</div>
@@ -487,7 +489,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
       {section === 'Settings' && <WeddingSettings wedding={wedding} imported={activeSection?.rows.map(row => row.values)} onChanged={refresh} />}
       {preview && section === 'Invitations' && <section className="focus-card">
         <h2>Invite your planning team</h2><p>Wedding owners can invite family members and co-organizers to plan together.</p>
-        <a href="#workspace">Open your wedding to invite family</a>
+        <a href="/#workspace">Open your wedding to invite family</a>
       </section>}
       {canInviteFamily && !preview && section === 'Invitations' && <>
         <WorkspaceForm title="Invite someone" label="Create invite link" onSave={async data => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import { readProfessionalCampaign, forgetProfessionalCampaign } from './ProfessionalCampaign'
 import { invitationExpiry } from './ProfessionalInvitationShare'
 import type { TeamInvitation } from './ProfessionalInvitationShare'
@@ -37,6 +37,7 @@ const orgPath = (id: string) => root + '/organizations/' + encodeURIComponent(id
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Could not complete the request.'
 
 export function ProfessionalWorkspace() {
+  const { request: workspaceRequest } = useWorkspaceData()
   const [session, setSession] = useState<Session>()
   const [checking, setChecking] = useState(true)
   const [failure, setFailure] = useState('')
@@ -74,6 +75,7 @@ export function ProfessionalWorkspace() {
 }
 
 function AgencyWorkspace({ session }: { session?: Session }) {
+  const { request: workspaceRequest, preview } = useWorkspaceData()
   const [home, setHome] = useState<Home>()
   const [detail, setDetail] = useState<Detail>()
   // A wedding's agency link names the organization to come back to.
@@ -204,7 +206,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
         <h1>Your agency</h1>
         {session?.name && <p className="professional-account">Signed in as {session.name}</p>}
       </div>
-      <a className="focus-secondary" href="#workspace"><Icon name="back" />My weddings</a>
+      {!preview && <a className="focus-secondary" href="#workspace"><Icon name="back" />My weddings</a>}
     </header>
     <ErrorNotice onRetry={() => setRevision(n => n + 1)}>{loadError}</ErrorNotice>
     <ErrorNotice>{error}</ErrorNotice>

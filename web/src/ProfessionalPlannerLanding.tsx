@@ -11,10 +11,10 @@ const pilotEmail = 'mailto:' + supportEmail + '?subject=' + encodeURIComponent('
   '&body=' + encodeURIComponent('Hi Shaadi Planner Pro,\n\nI would like to explore the professional planner pilot.\n\nBusiness name:\nCity:\nApproximate weddings per year:\nWhat I would like help managing:\n\nThanks!')
 
 const capabilities = [
-  { title: 'Guest lists & RSVPs', detail: 'Import guest lists, track household responses and get function-wise attendance counts.', href: '/#demo/guest-list', action: 'Explore guest management' },
-  { title: 'Rooms & arrivals', detail: 'Coordinate room allocations, stays, pickups and travel details for destination weddings.', href: '/#demo/transportation', action: 'Explore transport planning' },
-  { title: 'Teams & responsibilities', detail: 'Share a wedding with co-organizers and family members, and assign responsibilities.', href: '/#demo/family-responsibilities', action: 'Explore responsibilities' },
-  { title: 'Budgets & vendor coordination', detail: 'Track vendor comparisons, expenses, payments and the wedding budget; grant finance access selectively.', href: '/#demo', action: 'Explore the wedding planner' },
+  { title: 'Guest lists & RSVPs', detail: 'Import guest lists, track household responses and get function-wise attendance counts.', href: '/for-wedding-planners/demo#owner/aarav-meera/guest-list', action: 'Explore guest management' },
+  { title: 'Rooms & arrivals', detail: 'Coordinate room allocations, stays, pickups and travel details for destination weddings.', href: '/for-wedding-planners/demo#owner/aarav-meera/transportation', action: 'Explore transport planning' },
+  { title: 'Teams & responsibilities', detail: 'Share a wedding with co-organizers and family members, and assign responsibilities.', href: '/for-wedding-planners/demo#staff', action: 'See what staff see' },
+  { title: 'Budgets & vendor coordination', detail: 'Track vendor comparisons, expenses, payments and the wedding budget; grant finance access selectively.', href: '/for-wedding-planners/demo#owner', action: 'Explore the agency dashboard' },
 ] as const
 
 function measure(event: 'planner_pilot_contact_click' | 'planner_demo_click' | 'planner_pilot_open_click' | 'planner_pricing_click', placement: string) {
@@ -43,7 +43,7 @@ export function ProfessionalPlannerLanding() {
           {requestsOpen ?
             <a className="public-primary" href={workspaceURL} onClick={() => measure('planner_pilot_open_click', 'hero')}>Get started with the pilot</a> :
             <a className="public-primary" href={pilotEmail} onClick={() => measure('planner_pilot_contact_click', 'hero')}>Enquire about the pilot</a>}
-          <a className="public-sample-link" href="/for-wedding-planners/demo" onClick={() => measure('planner_demo_click', 'agency_hero')}>Explore sample agency</a>
+          <a className="public-sample-link" href="/for-wedding-planners/demo" onClick={() => measure('planner_demo_click', 'agency_hero')}>Try the demo: owner, staff or client</a>
           <PlannerVideoLink className="public-sample-link" />
           <a className="public-sample-link" href="/for-wedding-planners/pricing" onClick={() => measure('planner_pricing_click', 'hero')}>See pricing</a>
         </div>

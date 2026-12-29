@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { workspaceRequest } from './WorkspaceData'
+import { useWorkspaceData } from './WorkspaceData'
 import { ProfessionalInvitationShare, invitationExpired, invitationExpiry } from './ProfessionalInvitationShare'
 import type { TeamInvitation } from './ProfessionalInvitationShare'
 import { calendarToday } from './ProfessionalProjects'
@@ -13,6 +13,7 @@ export function ProfessionalTeam({ path, organization, staff, invitations, weddi
   path: string; organization: string; staff: Staff[]; invitations: TeamInvitation[]; weddings: ProfessionalWedding[]; busy: boolean
   mutate: (action: () => Promise<void>, message: string) => Promise<void>; onAssign: () => void
 }) {
+  const { request: workspaceRequest } = useWorkspaceData()
   const [email, setEmail] = useState('')
   // Finished and refunded weddings don't count as work someone has.
   const live = weddings.filter(wedding => !wedding.exportOnly && wedding.date >= calendarToday(wedding.timeZone))
