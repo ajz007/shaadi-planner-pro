@@ -1,0 +1,21 @@
+{
+  "id": "neon-sangeet",
+  "version": 1,
+  "order": 43,
+  "name": "Neon Sangeet",
+  "description": "Plug in the sign and neon tubes buzz and flicker to life on a brick wall, spelling your names in glowing script, then the party rolls on with a neon sign over every section, a line-up board of functions, an LED countdown and a light switch that drops the room into full neon.",
+  "premium": false,
+  "tags": { "mood": ["festive", "playful", "glamorous"], "region": ["all-india"], "time": "night" },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    { "key": "palette", "label": "Palette", "type": "choice", "default": "pink-cyan",
+      "choices": [
+        { "value": "pink-cyan", "label": "Pink & Cyan Neon", "swatch": ["#150e17", "#ff4fb3", "#3deaff"] },
+        { "value": "purple-lime", "label": "Purple & Lime Neon", "swatch": ["#100c19", "#b56dff", "#c6ff3d"] }
+      ] },
+    { "key": "openingLine", "label": "Line under the plug", "type": "text", "max": 100, "default": "",
+      "help": "Leave empty for “Plug in the sign to switch on the party”." },
+    { "key": "lightSwitch", "label": "Light switch that dims the room into full neon", "type": "boolean", "default": true },
+    { "key": "discoBall", "label": "Spinning mirror ball over your names", "type": "boolean", "default": true }
+  ]
+}
