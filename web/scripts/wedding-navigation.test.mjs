@@ -364,12 +364,20 @@ try {
     await page.getByText('Passengers · 2 selected').waitFor()
     assert.deepEqual(await page.locator('form [name="date"], form [name="time"], form [name="pickupPoint"]').evaluateAll(fields => fields.map(field => field.value)),
       ['2027-02-08', '07:00', 'Pune Junction'], name + ': what the guests share is not filled in')
-    await page.locator('form [name="dropPoint"]').fill('Hotel Bulk')
+    await page.locator('form [name="dropPoint"]').fill('Hotel Bulk Long Name Palace and Convention Centre')
     await page.getByRole('button', { name: 'Save pickup' }).click()
     await card('Bulk').getByText('2 passengers').waitFor()
     // Someone left over can join that pickup.
     await page.getByRole('checkbox', { name: /Bulk Later/ }).check()
-    await page.getByLabel('Which pickup').selectOption({ label: '8 Feb 2027 · 07:00 · Pune Junction → Hotel Bulk' })
+    await page.getByLabel('Which pickup').selectOption({ label: '8 Feb 2027 · 07:00 · Pune Junction → Hotel Bulk Long Name Palace and Convention Centre' })
+    // A long route stays inside the bar, on the narrowest phones too.
+    for (const wide of [320, width]) {
+      await page.setViewportSize({ width: wide, height })
+      assert.ok(await page.evaluate(() => {
+        const bar = document.querySelector('.guest-selection-bar').getBoundingClientRect(), select = document.querySelector('.pickup-target').getBoundingClientRect()
+        return document.documentElement.scrollWidth <= innerWidth && select.left >= bar.left && select.right <= bar.right
+      }), name + ': a long route runs off the page at ' + wide)
+    }
     await page.getByRole('button', { name: 'Add 1 guest', exact: true }).click()
     await page.getByText('Passengers · 3 selected').waitFor()
     await page.getByRole('button', { name: 'Save pickup' }).click()

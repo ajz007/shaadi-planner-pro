@@ -247,7 +247,8 @@ form.focus-card + .focus-summary { margin-top: 1rem; }
 .pickup-arrivals input { width: 1.25rem; height: 1.25rem; accent-color: var(--planner-accent); }
 .pickup-arrivals small { display: block; }
 .focus-field.pickup-from { width: min(100%, 20rem); }
-.pickup-target { min-height: 2.75rem; max-width: min(100%, 18rem); padding: .4rem .55rem; font: inherit; color: inherit; background: var(--planner-surface, #fffefa); border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .5rem; }
+.guest-selection-bar .focus-actions { min-width: 0; max-width: 100%; }
+.wedding-content .pickup-target { min-height: 2.75rem; min-width: 0; max-width: min(100%, 18rem); padding: .4rem .55rem; font: inherit; color: inherit; background: var(--planner-surface, #fffefa); border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .5rem; }
 .pickup-place { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .75rem; width: 100%; }
 .pickup-place .focus-field { flex: 1 1 14rem; max-width: 24rem; }
 .transport-review-filter { display: flex; align-items: center; min-height: 2.75rem; gap: .35rem; }
