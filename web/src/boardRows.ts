@@ -1,0 +1,57 @@
+// The night-by-night board: who is drawn in a room, from which night to which.
+import { crowding, familyOf, onNight } from './roomPlan.ts'
+import type { Guess, PlanGuest, Stay } from './roomPlan.ts'
+
+type Stays = Map<string, Stay & { guess: Guess }>
+const always = { from: '0000-01-01', to: '9999-12-31', guess: 'booking' as Guess }
+
+// People of one family whose nights run on from each other, drawn as one bar.
+// Two bars on the same nights are in different lanes.
+export type Party = { key: string; name: string; guests: string[]; from: string; to: string; guessed: boolean; lane: number }
+
+function partyName(people: (PlanGuest | undefined)[]) {
+  const household = people[0]?.household.trim() ?? ''
+  if (people.length === 1 || !household) return people[0]?.name.trim() ?? 'Removed guest'
+  return /family/i.test(household) ? household : household + ' family'
+}
+
+export function partiesOf(guests: string[], byId: Map<string, PlanGuest>, stays: Stays): Party[] {
+  const parties: (Party & { family: string })[] = []
+  const known = guests.map(id => ({ id, ...(stays.get(id) ?? always) })).sort((a, b) => a.from.localeCompare(b.from))
+  for (const { id, from, to, guess } of known) {
+    const guest = byId.get(id), family = guest ? familyOf(guest) : 'guest:' + id
+    const same = parties.find(party => party.family === family && from <= party.to)
+    if (!same) { parties.push({ key: id, name: '', guests: [id], from, to, guessed: Boolean(guess), lane: 0, family }); continue }
+    same.guests.push(id)
+    if (to > same.to) same.to = to
+    if (guess) same.guessed = true
+  }
+  const lanes: string[] = []
+  return parties.map(({ family: _, ...party }) => {
+    const free = lanes.findIndex(until => until <= party.from), lane = free < 0 ? lanes.length : free
+    lanes[lane] = party.to
+    return { ...party, lane, name: partyName(party.guests.map(id => byId.get(id))) }
+  })
+}
+
+// The columns a bar covers, as [first, after the last]; undefined when none of its nights are shown.
+export function columns(stay: Stay, nights: string[]): [number, number] | undefined {
+  const start = nights.findIndex(night => onNight(stay, night)), count = nights.filter(night => onNight(stay, night)).length
+  return count ? [start, start + count] : undefined
+}
+
+// How a room would be with more guests in it: the beds free on every one of
+// their nights, and the extra mattresses it would then need.
+export function roomWith(there: Stay[], coming: Stay[], beds: number): { free: number; extra: number } {
+  const from = coming.map(stay => stay.from).sort()[0], to = coming.map(stay => stay.to).sort().at(-1)!
+  const during = there.map(stay => ({ from: stay.from > from ? stay.from : from, to: stay.to < to ? stay.to : to })).filter(stay => stay.from < stay.to)
+  return { free: Math.max(0, beds - crowding(during, beds).most), extra: crowding([...during, ...coming], beds).extra }
+}
+
+// The rooms to save when guests move together: everyone who was in each room
+// touched, so a change made meanwhile by someone else is refused, not undone.
+export function movedRooms(guests: string[], target: string, rooms: { id: string; guests: string[] }[]) {
+  const moving = new Set(guests)
+  return rooms.filter(room => room.id === target || room.guests.some(id => moving.has(id))).map(room => ({ id: room.id, was: room.guests,
+    guests: [...room.guests.filter(id => !moving.has(id)), ...(room.id === target ? guests : [])] }))
+}

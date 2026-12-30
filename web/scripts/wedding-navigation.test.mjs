@@ -474,6 +474,9 @@ try {
     await planner.getByRole('heading', { name: '2 of 5 booked rooms are for Band' }).waitFor()
     const nights = planner.locator('.room-nights-list li')
     assert.match(await nights.filter({ hasText: '10 Feb' }).innerText(), /2 free of 2/)
+    // Once a hotel has nights, rooms are shown night by night; the cards are one tap away and remembered.
+    await planner.locator('.room-board').getByRole('group', { name: /Room|Double|Triple/i }).first().waitFor()
+    await planner.getByRole('button', { name: 'Room cards' }).click()
     assert.equal(await planner.locator('article').count(), 2)
     await groupTab('Everyone').click()
     // A form opened before a room changed elsewhere is refused, rather than adding rooms twice; an up-to-date one saves.
@@ -514,6 +517,51 @@ try {
     await planner.getByText(/Rooms saved\. \d+ guests? ha/).waitFor()
     assert.equal(await filling.count(), 0)
     assert.ok((await roomsNow()).filter(room => room.hotelId).flatMap(room => room.guests).length > housed)
+    // The board: a family is one bar, moves together or one by one, and a change made elsewhere meanwhile is refused.
+    const kin = await page.evaluate(async id => {
+      const base = '/api/workspace/weddings/' + id, post = (path, body) => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(response => response.json())
+      const made = []
+      for (const [name, arrivalDate] of [['Board Bela', '2027-02-09'], ['Board Bharat', '2027-02-10']]) made.push((await post('/guests', { name, household: 'Board', side: 'Bride', stayRequired: 'Yes', arrivalDate, departureDate: '2027-02-11' })).id)
+      return made
+    }, id)
+    await page.reload()
+    await planner.getByRole('button', { name: 'Night by night' }).click()
+    const roomBoard = planner.locator('.room-board'), nightTab = roomBoard.getByRole('group', { name: 'Night', exact: true }).getByRole('button', { name: /10 Feb/ })
+    if (width <= 700) await nightTab.click()
+    const bar = roomBoard.getByRole('button', { name: /^Board family/ }), panel = planner.getByRole('form', { name: 'Board family' })
+    const roomWithKin = async () => (await roomsNow()).filter(room => room.guests.some(guest => kin.includes(guest)))
+    await bar.click()
+    await panel.getByText('10 Feb – 11 Feb').waitFor()
+    await panel.getByLabel('Room for Board family').selectOption('new')
+    await panel.getByRole('button', { name: 'Move', exact: true }).click()
+    await planner.getByText('2 guests moved to a new room.').waitFor()
+    assert.deepEqual((await roomWithKin()).map(room => [room.guests.length, room.beds]), [[2, 2]])
+    const elsewhere = (await roomsNow()).find(room => room.hotelId)
+    await bar.click()
+    await api(page, '/api/workspace/weddings/' + id + '/rooms/move', { guest: kin[0], room: '', beds: 2 })
+    await panel.getByLabel('Room for Board family').selectOption(elsewhere.id)
+    await panel.getByRole('button', { name: 'Move', exact: true }).click()
+    await planner.getByText('no one was moved').waitFor()
+    problems.splice(0, problems.length, ...problems.filter(problem => !/409/.test(problem)))
+    assert.deepEqual((await roomWithKin()).map(room => room.guests), [[kin[1]]])
+    await api(page, '/api/workspace/weddings/' + id + '/rooms/move', { guest: kin[0], room: (await roomWithKin())[0].id, beds: 2 })
+    await page.reload(); await roomBoard.waitFor()
+    if (width <= 700) await nightTab.click()
+    await bar.click()
+    await panel.getByLabel('Who to move').selectOption({ label: 'Only Board Bharat' })
+    await panel.getByLabel('Room for Board Bharat').selectOption(elsewhere.id)
+    await panel.getByRole('button', { name: 'Move', exact: true }).click()
+    await planner.getByText(/^Board Bharat moved to /).waitFor()
+    assert.ok((await roomsNow()).find(room => room.id === elsewhere.id).guests.includes(kin[1]))
+    // A room's name opens everything that can be changed about it, in place.
+    const named = roomBoard.locator('.room-board-name button').first()
+    await named.click()
+    await roomBoard.locator('article').getByRole('button', { name: /^One more bed/ }).waitFor()
+    await named.click()
+    if (width > 700) {
+      await roomBoard.getByRole('button', { name: /^Board Bela/ }).dragTo(roomBoard.getByRole('group', { name: elsewhere.number || elsewhere.label, exact: true }))
+      await page.waitForFunction(([id, room, guest]) => fetch('/api/workspace/weddings/' + id + '/rooms').then(response => response.json()).then(saved => saved.rooms.find(item => item.id === room).guests.includes(guest)), [id, elsewhere.id, kin[0]])
+    }
     for (const wide of [1366, 390, 360]) {
       await page.setViewportSize({ width: wide, height })
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': the rooms run off the page at ' + wide)

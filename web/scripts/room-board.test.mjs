@@ -1,0 +1,42 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { columns, movedRooms, partiesOf, roomWith } from '../src/boardRows.ts'
+
+const guest = (id, household = '') => ({ id, name: id + ' Rao', household, side: 'Bride', rsvp: '', stayRequired: 'Yes', gender: '', child: false })
+const stay = (from, to, guess = '') => ({ from: '2027-02-' + from, to: '2027-02-' + to, guess })
+const nights = [12, 13, 14, 15].map(day => '2027-02-' + day)
+const board = (people, list) => partiesOf(list, new Map(people.map(person => [person.id, person])), new Map([
+  ['a', stay(12, 14)], ['b', stay(13, 16)], ['c', stay(14, 16, 'functions')], ['d', stay(15, 16)], ['e', stay(12, 13)]]))
+
+test('a family is one bar over all its nights, and says when a date is guessed', () => {
+  const [one, ...more] = board([guest('a', 'Rao'), guest('b', 'rao '), guest('c', 'Rao')], ['c', 'b', 'a'])
+  assert.equal(more.length, 0)
+  assert.deepEqual([one.name, one.guests, one.from, one.to, one.guessed, one.lane], ['Rao family', ['a', 'b', 'c'], '2027-02-12', '2027-02-16', true, 0])
+})
+test('guests with a gap between their nights are two bars', () => {
+  assert.deepEqual(board([guest('e', 'Rao'), guest('d', 'Rao')], ['d', 'e']).map(party => [party.name, party.guests, party.lane]), [['e Rao', ['e'], 0], ['d Rao', ['d'], 0]])
+})
+test('those there on the same nights have lanes of their own, used again after a checkout', () => {
+  assert.deepEqual(board([guest('a'), guest('b'), guest('c')], ['a', 'b', 'c']).map(party => [party.guests[0], party.lane]), [['a', 0], ['b', 1], ['c', 0]])
+})
+test('guests without a household are not one family, and a removed guest still shows', () => {
+  assert.deepEqual(board([guest('a'), guest('b')], ['a', 'b', 'gone']).map(party => party.name).sort(), ['Removed guest', 'a Rao', 'b Rao'])
+})
+test('a bar covers the nights shown', () => {
+  assert.deepEqual(columns(stay(13, 15), nights), [1, 3])
+  assert.deepEqual(columns({ from: '0000-01-01', to: '9999-12-31' }, nights), [0, 4])
+  assert.equal(columns(stay(18, 20), nights), undefined)
+})
+test('a room says what it needs for everyone moving in', () => {
+  assert.deepEqual(roomWith([], [stay(12, 14), stay(12, 14)], 3), { free: 3, extra: 0 })
+  assert.deepEqual(roomWith([stay(12, 16)], [stay(12, 14), stay(12, 14)], 2), { free: 1, extra: 1 })
+  // Someone who leaves the day they arrive takes no bed from them.
+  assert.deepEqual(roomWith([stay(12, 14)], [stay(14, 16), stay(14, 16)], 2), { free: 2, extra: 0 })
+  assert.deepEqual(roomWith([stay(12, 16), stay(12, 16)], [stay(13, 14)], 2), { free: 0, extra: 1 })
+})
+test('moving a family names everyone who was in the rooms it touches', () => {
+  const rooms = [{ id: '1', guests: ['a', 'b'] }, { id: '2', guests: ['c'] }, { id: '3', guests: ['d'] }]
+  assert.deepEqual(movedRooms(['a', 'b'], '2', rooms), [{ id: '1', was: ['a', 'b'], guests: [] }, { id: '2', was: ['c'], guests: ['c', 'a', 'b'] }])
+  assert.deepEqual(movedRooms(['a'], '', rooms), [{ id: '1', was: ['a', 'b'], guests: ['b'] }])
+  assert.deepEqual(movedRooms(['a'], '1', rooms), [{ id: '1', was: ['a', 'b'], guests: ['b', 'a'] }])
+})
