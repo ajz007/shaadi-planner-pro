@@ -197,7 +197,7 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	for _, body := range sent {
 		if strings.HasPrefix(body, admin.email+"|") {
 			adminMails++
-			if !strings.Contains(body, "/admin#professional-pilot-requests") {
+			if !strings.Contains(body, "/admin/requests") {
 				t.Fatal("admin notification missing review link")
 			}
 		}
@@ -363,11 +363,11 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	}
 	const giveButton = "Give a free wedding</button>"
 	review(mux, applicant, "free-wedding", approvedVersion, origin, admin, 409)
-	if strings.Contains(get(mux, "/admin", admin, 200).Body.String(), giveButton) {
+	if strings.Contains(get(mux, "/admin/requests", admin, 200).Body.String(), giveButton) {
 		t.Fatal("free wedding offered while credits are off")
 	}
 	app.professionalCreditMode = "live"
-	if strings.Count(get(mux, "/admin", admin, 200).Body.String(), giveButton) != 1 {
+	if strings.Count(get(mux, "/admin/requests", admin, 200).Body.String(), giveButton) != 1 {
 		t.Fatal("free wedding must be offered only to the planner with an agency")
 	}
 	review(mux, applicant, "free-wedding", approvedVersion, origin, user{}, 403)
@@ -397,7 +397,7 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	if freeCredits(applicant) != 1 || count("SELECT count(*) FROM professional_credit_grants") != 1 {
 		t.Fatal("repeated taps must give exactly one free wedding")
 	}
-	given := get(mux, "/admin?pilot=free-wedding", admin, 200).Body.String()
+	given := get(mux, "/admin/requests?pilot=free-wedding", admin, 200).Body.String()
 	if strings.Contains(given, giveButton) || !strings.Contains(given, "Free weddings: 1 given, 0 used") || !strings.Contains(given, "Free wedding given.") {
 		t.Fatal("admin page doesn't show the free wedding")
 	}
@@ -406,7 +406,7 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	if _, created, err := GrantProfessionalCredits(ctx, connection, "live", org, "PILOT-9", 2); err != nil || !created {
 		t.Fatalf("operator grant: %t %v", created, err)
 	}
-	if !strings.Contains(get(mux, "/admin", admin, 200).Body.String(), "Free weddings: 3 given, 0 used") {
+	if !strings.Contains(get(mux, "/admin/requests", admin, 200).Body.String(), "Free weddings: 3 given, 0 used") {
 		t.Fatal("operator credits missing from the count")
 	}
 	// A planner's first organization comes with the free wedding, once.
@@ -506,11 +506,11 @@ func TestProfessionalPilotReviewUpgrade(t *testing.T) {
 	post(mux, claim(agency(old, "Credits off agency")), "{}", old, 404)
 	app.professionalCreditMode = "live"
 	// Existing user/admin isolation and review history are visible only to admin.
-	denied := get(mux, "/admin", other, 403)
+	denied := get(mux, "/admin/requests", other, 403)
 	if strings.Contains(denied.Body.String(), old.email) {
 		t.Fatal("application email leaked")
 	}
-	page := get(mux, "/admin?pilot=reviewed", admin, 200).Body.String()
+	page := get(mux, "/admin/requests?pilot=reviewed", admin, 200).Body.String()
 	for _, text := range []string{"Professional pilot requests", "Pilot decision saved.", "Old agency", "approved", "rejected", "uncertain", "Queue missing / retry failed email", fmt.Sprintf("/admin/professional-pilot/%s", paused.id)} {
 		if !strings.Contains(page, text) {
 			t.Fatalf("admin queue missing %q", text)

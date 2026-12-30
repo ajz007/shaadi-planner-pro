@@ -113,7 +113,7 @@ func (a *workspaceHTTP) reviewProfessionalPilot(w http.ResponseWriter, r *http.R
 	}
 	if action == status && action != "notify" {
 		// A repeated submission of the already-applied decision is harmless.
-		http.Redirect(w, r, "/admin?pilot=reviewed#professional-pilot-requests", http.StatusSeeOther)
+		http.Redirect(w, r, "/admin/requests?pilot=reviewed#professional-pilot-requests", http.StatusSeeOther)
 		return
 	}
 	if version != expected {
@@ -161,10 +161,10 @@ func (a *workspaceHTTP) reviewProfessionalPilot(w http.ResponseWriter, r *http.R
 		return
 	}
 	if action == "notify" {
-		http.Redirect(w, r, "/admin?pilot=queued#professional-pilot-requests", http.StatusSeeOther)
+		http.Redirect(w, r, "/admin/requests?pilot=queued#professional-pilot-requests", http.StatusSeeOther)
 		return
 	}
-	http.Redirect(w, r, "/admin?pilot=reviewed#professional-pilot-requests", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/requests?pilot=reviewed#professional-pilot-requests", http.StatusSeeOther)
 }
 
 // giveFreeWedding adds one complimentary credit to the planner's first agency, once
@@ -194,7 +194,7 @@ func (a *workspaceHTTP) giveFreeWedding(w http.ResponseWriter, r *http.Request, 
 		workspaceFailure(w, err)
 		return
 	}
-	http.Redirect(w, r, "/admin?pilot=free-wedding#professional-pilot-requests", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/requests?pilot=free-wedding#professional-pilot-requests", http.StatusSeeOther)
 }
 
 // Ensure the interface remains usable by both the transaction and store.

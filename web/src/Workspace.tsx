@@ -47,7 +47,7 @@ const CouplePageEditor = lazy(() => import('./CouplePageEditor').then(module => 
 const FamilyPass = lazy(() => import('./FamilyPass').then(module => ({ default: module.FamilyPass })))
 const WorkspaceWeddingPreview = lazy(() => import('./WeddingInvitationPreview').then(module => ({ default: module.WorkspaceWeddingPreview })))
 
-type Session = { professionalPilot?: boolean; agencies?: { id: string; name: string; role: string; late?: number; new?: number }[]; accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
+type Session = { admin?: boolean; professionalPilot?: boolean; agencies?: { id: string; name: string; role: string; late?: number; new?: number }[]; accountId?: string; familyPassRequired?: boolean; invitationPack?: boolean; configured: boolean; name?: string; workspaceURL?: string; localTest?: boolean }
 // plan is 'invitation' for an invitation-only wedding; paid is false until it has an invitation pass.
 type Wedding = { plan?: 'family' | 'invitation'; paid?: boolean; canInviteFamily?: boolean; financeAccess?: FinanceAccess; exportOnly?: boolean; accessEndsAt?: string; id: string; name: string; date: string; timeZone: string; role: string; personId: string; organization?: { id: string } & AgencyBrand }
 type Person = { id: string; name: string; joined?: boolean }
@@ -104,7 +104,7 @@ function TextField({ name, label, type = 'text', required = true, value, maxLeng
 
 export type WeddingLayout = 'cards' | 'workbook'
 // Who is signed in, and the way back to the weddings this one was opened from.
-type Account = { name: string; back: { href: string; label: string; onClick?: () => void }; weddings?: ReactNode; signingOut: boolean; signOut: () => void; error: string }
+type Account = { name: string; back: { href: string; label: string; onClick?: () => void }; weddings?: ReactNode; admin?: boolean; signingOut: boolean; signOut: () => void; error: string }
 
 function storeWeddingLayout(key: string, layout: WeddingLayout) {
   try { localStorage.setItem(key, layout) } catch { /* The current view still works. */ }
@@ -337,6 +337,7 @@ export function WeddingWorkspace({ plan, refresh, section, layout, guestSearch, 
         </>}
         {account && <div className="header-menu-account">
           {account.weddings}
+          {account.admin && <a className="focus-secondary" href="/admin"><Icon name="table" />Admin</a>}
           <p>Signed in as {account.name}</p>
           <button type="button" className="focus-secondary" disabled={account.signingOut} onClick={account.signOut}>
             <Icon name="signOut" />{account.signingOut ? 'Signing out…' : 'Sign out'}</button>
@@ -735,7 +736,9 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
 
   const accountBar = session?.name && <div className="focus-heading workspace-topline">
     {(weddingID || setup || joining) && <a href="#workspace" onClick={clearInvite}>← My weddings</a>}
-    <span><span className="wedding-account-name">Signed in as {session.name} · </span><button type="button" className="focus-secondary" disabled={busy}
+    <span><span className="wedding-account-name">Signed in as {session.name} · </span>
+      {session.admin && <a className="focus-secondary" href="/admin">Admin</a>}
+      <button type="button" className="focus-secondary" disabled={busy}
       onClick={() => void signOut()}>{busy ? 'Signing out…' : 'Sign out'}</button></span>
   </div>
   if (session?.name && weddingID && plan?.wedding.id === weddingID) {
@@ -743,7 +746,7 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
     return <WeddingWorkspace key={weddingID} plan={plan} section={section} layout={layout}
       guestSearch={guestSearch} awaitingReply={awaitingReply} rsvpHousehold={rsvpHousehold} refresh={() => refreshPlan(weddingID)}
       account={{
-        name: session.name, signingOut: busy, signOut: () => void signOut(), error,
+        name: session.name, admin: session.admin, signingOut: busy, signOut: () => void signOut(), error,
         back: organization ? { href: '#professional?organization=' + encodeURIComponent(organization.id), label: organization.name }
           : { href: '#workspace', label: 'My weddings', onClick: clearInvite },
         weddings: organization && <a className="focus-secondary" href="#workspace" onClick={clearInvite}><Icon name="list" />My weddings</a>,

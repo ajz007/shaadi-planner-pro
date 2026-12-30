@@ -2,7 +2,7 @@
 
 ## Admin analytics
 
-Set `SHAADI_ADMIN_GOOGLE_EMAIL` on the app service to the exact email of your Google sign-in account. Open `/admin` on the planner domain. Use a fresh Google sign-in after configuring the setting. The page is available only to sessions verified for that account.
+Set `SHAADI_ADMIN_GOOGLE_EMAIL` on the app service to the exact email of your Google sign-in account. Signed in with that account, the app shows an Admin link on My weddings, in a wedding's ⋯ menu and on the agency page; it opens `/admin` (overview, agencies, requests, visits and sales, accounts). Nobody else is shown the link. Use a fresh Google sign-in after configuring the setting. The pages are available only to sessions verified for that account.
 
 The dashboard covers 7, 30 or 90 calendar days in India time. Google sign-ins, new account dates and first checkout landings begin recording with this release. Historical live orders and their confirmed payments use timestamps already in the shop database.
 
