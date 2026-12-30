@@ -236,7 +236,9 @@ export function stayOf(guest: PlanGuest, family: PlanGuest[], booking: Booking, 
 
 // The dates that stand in for a guest who gave none: those most rooms for
 // their group are booked for, or most rooms of all when the group has none.
-export function usualNights(group: string, rooms: { for: string; nights: Booking }[]): Booking {
+export function usualNights(group: string, all: { for: string; nights: Booking }[]): Booking {
+  // Rooms without dates say nothing about when guests come.
+  const rooms = all.filter(room => room.nights.checkIn || room.nights.checkOut)
   const own = rooms.filter(room => room.for === group), open = rooms.filter(room => !room.for)
   const counts = new Map<string, number>()
   for (const { nights } of own.length ? own : open.length ? open : rooms) {
@@ -304,6 +306,7 @@ export function nightTable(rooms: NightRoom[], people: { stay: Stay; placed: boo
 
 // Every guest's nights: `free` before they have a room, and `now` within the
 // nights of the booked room they are in. Both guess missing dates the same way.
+// refit gives a guest's nights if they had a room booked for these nights.
 export function allStays(guests: PlanGuest[], rooms: { for: string; booked: boolean; nights: Booking; guests: string[] }[], functions: Record<string, string[]>) {
   const booked = rooms.filter(room => room.booked)
   const named = [...new Set(booked.map(room => room.for).filter(group => group && group !== 'bride' && group !== 'groom'))]
@@ -319,5 +322,10 @@ export function allStays(guests: PlanGuest[], rooms: { for: string; booked: bool
     free.set(guest.id, stay)
     now.set(guest.id, room ? guestStay(guest, family, nightsWithin(nights, room), functions[guest.id]) : stay)
   }
-  return { free, now }
+  const byId = new Map(guests.map(guest => [guest.id, guest]))
+  const refit = (id: string, room: Stay) => {
+    const guest = byId.get(id)!, nights = { checkIn: room.from === always.from ? '' : room.from, checkOut: room.to === always.to ? '' : room.to }
+    return guestStay(guest, families.get(familyOf(guest)) ?? [], nightsWithin(usual.get(groupOfGuest(guest, named))!, nights), functions[id])
+  }
+  return { free, now, refit }
 }

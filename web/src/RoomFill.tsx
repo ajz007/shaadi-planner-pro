@@ -3,7 +3,7 @@ import { Icon } from './Icons'
 import { LoadingNotice } from './Notices'
 import { roomKind } from './HotelRooms'
 import { fillRooms, remedies } from './fillPlan'
-import type { Booked, Fill, FillRoom, FillRules, Remedy } from './fillPlan'
+import type { Booked, Fill, FillRoom, FillRules, Refit, Remedy } from './fillPlan'
 import { dayLabel, forGroup } from './roomPlan'
 import type { Guess, PlanGuest, Stay } from './roomPlan'
 
@@ -17,9 +17,9 @@ const guessed: Record<Exclude<Guess, ''>, string> = { family: 'their family’s 
 
 // Fills the booked rooms by who is there each night. The organizer sees every
 // change, and what would settle a shortage, before anything is saved.
-export function RoomFill({ guests, stays: current, freeStays, rooms, unbooked, busy, readOnly, unsettled, onSave, onClose }: {
+export function RoomFill({ guests, stays: current, freeStays, refit, rooms, unbooked, busy, readOnly, unsettled, onSave, onClose }: {
   // Each guest's nights in the room they have, and as they would be before getting one.
-  guests: PlanGuest[]; stays: Map<string, Stay & { guess: Guess }>; freeStays: Map<string, Stay & { guess: Guess }>; rooms: FillableRoom[]
+  guests: PlanGuest[]; stays: Map<string, Stay & { guess: Guess }>; freeStays: Map<string, Stay & { guess: Guess }>; refit: Refit; rooms: FillableRoom[]
   // Rooms planned but not booked anywhere: their guests are waiting for a booked one.
   unbooked: { id: string; guests: string[] }[]
   busy: boolean; readOnly: boolean; unsettled: number; onSave: (changes: RoomChange[], placed: number) => void; onClose: () => void
@@ -29,16 +29,17 @@ export function RoomFill({ guests, stays: current, freeStays, rooms, unbooked, b
   const [found, setFound] = useState<{ fill: Fill; fixes: Remedy[] }>()
   // Everyone in a confirmed room stays there: the hotel, and perhaps the guests, have been told.
   const input = useMemo(() => rooms.map(room => ({ ...room, keep: keep || room.confirmed ? room.keep : [] })), [rooms, keep])
-  const stays = useMemo(() => new Map([...freeStays, ...input.flatMap(room => room.keep.flatMap(id => { const stay = current.get(id); return stay ? [[id, stay] as const] : [] }))]), [freeStays, current, input])
+  const starting = useMemo(() => new Map([...freeStays, ...input.flatMap(room => room.keep.flatMap(id => { const stay = current.get(id); return stay ? [[id, stay] as const] : [] }))]), [freeStays, current, input])
   useEffect(() => {
     setFound(undefined)
     // Let the page show that it is working first: a big wedding takes a few seconds.
     const timer = setTimeout(() => {
-      const fill = fillRooms(guests, stays, input, rules)
-      setFound({ fill, fixes: remedies(guests, stays, input, rules, fill) })
+      const fill = fillRooms(guests, starting, input, rules, refit)
+      setFound({ fill, fixes: remedies(guests, starting, input, rules, fill, refit) })
     }, 30)
     return () => clearTimeout(timer)
-  }, [guests, stays, input, rules])
+  }, [guests, starting, input, rules, refit])
+  const stays = found?.fill.stays ?? starting
 
   const byId = new Map(guests.map(guest => [guest.id, guest]))
   const name = (id: string) => byId.get(id)?.name ?? 'Guest'

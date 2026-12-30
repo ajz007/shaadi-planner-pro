@@ -117,15 +117,15 @@ func TestGuestStays(t *testing.T) {
 		stays[0].CheckOut != "2027-12-02" || !slices.Equal(stays[0].Guests, []string{"Rajiv", "Sunita"}) {
 		t.Fatalf("household's stay: %+v", stays)
 	}
-	// The room's dates follow its guests: the neighbour leaves late, Rajiv arrives early.
+	// The dates are the household's own: Rajiv arrives early, and a neighbour leaving late changes nothing.
 	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_guests SET departure_date = '2027-12-03' WHERE id = $1`, neighbour); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := store.db.ExecContext(ctx, `UPDATE wedding_guests SET arrival_date = '2027-11-29' WHERE id = $1`, rajiv); err != nil {
 		t.Fatal(err)
 	}
-	if stays := read(); len(stays) != 1 || stays[0].CheckIn != "2027-11-29" || stays[0].CheckOut != "2027-12-03" {
-		t.Fatalf("room dates from guests: %+v", stays)
+	if stays := read(); len(stays) != 1 || stays[0].CheckIn != "2027-11-29" || stays[0].CheckOut != "2027-12-02" {
+		t.Fatalf("household dates: %+v", stays)
 	}
 	// Each guest's own line in the Guest List uses their own dates.
 	links := map[string][]guestPlanLink{}

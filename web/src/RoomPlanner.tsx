@@ -105,7 +105,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     const hotel = hotels.find(hotel => hotel.id === room.hotelId)
     return { checkIn: room.checkIn || hotel?.checkIn || '', checkOut: room.checkOut || hotel?.checkOut || '' }
   }
-  const { now: stays, free: freeStays } = useMemo(() => allStays(guests ?? [], (rooms ?? []).map(room => ({ for: room.for, booked: Boolean(room.hotelId), nights: bookingOf(room), guests: room.guests })), functions),
+  const { now: stays, free: freeStays, refit } = useMemo(() => allStays(guests ?? [], (rooms ?? []).map(room => ({ for: room.for, booked: Boolean(room.hotelId), nights: bookingOf(room), guests: room.guests })), functions),
     [guests, rooms, hotels, functions]) // eslint-disable-line react-hooks/exhaustive-deps
   const fillable = useMemo(() => (rooms ?? []).filter(room => room.hotelId).map(room => {
     const { checkIn, checkOut } = bookingOf(room)
@@ -267,14 +267,25 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     const header = ['Room no.', 'Room', 'Beds', 'Guests', 'Family', 'Mobile', 'Check-in', 'Check-out', 'Nights', 'Extra mattresses', 'Status', 'Handled by']
     const lines = rooms!.filter(room => room.hotelId === hotel.id && room.guests.length)
       .sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }) || a.label.localeCompare(b.label))
-      .map(room => {
-        const people = room.guests.map(id => byId.get(id)).filter((guest): guest is PlanGuest => Boolean(guest))
-        const dates = roomDates(room)
+      // A room used again after a checkout has a line for each group of guests.
+      .flatMap(room => {
+        const groups: { guests: string[]; from: string; to: string }[] = []
+        for (const id of [...room.guests].sort((a, b) => (stays.get(a)?.from ?? '').localeCompare(stays.get(b)?.from ?? ''))) {
+          const stay = stays.get(id), last = groups.at(-1)
+          if (last && (!stay || stay.from < last.to)) { last.guests.push(id); if (stay && stay.to > last.to) last.to = stay.to }
+          else groups.push({ guests: [id], from: stay?.from ?? '', to: stay?.to ?? '' })
+        }
+        return groups.map(group => ({ room, guests: groups.length > 1 ? group.guests : room.guests,
+          dates: groups.length > 1 ? { checkIn: group.from, checkOut: group.to, nights: nightsBetween(group.from, group.to) } : roomDates(room) }))
+      })
+      .map(({ room, guests, dates }) => {
+        const people = guests.map(id => byId.get(id)).filter((guest): guest is PlanGuest => Boolean(guest))
+        const { extra } = crowding(guests.flatMap(id => stays.get(id) ?? []), room.beds)
         return [room.number, room.label, String(room.beds), people.map(guest => guest.name).join(', '),
           [...new Set(people.map(guest => guest.household).filter(Boolean))].join(', '),
           // One number to reach the room: the first guest in it who has one.
           people.find(guest => guest.phone?.trim())?.phone?.trim() ?? '', dates.checkIn, dates.checkOut,
-          dates.nights ? String(dates.nights) : '', String(crowd.get(room.id)!.extra || ''), room.status ? statusLabels[room.status] : '', room.managedBy ?? '']
+          dates.nights ? String(dates.nights) : '', String(extra || ''), room.status ? statusLabels[room.status] : '', room.managedBy ?? '']
       })
     return { header, lines }
   }
@@ -302,7 +313,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     const escape = (value: string) => value.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!)
     page.document.write('<!doctype html><html lang="en"><meta charset="utf-8"><title>Rooming list · ' + escape(hotel.name) + '</title>'
       + '<style>body{font:14px system-ui,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}th{background:#eee}</style>'
-      + '<h1>' + escape(hotel.name) + '</h1><p>Rooming list · ' + lines.length + ' rooms · ' + lines.reduce((total, line) => total + line[3].split(', ').filter(Boolean).length, 0) + ' guests</p>'
+      + '<h1>' + escape(hotel.name) + '</h1><p>Rooming list · ' + rooms!.filter(room => room.hotelId === hotel.id && room.guests.length).length + ' rooms · ' + lines.reduce((total, line) => total + line[3].split(', ').filter(Boolean).length, 0) + ' guests</p>'
       + '<table><thead><tr>' + header.map(cell => '<th>' + escape(cell) + '</th>').join('') + '</tr></thead><tbody>'
       + lines.map(line => '<tr>' + line.map(cell => '<td>' + escape(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table>')
     page.document.close()
@@ -483,7 +494,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
 
     <SavedNotice>{notice}</SavedNotice>
     <ErrorNotice>{error}</ErrorNotice>
-    {filling && <RoomFill guests={guests} stays={stays} freeStays={freeStays} rooms={fillable} unbooked={planned} busy={busy} readOnly={preview} unsettled={checks.length}
+    {filling && <RoomFill guests={guests} stays={stays} freeStays={freeStays} refit={refit} rooms={fillable} unbooked={planned} busy={busy} readOnly={preview} unsettled={checks.length}
       onClose={() => setFilling(false)} onSave={(changes, count) => void run(async () => {
         // Someone else may have moved guests meanwhile: then show the rooms as they are now, with the reason.
         try { await request(path + '/rooms/fill', { rooms: changes }) } catch (failure) { await load(); throw failure }

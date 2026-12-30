@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fillRooms, remedies } from '../src/fillPlan.ts'
-import { crowding, familyOf, guestStay, meet, nightsWithin, usualNights } from '../src/roomPlan.ts'
+import { allStays, crowding, familyOf, guestStay, meet, nightsWithin, usualNights } from '../src/roomPlan.ts'
 
 const day = number => '2027-02-' + String(number).padStart(2, '0')
 const stay = (from, to) => ({ from: day(from), to: day(to) })
@@ -68,6 +68,32 @@ test('missing dates come from the family, then functions, then the booking', () 
   assert.deepEqual(most, booking)
   assert.deepEqual(nightsWithin(most, { checkIn: day(14), checkOut: day(20) }), { checkIn: day(14), checkOut: day(17) })
   assert.deepEqual(nightsWithin(most, { checkIn: day(20), checkOut: day(22) }), { checkIn: day(20), checkOut: day(22) })
+})
+test('a room without dates says nothing about when guests come', () => {
+  const none = { checkIn: '', checkOut: '' }, dated = { checkIn: day(18), checkOut: day(21) }
+  assert.deepEqual(usualNights('', [{ for: '', nights: none }, { for: '', nights: none }, { for: '', nights: dated }]), dated)
+  assert.deepEqual(usualNights('bride', [{ for: 'bride', nights: none }, { for: '', nights: dated }]), dated)
+  assert.deepEqual(usualNights('', [{ for: '', nights: none }]), none)
+})
+// Guests who gave no dates, in rooms written as [how many, check-in, check-out, who for].
+function undated(count, ...kinds) {
+  const guests = Array.from({ length: count }, (_, index) => guest('g' + String(index).padStart(2, '0')))
+  const booked = kinds.flatMap(([rooms, from, to, who = '']) => Array.from({ length: rooms }, () => ({ for: who, booked: true, guests: [], nights: { checkIn: from ? day(from) : '', checkOut: to ? day(to) : '' } })))
+  const { free, refit } = allStays(guests, booked, {})
+  const rooms = booked.map((one, index) => ({ id: 'r' + index, hotel: 'h', beds: 2, for: one.for, keep: [], nights: { from: one.nights.checkIn || '0000-01-01', to: one.nights.checkOut || '9999-12-31' } }))
+  return { guests, booked, rooms, refit, fill: fillRooms(guests, free, rooms, rules, refit) }
+}
+test('guests without dates fit rooms booked on different nights', () => {
+  assert.equal(undated(10, [1, 0, 0, 'bride'], [10, 18, 21]).fill.missed.length, 0)
+  const { guests, booked, rooms, refit, fill } = undated(20, [5, 18, 21], [6, 17, 21])
+  assert.equal(fill.missed.length, 0)
+  // Once saved, the page works out the same nights.
+  const saved = allStays(guests, booked.map((one, index) => ({ ...one, guests: fill.rooms.get('r' + index) })), {}).now
+  assert.deepEqual([...saved].sort(), [...fill.stays].sort())
+  for (const one of rooms) for (const id of fill.rooms.get(one.id)) assert.ok(one.nights.from <= fill.stays.get(id).from && fill.stays.get(id).to <= one.nights.to)
+  // Dates a guest gave never change.
+  guests[0].arrivalDate = day(17); guests[0].departureDate = day(21)
+  assert.deepEqual(refit('g00', stay(18, 21)), { ...stay(17, 21), guess: '' })
 })
 
 let seed = 7
