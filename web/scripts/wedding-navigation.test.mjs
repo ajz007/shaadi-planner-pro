@@ -537,7 +537,14 @@ try {
     await planner.getByText('2 guests moved to a new room.').waitFor()
     assert.deepEqual((await roomWithKin()).map(room => [room.guests.length, room.beds]), [[2, 2]])
     const elsewhere = (await roomsNow()).find(room => room.hotelId)
+    // A room is called the same on the board and in the list it is chosen from.
+    await api(page, '/api/workspace/weddings/' + id + '/rooms/' + elsewhere.id, { label: 'Suite', beds: elsewhere.beds, number: '707' })
+    elsewhere.label = '707 · Suite'
+    await page.reload(); await roomBoard.waitFor()
+    if (width <= 700) await nightTab.click()
+    await roomBoard.getByRole('button', { name: '707 · Suite', exact: true }).waitFor()
     await bar.click()
+    assert.match(await panel.locator('option[value="' + elsewhere.id + '"]').innerText(), /^707 · Suite · /)
     await api(page, '/api/workspace/weddings/' + id + '/rooms/move', { guest: kin[0], room: '', beds: 2 })
     await panel.getByLabel('Room for Board family').selectOption(elsewhere.id)
     await panel.getByRole('button', { name: 'Move', exact: true }).click()
@@ -559,7 +566,7 @@ try {
     await roomBoard.locator('article').getByRole('button', { name: /^One more bed/ }).waitFor()
     await named.click()
     if (width > 700) {
-      await roomBoard.getByRole('button', { name: /^Board Bela/ }).dragTo(roomBoard.getByRole('group', { name: elsewhere.number || elsewhere.label, exact: true }))
+      await roomBoard.getByRole('button', { name: /^Board Bela/ }).dragTo(roomBoard.getByRole('group', { name: elsewhere.label }))
       await page.waitForFunction(([id, room, guest]) => fetch('/api/workspace/weddings/' + id + '/rooms').then(response => response.json()).then(saved => saved.rooms.find(item => item.id === room).guests.includes(guest)), [id, elsewhere.id, kin[0]])
     }
     for (const wide of [1366, 390, 360]) {

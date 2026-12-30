@@ -149,7 +149,7 @@
 .room-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
 .room-board h4 { margin: .6rem 0 .3rem; font-size: 1.05rem; }
 .room-board :is(h4, .room-board-name) small { font-weight: 400; color: var(--planner-muted, #5b6d63); }
-.room-planner .room-party { justify-content: flex-start; min-height: 2.75rem; min-width: 0; max-width: 100%; padding: .2rem .65rem; border: 1px solid var(--party-edge); border-radius: .5rem; background: var(--party); color: var(--party-ink); font-size: .9rem; font-weight: 650; text-align: start; overflow-wrap: anywhere; }
+.room-planner .room-party { justify-content: flex-start; flex-wrap: wrap; column-gap: .4rem; min-height: 2.75rem; min-width: 0; max-width: 100%; padding: .2rem .65rem; border: 1px solid var(--party-edge); border-radius: .5rem; background: var(--party); color: var(--party-ink); font-size: .9rem; font-weight: 650; text-align: start; overflow-wrap: anywhere; }
 .room-planner .room-party:hover { color: var(--party-ink); background: var(--party); filter: brightness(.97); }
 .room-party span { font-weight: 400; }
 .room-planner .room-party.is-guessed { border-style: dashed; }
@@ -173,7 +173,7 @@
 .room-board .room-board-name .room-board-extra, .room-board-people .room-board-extra { color: #7a4a00; font-weight: 650; }
 .room-board .room-board-name .room-board-check, .room-board-people .room-board-check { color: #8a4b12; }
 .room-board-track { position: relative; display: grid; align-content: start; gap: 4px 0; padding: 5px 0; }
-.room-board-track > .room-party { margin-inline: 4px; min-height: 2.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
+.room-board-track > .room-party { margin-inline: 4px; min-height: 2.35rem; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
 .room-board-cells { position: absolute; inset: 0; display: grid; }
 .room-board-cells i { border-inline-start: 1px solid var(--planner-line, #e8ebe1); }
 .room-board i.is-away { background: repeating-linear-gradient(135deg, #e6d8ce 0 4px, #fffdfa 4px 8px); }

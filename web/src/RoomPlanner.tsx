@@ -27,6 +27,8 @@ const nightsBetween = (checkIn: string, checkOut: string) => checkIn && checkOut
   ? Math.max(0, Math.round((Date.parse(checkOut + 'T00:00:00Z') - Date.parse(checkIn + 'T00:00:00Z')) / 86400000)) : 0
 type Hotel = { id: string; name: string; placeId: string; checkIn: string; checkOut: string; showGuests?: boolean }
 const sharingChoices = [2, 3, 4]
+// A room as it is called everywhere it is chosen or listed: its number, when it has one, and its name.
+const roomTitle = (room: Room) => room.number && room.number !== room.label ? room.number + ' · ' + room.label : room.label
 const guessWords: Record<Guess, string> = { '': '', family: 'from their family’s dates', functions: 'from their functions', booking: 'from the booked nights' }
 // Night by night, or a card for each room: remembered on this device.
 type Layout = 'board' | 'cards'
@@ -221,7 +223,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         throw failure instanceof Error && /^Some guests were moved/.test(failure.message) ? new Error('Someone else has just changed these rooms, so no one was moved. Look at them as they are now and try again.') : failure
       }
       const name = room === 'new' ? 'a new room' : rooms!.find(item => item.id === room)
-      setNotice((people.length === 1 ? byId.get(people[0])?.name ?? 'Guest' : people.length + ' guests') + (room ? ' moved to ' + (typeof name === 'object' ? name.number ? 'room ' + name.number : name.label : name) : ' taken out of the room') + '.')
+      setNotice((people.length === 1 ? byId.get(people[0])?.name ?? 'Guest' : people.length + ' guests') + (room ? ' moved to ' + (typeof name === 'object' ? roomTitle(name) : name) : ' taken out of the room') + '.')
     })
   }
 
@@ -424,7 +426,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     {[...hotels.map(hotel => ({ name: hotel.name, list: rooms.filter(room => room.hotelId === hotel.id) })), { name: 'Not booked yet', list: planned }]
       .map(({ name, list }) => ({ name, list: list.filter(room => !people.every(id => room.guests.includes(id))).map(room => ({ room, ...roomFor(room, people) })).sort((a, b) => a.order - b.order) })).filter(({ list }) => list.length)
       .map(({ name, list }) => <optgroup key={name} label={name}>{list.map(({ room, text }) =>
-        <option key={room.id} value={room.id}>{room.label} · {text}</option>)}</optgroup>)}
+        <option key={room.id} value={room.id}>{roomTitle(room)} · {text}</option>)}</optgroup>)}
     <option value="new">A new room</option>
   </>
 
@@ -432,7 +434,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const boardShown = layout === 'board' && table.length > 0
   const boardRoom = (room: Room): BoardRoom => {
     const { checkIn, checkOut } = bookingOf(room)
-    return { id: room.id, name: room.number || room.label, beds: room.beds, for: room.for, booked: Boolean(room.hotelId), nights: { from: checkIn || '0000-01-01', to: checkOut || '9999-12-31' },
+    return { id: room.id, name: roomTitle(room), beds: room.beds, for: room.for, booked: Boolean(room.hotelId), nights: { from: checkIn || '0000-01-01', to: checkOut || '9999-12-31' },
       parties: partiesOf(room.guests, byId, stays), extra: crowd.get(room.id)!.extra, checks: warningsOf.get(room.id)!.length }
   }
   const roomCount = (count: number) => count + (count === 1 ? ' room' : ' rooms')
@@ -554,7 +556,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         lent > 0 && lent + (lent === 1 ? ' room is' : ' rooms are') + ' used by guests from outside the group ' + (lent === 1 ? 'it is' : 'they are') + ' for.'].filter(Boolean).join(' ')} />
     {crowded.length > 0 && <section className="room-mattresses" aria-labelledby="room-mattresses-title">
       <h3 id="room-mattresses-title">{mattressText(mattresses)} to arrange</h3>
-      <ul>{crowded.map(room => <li key={room.id}><strong>{[hotels.find(hotel => hotel.id === room.hotelId)?.name ?? 'Not booked yet', room.number ? 'Room ' + room.number : room.label].join(' · ')}</strong>{' '}
+      <ul>{crowded.map(room => <li key={room.id}><strong>{[hotels.find(hotel => hotel.id === room.hotelId)?.name ?? 'Not booked yet', roomTitle(room)].join(' · ')}</strong>{' '}
         {[mattressText(crowd.get(room.id)!.extra), mattressNights(room)].filter(Boolean).join(', ')} <small>{crowd.get(room.id)!.most} people, {room.beds} {room.beds === 1 ? 'bed' : 'beds'}</small></li>)}</ul>
     </section>}
     {!staying.length && <p className="focus-note">Mark guests with “Stay required: Yes” in the Guest List, and they appear here.</p>}
@@ -719,6 +721,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         <div className="room-grid">{planned.filter(inView).map(roomCard)}</div>
       </div>}
       {selected && <button type="button" className="focus-secondary" onClick={() => moveTo('new')}>Move {firstName(selected)} to a new room</button>}
+      {dragging?.some(roomOf) && boardShown && !waiting.length && <div className={'room-new-drop' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>Drop here to take them out of the room</div>}
       {dragging && <div className={'room-new-drop' + (over === 'new' ? ' is-drop' : '')} {...dropZone('new')}>Drop here for a new room</div>}
       <p className="focus-note">{boardShown ? 'Tap a guest or family, then choose a room. With a mouse you can also drag them to another room. Tap a room’s name to see and change its details. '
         : 'Tap a guest, then choose a room at the top or “Move here” on a room. Tap two guests to swap them. With a mouse you can also drag guests. Tap a room’s name to rename it. '}
