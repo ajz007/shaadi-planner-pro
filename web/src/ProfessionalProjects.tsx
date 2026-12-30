@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
-import { PlannerVideoLink } from './PlannerVideoLink'
+import { PlannerGuideLink, PlannerVideoLink } from './PlannerVideoLink'
 import './professional-projects.css'
 import { ProfessionalCreditCheckout } from './ProfessionalCreditCheckout'
 import { ProfessionalPhone } from './ProfessionalPhone'
@@ -133,7 +133,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
     {owner && onboarding && (!activeWedding || !activation?.hasGuests || staff.length === 0 || !activation?.hasPublishedPortal) &&
       <details className="professional-getting-started" open={!activeWedding || !activation?.hasGuests}>
         <summary>Get your first client wedding running · {finished.length} of {setup.length} done</summary>
-        <p className="professional-help">Done: {finished.map(step => step.label.toLocaleLowerCase()).join(', ')}. <PlannerVideoLink /></p>
+        <p className="professional-help">Done: {finished.map(step => step.label.toLocaleLowerCase()).join(', ')}. <PlannerVideoLink /> · <PlannerGuideLink /></p>
         <ul className="professional-setup-list">
           {!activeWedding && <li><div><strong>Wedding access</strong><span>{fundingReady ? 'You have a wedding credit or Family Pass to use.' : freeWedding ? 'Your first client wedding is free. Add it to start.' : freeWeddingIn || 'Email us for a wedding credit, or use a personal Family Pass.'}</span></div>
             {fundingReady ? <span className="professional-setup-state">Ready</span> : freeWedding || (!freeWeddingIn && <a href={trialLink}>Email us for a credit</a>)}</li>}

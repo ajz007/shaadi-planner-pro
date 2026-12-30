@@ -218,7 +218,7 @@ func routes(assets http.FileSystem, sandbox bool) *http.ServeMux {
 	mux.HandleFunc("GET /excel-kit", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/shop/essentials", http.StatusMovedPermanently)
 	})
-	for _, path := range []string{"/privacy", "/terms", "/refunds", "/contact", "/rsvp", "/couple", "/wedding-schedule", "/call-sheet", "/invitation-preview", "/excel-kit/purchase", "/shop", "/shop/{page}", "/invitations", "/invitations/design", "/for-wedding-planners", "/for-wedding-planners/demo", "/for-wedding-planners/pricing"} {
+	for _, path := range []string{"/privacy", "/terms", "/refunds", "/contact", "/rsvp", "/couple", "/wedding-schedule", "/call-sheet", "/invitation-preview", "/excel-kit/purchase", "/shop", "/shop/{page}", "/invitations", "/invitations/design", "/for-wedding-planners", "/for-wedding-planners/demo", "/for-wedding-planners/pricing", "/for-wedding-planners/getting-started"} {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
 			if path == "/shop/{page}" && !commerce.HasShopPage(r.PathValue("page")) {
 				http.NotFound(w, r)

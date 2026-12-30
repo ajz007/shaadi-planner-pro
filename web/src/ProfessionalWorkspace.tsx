@@ -21,7 +21,7 @@ import type { ProfessionalWedding, ProfessionalCredits, ProfessionalActivation }
 import { ProfessionalPilotRequestForm } from './ProfessionalPilotRequest'
 import type { ProfessionalPilotRequest } from './ProfessionalPilotRequest'
 import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
-import { PlannerVideoLink } from './PlannerVideoLink'
+import { PlannerGuideLink, PlannerVideoLink } from './PlannerVideoLink'
 import './focus.css'
 import './professional-workspace.css'
 import { Icon } from './Icons'
@@ -270,7 +270,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
                 <button type="submit" disabled={busy || !name.trim()}>{busy ? 'Creating organization…' : 'Create organization'}</button>
               </form>
               <p className="professional-help">Next you can invite your team and create a client wedding. Your first one is free: the credit is added when you create your organization.</p>
-              <p><PlannerVideoLink /></p>
+              <p><PlannerVideoLink /> · <PlannerGuideLink /></p>
               {kitDownload}
             </section> :
             <ProfessionalPilotRequestForm key={home.pilotRequest?.updatedAt || 'new'} request={home.pilotRequest} busy={busy} mutate={mutate} />)}

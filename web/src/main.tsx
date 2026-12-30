@@ -28,6 +28,7 @@ const GuestEditor = lazy(async () => {
 })
 const ProfessionalAgencyDemo = lazy(() => import('./ProfessionalAgencyDemo').then(module => ({ default: module.ProfessionalAgencyDemo })))
 const ProfessionalPricing = lazy(() => import('./ProfessionalPricing').then(module => ({ default: module.ProfessionalPricing })))
+const ProfessionalGettingStarted = lazy(() => import('./ProfessionalGettingStarted').then(module => ({ default: module.ProfessionalGettingStarted })))
 const ProfessionalPlannerLanding = lazy(() => import('./ProfessionalPlannerLanding').then(module => ({ default: module.ProfessionalPlannerLanding })))
 const OnlinePlanner = lazy(() => import('./OnlinePlanner').then(module => ({ default: module.OnlinePlanner })))
 
@@ -300,6 +301,9 @@ function App() {
   } else if (path === '/for-wedding-planners/pricing') {
     page = <ProfessionalPricing />
     loading = 'Opening professional pricing…'
+  } else if (path === '/for-wedding-planners/getting-started') {
+    page = <ProfessionalGettingStarted />
+    loading = 'Opening the getting-started guide…'
   } else if (path === '/for-wedding-planners') {
     page = <ProfessionalPlannerLanding />
     loading = 'Opening the page for wedding planners…'
@@ -352,7 +356,7 @@ function App() {
   const screen = section.replace(/^(#workspace\/[0-9a-f-]{36}|#(?:owner|staff)\/[a-z-]+)\/[a-z-]+$/i, '$1')
   const demo = path === '/' && /^#demo(?:\/[a-z-]+)?$/.test(section)
   const sample = path === '/' && section === '#dashboard'
-  const professionalPublic = ['/for-wedding-planners', '/for-wedding-planners/demo', '/for-wedding-planners/pricing'].includes(path)
+  const professionalPublic = ['/for-wedding-planners', '/for-wedding-planners/demo', '/for-wedding-planners/pricing', '/for-wedding-planners/getting-started'].includes(path)
   // The agency demo is one page to measure, whichever of its views is open.
   const agencyDemo = path === '/for-wedding-planners/demo'
   const publicPage = agencyDemo || (hash === '' && (path === '/' || path === '/shop' || path === '/invitations' || path === '/invitations/design' || professionalPublic || !!item)) || demo || sample

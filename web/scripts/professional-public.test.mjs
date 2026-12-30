@@ -17,6 +17,20 @@ try {
     page.on('pageerror',error=>problems.push(name+': '+error.message))
     const writes=[]
     page.on('request',request=>{if(request.method()==='POST' && request.url().includes('/api/workspace/')) writes.push(request.url())})
+    await page.goto(base+'/for-wedding-planners/getting-started')
+    await ready(page.getByRole('heading',{name:'Get started, step by step'}))
+    assert.equal(await page.locator('.getting-started-steps li').count(),13)
+    for(const link of await page.locator('.getting-started-video').all()) assert.match(await link.getAttribute('href'),/^https:\/\/(youtu\.be|(www\.)?youtube\.com)\/\S+$/)
+    await overflow(page,name+' getting started')
+    // Every sample link opens a real page of the demo.
+    for(const href of new Set(await page.locator('.getting-started-steps a[href*="/demo#"]').evaluateAll(items=>items.map(item=>item.getAttribute('href'))))){
+      await page.goto('about:blank')
+      await page.goto(base+href)
+      await ready(page.getByRole('navigation',{name:'Demo view'}))
+      await page.waitForTimeout(150)
+      assert.equal(await page.getByRole('alert').count(),0,name+' '+href)
+    }
+    await page.goto('about:blank')
     await page.goto(base+'/for-wedding-planners')
     await ready(page.getByRole('heading',{name:'Run every client wedding from one place'}))
     assert.match(await page.getByRole('link',{name:'Watch how it works'}).getAttribute('href'),/^https:\/\/youtu\.be\//)

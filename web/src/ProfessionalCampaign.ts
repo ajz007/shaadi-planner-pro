@@ -38,7 +38,7 @@ export function readProfessionalCampaign(now = Date.now()): ProfessionalCampaign
 export function captureProfessionalCampaign(search = window.location.search, now = Date.now()) {
   if (!allowed()) { forgetProfessionalCampaign(); return }
   const route = window.location.pathname
-  if (!['/for-wedding-planners', '/for-wedding-planners/demo', '/for-wedding-planners/pricing'].includes(route)) return
+  if (!['/for-wedding-planners', '/for-wedding-planners/demo', '/for-wedding-planners/pricing', '/for-wedding-planners/getting-started'].includes(route)) return
   if (readProfessionalCampaign(now)) return // first touch, not a later click
   const campaign = parseProfessionalCampaign(search)
   if (campaign) {
