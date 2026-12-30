@@ -46,7 +46,7 @@ const parts: { title: string; note?: string; steps: Step[] }[] = [
       detail: 'Open Tasks in the wedding. Give each task a person and a due date. Late tasks from all your weddings show on your agency dashboard.' },
   ] },
   { title: 'Run the wedding', note: 'Do these in any order, when you need them.', steps: [
-    { title: 'Collect RSVPs', video: 'rsvp', link: { href: wedding + 'guest-rsvp', label: 'See sample RSVPs' },
+    { title: 'Collect RSVPs', video: 'rsvp', link: { href: wedding + 'guest-list', label: 'See who has replied' },
       detail: 'Open RSVP, create a link for each family and send the links on WhatsApp. Families reply without signing in, and the count updates.' },
     { title: 'Plan rooms and pickups', video: 'rooms', link: { href: wedding + 'accommodation', label: 'See sample rooms' },
       detail: 'Accommodation gives each family a room. Transportation lists who needs a pickup, and you add the car and driver.' },

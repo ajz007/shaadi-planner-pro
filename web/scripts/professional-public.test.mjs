@@ -29,6 +29,7 @@ try {
       await ready(page.getByRole('navigation',{name:'Demo view'}))
       await page.waitForTimeout(150)
       assert.equal(await page.getByRole('alert').count(),0,name+' '+href)
+      assert.equal(await page.getByText('This page is unavailable for your role.',{exact:false}).count(),0,name+' '+href)
     }
     await page.goto('about:blank')
     await page.goto(base+'/for-wedding-planners')
