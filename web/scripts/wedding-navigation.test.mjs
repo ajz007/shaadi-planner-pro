@@ -476,6 +476,22 @@ try {
     assert.match(await nights.filter({ hasText: '10 Feb' }).innerText(), /2 free of 2/)
     assert.equal(await planner.locator('article').count(), 2)
     await groupTab('Everyone').click()
+    // A form opened before a room changed elsewhere is refused, rather than adding rooms twice; an up-to-date one saves.
+    const bookings = planner.locator('.room-hotels'), editHotel = async () => {
+      if (!await bookings.evaluate(node => node.open)) await bookings.locator('summary').first().click()
+      await bookings.getByRole('button', { name: 'Edit hotel and rooms' }).click()
+    }
+    const roomsNow = () => page.evaluate(id => fetch('/api/workspace/weddings/' + id + '/rooms').then(response => response.json()).then(saved => saved.rooms), id)
+    await editHotel()
+    const changed = (await roomsNow()).find(room => room.for === 'bride')
+    await api(page, '/api/workspace/weddings/' + id + '/rooms/' + changed.id, { label: changed.label, beds: changed.beds, for: 'groom' })
+    await hotelForm.getByRole('button', { name: 'Save hotel' }).click()
+    await planner.getByText('rooms have changed since you opened this form').waitFor()
+    problems.splice(0, problems.length, ...problems.filter(problem => !/409/.test(problem)))
+    await page.reload(); await groupTab('Everyone').waitFor(); await editHotel()
+    await hotelForm.getByRole('button', { name: 'Save hotel' }).click()
+    await hotelForm.waitFor({ state: 'detached' })
+    assert.equal((await roomsNow()).filter(room => room.hotelId).length, 5)
     for (const wide of [1366, 390, 360]) {
       await page.setViewportSize({ width: wide, height })
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': the rooms run off the page at ' + wide)

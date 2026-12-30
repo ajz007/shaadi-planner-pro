@@ -55,8 +55,9 @@ func TestHotelRoomCounts(t *testing.T) {
 		t.Helper()
 		change := input
 		for beds, count := range rooms {
-			change.Sets = append(change.Sets, roomSet{roomSetKey: roomSetKey{Beds: beds}, Count: count, RatePaise: int64(beds) * 200000, Was: &roomSetKey{Beds: beds}})
+			change.Sets = append(change.Sets, roomSet{roomSetKey: roomSetKey{Beds: beds}, Count: count, RatePaise: int64(beds) * 200000, Was: &roomCount{roomSetKey: roomSetKey{Beds: beds}}})
 		}
+		change = asOpened(t, store, wedding, owner, change)
 		if _, err := store.saveHotel(ctx, wedding, owner, change); err != nil {
 			t.Fatal(err)
 		}
@@ -109,19 +110,85 @@ func TestHotelRoomCounts(t *testing.T) {
 	}
 	// A room with guests is never dropped, and nothing else changes when that is refused.
 	refused := input
-	refused.Sets = []roomSet{{roomSetKey: roomSetKey{Beds: 3}, Was: &roomSetKey{Beds: 3}}}
+	refused.Sets = []roomSet{{roomSetKey: roomSetKey{Beds: 3}, Was: &roomCount{roomSetKey: roomSetKey{Beds: 3}}}}
+	refused = asOpened(t, store, wedding, owner, refused)
 	if _, err := store.saveHotel(ctx, wedding, owner, refused); !errors.Is(err, errRoomsHaveGuests) {
 		t.Errorf("dropping a room with a guest: %v", err)
 	}
 	save(nil, 0, 3)
 	doubles := roomSetKey{Beds: 2}
 	for _, bad := range []hotelInput{{ID: input.ID, Name: "A", Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 13}, Count: 1}}},
-		{ID: input.ID, Name: "A", Sets: []roomSet{{roomSetKey: doubles, Count: -1}}}, {ID: input.ID, Name: "A", Sets: []roomSet{{roomSetKey: doubles, Count: maxRooms}}},
-		{ID: input.ID, Name: "A", Sets: []roomSet{{roomSetKey: doubles, Was: &doubles}, {roomSetKey: doubles, Was: &doubles}}},
+		{ID: input.ID, Name: "A", Sets: []roomSet{{roomSetKey: doubles, Count: -1}}}, asOpened(t, store, wedding, owner, hotelInput{ID: input.ID, Name: "A", Sets: []roomSet{{roomSetKey: doubles, Count: maxRooms}}}),
+		{ID: input.ID, Name: "A", Sets: []roomSet{{roomSetKey: doubles, Was: &roomCount{roomSetKey: doubles}}, {roomSetKey: doubles, Was: &roomCount{roomSetKey: doubles}}}},
 		{ID: input.ID, Name: "A", Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 2, CheckIn: "2027-12-02", CheckOut: "2027-12-02"}, Count: 1}}},
-		{Name: "A", Sets: []roomSet{{roomSetKey: doubles, Count: 1, Was: &doubles}}}} {
+		{Name: "A", Sets: []roomSet{{roomSetKey: doubles, Count: 1, Was: &roomCount{roomSetKey: doubles}}}}} {
 		if _, err := store.saveHotel(ctx, wedding, owner, bad); !errors.Is(err, errWorkspaceInput) {
 			t.Errorf("rooms %+v: got %v, want errWorkspaceInput", bad.Sets, err)
 		}
 	}
+	// A form opened before someone else's change is refused, and so is the same change sent twice: neither adds rooms.
+	triples := roomSetKey{Beds: 3}
+	opened := asOpened(t, store, wedding, owner, hotelInput{ID: input.ID, Name: "Lake View", Sets: []roomSet{{roomSetKey: triples, Count: 3, Was: &roomCount{roomSetKey: triples}}}})
+	grooms := roomSetKey{Beds: 3, For: "groom"}
+	marked := asOpened(t, store, wedding, owner, hotelInput{ID: input.ID, Name: "Lake View", Sets: []roomSet{{roomSetKey: grooms, Count: 3, Was: &roomCount{roomSetKey: triples}}}})
+	if _, err := store.saveHotel(ctx, wedding, owner, marked); err != nil {
+		t.Fatal(err)
+	}
+	opened.Name = "Renamed"
+	if _, err := store.saveHotel(ctx, wedding, owner, opened); !errors.Is(err, errHotelRoomsChanged) {
+		t.Errorf("saving a form that is out of date: %v", err)
+	}
+	more := asOpened(t, store, wedding, owner, hotelInput{ID: input.ID, Name: "Lake View", Sets: []roomSet{{roomSetKey: doubles, Count: 5}}})
+	if _, err := store.saveHotel(ctx, wedding, owner, more); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.saveHotel(ctx, wedding, owner, more); !errors.Is(err, errHotelRoomsChanged) {
+		t.Errorf("sending a new line twice: %v", err)
+	}
+	save(nil, 5, 3)
+	if hotels, err := store.listHotels(ctx, wedding); err != nil || len(hotels) != 1 || hotels[0].Name != "Lake View" {
+		t.Errorf("a refused form changed the hotel: %+v, %v", hotels, err)
+	}
+}
+
+// asOpened is a hotel form as the page sends it: each line's rooms counted as
+// saved now, and a line for every other kind of room the hotel has.
+func asOpened(t *testing.T, store *workspaceStore, wedding, owner string, input hotelInput) hotelInput {
+	t.Helper()
+	if input.ID == "" || len(input.Sets) == 0 {
+		return input
+	}
+	rooms, err := store.listRooms(context.Background(), wedding, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := make(map[roomSetKey]*roomSet)
+	for _, room := range rooms {
+		if room.HotelID != input.ID {
+			continue
+		}
+		key := roomSetKey{Beds: room.Beds, For: room.For, CheckIn: room.CheckIn, CheckOut: room.CheckOut}
+		if saved[key] == nil {
+			saved[key] = &roomSet{roomSetKey: key, RatePaise: room.RatePaise, Was: &roomCount{roomSetKey: key}}
+		}
+		saved[key].Count++
+		saved[key].Was.Count++
+	}
+	sets := []roomSet{}
+	for _, set := range input.Sets {
+		if set.Was != nil {
+			if now := saved[set.Was.roomSetKey]; now != nil {
+				set.Was = now.Was
+				delete(saved, set.Was.roomSetKey)
+			} else {
+				set.Was = nil
+			}
+		}
+		sets = append(sets, set)
+	}
+	for _, set := range saved {
+		sets = append(sets, *set)
+	}
+	input.Sets = sets
+	return input
 }

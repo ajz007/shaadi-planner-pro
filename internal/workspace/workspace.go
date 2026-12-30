@@ -245,6 +245,7 @@ var (
 	errWorkspaceInput       = errors.New("invalid workspace data")
 	errRoomFull             = errors.New("room has no free bed")
 	errRoomsHaveGuests      = errors.New("rooms to drop have guests")
+	errHotelRoomsChanged    = errors.New("hotel rooms changed since the form was opened")
 	errFamilyPassRequired   = errors.New("family pass required")
 	errFamilyWeddingExpired = errors.New("wedding date is outside access period")
 )

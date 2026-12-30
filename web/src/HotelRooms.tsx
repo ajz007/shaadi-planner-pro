@@ -3,9 +3,11 @@ import { Icon } from './Icons'
 import { groupName } from './roomPlan'
 
 type Kind = { beds: number; for: string; checkIn: string; checkOut: string }
+// A line's rooms when the form was opened, so a change made elsewhere meanwhile is noticed.
+type Opened = Kind & { count: number }
 // One line of a hotel's rooms: how many of a kind, who they are for, and their nights when not the hotel's.
-type RoomLine = Kind & { key: number; was?: Kind; count: string; rate: string; ownNights: boolean; naming: boolean }
-export type RoomSet = Kind & { count: number; ratePaise: number; was?: Kind }
+type RoomLine = Kind & { key: number; was?: Opened; count: string; rate: string; ownNights: boolean; naming: boolean }
+export type RoomSet = Kind & { count: number; ratePaise: number; was?: Opened }
 type BookedRoom = Kind & { ratePaise?: number }
 
 const kinds: Record<number, string> = { 1: 'Single', 2: 'Double', 3: 'Triple', 4: 'Quad' }
@@ -40,8 +42,8 @@ export function useRoomLines(rooms: BookedRoom[]) {
     for (const room of rooms) {
       const kind = { beds: room.beds, for: room.for, checkIn: room.checkIn, checkOut: room.checkOut }
       const id = JSON.stringify(kind)
-      const line = found.get(id) ?? { ...emptyLine(found.size), ...kind, was: kind, count: '0', ownNights: Boolean(kind.checkIn || kind.checkOut) }
-      found.set(id, { ...line, count: String(Number(line.count) + 1), rate: line.rate || (room.ratePaise ? String(room.ratePaise / 100) : '') })
+      const line = found.get(id) ?? { ...emptyLine(found.size), ...kind, was: { ...kind, count: 0 }, count: '0', ownNights: Boolean(kind.checkIn || kind.checkOut) }
+      found.set(id, { ...line, was: { ...kind, count: Number(line.count) + 1 }, count: String(Number(line.count) + 1), rate: line.rate || (room.ratePaise ? String(room.ratePaise / 100) : '') })
     }
     const order = [...found.values()].sort((a, b) => a.for.localeCompare(b.for) || a.checkIn.localeCompare(b.checkIn) || a.beds - b.beds)
     return order.length ? order : [emptyLine(0)]

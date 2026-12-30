@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -32,6 +33,12 @@ type roomSetKey struct {
 	CheckOut string
 }
 
+// roomCount is how many rooms of a kind a hotel had when its form was opened.
+type roomCount struct {
+	roomSetKey
+	Count int
+}
+
 // roomSet is one line of the hotel form: how many rooms of a kind it has.
 type roomSet struct {
 	roomSetKey
@@ -39,7 +46,8 @@ type roomSet struct {
 	RatePaise int64
 	// Was is the line before this change, and is left out for a new line. The
 	// rooms of that line are changed, keeping their guests and numbers.
-	Was *roomSetKey
+	// Every room the hotel has is in one of these lines, or the form is out of date.
+	Was *roomCount
 }
 
 type hotelInput struct {
@@ -48,7 +56,7 @@ type hotelInput struct {
 	PlaceID  string
 	CheckIn  string
 	CheckOut string
-	// Sets are the hotel's rooms, a line for each kind. Rooms in no line stay as they are.
+	// Sets are the hotel's rooms, a line for each kind. With none, its rooms stay as they are.
 	Sets   []roomSet
 	Remove bool
 	// ShowGuests changes only when sent.
@@ -97,12 +105,12 @@ func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, i
 		set := &input.Sets[index]
 		group, ok := validGroup(set.For)
 		if !ok || set.Beds < 1 || set.Beds > 12 || set.Count < 0 || set.Count > maxRooms || !validNights(set.CheckIn, set.CheckOut) ||
-			set.RatePaise < 0 || set.RatePaise > 100000000 || (set.Was != nil && (input.ID == "" || before[*set.Was])) {
+			set.RatePaise < 0 || set.RatePaise > 100000000 || (set.Was != nil && (input.ID == "" || before[set.Was.roomSetKey])) {
 			return "", errWorkspaceInput
 		}
 		set.For = group
 		if set.Was != nil {
-			before[*set.Was] = true
+			before[set.Was.roomSetKey] = true
 		}
 	}
 	if (input.ID != "" && !workspaceUUID.MatchString(input.ID)) || (input.Remove && input.ID == "") {
@@ -184,7 +192,8 @@ func nextRoomLabel(ctx context.Context, tx *sql.Tx, wedding, hotel string, beds 
 // size, group, dates and rate. Rooms over the number wanted in one line move
 // to a line that is short, keeping their guests, number and status; empty
 // ones still left over go, and rooms still missing are added. A room with
-// guests is never dropped: that is refused with errRoomsHaveGuests.
+// guests is never dropped: that is refused with errRoomsHaveGuests. Lines that
+// don't match the rooms saved are refused with errHotelRoomsChanged.
 func saveRoomSets(ctx context.Context, tx *sql.Tx, wedding, hotel string, sets []roomSet) error {
 	if len(sets) == 0 {
 		return nil
@@ -204,18 +213,26 @@ func saveRoomSets(ctx context.Context, tx *sql.Tx, wedding, hotel string, sets [
 	if err != nil {
 		return err
 	}
-	line := make(map[roomSetKey]int)
+	line, opened, saved := make(map[roomSetKey]int), make(map[roomSetKey]int), make(map[roomSetKey]int)
 	over, short := make([]int, len(sets)), make([]int, len(sets))
 	for index, set := range sets {
 		short[index] = set.Count
 		if set.Was != nil {
-			line[*set.Was] = index
+			line[set.Was.roomSetKey] = index
+			opened[set.Was.roomSetKey] = set.Was.Count
 		}
 	}
+	// Lines from a form opened before someone else's change would add rooms twice.
 	for _, room := range rooms {
-		if index, ok := line[room.roomSetKey]; ok && short[index] > 0 {
+		saved[room.roomSetKey]++
+	}
+	if !maps.Equal(saved, opened) {
+		return errHotelRoomsChanged
+	}
+	for _, room := range rooms {
+		if index := line[room.roomSetKey]; short[index] > 0 {
 			short[index]--
-		} else if ok {
+		} else {
 			over[index]++
 		}
 	}
@@ -254,8 +271,7 @@ func saveRoomSets(ctx context.Context, tx *sql.Tx, wedding, hotel string, sets [
 		for ; short[index] > 0; short[index]-- {
 			best := -1
 			for at, room := range rooms {
-				from, ok := line[room.roomSetKey]
-				if ok && over[from] > 0 && !moved[room.id] && (best < 0 || suits(room) > suits(rooms[best]) ||
+				if over[line[room.roomSetKey]] > 0 && !moved[room.id] && (best < 0 || suits(room) > suits(rooms[best]) ||
 					(suits(room) == suits(rooms[best]) && room.guests >= rooms[best].guests)) {
 					best = at
 				}
@@ -271,10 +287,10 @@ func saveRoomSets(ctx context.Context, tx *sql.Tx, wedding, hotel string, sets [
 		}
 	}
 	for _, room := range rooms {
-		index, ok := line[room.roomSetKey]
-		if !ok || moved[room.id] {
+		if moved[room.id] {
 			continue
 		}
+		index := line[room.roomSetKey]
 		if over[index] == 0 {
 			if err := change(room, sets[index]); err != nil {
 				return err

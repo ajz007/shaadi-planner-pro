@@ -108,8 +108,8 @@ func TestRoomHotels(t *testing.T) {
 	if err := store.saveRoom(ctx, wedding, owner, sharma.ID, roomInput{Label: sharma.Label, Beds: sharma.Beds, Status: &confirmed, ManagedBy: &brother}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.saveHotel(ctx, wedding, owner, hotelInput{ID: hotel, Name: "Royal Residency", CheckIn: "2027-11-30", CheckOut: "2027-12-02",
-		Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 3}, Count: 1, RatePaise: 600000, Was: &roomSetKey{Beds: 3}}}}); err != nil {
+	if _, err := store.saveHotel(ctx, wedding, owner, asOpened(t, store, wedding, owner, hotelInput{ID: hotel, Name: "Royal Residency", CheckIn: "2027-11-30", CheckOut: "2027-12-02",
+		Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 3}, Count: 1, RatePaise: 600000, Was: &roomCount{roomSetKey: roomSetKey{Beds: 3}}}}})); err != nil {
 		t.Fatal(err)
 	}
 	bad := "booked"

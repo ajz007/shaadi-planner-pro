@@ -95,6 +95,7 @@ func TestHotelSides(t *testing.T) {
 	save := func(sets ...roomSet) {
 		t.Helper()
 		input.Sets = sets
+		input = asOpened(t, store, wedding, owner, input)
 		if input.ID, err = store.saveHotel(ctx, wedding, owner, input); err != nil {
 			t.Fatal(err)
 		}
@@ -106,7 +107,7 @@ func TestHotelSides(t *testing.T) {
 	plan(bride, groom, groom, groom)
 	fit(4, []int{}, 0)
 	// One of the four becomes the bride's side's, the one she is using, and the rest the groom's.
-	save(roomSet{roomSetKey: doubles("Bride", "", ""), Count: 1}, roomSet{roomSetKey: doubles("groom", "", ""), Count: 3, Was: &anyone})
+	save(roomSet{roomSetKey: doubles("Bride", "", ""), Count: 1}, roomSet{roomSetKey: doubles("groom", "", ""), Count: 3, Was: &roomCount{roomSetKey: anyone}})
 	if rooms := list(); len(rooms) != 4 || rooms["Party 1"].For != "bride" || rooms["Party 2"].For != "groom" || len(rooms["Party 1"].Guests) != 1 {
 		t.Fatalf("after dividing the hotel: %+v", rooms)
 	}
@@ -117,7 +118,7 @@ func TestHotelSides(t *testing.T) {
 	fit(0, []int{1}, 0)
 	// Rooms of a named group are for guests with that label only, and are theirs before any other.
 	crew := doubles("Band & crew", "", "")
-	save(roomSet{roomSetKey: brides, Count: 1, Was: &brides}, roomSet{roomSetKey: grooms, Count: 3, Was: &grooms}, roomSet{roomSetKey: crew, Count: 1})
+	save(roomSet{roomSetKey: brides, Count: 1, Was: &roomCount{roomSetKey: brides}}, roomSet{roomSetKey: grooms, Count: 3, Was: &roomCount{roomSetKey: grooms}}, roomSet{roomSetKey: crew, Count: 1})
 	fit(0, []int{1}, 0)
 	plan(party{side: "Groom", label: "band & CREW"})
 	fit(1, []int{}, 0)
@@ -126,7 +127,7 @@ func TestHotelSides(t *testing.T) {
 	}
 	// A room is taken only by guests staying on its nights.
 	late := doubles("bride", "2027-12-01", "2027-12-02")
-	save(roomSet{roomSetKey: late, Count: 1, Was: &brides})
+	save(roomSet{roomSetKey: late, Count: 1, Was: &roomCount{roomSetKey: brides}})
 	plan(party{side: "Bride", arrive: "2027-11-30", leave: "2027-12-02"})
 	fit(0, []int{1}, 1)
 	plan(party{side: "Bride", arrive: "2027-12-02"})
