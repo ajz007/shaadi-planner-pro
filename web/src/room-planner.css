@@ -135,3 +135,66 @@
 .room-fill-list li > small { grid-column: 2; }
 @media (max-width: 600px) { .room-fill-list li { grid-template-columns: minmax(0, 1fr); } .room-fill-list li > small { grid-column: auto; } }
 .room-fill-nights { white-space: nowrap; }
+/* Night by night: a row for each room, a column for each night. */
+.room-planner .room-moving > button:not(.studio-link) { background: #fff; color: var(--planner-strong, #294c3c); }
+.room-layout { display: flex; flex-wrap: wrap; gap: .5rem; }
+.room-planner .room-layout button[aria-pressed="true"] { background: var(--planner-strong, #294c3c); border-color: var(--planner-strong, #294c3c); color: #fff; }
+.room-moving-party > div { flex: 1 1 16rem; min-width: 0; }
+.room-moving-party ul { margin: .1rem 0 0; padding: 0; max-height: 7.5rem; overflow-y: auto; list-style: none; font-size: .95rem; }
+.room-moving-party small { opacity: .85; }
+.is-bride { --party: #f3d9e2; --party-edge: #762747; --party-ink: #4a1730; }
+.is-groom { --party: #d5e4ee; --party-edge: #24577a; --party-ink: #12364f; }
+.is-named { --party: #f6e3bd; --party-edge: #7d5410; --party-ink: #4f3407; }
+.is-anyone { --party: #e7e2dd; --party-edge: #5d5550; --party-ink: #38322e; }
+.room-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+.room-board h4 { margin: .6rem 0 .3rem; font-size: 1.05rem; }
+.room-board :is(h4, .room-board-name) small { font-weight: 400; color: var(--planner-muted, #5b6d63); }
+.room-planner .room-party { justify-content: flex-start; flex-wrap: wrap; column-gap: .4rem; min-height: 2.75rem; min-width: 0; max-width: 100%; padding: .2rem .65rem; border: 1px solid var(--party-edge); border-radius: .5rem; background: var(--party); color: var(--party-ink); font-size: .9rem; font-weight: 650; text-align: start; overflow-wrap: anywhere; }
+.room-planner .room-party:hover { color: var(--party-ink); background: var(--party); filter: brightness(.97); }
+.room-party span { font-weight: 400; }
+.room-planner .room-party.is-guessed { border-style: dashed; }
+.room-planner .room-party[aria-pressed="true"] { outline: 3px solid var(--party-edge); outline-offset: 0; }
+.room-planner .room-party.is-elsewhere { border-style: dotted; background: #fff; }
+.room-party[draggable="true"] { cursor: grab; }
+.room-board-waiting { padding: .7rem .9rem; border: 1px solid #e3b566; border-radius: .9rem; background: #fff4e2; }
+.room-board-waiting h4 { margin: 0 0 .4rem; }
+.room-board-waiting > div { display: flex; flex-wrap: wrap; gap: .4rem; max-height: 16rem; overflow-y: auto; padding: 3px; }
+.room-board-scroll { overflow-x: auto; padding: .2rem 1rem 1rem; border: 1px solid var(--planner-line, #deded2); border-radius: .9rem; background: #fff; }
+.room-board-row { display: grid; grid-template-columns: 11rem minmax(0, 1fr); border-top: 1px solid var(--planner-line, #e8ebe1); }
+.room-board-row.needs-mattress, .room-board-room.needs-mattress { background: #fdf0d5; }
+.room-board-days { padding: .3rem 0; border-top: 0; color: var(--planner-muted, #5b6d63); font-size: .9rem; }
+.room-board-days > div { display: grid; }
+.room-board-days > div > span { padding-inline-start: .5rem; }
+.room-board-days b { color: var(--planner-ink, #20372e); }
+.room-board-name { padding: .3rem .5rem .4rem .3rem; line-height: 1.3; overflow-wrap: anywhere; }
+.room-planner .room-board-name button { min-height: 1.75rem; padding: 0; border: 0; background: none; color: var(--planner-ink, #20372e); font-weight: 700; text-align: start; text-decoration: underline; text-decoration-color: var(--planner-field-line, #acb7a5); text-underline-offset: .2em; }
+.room-board-name small + small { display: block; }
+.room-board .room-board-name .room-board-for { color: var(--party-edge); }
+.room-board .room-board-name .room-board-extra, .room-board-people .room-board-extra { color: #7a4a00; font-weight: 650; }
+.room-board .room-board-name .room-board-check, .room-board-people .room-board-check { color: #8a4b12; }
+.room-board-track { position: relative; display: grid; align-content: start; gap: 4px 0; padding: 5px 0; }
+.room-board-track > .room-party { margin-inline: 4px; min-height: 2.35rem; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
+.room-board-cells { position: absolute; inset: 0; display: grid; }
+.room-board-cells i { border-inline-start: 1px solid var(--planner-line, #e8ebe1); }
+.room-board i.is-away { background: repeating-linear-gradient(135deg, #e6d8ce 0 4px, #fffdfa 4px 8px); }
+.room-board-row.is-drop, .room-board-waiting.is-drop { outline: 2px dashed var(--planner-strong, #294c3c); outline-offset: -2px; background: var(--planner-tint, #f1f6f3); }
+.room-board-details { position: sticky; left: 0; max-width: 34rem; padding: .5rem 0 .8rem; }
+.room-board-key { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0; font-size: .9rem; color: var(--planner-muted, #5b6d63); }
+.room-board-key span { display: inline-flex; align-items: center; gap: .4rem; }
+.room-board-key i { width: 1.7rem; height: .85rem; }
+.room-board-key .is-guessed { box-sizing: border-box; border: 1px dashed var(--planner-strong, #762747); border-radius: .25rem; }
+.room-board-nights { display: flex; gap: .4rem; overflow-x: auto; padding: 3px; }
+.room-planner .room-board-nights button { flex: 1 0 3.6rem; display: grid; justify-items: center; gap: .15rem; padding: .45rem .1rem; font-size: .95rem; border: 1px solid var(--planner-line, #deded2); border-radius: .75rem; background: #fff; color: var(--planner-ink, #20372e); white-space: nowrap; }
+.room-planner .room-board-nights button[aria-pressed="true"] { border-color: var(--planner-strong, #294c3c); box-shadow: 0 0 0 1px var(--planner-strong, #294c3c); }
+.room-board-nights small { font-weight: 400; font-size: .75rem; }
+.room-board-nights .is-short small:last-child { color: #9b1c15; font-weight: 650; }
+.room-board-use { width: 2.8rem; height: 6px; border-radius: 3px; background: #eddfd6; overflow: hidden; }
+.room-board-use i { display: block; height: 100%; background: var(--planner-strong, #294c3c); }
+.room-board-room { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: .6rem; padding: .5rem .6rem; margin-top: .4rem; border: 1px solid var(--planner-line, #deded2); border-radius: .75rem; background: #fff; }
+.room-board-room.needs-mattress { border-color: #c98a1b; }
+.room-board-room .room-board-name { padding: 0; }
+.room-board-room .room-board-name small { display: block; }
+.room-board-people { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.room-board-people > small { flex-basis: 100%; color: var(--planner-muted, #5b6d63); }
+.room-board-people .room-party { flex: 1 1 100%; }
+.room-board-free { color: var(--planner-muted, #5b6d63); }

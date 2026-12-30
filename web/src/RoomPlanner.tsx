@@ -2,10 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import type { DragEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
 import { allStays, crowding, dayLabel, forGroup, groupOfGuest, guessGender, inTurn, needsCheck, needsRoom, nightTable, planRooms, roomSizes as sizesOf, roomWarnings, shiftDay } from './roomPlan'
-import type { Gender, PlanGuest, PlanRules, Stay } from './roomPlan'
+import type { Gender, Guess, PlanGuest, PlanRules, Stay } from './roomPlan'
 import { GroupChoice, RoomLines, roomKind, useRoomLines } from './HotelRooms'
 import { RoomNights } from './RoomNights'
 import { RoomFill } from './RoomFill'
+import { RoomBoard, nightsText } from './RoomBoard'
+import type { BoardRoom } from './RoomBoard'
+import { movedRooms, partiesOf, roomWith } from './boardRows'
+import type { Party } from './boardRows'
 import './room-planner.css'
 import { ErrorNotice, LoadingNotice, SavedNotice } from './Notices'
 import { Icon } from './Icons'
@@ -23,6 +27,13 @@ const nightsBetween = (checkIn: string, checkOut: string) => checkIn && checkOut
   ? Math.max(0, Math.round((Date.parse(checkOut + 'T00:00:00Z') - Date.parse(checkIn + 'T00:00:00Z')) / 86400000)) : 0
 type Hotel = { id: string; name: string; placeId: string; checkIn: string; checkOut: string; showGuests?: boolean }
 const sharingChoices = [2, 3, 4]
+// A room as it is called everywhere it is chosen or listed: its number, when it has one, and its name.
+const roomTitle = (room: Room) => room.number && room.number !== room.label ? room.number + ' · ' + room.label : room.label
+const guessWords: Record<Guess, string> = { '': '', family: 'from their family’s dates', functions: 'from their functions', booking: 'from the booked nights' }
+// Night by night, or a card for each room: remembered on this device.
+type Layout = 'board' | 'cards'
+const layoutKey = 'room-planner-layout'
+const savedLayout = (): Layout => { try { return localStorage.getItem(layoutKey) === 'cards' ? 'cards' : 'board' } catch { return 'board' } }
 // The accommodation planner: see how many rooms each way of sharing needs,
 // use one, then move guests between rooms by tapping. Rules only warn.
 // onRooms reports how many rooms the planner holds, so the page can fold the older room list away.
@@ -51,8 +62,12 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   // The dates of the functions each guest is invited to, which stand in for missing dates.
   const [functions, setFunctions] = useState<Record<string, string[]>>({})
   const [selected, setSelected] = useState<string>()
-  // Dragging a guest with a mouse: who is being dragged, and the room it is over ('' for out of rooms, 'new' for a new room).
-  const [dragging, setDragging] = useState<string>()
+  // The guests picked on the board, moved together or one of them.
+  const [party, setParty] = useState<Party>()
+  const [who, setWho] = useState('')
+  const [layout, setLayout] = useState<Layout>(savedLayout)
+  // Dragging guests with a mouse: who is being dragged, and the room it is over ('' for out of rooms, 'new' for a new room).
+  const [dragging, setDragging] = useState<string[]>()
   const [over, setOver] = useState<string>()
   const [renaming, setRenaming] = useState<string>()
   // The room whose details are open to change; the others read as a few lines.
@@ -146,6 +161,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   // another guest swaps the two.
   function tapGuest(id: string) {
     if (preview || busy) return
+    setParty(undefined)
     if (!selected || selected === id) { setSelected(selected === id ? undefined : id); return }
     setSelected(undefined)
     swap(selected, id)
@@ -163,7 +179,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   function endDrag() { setDragging(undefined); setOver(undefined) }
   const dropZone = (room: string) => ({
     onDragOver: (event: DragEvent<HTMLElement>) => {
-      if (!dragging || (roomOf(dragging)?.id ?? '') === room) return
+      if (!dragging || dragging.every(guest => (roomOf(guest)?.id ?? '') === room)) return
       event.preventDefault()
       event.dataTransfer.dropEffect = 'move'
       if (over !== room) setOver(room)
@@ -173,9 +189,10 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     },
     onDrop: (event: DragEvent<HTMLElement>) => {
       event.preventDefault()
-      const guest = dragging
+      const people = dragging
       endDrag()
-      if (guest && (roomOf(guest)?.id ?? '') !== room) void run(() => move(guest, room))
+      if (people?.length === 1 && (roomOf(people[0])?.id ?? '') !== room) void run(() => move(people[0], room))
+      else if (people && people.some(guest => (roomOf(guest)?.id ?? '') !== room)) moveTogether(people, room)
     },
   })
 
@@ -190,6 +207,43 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     })
   }
 
+  // Moves guests in one step: all of them, or none when someone else changed their rooms meanwhile.
+  function moveTogether(people: string[], room: string) {
+    setParty(undefined)
+    void run(async () => {
+      let target = room, now: { id: string; guests: string[] }[] = rooms!
+      try {
+        if (room === 'new') {
+          target = (await request<{ room: string }>(path + '/rooms/move', { guest: people[0], room, beds: Math.min(12, people.length) })).room
+          now = [...rooms!.map(item => ({ id: item.id, guests: item.guests.filter(id => id !== people[0]) })), { id: target, guests: [people[0]] }]
+        }
+        if (room !== 'new' || people.length > 1) await request(path + '/rooms/fill', { rooms: movedRooms(people, target, now) })
+      } catch (failure) {
+        await load()
+        throw failure instanceof Error && /^Some guests were moved/.test(failure.message) ? new Error('Someone else has just changed these rooms, so no one was moved. Look at them as they are now and try again.') : failure
+      }
+      const name = room === 'new' ? 'a new room' : rooms!.find(item => item.id === room)
+      setNotice((people.length === 1 ? byId.get(people[0])?.name ?? 'Guest' : people.length + ' guests') + (room ? ' moved to ' + (typeof name === 'object' ? roomTitle(name) : name) : ' taken out of the room') + '.')
+    })
+  }
+
+  // On the board, tapping a guest or family shows their nights and where they can go; tapping them again closes it.
+  function pickParty(next: Party) {
+    setSelected(undefined)
+    setWho('')
+    setParty(party?.key === next.key ? undefined : next)
+  }
+
+  const dragOf = (people: string[]) => ({
+    draggable: !busy && !preview,
+    // The drop areas appear a moment later: changing the page during dragstart can cancel the drag in Chrome.
+    onDragStart: (event: DragEvent<HTMLElement>) => {
+      event.dataTransfer.setData('text/plain', people.join(' ')); event.dataTransfer.effectAllowed = 'move'
+      setTimeout(() => { setSelected(undefined); setParty(undefined); setDragging(people) })
+    },
+    onDragEnd: endDrag,
+  })
+
   function saveProfile(guest: PlanGuest, gender: Gender, child = false) {
     void run(() => request(path + '/rooms/profiles', { guests: [{ id: guest.id, gender, child }] }))
   }
@@ -203,12 +257,9 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     const guest = byId.get(id)
     const label = guest ? guest.name : 'Removed guest'
     return <button key={id} type="button" className="room-guest" aria-pressed={selected === id} disabled={busy || preview}
-      draggable={!busy && !preview} onClick={() => tapGuest(id)}
-      // The drop areas appear a moment later: changing the page during dragstart can cancel the drag in Chrome.
-      onDragStart={event => { event.dataTransfer.setData('text/plain', id); event.dataTransfer.effectAllowed = 'move'; setTimeout(() => { setSelected(undefined); setDragging(id) }) }}
-      onDragEnd={endDrag}
-      onDragOver={event => { if (dragging && dragging !== id) { event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = 'move'; setOver(undefined) } }}
-      onDrop={event => { if (!dragging) return; event.preventDefault(); event.stopPropagation(); const guest = dragging; endDrag(); swap(guest, id) }}>
+      {...dragOf([id])} onClick={() => tapGuest(id)}
+      onDragOver={event => { if (dragging?.length === 1 && dragging[0] !== id) { event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = 'move'; setOver(undefined) } }}
+      onDrop={event => { if (dragging?.length !== 1) return; event.preventDefault(); event.stopPropagation(); const [guest] = dragging; endDrag(); swap(guest, id) }}>
       <span>{label}</span>{guest?.gender && <small>{guest.gender === 'male' ? (guest.child ? 'boy' : 'man') : guest.child ? 'girl' : 'woman'}</small>}
       {withDate && <small>{guest?.arrivalDate ? 'from ' + dayLabel(guest.arrivalDate) : 'no arrival date'}</small>}
     </button>
@@ -361,16 +412,41 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const firstCheckIn = [...staying.map(guest => guest.arrivalDate ?? ''), ...hotels.map(hotel => hotel.checkIn)].filter(Boolean).sort()[0] ?? ''
   const undated = staying.filter(guest => !guest.arrivalDate).length
 
-  // How a room looks for one more guest on their own nights. Every room is offered: a full one says what it needs.
-  function roomFor(room: Room, guest: string) {
-    const stay = stays.get(guest) as Stay, there = staysIn(room).map(other => ({ from: other.from > stay.from ? other.from : stay.from, to: other.to < stay.to ? other.to : stay.to }))
-      .filter(other => other.from < other.to)
-    const free = room.beds - crowding(there, room.beds).most
-    const nights = bookingOf(room), away = Boolean(room.hotelId) && ((nights.checkIn && stay.from < nights.checkIn) || (nights.checkOut && stay.to > nights.checkOut))
-    const others = room.for && guestGroup(guest) !== room.for
-    return { text: [free > 0 ? free + ' free' : 'full, needs ' + mattressText(1 - free), others && 'for ' + forGroup(room.for), away && 'not booked all their nights'].filter(Boolean).join(', '),
-      order: (free > 0 ? 0 : 1) + (others ? 2 : 0) + (away ? 4 : 0) }
+  // How a room looks for these guests on their own nights. Every room is offered: a full one says what it needs.
+  function roomFor(room: Room, people: string[]) {
+    const coming = people.map(id => stays.get(id) as Stay)
+    const { free, extra } = roomWith(room.guests.filter(id => !people.includes(id)).flatMap(id => stays.get(id) ?? []), coming, room.beds)
+    const nights = bookingOf(room), away = Boolean(room.hotelId) && coming.some(stay => (nights.checkIn && stay.from < nights.checkIn) || (nights.checkOut && stay.to > nights.checkOut))
+    const others = room.for && people.some(id => guestGroup(id) !== room.for)
+    return { text: [[free > 0 ? free + ' free' : 'full', extra > 0 && 'needs ' + mattressText(extra)].filter(Boolean).join(', '), others && 'for ' + forGroup(room.for), away && 'not booked all their nights'].filter(Boolean).join(', '),
+      order: (extra ? 1 : 0) + (others ? 2 : 0) + (away ? 4 : 0) }
   }
+  const roomChoices = (people: string[]) => <>
+    <option value="" disabled>Choose a room</option>
+    {[...hotels.map(hotel => ({ name: hotel.name, list: rooms.filter(room => room.hotelId === hotel.id) })), { name: 'Not booked yet', list: planned }]
+      .map(({ name, list }) => ({ name, list: list.filter(room => !people.every(id => room.guests.includes(id))).map(room => ({ room, ...roomFor(room, people) })).sort((a, b) => a.order - b.order) })).filter(({ list }) => list.length)
+      .map(({ name, list }) => <optgroup key={name} label={name}>{list.map(({ room, text }) =>
+        <option key={room.id} value={room.id}>{roomTitle(room)} · {text}</option>)}</optgroup>)}
+    <option value="new">A new room</option>
+  </>
+
+  // The board needs nights to show; until a hotel has dates there are only the cards.
+  const boardShown = layout === 'board' && table.length > 0
+  const boardRoom = (room: Room): BoardRoom => {
+    const { checkIn, checkOut } = bookingOf(room)
+    return { id: room.id, name: roomTitle(room), beds: room.beds, for: room.for, booked: Boolean(room.hotelId), nights: { from: checkIn || '0000-01-01', to: checkOut || '9999-12-31' },
+      parties: partiesOf(room.guests, byId, stays), extra: crowd.get(room.id)!.extra, checks: warningsOf.get(room.id)!.length }
+  }
+  const roomCount = (count: number) => count + (count === 1 ? ' room' : ' rooms')
+  // Rooms kept for someone else that this group's guests are in.
+  const borrowed = shownGroup === undefined || view ? [] : booked.filter(room => !inGroup(room) && room.guests.some(id => guestGroup(id) === shownGroup))
+  const boardGroups = !boardShown ? [] : [...hotels.map(hotel => ({ key: hotel.id, name: hotel.name, more: '', list: rooms.filter(room => room.hotelId === hotel.id && inView(room)) })),
+    { key: 'planned', name: 'Not booked yet', more: '', list: planned.filter(inView) }, { key: 'borrowed', name: 'From others', more: ' outside this group’s own', list: borrowed }]
+    .filter(({ list }) => list.length).map(({ key, name, more, list }) => ({ key, name, note: roomCount(list.length) + more, rooms: list.map(boardRoom) }))
+  const waiting = boardShown ? partiesOf(unplaced.filter(guest => shownGroup === undefined || guestGroup(guest.id) === shownGroup).map(guest => guest.id), byId, stays) : []
+  // Those picked on the board who move: the one chosen, or all of them.
+  const movers = party ? who && party.guests.includes(who) ? [who] : party.guests : []
+  const chooseLayout = (next: Layout) => { setLayout(next); setSelected(undefined); setParty(undefined); try { localStorage.setItem(layoutKey, next) } catch { /* It opens on the board next time. */ } }
 
   // Takes everyone out of a room, or removes it with everyone out. Asks first only
   // when someone in it still needs a stay, as they go back to the waiting list.
@@ -480,7 +556,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         lent > 0 && lent + (lent === 1 ? ' room is' : ' rooms are') + ' used by guests from outside the group ' + (lent === 1 ? 'it is' : 'they are') + ' for.'].filter(Boolean).join(' ')} />
     {crowded.length > 0 && <section className="room-mattresses" aria-labelledby="room-mattresses-title">
       <h3 id="room-mattresses-title">{mattressText(mattresses)} to arrange</h3>
-      <ul>{crowded.map(room => <li key={room.id}><strong>{[hotels.find(hotel => hotel.id === room.hotelId)?.name ?? 'Not booked yet', room.number ? 'Room ' + room.number : room.label].join(' · ')}</strong>{' '}
+      <ul>{crowded.map(room => <li key={room.id}><strong>{[hotels.find(hotel => hotel.id === room.hotelId)?.name ?? 'Not booked yet', roomTitle(room)].join(' · ')}</strong>{' '}
         {[mattressText(crowd.get(room.id)!.extra), mattressNights(room)].filter(Boolean).join(', ')} <small>{crowd.get(room.id)!.most} people, {room.beds} {room.beds === 1 ? 'bed' : 'beds'}</small></li>)}</ul>
     </section>}
     {!staying.length && <p className="focus-note">Mark guests with “Stay required: Yes” in the Guest List, and they appear here.</p>}
@@ -502,16 +578,23 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       moveTo(id, Boolean(room && room.guests.length < room.beds))
     }}><span role="status">Moving <strong>{byId.get(selected)?.name}</strong>. Choose a room, or tap another guest to swap.</span>
       <select key={selected} name="room" required aria-label={'Room for ' + (byId.get(selected)?.name ?? 'this guest')} defaultValue="" disabled={busy}>
-        <option value="" disabled>Choose a room</option>
-        {[...hotels.map(hotel => ({ name: hotel.name, list: rooms.filter(room => room.hotelId === hotel.id) })), { name: 'Not booked yet', list: planned }]
-          .map(({ name, list }) => ({ name, list: list.filter(room => !room.guests.includes(selected)).map(room => ({ room, ...roomFor(room, selected) })).sort((a, b) => a.order - b.order) })).filter(({ list }) => list.length)
-          .map(({ name, list }) => <optgroup key={name} label={name}>{list.map(({ room, text }) =>
-            <option key={room.id} value={room.id}>{room.label} · {text}</option>)}</optgroup>)}
-        <option value="new">A new room</option>
+        {roomChoices([selected])}
       </select>
       <button disabled={busy}>Move</button>
       <button type="button" className="studio-link" onClick={() => setSelected(undefined)}>Cancel</button></form>}
-    {rooms.length > 0 && (unplaced.length > 0 || selected || dragging) && <div className={'room-card room-unplaced' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>
+    {party && boardShown && <form className="room-moving room-moving-party" aria-label={party.name} onSubmit={event => {
+      event.preventDefault()
+      moveTogether(movers, String(new FormData(event.currentTarget).get('room')))
+    }}>
+      <div role="status"><strong>{party.name}</strong>
+        <ul>{party.guests.map(id => { const stay = stays.get(id); return <li key={id}>{byId.get(id)?.name ?? 'Removed guest'} <small>{stay && nightsText(stay)}{stay?.guess && ', guessed ' + guessWords[stay.guess]}</small></li> })}</ul></div>
+      {party.guests.length > 1 && <select aria-label="Who to move" value={movers.length === 1 ? movers[0] : ''} disabled={busy || preview} onChange={event => setWho(event.target.value)}>
+        <option value="">{party.guests.length === 2 ? 'Both' : 'All ' + party.guests.length} of them</option>{party.guests.map(id => <option key={id} value={id}>Only {byId.get(id)?.name}</option>)}</select>}
+      <select key={movers.join()} name="room" required aria-label={'Room for ' + (movers.length > 1 ? party.name : byId.get(movers[0])?.name ?? 'this guest')} defaultValue="" disabled={busy || preview}>{roomChoices(movers)}</select>
+      <button disabled={busy || preview}>Move</button>
+      {movers.some(roomOf) && <button type="button" className="studio-link" disabled={busy || preview} onClick={() => moveTogether(movers, '')}>Take out of the room</button>}
+      <button type="button" className="studio-link" onClick={() => setParty(undefined)}>Close</button></form>}
+    {rooms.length > 0 && !boardShown && (unplaced.length > 0 || selected || dragging) && <div className={'room-card room-unplaced' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>
       <h3>Not in a room yet · {unplaced.length}</h3>
       <div className="room-guests">{unplaced.map(guest => chip(guest.id, true))}</div>
       {selected && roomOf(selected) && <button type="button" className="focus-secondary" onClick={() => moveTo('')}>Take out of the room</button>}
@@ -615,10 +698,16 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     </details>}
 
     {rooms.length > 0 && <>
+      {table.length > 0 && <div className="room-layout" role="group" aria-label="How to show rooms">
+        <button type="button" className="focus-secondary" aria-pressed={boardShown} onClick={() => chooseLayout('board')}><Icon name="table" />Night by night</button>
+        <button type="button" className="focus-secondary" aria-pressed={!boardShown} onClick={() => chooseLayout('cards')}><Icon name="list" />Room cards</button></div>}
       <div className="guest-summary" role="group" aria-label="Rooms to show">{views.map(([value, label, count]) =>
         <button type="button" className="focus-secondary" key={value} aria-pressed={view === value} onClick={() => setView(value)}><strong>{count}</strong> {label}</button>)}</div>
       {!rooms.some(inView) && <p className="focus-note">{view === 'check' ? 'Nothing left to check.' : 'No free beds left.'}</p>}
-      {hotels.map(hotel => {
+      {boardShown && <RoomBoard nights={table} groups={boardGroups} waiting={waiting} stays={stays} nameOf={firstName} groupOf={guestGroup} only={shownGroup !== undefined} picked={party?.key} onPick={pickParty}
+        open={editingRoom} onOpen={id => { setNamingGroup(false); setEditingRoom(editingRoom === id ? undefined : id) }} details={id => roomCard(rooms.find(room => room.id === id)!)}
+        dropZone={dropZone} dragOf={dragOf} over={over} />}
+      {!boardShown && hotels.map(hotel => {
         const booked = rooms.filter(room => room.hotelId === hotel.id)
         const free = booked.reduce((total, room) => total + spare(room), 0)
         return booked.some(inView) && <div key={hotel.id} className="room-group">
@@ -627,13 +716,15 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
           <div className="room-grid">{booked.filter(inView).map(roomCard)}</div>
         </div>
       })}
-      {planned.some(inView) && <div className="room-group">
+      {!boardShown && planned.some(inView) && <div className="room-group">
         {hotels.length > 0 && <h3>Not booked yet <small>{planned.length} rooms</small></h3>}
         <div className="room-grid">{planned.filter(inView).map(roomCard)}</div>
       </div>}
       {selected && <button type="button" className="focus-secondary" onClick={() => moveTo('new')}>Move {firstName(selected)} to a new room</button>}
+      {dragging?.some(roomOf) && boardShown && !waiting.length && <div className={'room-new-drop' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>Drop here to take them out of the room</div>}
       {dragging && <div className={'room-new-drop' + (over === 'new' ? ' is-drop' : '')} {...dropZone('new')}>Drop here for a new room</div>}
-      <p className="focus-note">Tap a guest, then choose a room at the top or “Move here” on a room. Tap two guests to swap them. With a mouse you can also drag guests. Tap a room’s name to rename it.
+      <p className="focus-note">{boardShown ? 'Tap a guest or family, then choose a room. With a mouse you can also drag them to another room. Tap a room’s name to see and change its details. '
+        : 'Tap a guest, then choose a room at the top or “Move here” on a room. Tap two guests to swap them. With a mouse you can also drag guests. Tap a room’s name to rename it. '}
         Families come from the Household column in the Guest List.</p>
     </>}
   </section>
