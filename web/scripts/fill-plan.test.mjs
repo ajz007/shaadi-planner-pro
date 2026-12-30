@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fillRooms, remedies } from '../src/fillPlan.ts'
-import { allStays, crowding, familyOf, guestStay, meet, nightsWithin, usualNights } from '../src/roomPlan.ts'
+import { allStays, crowding, familyOf, guestStay, holdEarly, meet, nightsWithin, usualNights } from '../src/roomPlan.ts'
 
 const day = number => '2027-02-' + String(number).padStart(2, '0')
 const stay = (from, to) => ({ from: day(from), to: day(to) })
@@ -151,4 +151,38 @@ test('a very large wedding is quick', () => {
   const found = remedies(guests, stays, rooms, rules, fill), took = performance.now() - start
   console.log(guests.length + ' guests, ' + rooms.length + ' rooms, ' + fill.missed.length + ' parties without one, ' + found.map(one => one.kind + ' ' + one.left) + ': ' + Math.round(took) + ' ms')
   assert.ok(took < 15_000)
+})
+test('rooms kept empty are left for each group, and using them is suggested first', () => {
+  const people = wedding(['a', 12, 14], ['b', 12, 14, { gender: 'female' }], ['g', 12, 14, { side: 'Groom' }])
+  const rooms = [room('1', 2, 12, 14, { for: 'bride' }), room('2', 2, 12, 14, { for: 'bride' }), room('3', 2, 12, 14, { for: 'groom' }), room('4', 2, 12, 14, { for: 'groom' })]
+  const spare = { ...rules, spare: 1 }, fill = fillRooms(...people, rooms, spare)
+  const empty = group => rooms.filter(room => room.for === group && !fill.rooms.get(room.id).length).length
+  assert.deepEqual([empty('bride'), empty('groom'), fill.missed.length, fill.rooms.size], [1, 1, 1, 4])
+  const found = remedies(...people, rooms, spare, fill)
+  assert.deepEqual([found[0].kind, found[0].left], ['spare', 0])
+  // Booking more doesn't count the rooms held back.
+  assert.equal(found.find(({ kind }) => kind === 'book').book.length, 1)
+})
+test('a room someone is kept in is never held back', () => {
+  const people = wedding(['a', 12, 14], ['b', 12, 14, { gender: 'female' }])
+  const fill = fillRooms(...people, [room('1', 2, 12, 14, { keep: ['a'] }), room('2', 2, 12, 14)], { ...rules, spare: 2 })
+  assert.deepEqual([fill.rooms.get('1'), fill.rooms.get('2'), fill.held], [['a'], [], ['2']])
+})
+test('holding a room for one group does not use up what another keeps empty', () => {
+  const people = wedding(['a', 12, 14], ['b', 12, 14, { gender: 'female' }])
+  const rooms = [room('1', 1, 12, 14, { for: 'bride' }), room('2', 1, 12, 14, { for: 'bride' }), room('3', 1, 12, 14)]
+  const fill = fillRooms(...people, rooms, { ...rules, spare: 1 })
+  assert.deepEqual([fill.rooms.get('3').length, fill.missed.length], [0, 1])
+})
+test('guests with guessed dates are left out when guessing is off, unless they are kept', () => {
+  const [guests, stays] = wedding(['a', 12, 14], ['b', 12, 14], ['c', 12, 14])
+  for (const id of ['b', 'c']) stays.set(id, { ...stays.get(id), guess: 'booking' })
+  const fill = fillRooms(guests, stays, [room('1', 1, 12, 14), room('2', 1, 12, 14, { keep: ['c'] }), room('3', 1, 12, 14)], { ...rules, guess: false })
+  assert.deepEqual([where(fill, 'b'), where(fill, 'c'), fill.missed.length, Boolean(where(fill, 'a'))], [undefined, '2', 0, true])
+})
+test('an arrival before 6 am can count as the night before', () => {
+  const early = more => holdEarly(guest('a', { arrivalDate: '2027-03-01', ...more })).arrivalDate
+  assert.deepEqual([early({ arrivalTime: '05:59' }), early({ arrivalTime: '00:00' }), early({ arrivalTime: '06:00' }), early({ arrivalTime: '' }), early({})],
+    ['2027-02-28', '2027-02-28', '2027-03-01', '2027-03-01', '2027-03-01'])
+  assert.equal(holdEarly(guest('a', { arrivalTime: '03:00' })).arrivalDate, undefined)
 })

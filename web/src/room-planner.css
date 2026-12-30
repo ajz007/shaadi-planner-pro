@@ -123,6 +123,10 @@
 .room-fill small { color: var(--planner-muted, #5b6d63); }
 .room-fill-rules { display: grid; gap: .15rem; }
 .room-fill-rules label { display: flex; align-items: center; gap: .6rem; min-height: 2.5rem; }
+.room-fill-rules select { min-height: 2.5rem; padding: .2rem .4rem; font: inherit; color: inherit; background: var(--planner-surface, #fffefa); border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .45rem; flex: none; }
+.room-early { padding: .7rem 1rem; border: 1px solid #e3b566; border-radius: .9rem; background: #fff4e2; }
+.room-early h3 { margin: 0; font-size: 1.1rem; }
+.room-early p { margin: .3rem 0 .6rem; }
 .room-fill-rules input { width: 1.25rem; height: 1.25rem; flex: none; }
 .room-fill-result strong { font-size: 1.15rem; }
 .room-fill-short { display: grid; gap: .6rem; padding: .8rem 1rem; border: 1px solid #e3b566; border-radius: .9rem; background: #fff4e2; }

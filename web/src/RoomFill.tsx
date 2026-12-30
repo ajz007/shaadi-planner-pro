@@ -4,7 +4,7 @@ import { LoadingNotice } from './Notices'
 import { roomKind } from './HotelRooms'
 import { fillRooms, remedies } from './fillPlan'
 import type { Booked, Fill, FillRoom, FillRules, Refit, Remedy } from './fillPlan'
-import { dayLabel, forGroup } from './roomPlan'
+import { dayLabel, forGroup, needsRoom } from './roomPlan'
 import type { Guess, PlanGuest, Stay } from './roomPlan'
 
 export type FillableRoom = FillRoom & { hotelName: string; label: string; number: string; confirmed: boolean }
@@ -17,18 +17,22 @@ const guessed: Record<Exclude<Guess, ''>, string> = { family: 'their family’s 
 
 // Fills the booked rooms by who is there each night. The organizer sees every
 // change, and what would settle a shortage, before anything is saved.
-export function RoomFill({ guests, stays: current, freeStays, refit, rooms, unbooked, busy, readOnly, unsettled, onSave, onClose }: {
+export function RoomFill({ guests, stays: current, freeStays, refit, rooms, unbooked, busy, readOnly, unsettled, saved, onSave, onClose }: {
   // Each guest's nights in the room they have, and as they would be before getting one.
   guests: PlanGuest[]; stays: Map<string, Stay & { guess: Guess }>; freeStays: Map<string, Stay & { guess: Guess }>; refit: Refit; rooms: FillableRoom[]
   // Rooms planned but not booked anywhere: their guests are waiting for a booked one.
   unbooked: { id: string; guests: string[] }[]
-  busy: boolean; readOnly: boolean; unsettled: number; onSave: (changes: RoomChange[], placed: number) => void; onClose: () => void
+  busy: boolean; readOnly: boolean; unsettled: number
+  // The choices made last time for this wedding; saving the rooms keeps the ones made now.
+  saved: FillRules; onSave: (changes: RoomChange[], placed: number, rules: FillRules) => void; onClose: () => void
 }) {
-  const [rules, setRules] = useState<FillRules>({ keepSides: true, borrow: false, reuse: true, extra: 0 })
+  const [rules, setRules] = useState<FillRules>(saved)
+  // Not remembered: placing everyone again should be asked for each time.
   const [keep, setKeep] = useState(true)
   const [found, setFound] = useState<{ fill: Fill; fixes: Remedy[] }>()
   // Everyone in a confirmed room stays there: the hotel, and perhaps the guests, have been told.
-  const input = useMemo(() => rooms.map(room => ({ ...room, keep: keep || room.confirmed ? room.keep : [] })), [rooms, keep])
+  // So does anyone whose dates are guessed, when those aren't to be placed.
+  const input = useMemo(() => rooms.map(room => ({ ...room, keep: keep || room.confirmed ? room.keep : rules.guess === false ? room.keep.filter(id => current.get(id)?.guess) : [] })), [rooms, keep, rules.guess, current])
   const starting = useMemo(() => new Map([...freeStays, ...input.flatMap(room => room.keep.flatMap(id => { const stay = current.get(id); return stay ? [[id, stay] as const] : [] }))]), [freeStays, current, input])
   useEffect(() => {
     setFound(undefined)
@@ -52,11 +56,15 @@ export function RoomFill({ guests, stays: current, freeStays, refit, rooms, unbo
   const losing = missed.flatMap(party => party.guests).filter(id => now.has(id)).length
   const guesses = [...new Set(arriving)].filter(id => stays.get(id)?.guess)
 
+  const groups = [...new Set(rooms.map(room => room.for))]
+  const fewer = found && rules.spare ? groups.map(group => ({ group, empty: rooms.filter(room => room.for === group && !found.fill.rooms.get(room.id)?.length).length })).filter(({ empty }) => empty < rules.spare!) : []
+  const leftOut = rules.guess === false ? guests.filter(guest => needsRoom(guest) && freeStays.get(guest.id)?.guess && !now.has(guest.id)).length : 0
+
   function save() {
     const placed = new Set(arriving)
     const changes = changed.map(room => ({ id: room.id, was: room.keep, guests: found!.fill.rooms.get(room.id)! }))
     const left = unbooked.filter(room => room.guests.some(id => placed.has(id))).map(room => ({ id: room.id, was: room.guests, guests: room.guests.filter(id => !placed.has(id)) }))
-    onSave([...changes, ...left], arriving.length)
+    onSave([...changes, ...left], arriving.length, rules)
   }
 
   const kinds = (book: Booked[]) => {
@@ -66,6 +74,7 @@ export function RoomFill({ guests, stays: current, freeStays, refit, rooms, unbo
   }
   function fix(remedy: Remedy) {
     const rest = remedy.left ? count(remedy.left, 'person', 'people') + ' would still need a room.' : 'Everyone would have a room.'
+    if (remedy.kind === 'spare') return { title: 'Use the rooms kept empty', text: 'None would be left for late guests. ' + rest, use: { spare: 0 } }
     if (remedy.kind === 'borrow') return { title: 'Use ' + count(remedy.fill.borrowed, 'free room', 'free rooms') + ' from the other side', text: 'Ask them first. ' + rest, use: { borrow: true } }
     if (remedy.kind === 'reuse') return { title: 'Use rooms again after a checkout', text: 'New guests would check in the day others leave. ' + rest, use: { reuse: true } }
     if (remedy.kind === 'mattress') return { title: 'Add ' + count(remedy.fill.mattresses, 'extra mattress', 'extra mattresses'), text: 'At most one more person than beds in a room. ' + rest, use: { extra: 1 } }
@@ -82,9 +91,15 @@ export function RoomFill({ guests, stays: current, freeStays, refit, rooms, unbo
       <label><input type="checkbox" checked={rules.reuse} onChange={event => setRules({ ...rules, reuse: event.target.checked })} /> Use a room again after a checkout</label>
       <label><input type="checkbox" checked={rules.borrow} onChange={event => setRules({ ...rules, borrow: event.target.checked })} /> Use the other side’s free rooms when one side runs out</label>
       <label><input type="checkbox" checked={rules.extra > 0} onChange={event => setRules({ ...rules, extra: event.target.checked ? 1 : 0 })} /> Add one extra mattress to a room when beds run out</label>
+      <label><input type="checkbox" checked={rules.guess !== false} onChange={event => setRules({ ...rules, guess: event.target.checked })} /> Place guests who haven’t given both dates, on guessed nights</label>
+      <label><select value={rules.spare ?? 0} onChange={event => setRules({ ...rules, spare: Number(event.target.value) })}>{Array.from({ length: 11 }, (_, number) => <option key={number} value={number}>{number}</option>)}</select>
+        {' '}{groups.length > 1 ? 'Rooms to keep empty for each side or group, for late guests' : 'Rooms to keep empty, for late guests'}</label>
     </div>
+    <p className="focus-note">Your choices are remembered for this wedding when you save the rooms.</p>
     {!keep && <p className="focus-note">Everyone is placed again, except in rooms marked Confirmed.</p>}
     {unsettled > 0 && <p className="room-plan-flag">{count(unsettled, 'guest is', 'guests are')} not marked as a man, woman or child yet, so they share only with their own family. Mark them below for a better result.</p>}
+    {leftOut > 0 && <p className="room-plan-flag">{count(leftOut, 'guest is', 'guests are')} left out until they give both dates.</p>}
+    {fewer.length > 0 && <p className="room-plan-flag">Fewer rooms than you asked for stay empty: {fewer.map(({ group, empty }) => empty + ' for ' + forGroup(group)).join(', ')}. The others have guests who stay where they are, or there aren’t enough rooms.</p>}
     <div role="status">{!found ? <LoadingNotice>Working out the rooms…</LoadingNotice>
       : <p className="room-fill-result"><strong>{arriving.length ? count(arriving.length, 'guest gets', 'guests get') + ' a room' : 'No guests to place'}</strong>
         {[moved && count(moved, 'of them changes', 'of them change') + ' rooms', found.fill.mattresses && count(found.fill.mattresses, 'extra mattress', 'extra mattresses') + ' to arrange',
