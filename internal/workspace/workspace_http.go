@@ -193,6 +193,10 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 		}
 		response := map[string]any{"configured": true, "name": name, "localTest": a.localTest,
 			"familyPassRequired": a.store.passMode != "", "invitationPack": a.store.invitationPack, "accountId": account}
+		// Only the admin's own session is told that the admin pages exist.
+		if _, admin, err := a.adminSession(r.Context(), r); err == nil && admin {
+			response["admin"] = true
+		}
 		if a.professionalPilot && account != "" {
 			response["professionalPilot"] = true
 			// My weddings leads with the agency. Signing in must not fail if this can't be read.

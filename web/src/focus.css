@@ -201,6 +201,7 @@ form.focus-card + .focus-summary { margin-top: 1rem; }
 .voice-field .focus-field { margin-bottom: 0; }
 .workspace-topline { margin-bottom: .8rem; }
 .workspace-topline > span { margin-left: auto; }
+.workspace-topline a + button { margin-left: .5rem; }
 /* One row: the way back, the page's name, its main button, and a menu for everything used less often. */
 .wedding-hero { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
 .wedding-hero-title { flex: 1 1 9rem; min-width: 0; }

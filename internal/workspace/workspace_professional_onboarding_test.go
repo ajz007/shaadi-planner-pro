@@ -316,13 +316,16 @@ func TestProfessionalOnboarding(t *testing.T) {
 		t.Fatalf("seven-day cohort %+v %v", week, err)
 	}
 	// Only the configured admin can read the queue and contact data.
-	denied := get(enabled, "/admin", other, 403)
+	denied := get(enabled, "/admin/requests", other, 403)
 	if strings.Contains(denied.Body.String(), applicant.email) {
 		t.Fatal("admin data leaked")
 	}
 	exec("UPDATE workspace_sessions SET admin_email=$1 WHERE account_id=$2", administrator.email, administrator.id)
-	admin := get(enabled, "/admin?days=30", administrator, 200)
-	if !strings.Contains(admin.Body.String(), "Professional workspace") || !strings.Contains(admin.Body.String(), applicant.email) ||
+	if !strings.Contains(get(enabled, "/admin/activity?days=30", administrator, 200).Body.String(), "Professional workspace") {
+		t.Fatal("admin missing professional activity")
+	}
+	admin := get(enabled, "/admin/requests", administrator, 200)
+	if !strings.Contains(admin.Body.String(), applicant.email) ||
 		!strings.Contains(admin.Body.String(), "Updated company") {
 		t.Fatalf("admin missing professional report: %s", admin.Body)
 	}

@@ -137,7 +137,7 @@ func (a *workspaceHTTP) sendProfessionalPilotMail(ctx context.Context, send Prof
 
 func (a *workspaceHTTP) professionalPilotMessage(item professionalPilotMailItem) (address, subject, body, html string) {
 	workspace := a.origin + "/#professional"
-	admin := a.origin + "/admin#professional-pilot-requests"
+	admin := a.origin + "/admin/requests"
 	// Plain-text business name only, never a user-controlled subject or header.
 	name := strings.Join(strings.Fields(item.name), " ")
 	address = item.address

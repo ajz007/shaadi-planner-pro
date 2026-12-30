@@ -27,7 +27,7 @@ import './professional-workspace.css'
 import { Icon } from './Icons'
 
 type View = 'my-work' | 'dashboard' | 'projects' | 'vendors' | 'templates' | 'clients' | 'team' | 'brand'
-type Session = { accountId?: string; configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
+type Session = { admin?: boolean; accountId?: string; configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
 type Organization = { id: string; name: string; role: 'owner' | 'staff'; phone?: string; late?: number; new?: number }
 type Invitation = TeamInvitation
 type Staff = { accountId: string; name: string; phone?: string }
@@ -214,7 +214,10 @@ function AgencyWorkspace({ session }: { session?: Session }) {
         <h1>Your agency</h1>
         {session?.name && <p className="professional-account">Signed in as {session.name}</p>}
       </div>
-      {!preview && <a className="focus-secondary" href="#workspace"><Icon name="back" />My weddings</a>}
+      {!preview && <div className="focus-actions">
+        {session?.admin && <a className="focus-secondary" href="/admin"><Icon name="table" />Admin</a>}
+        <a className="focus-secondary" href="#workspace"><Icon name="back" />My weddings</a>
+      </div>}
     </header>
     <ErrorNotice onRetry={() => setRevision(n => n + 1)}>{loadError}</ErrorNotice>
     <ErrorNotice>{error}</ErrorNotice>

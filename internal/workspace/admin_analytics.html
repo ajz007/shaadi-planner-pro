@@ -3,55 +3,184 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin Analytics | Shaadi Planner Pro</title>
+  <title>{{.Title}} | Admin | Shaadi Planner Pro</title>
   <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #241b31; background: #f7f5fa; }
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #30202a; background: #fdf7f2; }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    main { max-width: 72rem; margin: auto; padding: clamp(1rem, 4vw, 3.5rem); }
-    h1 { margin: .3rem 0 .45rem; font-size: clamp(1.9rem, 4vw, 2.8rem); letter-spacing: -.04em; }
-    h2 { margin: 0 0 .8rem; font-size: 1.15rem; }
+    main { max-width: 76rem; margin: auto; padding: clamp(1rem, 3vw, 2.5rem); }
+    h1 { margin: .2rem 0 .3rem; font: 400 clamp(1.7rem, 4vw, 2.4rem) Georgia, serif; overflow-wrap: anywhere; }
+    h2 { margin: 0 0 .6rem; font-size: 1.15rem; }
     p { margin: 0; }
-    a { color: #63369e; text-underline-offset: .18em; }
-    a:focus-visible, [tabindex]:focus-visible { outline: 2px solid #7044a1; outline-offset: 3px; }
+    a { color: #762747; text-underline-offset: .18em; }
+    :is(a, button, input, select, [tabindex]):focus-visible { outline: 2px solid #762747; outline-offset: 3px; }
     header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
     header > a, .period, .note { font-size: .875rem; }
-    .period, .note, dt, .brand { color: #554861; }
+    .period, .note, dt, .brand { color: #6b515b; }
     .brand { font-weight: 700; font-size: .9rem; }
-    nav { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1.25rem; }
-    nav a { padding: .5rem .8rem; border-radius: .55rem; border: 1px solid #d9cfe3; background: #fff; text-decoration: none; }
-    nav a[aria-current] { background: #eee2fb; border-color: #aa8bc8; font-weight: 700; }
-    dl { margin: 1rem 0 .7rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: .75rem; }
-    dl div, section { background: #fff; border: 1px solid #e4ddeb; border-radius: .8rem; padding: 1rem; }
+    nav { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: 1rem; }
+    nav a, .button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .4rem .85rem; border-radius: .55rem; border: 1px solid #d9bcc6; background: #fffdfa; text-decoration: none; font: inherit; font-weight: 600; color: #762747; cursor: pointer; }
+    nav a[aria-current] { background: #762747; border-color: #762747; color: #fff; }
+    dl { margin: .8rem 0 .7rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 45%), 1fr)); gap: .75rem; }
+    dl div, section { background: #fffdfa; border: 1px solid #eddfd6; border-radius: .8rem; padding: 1rem; }
     dt { font-size: .85rem; }
-    dd { margin: .4rem 0 0; font-size: 1.45rem; font-weight: 720; font-variant-numeric: tabular-nums; }
-    .note { line-height: 1.55; }
-    section { margin-top: 1.3rem; }
+    dd { margin: .3rem 0 0; font-size: 1.6rem; font-weight: 650; overflow-wrap: anywhere; }
+    dd small { display: block; font-size: .8rem; font-weight: 400; color: #6b515b; }
+    dl.facts { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
+    dl.facts dd { font-size: 1rem; font-weight: 500; }
+    .note { line-height: 1.55; overflow-wrap: anywhere; }
+    section, .pair { margin-top: 1.3rem; }
+    .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 1.3rem; }
+    .pair section { margin: 0; }
+    .todo { list-style: none; margin: 0; padding: 0; }
+    .todo a { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-top: 1px solid #eddfd6; }
+    .todo li:first-child a { border-top: 0; }
+    .bars { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; gap: .75rem; }
+    .bars li > span { display: flex; justify-content: space-between; gap: 1rem; font-size: .9rem; margin-bottom: .25rem; }
+    .bars i { display: block; height: .6rem; border-radius: 0 4px 4px 0; background: #f3e4dc; overflow: hidden; }
+    .bars b { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #9a3a5f; }
+    .filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: .8rem 0; }
+    .filters label { display: grid; gap: .25rem; font-size: .85rem; flex: 1 1 11rem; }
+    .filters :is(input, select) { font: inherit; font-size: 1rem; min-height: 2.75rem; padding: .4rem .6rem; border: 1px solid #c3a4b0; border-radius: .5rem; background: #fff; color: inherit; width: 100%; }
+    .tag { display: inline-block; padding: .1rem .5rem; border-radius: 1rem; background: #fbeee7; color: #762747; font-size: .8rem; font-weight: 600; }
     .scroll { overflow: auto; }
     .limited-height { max-height: 27rem; }
     table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .875rem; }
-    th, td { padding: .65rem .75rem; text-align: right; white-space: nowrap; border-bottom: 1px solid #ede8f2; font-variant-numeric: tabular-nums; }
+    th, td { padding: .65rem .75rem; text-align: right; white-space: nowrap; border-bottom: 1px solid #f1e6de; font-variant-numeric: tabular-nums; }
     th:first-child, .text { text-align: left; }
-    tbody th { font-weight: 550; }
+    tbody th { font-weight: 600; }
+    .agencies :is(th, td) { white-space: normal; vertical-align: top; }
+    .agencies .text { overflow-wrap: anywhere; }
     .pilot-actions { display:flex; flex-wrap:wrap; gap:.4rem; min-width:13rem; }
-    .pilot-actions button { font:inherit; font-weight:650; padding:.45rem .65rem; border:1px solid #c3b1d2; background:#f6f0fb; color:#49375a; border-radius:.4rem; cursor:pointer; white-space:normal; }
+    .pilot-actions button { font:inherit; font-weight:650; padding:.45rem .65rem; border:1px solid #d9bcc6; background:#fbeee7; color:#762747; border-radius:.4rem; cursor:pointer; white-space:normal; }
     .pilot-actions button:is([value=approved],[value=free-wedding]) { background:#e3f0e5; border-color:#a8c6ae; color:#225132; }
     .pilot-actions button[value=rejected] { background:#fff3f0; border-color:#d0aaa3; color:#8a3327; }
     .pilot-history,.pilot-email-state { min-width:12rem; max-width:22rem; white-space:normal; line-height:1.45; text-align:left; overflow-wrap:anywhere; }
     .pilot-message { background:#edf4ea; padding:.7rem; border-radius:.4rem; margin:.6rem 0; }
-    thead th { color: #49375a; background: #f4eff8; position: sticky; top: 0; }
+    thead th { color: #6b515b; background: #fbeee7; position: sticky; top: 0; }
+    /* On a phone each agency, team member or wedding is a card, with its column names beside the values. */
+    @media (max-width: 740px) {
+      .cards, .cards tbody, .cards tr, .cards th, .cards td { display: block; }
+      .cards thead { display: none; }
+      .cards tr { border: 1px solid #eddfd6; border-radius: .7rem; padding: .6rem .8rem; margin-bottom: .7rem; }
+      .cards :is(th, td) { border: 0; padding: .25rem 0; text-align: left; white-space: normal; }
+      .cards th { font-size: 1.05rem; }
+      .cards td { display: flex; justify-content: space-between; gap: 1rem; }
+      .cards td::before { content: attr(data-label); color: #6b515b; flex: none; }
+      .requests { max-height: none; }
+      .cards .pilot-history, .cards .pilot-email-state { max-width: none; }
+      .cards td > span { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+    }
   </style>
 </head>
 <body>
   <main>
     <header>
       <div>
-        <p class="brand">Shaadi Planner Pro</p>
-        <h1>Admin analytics</h1>
-        <p class="period">India time</p>
+        <p class="brand">Shaadi Planner Pro · Admin</p>
+        <h1>{{.Title}}</h1>
+        <p class="period">Only you can open these pages. Times are India time.</p>
       </div>
-      <div><a href="/#workspace">Open planner</a>{{if .Professional}}<p><a href="#professional-pilot-requests">Professional pilot requests</a></p>{{end}}</div>
+      <a class="button" href="/#workspace">Back to the app</a>
     </header>
+    <nav aria-label="Admin pages">
+      <a href="/admin" {{if eq .Page "overview"}}aria-current="page"{{end}}>Overview</a>
+      <a href="/admin/agencies" {{if or (eq .Page "agencies") (eq .Page "agency")}}aria-current="page"{{end}}>Agencies</a>
+      {{if .HasRequests}}<a href="/admin/requests" {{if eq .Page "requests"}}aria-current="page"{{end}}>Requests</a>{{end}}
+      <a href="/admin/activity" {{if eq .Page "activity"}}aria-current="page"{{end}}>Visits &amp; sales</a>
+      <a href="/admin/accounts" {{if eq .Page "accounts"}}aria-current="page"{{end}}>All accounts</a>
+    </nav>
+    {{with .Overview}}
+    <section aria-labelledby="professional-pilot-requests">
+      <h2 id="professional-pilot-requests">Needs your attention</h2>
+      <ul class="todo">
+        {{if .Waiting}}<li><a href="/admin/requests">Requests waiting for approval <strong>{{.Waiting}}</strong></a></li>{{end}}
+        {{if .NotSetUp}}<li><a href="/admin/requests">Approved, but no agency created yet <strong>{{.NotSetUp}}</strong></a></li>{{end}}
+        {{if .NoWedding}}<li><a href="/admin/agencies?show=no-wedding">Agencies with no wedding yet <strong>{{.NoWedding}}</strong></a></li>{{end}}
+        {{if .NoGuests}}<li><a href="/admin/agencies?show=no-guests">Agencies with a wedding but no guests <strong>{{.NoGuests}}</strong></a></li>{{end}}
+        {{if .Quiet}}<li><a href="/admin/agencies?show=quiet">Agencies nobody has opened for 14 days or more <strong>{{.Quiet}}</strong></a></li>{{end}}
+      </ul>
+      {{if not (or .Waiting .NotSetUp .NoWedding .NoGuests .Quiet)}}<p class="note">Nothing right now.</p>{{end}}
+    </section>
+    <h2 style="margin-top:1.3rem">Wedding planners</h2>
+    <dl>
+      <div><dt>Agencies</dt><dd>{{.Agencies}}<small>{{.NewAgencies}} new in 7 days</small></dd></div>
+      <div><dt>People using them</dt><dd>{{.Users}}<small>{{.Owners}} owners, {{.Staff}} staff places</small></dd></div>
+      <div><dt>Weddings</dt><dd>{{.Weddings}}<small>{{.NewWeddings}} new in 7 days</small></dd></div>
+      <div><dt>Still to come</dt><dd>{{.Upcoming}}<small>wedding date today or later</small></dd></div>
+      <div><dt>Guests</dt><dd>{{.Guests}}<small>about {{.GuestsPerWedding}} a wedding</small></dd></div>
+    </dl>
+    <p class="note">Refunded and deleted weddings are not counted. Your own agencies are included.</p>
+    <div class="pair">
+      <section aria-labelledby="journey">
+        <h2 id="journey">How far planners get</h2>
+        <p class="note">Everyone who asked for access or has an agency.</p>
+        <ul class="bars">{{range .Journey}}<li><span>{{.Label}} <strong>{{.Count}}</strong></span><i aria-hidden="true"><b style="width:{{.Percent}}%"></b></i></li>{{end}}</ul>
+      </section>
+      <section aria-labelledby="features">
+        <h2 id="features">What planners use</h2>
+        <p class="note">How many of the {{.Weddings}} agency weddings have each part filled in.</p>
+        <ul class="bars">{{range .Features}}<li><span>{{.Label}} <strong>{{.Count}}</strong></span><i aria-hidden="true"><b style="width:{{.Percent}}%"></b></i></li>{{end}}</ul>
+      </section>
+    </div>
+    <section aria-labelledby="latest">
+      <h2 id="latest">Newest agencies</h2>
+      {{if .Latest}}{{template "agencies" .Latest}}<p style="margin-top:.8rem"><a href="/admin/agencies">See all {{.Agencies}}</a></p>
+      {{else}}<p class="note">No agencies yet.</p>{{end}}
+    </section>
+    <h2 style="margin-top:1.3rem">Families</h2>
+    <dl>
+      <div><dt>Full wedding planners</dt><dd>{{.FamilyWeddings}}</dd></div>
+      <div><dt>Invitation only</dt><dd>{{.Invitations}}</dd></div>
+      <div><dt>Guests</dt><dd>{{.FamilyGuests}}</dd></div>
+      <div><dt>Google accounts</dt><dd>{{.Accounts}}<small>families and planners</small></dd></div>
+    </dl>
+    {{end}}
+    {{with .List}}
+    <section aria-label="Agencies">
+      <form method="get" action="/admin/agencies" class="filters">
+        <label>Search <input type="search" name="q" value="{{.Search}}" placeholder="Name, email or phone"></label>
+        <label>Show <select name="show">{{range .ShowOptions}}<option value="{{.Value}}"{{if eq .Value $.List.Show}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+        <label>Order <select name="sort">{{range .Sorted}}<option value="{{.Value}}"{{if eq .Value $.List.Sort}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+        <button class="button" type="submit">Apply</button>
+      </form>
+      <p class="note" style="margin-bottom:.8rem">Showing {{len .Agencies}} of {{.Total}}. Last seen is the last day someone opened the agency page.</p>
+      {{if .Agencies}}{{template "agencies" .Agencies}}{{else}}<p>No agencies match.{{if .Total}} <a href="/admin/agencies">Show all</a>{{end}}</p>{{end}}
+    </section>
+    {{end}}
+    {{with .Agency}}
+    <p style="margin-top:1rem"><a href="/admin/agencies">← All agencies</a></p>
+    <dl class="facts">
+      <div><dt>Owner</dt><dd>{{.Owner}}{{if .Yours}} <span class="tag">You</span>{{end}}</dd></div>
+      <div><dt>Email</dt><dd>{{if .Email}}{{emailLink .Email}}{{else}}Not known{{end}}</dd></div>
+      <div><dt>Phone</dt><dd>{{if .Phone}}{{phone .Phone}}{{else}}Not given{{end}}</dd></div>
+      <div><dt>Joined</dt><dd>{{.Created}}</dd></div>
+      <div><dt>Last seen</dt><dd>{{or .Seen "Not yet"}}{{with .Quiet}} <span class="tag">{{.}}</span>{{end}}</dd></div>
+      <div><dt>Came from</dt><dd>{{or .Source "Not known"}}</dd></div>
+    </dl>
+    <dl>
+      <div><dt>Weddings</dt><dd>{{.Weddings}}<small>{{.Upcoming}} still to come</small></dd></div>
+      <div><dt>Guests</dt><dd>{{.Guests}}</dd></div>
+      <div><dt>Staff</dt><dd>{{.Staff}}<small>{{.Invited}} invited, not joined</small></dd></div>
+      <div><dt>Wedding credits left</dt><dd>{{.CreditsLeft}}<small>{{.Bought}} bought</small></dd></div>
+    </dl>
+    <section aria-labelledby="projects">
+      <h2 id="projects">Weddings</h2>
+      {{if .Projects}}<p class="note" style="margin-bottom:.8rem">Client names are left out because they belong to the agency.</p>
+      <div class="scroll"><table class="cards" aria-labelledby="projects">
+        <thead><tr><th scope="col">Wedding date</th><th scope="col">Added</th><th scope="col">Guests</th><th scope="col">Functions</th><th scope="col">Tasks</th><th scope="col">Vendors</th><th scope="col">Rooms</th><th scope="col">Pickups</th><th scope="col">RSVP links</th><th scope="col">Client page</th></tr></thead>
+        <tbody>{{range .Projects}}<tr><th scope="row">{{.Date}}</th><td data-label="Added">{{.Created}}</td><td data-label="Guests">{{.Guests}}</td><td data-label="Functions">{{.Functions}}</td><td data-label="Tasks">{{.Tasks}}</td><td data-label="Vendors">{{.Vendors}}</td><td data-label="Rooms">{{.Rooms}}</td><td data-label="Pickups">{{.Pickups}}</td><td data-label="RSVP links">{{.RSVPLinks}}</td><td data-label="Client page">{{if .ClientPage}}Shared{{else}}No{{end}}</td></tr>{{end}}</tbody>
+      </table></div>{{else}}<p class="note">No weddings yet.</p>{{end}}
+    </section>
+    <section aria-labelledby="team">
+      <h2 id="team">Staff</h2>
+      {{if .Team}}<div class="scroll"><table class="cards" aria-labelledby="team">
+        <thead><tr><th scope="col">Name</th><th scope="col" class="text">Email</th><th scope="col" class="text">Phone</th><th scope="col">Joined</th><th scope="col">Last sign-in</th></tr></thead>
+        <tbody>{{range .Team}}<tr><th scope="row">{{.Name}}</th><td class="text" data-label="Email"><span>{{if .Email}}{{emailLink .Email}}{{else}}–{{end}}</span></td><td class="text" data-label="Phone"><span>{{if .Phone}}{{phone .Phone}}{{else}}–{{end}}</span></td><td data-label="Joined">{{.Joined}}</td><td data-label="Last sign-in">{{or .LastSignin "–"}}</td></tr>{{end}}</tbody>
+      </table></div>{{else}}<p class="note">No staff have joined.</p>{{end}}
+    </section>
+    {{end}}
+    {{if eq .Page "activity"}}
     <div style="margin-top:1.3rem">
       <h2 id="today">Today so far</h2>
       {{with .Today}}<dl>
@@ -69,9 +198,9 @@
     <h2 style="margin-top:1.3rem">This period · {{.Range}} days</h2>
     <p class="period">{{.Period}}</p>
     <nav aria-label="Reporting period">
-      <a href="/admin?days=7" {{if eq .Range "7"}}aria-current="page"{{end}}>7 days</a>
-      <a href="/admin?days=30" {{if eq .Range "30"}}aria-current="page"{{end}}>30 days</a>
-      <a href="/admin?days=90" {{if eq .Range "90"}}aria-current="page"{{end}}>90 days</a>
+      <a href="/admin/activity?days=7" {{if eq .Range "7"}}aria-current="page"{{end}}>7 days</a>
+      <a href="/admin/activity?days=30" {{if eq .Range "30"}}aria-current="page"{{end}}>30 days</a>
+      <a href="/admin/activity?days=90" {{if eq .Range "90"}}aria-current="page"{{end}}>90 days</a>
     </nav>
     <dl>
       <div><dt>Invitations page visits</dt><dd>{{.Total.Views}}</dd></div>
@@ -172,19 +301,25 @@
         <tbody>{{range .Campaigns}}<tr><th scope="row">{{if .Source}}{{.Source}}{{if .Medium}} / {{.Medium}}{{end}}{{if .Campaign}} / {{.Campaign}}{{end}}{{else}}Unattributed{{end}}</th><td>{{.Visitors}}</td><td>{{.NoRequest}}</td><td>{{.Pending}}</td><td>{{.ApprovedNoOrg}}</td><td>{{.TeamOnly}}</td><td>{{.OrganizationNoProject}}</td><td>{{.ProjectNoGuests}}</td><td>{{.WithGuests}}</td><td>{{.Repeat}}</td><td>{{.Paid}}</td></tr>{{end}}</tbody></table>
       </div><p class="note">Top 50 campaign groups by visitor count; repeat projects and purchases are overlapping milestones, not extra funnel stages. Campaign labels are self-reported and do not prove an ad generated a sale.</p>
       {{else}}<p class="note">No first observed professional visitors in this period.</p>{{end}}
-      <h3 id="professional-pilot-requests">Professional pilot requests · pending first (up to 100)</h3>
+    </section>
+    {{end}}
+    {{end}}
+    {{if eq .Page "requests"}}
+    {{with .Professional}}<section aria-labelledby="professional-pilot-requests">
+      <h2 id="professional-pilot-requests">Professional pilot requests</h2>
+      <p class="note">Waiting requests first, up to 100.</p>
       {{if .ReviewMessage}}<p class="pilot-message" role="status">{{.ReviewMessage}}</p>{{end}}
       <p class="note">Review business requests here. Approval allows the verified Google account to create its organization; it doesn’t change existing wedding access. {{if .CreditsEnabled}}Each planner gets one free wedding, added when they create their first organization. If a planner created theirs before this was automatic, they can add it from their agency page, or you can tap “Give a free wedding”. It can’t be taken back here.{{else}}To give planners a free wedding, set SHAADI_PROFESSIONAL_CREDITS=1.{{end}} Existing allowlisted accounts keep their current access. A rejected request may be reconsidered, but an approval cannot be revoked here.</p>
       {{if .MailEnabled}}{{if .MailWorker}}<p class="note">Email notifications enabled. Delivery is queued, not immediate.</p>{{else}}<p class="note">Email notifications configured, but the mailer is unavailable. Queued requests remain saved.</p>{{end}}{{else}}<p class="note">Email notifications disabled. Enable SHAADI_PROFESSIONAL_PILOT_EMAIL_NOTIFICATIONS to send pilot emails with the existing SES mailer.</p>{{end}}
       {{if .Applications}}
-      <div class="scroll limited-height" role="region" aria-label="Pilot requests" tabindex="0">
-        <table>
+      <div class="scroll limited-height requests" role="region" aria-label="Pilot requests" tabindex="0">
+        <table class="cards">
           <thead><tr><th scope="col">Business</th><th scope="col" class="text">Verified email</th><th scope="col" class="text">Phone</th><th scope="col">Weddings/year</th><th scope="col">Submitted</th><th scope="col">Updated</th><th scope="col">Access</th><th scope="col" class="text">Decision history</th><th scope="col" class="text">Email delivery</th><th scope="col" class="text">Review actions</th></tr></thead>
           <tbody>{{range .Applications}}
-            <tr><th scope="row">{{.BusinessName}}</th><td class="text">{{if .Email}}{{emailOff .Email}}{{end}}</td><td class="text">{{.Phone}}</td><td>{{.Volume}}</td><td>{{.Submitted}}</td><td>{{.Updated}}</td>
-              <td>{{if .HasOrganization}}Organization created{{else if .Approved}}{{if .Allowlisted}}Approved via allowlist{{else}}Approved · awaiting setup{{end}}{{else if eq .Status "rejected"}}Rejected{{else}}Pending review{{end}}{{if .FreeCredits}}<br>Free weddings: {{.FreeCredits}} given, {{.FreeCreditsUsed}} used{{end}}</td>
-              <td class="pilot-history">{{if .ReviewHistory}}{{.ReviewHistory}}{{else}}No recorded decision{{end}}</td>
-              <td class="pilot-email-state">Admin notice: {{.AdminNotice}}<br>Applicant confirmation: {{.ApplicantReceipt}}<br>Approval: {{.ApprovedMail}}<br>Rejection: {{.RejectedMail}}</td>
+            <tr><th scope="row">{{.BusinessName}}</th><td class="text" data-label="Email">{{if .Email}}{{emailOff .Email}}{{end}}</td><td class="text" data-label="Phone"><span>{{if .Phone}}{{phone .Phone}}{{else}}Not given{{end}}</span></td><td data-label="Weddings/year">{{.Volume}}</td><td data-label="Submitted">{{.Submitted}}</td><td data-label="Updated">{{.Updated}}</td>
+              <td data-label="Access"><span>{{if .HasOrganization}}Organization created{{else if .Approved}}{{if .Allowlisted}}Approved via allowlist{{else}}Approved · awaiting setup{{end}}{{else if eq .Status "rejected"}}Rejected{{else}}Pending review{{end}}{{if .FreeCredits}}<br>Free weddings: {{.FreeCredits}} given, {{.FreeCreditsUsed}} used{{end}}</span></td>
+              <td class="pilot-history" data-label="History"><span>{{if .ReviewHistory}}{{.ReviewHistory}}{{else}}No recorded decision{{end}}</span></td>
+              <td class="pilot-email-state" data-label="Emails"><span>Admin notice: {{.AdminNotice}}<br>Applicant confirmation: {{.ApplicantReceipt}}<br>Approval: {{.ApprovedMail}}<br>Rejection: {{.RejectedMail}}</span></td>
               <td class="text">{{if and $.Professional.ReviewEnabled .Email}}
                 <form method="post" action="/admin/professional-pilot/{{.AccountID}}" class="pilot-actions">
                   <input type="hidden" name="version" value="{{.Version}}">
@@ -200,8 +335,9 @@
       </div>
       <p class="note">Applicants gave permission to contact them about the pilot. Missing emails for older applications can be queued deliberately. SES acceptance means sent to the mail service, not guaranteed inbox placement. An uncertain delivery may have been sent, so it is not automatically retried; follow up manually if necessary.</p>
       {{else}}<p class="note">No in-app pilot requests submitted yet.</p>{{end}}
-    </section>
+    </section>{{end}}
     {{end}}
+    {{if eq .Page "accounts"}}
     <section aria-labelledby="accounts">
       <h2 id="accounts">Google accounts</h2>
       <p class="note">All registered Google accounts, newest first, across all dates. Sign-ins and days active count from when per-account history started; older accounts show a dash until they sign in again. Owners and co-organizers count as managers. Planner weddings are full planners; invitations are invitation-only weddings, paid or not, and unpaid ones are removed after 60 days.</p>
@@ -216,6 +352,14 @@
       </div>
       {{else}}<p class="note">No Google accounts yet.</p>{{end}}
     </section>
+    {{end}}
   </main>
 </body>
 </html>
+{{define "agencies"}}<div class="scroll"><table class="cards agencies">
+        <thead><tr><th scope="col">Agency</th><th scope="col" class="text">Contact</th><th scope="col">Weddings</th><th scope="col">Guests</th><th scope="col">Staff</th><th scope="col">Joined</th><th scope="col">Last seen</th><th scope="col" class="text">Status</th></tr></thead>
+        <tbody>{{range .}}<tr><th scope="row"><a href="/admin/agencies/{{.ID}}">{{.Name}}</a>{{if .Yours}} <span class="tag">You</span>{{end}}</th>
+          <td class="text" data-label="Contact"><span>{{.Owner}}{{if .Email}}<br>{{emailLink .Email}}{{end}}<br>{{if .Phone}}{{phone .Phone}}{{else}}No phone given{{end}}</span></td>
+          <td data-label="Weddings">{{.Weddings}}</td><td data-label="Guests">{{.Guests}}</td><td data-label="Staff">{{.Staff}}</td><td data-label="Joined">{{.Created}}</td><td data-label="Last seen">{{or .Seen "Not yet"}}</td>
+          <td class="text" data-label="Status"><span>{{.Stage}}{{with .Quiet}}<br><span class="tag">{{.}}</span>{{end}}</span></td></tr>{{end}}</tbody>
+      </table></div>{{end}}
