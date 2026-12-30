@@ -5,7 +5,7 @@ import '@fontsource/mukta/600.css'
 import '@fontsource/mukta/700.css'
 import { ProfessionalPublicCTA, measureProfessional, rupees, supportEmail, useProfessionalOffer, useProfessionalPublic } from './ProfessionalPublicActions'
 import { SiteNav } from './SiteNav'
-import { PlannerVideoLink } from './PlannerVideoLink'
+import { PlannerVideoLink, plannerGuide } from './PlannerVideoLink'
 import { WhatsAppLink, whatsAppDisplay } from './WhatsAppLink'
 import dashboard from './planner-page/dashboard.webp'
 import guests from './planner-page/guests.webp'
@@ -92,6 +92,7 @@ export function ProfessionalPlannerLanding() {
           <li><strong>We check your request.</strong> We open each account ourselves, then contact you.</li>
           <li><strong>Add your first client wedding, free.</strong> Bring in the guest list and invite your team.</li>
         </ol>
+        <p><a href={plannerGuide}>See every step, with videos</a></p>
       </div>
       <div className="professional-status">
         <h3>What it costs</h3>

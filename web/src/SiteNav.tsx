@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { PlannerExploreLink } from './PlannerExploreLink'
+import { plannerGuide } from './PlannerVideoLink'
 import './public.css'
 
 type Account = { href: string; label: string; signedIn: boolean }
@@ -37,6 +38,7 @@ export function SiteNav({ shop = false, plannerDemoHref, planner = false }: { sh
     <div>
       <a href="/for-wedding-planners/demo">Demo</a>
       <a className="site-nav-optional" href="/for-wedding-planners/pricing">Prices</a>
+      <a className="site-nav-wide" href={plannerGuide}>How to start</a>
       <a className="site-account" href="/#professional">{link.signedIn ? 'Your agency' : 'Sign in'}</a>
     </div>
   </nav>

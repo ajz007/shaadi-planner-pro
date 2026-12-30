@@ -24,8 +24,8 @@ type professionalApprovedStep struct{ Title, Detail string }
 // kit is their private Excel download, left out of the email when empty.
 func professionalApprovedMessage(origin, name, email string, freeWedding bool, kit string) (subject, text, html string, err error) {
 	page := struct {
-		Subject, Preview, Name, Free, Workspace, Kit, Video, Contact string
-		Steps                                                        []professionalApprovedStep
+		Subject, Preview, Name, Free, Workspace, Kit, Video, Guide, Contact string
+		Steps                                                               []professionalApprovedStep
 	}{
 		Subject:   "You’re approved: set up your agency on Shaadi Planner Pro",
 		Preview:   "Sign in, create your organization and add your first client wedding.",
@@ -33,6 +33,7 @@ func professionalApprovedMessage(origin, name, email string, freeWedding bool, k
 		Workspace: origin + "/#professional",
 		Kit:       kit,
 		Video:     plannerVideoURL,
+		Guide:     origin + "/for-wedding-planners/getting-started",
 		Contact:   origin + "/contact",
 		Steps: []professionalApprovedStep{
 			{"Sign in with Google", "Use the account you applied with: " + email},
@@ -57,7 +58,7 @@ func professionalApprovedMessage(origin, name, email string, freeWedding bool, k
 	if page.Kit != "" {
 		fmt.Fprintf(&plain, "\nYour free Excel planner\nThe All-in-One pack: planning workbooks, vendor and message templates, and the Sangeet Host Kit, as Excel, Word and PDF files in one ZIP file. This link is private to you:\n%s\n", page.Kit)
 	}
-	fmt.Fprintf(&plain, "\nWatch how it works (a short video):\n%s\n\nNeed help getting started? Contact us:\n%s\n\nShaadi Planner Pro\n", page.Video, page.Contact)
+	fmt.Fprintf(&plain, "\nWatch how it works (a short video):\n%s\n\nStep-by-step guide:\n%s\n\nNeed help getting started? Contact us:\n%s\n\nShaadi Planner Pro\n", page.Video, page.Guide, page.Contact)
 	err = professionalApprovedPage.Execute(&rich, page)
 	return page.Subject, plain.String(), rich.String(), err
 }
