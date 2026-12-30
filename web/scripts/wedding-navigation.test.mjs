@@ -492,6 +492,28 @@ try {
     await hotelForm.getByRole('button', { name: 'Save hotel' }).click()
     await hotelForm.waitFor({ state: 'detached' })
     assert.equal((await roomsNow()).filter(room => room.hotelId).length, 5)
+    // Filling rooms shows what would change first. A plan made before someone else moved a guest is refused, then made again.
+    await planner.getByRole('button', { name: 'Fill rooms automatically' }).click()
+    const filling = planner.locator('.room-fill'), saveFill = filling.getByRole('button', { name: 'Save these rooms' })
+    await filling.getByText(/guests? gets? a room/).first().waitFor()
+    await filling.getByLabel(/Use the other side/).check()
+    await filling.locator('.room-fill-list li').first().waitFor()
+    const unbooked = (await roomsNow()).find(room => !room.hotelId && room.guests.length), target = (await roomsNow()).find(room => room.hotelId && !room.guests.length)
+    await api(page, '/api/workspace/weddings/' + id + '/rooms/move', { guest: unbooked.guests[0], room: target.id, beds: 2 })
+    await saveFill.click()
+    await planner.getByText('Some guests were moved since this plan was made').waitFor()
+    problems.splice(0, problems.length, ...problems.filter(problem => !/409/.test(problem)))
+    for (const wide of [1366, 390, 360]) {
+      await page.setViewportSize({ width: wide, height })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': filling rooms runs off the page at ' + wide)
+    }
+    await page.setViewportSize({ width, height })
+    await filling.locator('.room-fill-list li').first().waitFor()
+    const housed = (await roomsNow()).filter(room => room.hotelId).flatMap(room => room.guests).length
+    await saveFill.click()
+    await planner.getByText(/Rooms saved\. \d+ guests? ha/).waitFor()
+    assert.equal(await filling.count(), 0)
+    assert.ok((await roomsNow()).filter(room => room.hotelId).flatMap(room => room.guests).length > housed)
     for (const wide of [1366, 390, 360]) {
       await page.setViewportSize({ width: wide, height })
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': the rooms run off the page at ' + wide)

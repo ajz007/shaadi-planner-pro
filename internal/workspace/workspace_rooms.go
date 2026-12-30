@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/ajz007/shaadi-planner-pro/internal/httpx"
@@ -302,6 +303,22 @@ func (s *workspaceStore) clearRoom(ctx context.Context, wedding, actor, room str
 	if err := lockOrganizedWedding(ctx, tx, wedding, actor); err != nil {
 		return err
 	}
+	plain, err := plainRoomLabel(ctx, tx, wedding, room)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1 AND room_id = $2", wedding, room); err != nil {
+		return err
+	}
+	if err := plain(); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// plainRoomLabel looks at a room before its guests leave. The function it
+// returns gives the room a plain name if it was named for them.
+func plainRoomLabel(ctx context.Context, tx *sql.Tx, wedding, room string) (func() error, error) {
 	var label, hotel string
 	var beds int
 	var named bool
@@ -312,14 +329,15 @@ func (s *workspaceStore) clearRoom(ctx context.Context, wedding, actor, room str
 			AND regexp_replace(lower(r.label), '( family)?( [0-9]+)?$', '') IN
 				(regexp_replace(lower(btrim(g.household)), ' family$', ''), lower(btrim(g.name))))
 		FROM wedding_rooms r WHERE r.wedding_id = $1 AND r.id = $2`, wedding, room).Scan(&label, &beds, &hotel, &named); errors.Is(err, sql.ErrNoRows) {
-		return errWorkspaceNotFound
+		return nil, errWorkspaceNotFound
 	} else if err != nil {
-		return err
+		return nil, err
 	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1 AND room_id = $2", wedding, room); err != nil {
-		return err
-	}
-	if named {
+	return func() error {
+		if !named {
+			return nil
+		}
+		var err error
 		if hotel != "" {
 			label, err = nextRoomLabel(ctx, tx, wedding, hotel, beds)
 		} else {
@@ -329,11 +347,131 @@ func (s *workspaceStore) clearRoom(ctx context.Context, wedding, actor, room str
 		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE wedding_rooms SET label = $3 WHERE wedding_id = $1 AND id = $2", wedding, room, label); err != nil {
+		_, err = tx.ExecContext(ctx, "UPDATE wedding_rooms SET label = $3 WHERE wedding_id = $1 AND id = $2", wedding, room, label)
+		return err
+	}, nil
+}
+
+type roomChange struct {
+	ID string
+	// Was is who the browser saw in the room, and Guests who is to be in it.
+	Was, Guests []string
+}
+
+// changeRooms saves a plan made in the browser: who is in each of these rooms.
+// It is refused with errRoomGuestsChanged when anyone in them, or anyone to
+// place, was moved since. A room planned outside any hotel goes once empty.
+func (s *workspaceStore) changeRooms(ctx context.Context, wedding, actor string, changes []roomChange) error {
+	if len(changes) == 0 || len(changes) > maxRooms {
+		return errWorkspaceInput
+	}
+	was, next := make(map[string]string), make(map[string]string)
+	for _, change := range changes {
+		if !workspaceUUID.MatchString(change.ID) {
+			return errWorkspaceInput
+		}
+		for _, list := range []struct {
+			guests []string
+			in     map[string]string
+		}{{change.Was, was}, {change.Guests, next}} {
+			for _, guest := range list.guests {
+				if _, twice := list.in[guest]; twice || !workspaceUUID.MatchString(guest) {
+					return errWorkspaceInput
+				}
+				list.in[guest] = change.ID
+			}
+		}
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := lockOrganizedWedding(ctx, tx, wedding, actor); err != nil {
+		return err
+	}
+	type place struct{ guest, room string }
+	places, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, place *place) error {
+		return rows.Scan(&place.guest, &place.room)
+	}, "SELECT guest_id, room_id FROM wedding_room_guests WHERE wedding_id = $1", wedding)
+	if err != nil {
+		return err
+	}
+	touched := make(map[string]bool)
+	for _, change := range changes {
+		if touched[change.ID] {
+			return errWorkspaceInput
+		}
+		touched[change.ID] = true
+	}
+	found := 0
+	for _, place := range places {
+		_, placing := next[place.guest]
+		if was[place.guest] == place.room {
+			found++
+		} else if placing || touched[place.room] || was[place.guest] != "" {
+			return errRoomGuestsChanged
+		}
+	}
+	if found != len(was) {
+		return errRoomGuestsChanged
+	}
+	// Rooms that keep none of their guests lose a name taken from them.
+	for _, change := range changes {
+		var here bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM wedding_rooms WHERE wedding_id = $1 AND id = $2)", wedding, change.ID).Scan(&here); err != nil {
+			return err
+		}
+		if !here {
+			return errRoomGuestsChanged
+		}
+		plain := func() error { return nil }
+		if !slices.ContainsFunc(change.Guests, func(guest string) bool { return was[guest] == change.ID }) {
+			if plain, err = plainRoomLabel(ctx, tx, wedding, change.ID); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1 AND room_id = $2", wedding, change.ID); err != nil {
+			return err
+		}
+		if err := plain(); err != nil {
 			return err
 		}
 	}
+	for _, change := range changes {
+		for _, guest := range change.Guests {
+			// A guest removed meanwhile, or of another wedding, fails the foreign key.
+			if _, err := tx.ExecContext(ctx, "INSERT INTO wedding_room_guests (wedding_id, guest_id, room_id) VALUES ($1, $2, $3)", wedding, guest, change.ID); err != nil {
+				return errRoomGuestsChanged
+			}
+		}
+		if len(change.Was) > 0 && len(change.Guests) == 0 {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2 AND hotel_id IS NULL", wedding, change.ID); err != nil {
+				return err
+			}
+		}
+	}
 	return tx.Commit()
+}
+
+// guestFunctionDates is when each guest's functions are, by the wedding's own
+// clock, leaving out those they declined. It stands in for missing dates of arrival.
+func (s *workspaceStore) guestFunctionDates(ctx context.Context, wedding string) (map[string][]string, error) {
+	type invited struct{ guest, date string }
+	list, err := queryWorkspace(ctx, s.db, func(rows *sql.Rows, row *invited) error {
+		return rows.Scan(&row.guest, &row.date)
+	}, `SELECT DISTINCT i.guest_id, (f.starts_at AT TIME ZONE w.time_zone)::date::text AS day
+		FROM wedding_rsvp_invitations i JOIN wedding_functions f ON f.wedding_id = i.wedding_id AND f.id = i.function_id
+		JOIN weddings w ON w.id = i.wedding_id
+		WHERE i.wedding_id = $1 AND i.status <> 'declined' ORDER BY i.guest_id, day`, wedding)
+	if err != nil {
+		return nil, err
+	}
+	dates := make(map[string][]string)
+	for _, row := range list {
+		dates[row.guest] = append(dates[row.guest], row.date)
+	}
+	return dates, nil
 }
 
 type guestProfile struct {
@@ -405,7 +543,12 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 			workspaceFailure(w, err)
 			return
 		}
-		httpx.Reply(w, http.StatusOK, map[string]any{"rooms": rooms, "hotels": hotels, "importable": importable})
+		functions, err := a.store.guestFunctionDates(ctx, wedding)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		httpx.Reply(w, http.StatusOK, map[string]any{"rooms": rooms, "hotels": hotels, "importable": importable, "functions": functions})
 		return
 	}
 	switch action := r.PathValue("action"); action {
@@ -434,6 +577,16 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 			return
 		}
 		httpx.Reply(w, http.StatusOK, map[string]string{"room": room})
+	case "fill":
+		var input struct{ Rooms []roomChange }
+		if !httpx.ReadJSON(w, r, &input) {
+			return
+		}
+		if err := a.store.changeRooms(ctx, wedding, actor, input.Rooms); err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	case "profiles":
 		var input struct{ Guests []guestProfile }
 		if !httpx.ReadJSON(w, r, &input) {

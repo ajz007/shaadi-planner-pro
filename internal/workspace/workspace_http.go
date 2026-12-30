@@ -377,6 +377,8 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 		httpx.Fail(w, http.StatusUnprocessableEntity, "Check the details and try again.")
 	case errors.Is(err, errRoomFull):
 		httpx.Fail(w, http.StatusConflict, "That room has just filled up. Choose another room.")
+	case errors.Is(err, errRoomGuestsChanged):
+		httpx.Fail(w, http.StatusConflict, "Some guests were moved since this plan was made, so nothing was saved. Look at the new plan and save again.")
 	case errors.Is(err, errHotelRoomsChanged):
 		httpx.Fail(w, http.StatusConflict, "This hotel's rooms have changed since you opened this form. Reload the page and try again.")
 	case errors.Is(err, errRoomsHaveGuests):

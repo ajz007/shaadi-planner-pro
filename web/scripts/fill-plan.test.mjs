@@ -1,0 +1,128 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { fillRooms, remedies } from '../src/fillPlan.ts'
+import { crowding, familyOf, guestStay, meet, nightsWithin, usualNights } from '../src/roomPlan.ts'
+
+const day = number => '2027-02-' + String(number).padStart(2, '0')
+const stay = (from, to) => ({ from: day(from), to: day(to) })
+const rules = { keepSides: true, borrow: false, reuse: true, extra: 0 }
+const guest = (id, more) => ({ id, name: id, household: '', side: 'Bride', rsvp: '', stayRequired: 'Yes', gender: 'male', child: false, ...more })
+const room = (id, beds, from, to, more) => ({ id, hotel: 'h', beds, for: '', nights: stay(from, to), keep: [], ...more })
+// People written as [id, from, to, more].
+function wedding(...people) {
+  return [people.map(([id, , , more]) => guest(id, more)), new Map(people.map(([id, from, to]) => [id, stay(from, to)]))]
+}
+const where = (fill, id) => [...fill.rooms].find(([, guests]) => guests.includes(id))?.[0]
+
+test('a room is used again on the nights after its first guests leave', () => {
+  const people = wedding(['a', 12, 14, { gender: 'female' }], ['b', 14, 16])
+  const fill = fillRooms(...people, [room('one', 2, 12, 16)], rules)
+  assert.deepEqual([where(fill, 'a'), where(fill, 'b')], ['one', 'one'])
+  const kept = fillRooms(...people, [room('one', 2, 12, 16)], { ...rules, reuse: false })
+  assert.equal(kept.missed.length, 1)
+  assert.deepEqual(remedies(...people, [room('one', 2, 12, 16)], { ...rules, reuse: false }, kept).map(found => found.kind), ['reuse', 'book'])
+})
+test('a room is never used on nights it is not booked', () => {
+  const fill = fillRooms(...wedding(['a', 12, 15]), [room('late', 2, 13, 15), room('early', 2, 12, 14)], rules)
+  assert.deepEqual(fill.missed, [{ guests: ['a'], from: day(12), to: day(15), for: 'bride' }])
+})
+test('each group has its own rooms first, and borrowing is only suggested', () => {
+  const people = wedding(['bride', 12, 14], ['band', 12, 14, { side: 'Groom', labels: ['band'] }], ['wife', 12, 14, { gender: 'female' }])
+  const rooms = [room('g', 1, 12, 14, { for: 'groom' }), room('b', 1, 12, 14, { for: 'bride' }), room('c', 1, 12, 14, { for: 'Band' })]
+  const fill = fillRooms(...people, rooms, rules)
+  assert.equal(where(fill, 'band'), 'c')
+  assert.equal(fill.missed.length, 1)
+  const [borrow, ...others] = remedies(...people, rooms, rules, fill)
+  assert.deepEqual([borrow.kind, borrow.left, borrow.fill.borrowed, borrow.fill.rooms.get('g').length], ['borrow', 0, 1, 1])
+  assert.deepEqual(others.map(found => found.kind), ['mattress', 'book'].filter(kind => others.some(found => found.kind === kind)))
+})
+test('guests kept in a room stay there, and family joins them', () => {
+  const people = wedding(['dad', 12, 14, { household: 'Rao' }], ['mum', 12, 14, { household: 'Rao', gender: 'female' }], ['son', 12, 14, { household: 'Rao', child: true }], ['x', 12, 14])
+  const fill = fillRooms(...people, [room('one', 2, 12, 14), room('two', 3, 12, 14, { keep: ['dad'] })], rules)
+  assert.deepEqual([where(fill, 'dad'), where(fill, 'mum'), where(fill, 'son'), where(fill, 'x')], ['two', 'two', 'two', 'one'])
+  // Kept even in the wrong room, and with too many people.
+  const wrong = fillRooms(...people, [room('one', 1, 13, 14, { for: 'groom', keep: ['dad', 'x'] })], rules)
+  assert.deepEqual(wrong.rooms.get('one'), ['dad', 'x'])
+  assert.equal(wrong.mattresses, 0)
+})
+test('a family is split for the rooms its own side has, with an adult in each', () => {
+  const people = wedding(...['a', 'b', 'c', 'd'].map(id => [id, 12, 14, { household: 'Iyer', child: id > 'b', gender: id === 'a' ? 'male' : 'female' }]))
+  const fill = fillRooms(...people, [room('big', 4, 12, 14, { for: 'groom' }), room('one', 2, 12, 14, { for: 'bride' }), room('two', 2, 12, 14)], rules)
+  assert.equal(fill.missed.length, 0)
+  assert.notEqual(where(fill, 'a'), where(fill, 'b'))
+})
+test('the rooms to book are counted with people sharing', () => {
+  const people = wedding(['a', 12, 14], ['b', 12, 14], ['c', 12, 14], ['w', 13, 15, { gender: 'female' }])
+  const book = remedies(...people, [], rules, fillRooms(...people, [], rules)).find(found => found.kind === 'book')
+  assert.equal(book.left, 0)
+  assert.equal(book.book.length, 3)
+})
+test('missing dates come from the family, then functions, then the booking', () => {
+  const booking = { checkIn: day(12), checkOut: day(17) }, functions = ['2026-11-02', day(14), day(15)]
+  assert.deepEqual(guestStay(guest('a'), [], booking, functions), { ...stay(14, 16), guess: 'functions' })
+  assert.deepEqual(guestStay(guest('a', { departureDate: day(14) }), [], booking, functions), { ...stay(12, 14), guess: 'booking' })
+  assert.deepEqual(guestStay(guest('a'), [guest('b', { arrivalDate: day(13) })], booking, functions), { ...stay(13, 16), guess: 'family' })
+  assert.deepEqual(guestStay(guest('a'), [], booking, [day(17)]), { ...stay(12, 17), guess: 'booking' })
+  assert.deepEqual(guestStay(guest('a', { arrivalDate: day(13), departureDate: day(15) }), [], booking, functions), { ...stay(13, 15), guess: '' })
+  const most = usualNights('bride', [{ for: 'bride', nights: booking }, { for: '', nights: { checkIn: day(1), checkOut: day(2) } }])
+  assert.deepEqual(most, booking)
+  assert.deepEqual(nightsWithin(most, { checkIn: day(14), checkOut: day(20) }), { checkIn: day(14), checkOut: day(17) })
+  assert.deepEqual(nightsWithin(most, { checkIn: day(20), checkOut: day(22) }), { checkIn: day(20), checkOut: day(22) })
+})
+
+let seed = 7
+const random = limit => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648 * limit | 0
+function made(families, count, nights) {
+  const guests = [], stays = new Map(), rooms = []
+  for (let family = 0; family < families; family++) {
+    const size = 1 + random(4), from = 1 + random(nights - 1), to = Math.min(nights + 1, from + 1 + random(nights - from + 1)), side = ['Bride', 'Groom', ''][random(5) % 3], alike = size < 3 && random(2), man = random(2)
+    for (let index = 0; index < size; index++) {
+      const id = family + '-' + index
+      guests.push(guest(id, { household: 'F' + family, side, gender: (alike ? man : index % 2) ? 'male' : 'female', child: index > 1, labels: random(6) ? [] : ['Band'] }))
+      stays.set(id, random(5) ? stay(from, to) : stay(from, from + 1))
+    }
+  }
+  for (let index = 0; index < count; index++) {
+    const from = random(3) ? 1 : 1 + random(nights - 1), to = random(3) ? nights + 1 : from + 1 + random(nights - from + 1)
+    rooms.push(room('r' + index, 1 + random(4), from, to, { for: ['bride', 'groom', '', '', 'Band'][random(5)], hotel: 'h' + random(2) }))
+  }
+  const loose = guests.map(person => person.id)
+  for (const one of rooms) if (!random(6)) one.keep = loose.splice(random(loose.length), 1 + random(2))
+  return [guests, stays, rooms]
+}
+test('every rule holds in random weddings', () => {
+  for (let round = 0; round < 250; round++) {
+    const [guests, stays, rooms] = made(2 + random(25), 1 + random(20), 5), set = { keepSides: Boolean(random(2)), borrow: Boolean(random(2)), reuse: Boolean(random(2)), extra: random(2) }
+    const fill = fillRooms(guests, stays, rooms, set), byId = new Map(guests.map(person => [person.id, person])), seen = []
+    for (const one of rooms) {
+      const inside = fill.rooms.get(one.id), placed = inside.filter(id => !one.keep.includes(id))
+      seen.push(...inside)
+      assert.ok(one.keep.every(id => inside.includes(id)))
+      for (const id of placed) {
+        const mine = stays.get(id), me = byId.get(id)
+        assert.ok(one.nights.from <= mine.from && mine.to <= one.nights.to, 'a night that is not booked')
+        const there = inside.filter(other => meet(stays.get(other), mine)).map(other => stays.get(other)).map(other => ({ from: other.from > mine.from ? other.from : mine.from, to: other.to < mine.to ? other.to : mine.to }))
+        assert.ok(crowding(there, 0).most <= one.beds + set.extra, 'more people than beds')
+        if (!set.borrow && ['bride', 'groom'].includes(one.for)) {
+          const family = guests.filter(other => placed.includes(other.id) && familyOf(other) === familyOf(me))
+          assert.ok(!family.some(other => other.side && other.side.toLowerCase() !== one.for), 'the other side’s room')
+        }
+        for (const other of placed.map(other => byId.get(other))) if (familyOf(other) !== familyOf(me) && meet(stays.get(other.id), mine)) {
+          assert.equal(other.gender, me.gender)
+          assert.ok(!set.keepSides || !me.side || !other.side || me.side === other.side)
+          assert.ok(me.gender === 'female' || (!me.child && !other.child))
+        }
+      }
+    }
+    seen.push(...fill.missed.flatMap(party => party.guests))
+    assert.deepEqual(seen.sort(), guests.map(person => person.id).sort(), 'everyone is counted once')
+    assert.deepEqual(fillRooms(guests, stays, rooms, set), fill)
+  }
+})
+test('a very large wedding is quick', () => {
+  const [guests, stays, rooms] = made(330, 150, 6), start = performance.now()
+  const fill = fillRooms(guests, stays, rooms, rules)
+  const found = remedies(guests, stays, rooms, rules, fill), took = performance.now() - start
+  console.log(guests.length + ' guests, ' + rooms.length + ' rooms, ' + fill.missed.length + ' parties without one, ' + found.map(one => one.kind + ' ' + one.left) + ': ' + Math.round(took) + ' ms')
+  assert.ok(took < 15_000)
+})
