@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DragEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
-import { allStays, crowding, dayLabel, forGroup, groupOfGuest, guessGender, needsCheck, needsRoom, nightTable, planRooms, roomSizes as sizesOf, roomWarnings, shiftDay } from './roomPlan'
+import { allStays, crowding, dayLabel, forGroup, groupOfGuest, guessGender, inTurn, needsCheck, needsRoom, nightTable, planRooms, roomSizes as sizesOf, roomWarnings, shiftDay } from './roomPlan'
 import type { Gender, PlanGuest, PlanRules, Stay } from './roomPlan'
 import { GroupChoice, RoomLines, roomKind, useRoomLines } from './HotelRooms'
 import { RoomNights } from './RoomNights'
@@ -269,14 +269,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       .sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }) || a.label.localeCompare(b.label))
       // A room used again after a checkout has a line for each group of guests.
       .flatMap(room => {
-        const groups: { guests: string[]; from: string; to: string }[] = []
-        for (const id of [...room.guests].sort((a, b) => (stays.get(a)?.from ?? '').localeCompare(stays.get(b)?.from ?? ''))) {
-          const stay = stays.get(id), last = groups.at(-1)
-          if (last && (!stay || stay.from < last.to)) { last.guests.push(id); if (stay && stay.to > last.to) last.to = stay.to }
-          else groups.push({ guests: [id], from: stay?.from ?? '', to: stay?.to ?? '' })
-        }
-        return groups.map(group => ({ room, guests: groups.length > 1 ? group.guests : room.guests,
-          dates: groups.length > 1 ? { checkIn: group.from, checkOut: group.to, nights: nightsBetween(group.from, group.to) } : roomDates(room) }))
+        const turns = inTurn(room.guests, stays)
+        return turns.map(({ guests, checkIn, checkOut }) => ({ room, guests, dates: turns.length > 1 ? { checkIn, checkOut, nights: nightsBetween(checkIn, checkOut) } : roomDates(room) }))
       })
       .map(({ room, guests, dates }) => {
         const people = guests.map(id => byId.get(id)).filter((guest): guest is PlanGuest => Boolean(guest))

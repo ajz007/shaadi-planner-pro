@@ -268,6 +268,20 @@ export function crowding(stays: Stay[], beds: number): { most: number; extra: nu
   return { most, extra: Math.max(0, most - beds), from: over.length ? days[over[0]] : '', to: over.length ? days[over[over.length - 1] + 1] : '' }
 }
 
+// The guests of a room in the order they use it: those there on the same nights
+// together, then those who come after a checkout. Unknown dates are left blank.
+export function inTurn(guests: string[], stays: Map<string, Stay>): { guests: string[]; checkIn: string; checkOut: string }[] {
+  const turns: { guests: string[]; from: string; to: string }[] = []
+  const known = guests.map(id => ({ id, ...(stays.get(id) ?? always) })).sort((a, b) => a.from.localeCompare(b.from))
+  for (const { id, from, to } of known) {
+    const last = turns[turns.length - 1]
+    if (last && from < last.to) { last.guests.push(id); if (to > last.to) last.to = to }
+    else turns.push({ guests: [id], from, to })
+  }
+  // Kept in the room's own order, as everywhere else.
+  return turns.map(turn => ({ guests: guests.filter(id => turn.guests.includes(id)), checkIn: turn.from === always.from ? '' : turn.from, checkOut: turn.to === always.to ? '' : turn.to }))
+}
+
 // Who a room can be for: '' is anyone, 'bride' and 'groom' the sides, and any
 // other text a group the organizers named.
 export const groupName = (group: string) => group === '' ? 'Anyone' : group === 'bride' ? 'Bride’s side' : group === 'groom' ? 'Groom’s side' : group
