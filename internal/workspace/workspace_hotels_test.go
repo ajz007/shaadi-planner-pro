@@ -72,7 +72,7 @@ func TestRoomHotels(t *testing.T) {
 	}
 	// A hotel with 1 Double and 1 Triple booked.
 	hotel, err := store.saveHotel(ctx, wedding, owner, hotelInput{Name: "Royal Residency", CheckIn: "2027-11-30", CheckOut: "2027-12-02",
-		Add: map[string]int{"2": 1, "3": 1}, Rates: map[string]int64{"2": 450000}})
+		Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 2}, Count: 1, RatePaise: 450000}, {roomSetKey: roomSetKey{Beds: 3}, Count: 1}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,14 +81,14 @@ func TestRoomHotels(t *testing.T) {
 		t.Fatalf("after adding the hotel: %+v, %d rooms", hotels, len(rooms))
 	}
 	for _, refused := range []hotelInput{{Name: " "}, {Name: "A", CheckIn: "2027-12-02", CheckOut: "2027-12-01"},
-		{Name: "A", Add: map[string]int{"13": 1}}, {Name: "A", Add: map[string]int{"2": -1}}, {Name: "A", CheckIn: "2027-02-30"}} {
+		{Name: "A", Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 13}, Count: 1}}}, {Name: "A", Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 2}, Count: -1}}}, {Name: "A", CheckIn: "2027-02-30"}} {
 		if _, err := store.saveHotel(ctx, wedding, owner, refused); !errors.Is(err, errWorkspaceInput) {
 			t.Errorf("hotel %+v: got %v, want errWorkspaceInput", refused, err)
 		}
 	}
 
 	// Fitting: the 3 men take the Triple, the Sharmas the Double; Priya has no room left.
-	fitted, left, err := store.fitRooms(ctx, wedding, owner)
+	fitted, left, _, err := store.fitRooms(ctx, wedding, owner)
 	if err != nil || fitted != 2 || !slices.Equal(left, []int{1}) {
 		t.Fatalf("fit: %d fitted, left %v, %v", fitted, left, err)
 	}
@@ -108,8 +108,8 @@ func TestRoomHotels(t *testing.T) {
 	if err := store.saveRoom(ctx, wedding, owner, sharma.ID, roomInput{Label: sharma.Label, Beds: sharma.Beds, Status: &confirmed, ManagedBy: &brother}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.saveHotel(ctx, wedding, owner, hotelInput{ID: hotel, Name: "Royal Residency", CheckIn: "2027-11-30", CheckOut: "2027-12-02",
-		Rates: map[string]int64{"3": 600000}}); err != nil {
+	if _, err := store.saveHotel(ctx, wedding, owner, asOpened(t, store, wedding, owner, hotelInput{ID: hotel, Name: "Royal Residency", CheckIn: "2027-11-30", CheckOut: "2027-12-02",
+		Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 3}, Count: 1, RatePaise: 600000, Was: &roomCount{roomSetKey: roomSetKey{Beds: 3}}}}})); err != nil {
 		t.Fatal(err)
 	}
 	bad := "booked"

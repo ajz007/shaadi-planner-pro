@@ -236,12 +236,16 @@ var hotelSideRoomsMigration string
 //go:embed migrations/073_arrival_place.sql
 var arrivalPlaceMigration string
 
+//go:embed migrations/074_room_sets.sql
+var roomSetsMigration string
+
 var (
 	errWorkspaceNotFound    = errors.New("record not found or access denied")
 	errWorkspaceConflict    = errors.New("record changed or no longer available")
 	errWorkspaceInput       = errors.New("invalid workspace data")
 	errRoomFull             = errors.New("room has no free bed")
 	errRoomsHaveGuests      = errors.New("rooms to drop have guests")
+	errHotelRoomsChanged    = errors.New("hotel rooms changed since the form was opened")
 	errFamilyPassRequired   = errors.New("family pass required")
 	errFamilyWeddingExpired = errors.New("wedding date is outside access period")
 )
@@ -289,7 +293,7 @@ func (s *workspaceStore) migrate(ctx context.Context) error {
 		workspaceGuestLabelsMigration, workspaceBudgetMigration, workspaceInvitationMigration, workspaceInvitationPublishingMigration, familyPassMigration, familyPassAccessMigration,
 		adminAnalyticsMigration, googleAccountEmailsMigration, weddingVideosMigration, weddingTeamAccessMigration, delegatedFamilyInvitesMigration,
 		paymentPayersMigration, invitationFunnelMigration, invitationPlanMigration, invitationShareMigration, invitationUpgradeMigration, saveTheDateDesignMigration, coupleNamesMigration, accountSigninsMigration, roomPlannerMigration, roomHotelsMigration, roomBookingDetailsMigration, stayDatesMigration, guestPhoneMigration, travelDepartureMigration,
-		weddingPhotosMigration, guestPagePhotoNameMigration, invitationCouplePhotoMigration, invitationPreviewLinkMigration, professionalOrganizationsMigration, professionalWeddingsMigration, professionalTemplatesMigration, invitationRemindersMigration, professionalClientPortalsMigration, professionalCreditsMigration, professionalOnboardingMigration, professionalCampaignsMigration, professionalPilotReviewMigration, rsvpLinkSentMigration, pickupDriverPhoneMigration, rsvpLinkAddressesMigration, rsvpGuestListMigration, paymentStagesMigration, vendorDirectoryMigration, taskAlertsMigration, vendorCallSheetsMigration, agencyBrandMigration, couplePagesMigration, coupleSidesMigration, coupleWishesMigration, couplePublicLinkMigration, coupleQuizMigration, coupleShoesMigration, coupleSongsMigration, weddingDetailsMigration, professionalPhonesMigration, hotelSideRoomsMigration, arrivalPlaceMigration,
+		weddingPhotosMigration, guestPagePhotoNameMigration, invitationCouplePhotoMigration, invitationPreviewLinkMigration, professionalOrganizationsMigration, professionalWeddingsMigration, professionalTemplatesMigration, invitationRemindersMigration, professionalClientPortalsMigration, professionalCreditsMigration, professionalOnboardingMigration, professionalCampaignsMigration, professionalPilotReviewMigration, rsvpLinkSentMigration, pickupDriverPhoneMigration, rsvpLinkAddressesMigration, rsvpGuestListMigration, paymentStagesMigration, vendorDirectoryMigration, taskAlertsMigration, vendorCallSheetsMigration, agencyBrandMigration, couplePagesMigration, coupleSidesMigration, coupleWishesMigration, couplePublicLinkMigration, coupleQuizMigration, coupleShoesMigration, coupleSongsMigration, weddingDetailsMigration, professionalPhonesMigration, hotelSideRoomsMigration, arrivalPlaceMigration, roomSetsMigration,
 	}
 	for i, migration := range migrations {
 		version := i + 1

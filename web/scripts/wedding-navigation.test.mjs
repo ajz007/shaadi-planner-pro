@@ -415,10 +415,10 @@ try {
     await planner.getByRole('button', { name: '1 With free beds' }).click()
     assert.equal(await planner.locator('article').count(), 1)
     await planner.getByRole('button', { name: '2 All rooms' }).click()
-    // A full room isn't offered.
+    // Every room is offered: one with a free bed first, a full one with what it would need.
     await planner.getByRole('button', { name: /^Room Uma/ }).click()
     const choice = planner.getByLabel('Room for Room Uma')
-    assert.deepEqual(await choice.locator('option:not([disabled])').allInnerTexts(), ['Lotus · 2 free', 'A new room'])
+    assert.deepEqual(await choice.locator('option:not([disabled])').allInnerTexts(), ['Lotus · 2 free', 'Tulsi · full, needs 1 extra mattress', 'A new room'])
     // Browsing the list moves no one until Move, and a room someone else has just filled is refused with the reason.
     const lotus = (await page.evaluate(id => fetch('/api/workspace/weddings/' + id + '/rooms').then(response => response.json()), id)).rooms
       .find(room => room.label === 'Lotus').id
@@ -447,6 +447,56 @@ try {
     assert.match(asked, /not marked as a man, woman or child yet[^]*in place of your current rooms/)
     await planner.getByRole('button', { name: 'Close plans' }).click()
     assert.equal(await planner.locator('article').count(), 2)
+    // One person too many is never stopped: the room says it needs a mattress, and on which nights.
+    await room('Tulsi').getByRole('button', { name: /^Room Ravi/ }).waitFor()
+    await room('Lotus').getByRole('button', { name: /^Room Uma/ }).click()
+    await choice.selectOption({ label: 'Tulsi · full, needs 1 extra mattress' })
+    await planner.getByRole('button', { name: 'Move', exact: true }).click()
+    await room('Tulsi').getByText('Needs 1 extra mattress, 9 Feb – 12 Feb').waitFor()
+    await planner.getByRole('heading', { name: '1 extra mattress to arrange' }).waitFor()
+    // A hotel's rooms are told line by line: who they are for, and the nights when not the hotel's.
+    await planner.getByRole('button', { name: 'Add hotel', exact: true }).click()
+    const hotelForm = planner.locator('.room-hotel-form'), line = number => hotelForm.getByRole('group', { name: 'Rooms, line ' + number })
+    const typed = hotelForm.getByLabel('Saved place')
+    if (await typed.count()) await typed.selectOption('')
+    await hotelForm.getByLabel('Hotel name').fill('Lines Hotel')
+    await hotelForm.getByLabel('Check-in').fill('2027-02-08'); await hotelForm.getByLabel('Check-out').fill('2027-02-11')
+    await line(1).getByLabel('Rooms', { exact: true }).fill('3'); await line(1).getByRole('combobox', { name: 'For', exact: true }).selectOption('bride')
+    await hotelForm.getByRole('button', { name: 'Add another line' }).click()
+    await line(2).getByLabel('Rooms', { exact: true }).fill('2'); await line(2).getByRole('combobox', { name: 'For', exact: true }).selectOption('+')
+    await line(2).getByLabel('Group name').fill('Band')
+    await line(2).getByLabel(/Different nights/).check()
+    await line(2).getByLabel('Check-in').fill('2027-02-10')
+    await hotelForm.getByRole('button', { name: 'Add hotel', exact: true }).click()
+    await planner.getByText('3 for the bride’s side, 2 for Band').waitFor()
+    const groupTab = name => planner.getByRole('group', { name: 'Rooms for' }).getByRole('button', { name })
+    await groupTab('2 Band').click()
+    await planner.getByRole('heading', { name: '2 of 5 booked rooms are for Band' }).waitFor()
+    const nights = planner.locator('.room-nights-list li')
+    assert.match(await nights.filter({ hasText: '10 Feb' }).innerText(), /2 free of 2/)
+    assert.equal(await planner.locator('article').count(), 2)
+    await groupTab('Everyone').click()
+    // A form opened before a room changed elsewhere is refused, rather than adding rooms twice; an up-to-date one saves.
+    const bookings = planner.locator('.room-hotels'), editHotel = async () => {
+      if (!await bookings.evaluate(node => node.open)) await bookings.locator('summary').first().click()
+      await bookings.getByRole('button', { name: 'Edit hotel and rooms' }).click()
+    }
+    const roomsNow = () => page.evaluate(id => fetch('/api/workspace/weddings/' + id + '/rooms').then(response => response.json()).then(saved => saved.rooms), id)
+    await editHotel()
+    const changed = (await roomsNow()).find(room => room.for === 'bride')
+    await api(page, '/api/workspace/weddings/' + id + '/rooms/' + changed.id, { label: changed.label, beds: changed.beds, for: 'groom' })
+    await hotelForm.getByRole('button', { name: 'Save hotel' }).click()
+    await planner.getByText('rooms have changed since you opened this form').waitFor()
+    problems.splice(0, problems.length, ...problems.filter(problem => !/409/.test(problem)))
+    await page.reload(); await groupTab('Everyone').waitFor(); await editHotel()
+    await hotelForm.getByRole('button', { name: 'Save hotel' }).click()
+    await hotelForm.waitFor({ state: 'detached' })
+    assert.equal((await roomsNow()).filter(room => room.hotelId).length, 5)
+    for (const wide of [1366, 390, 360]) {
+      await page.setViewportSize({ width: wide, height })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': the rooms run off the page at ' + wide)
+    }
+    await page.setViewportSize({ width, height })
 
     // The schedule opens on today with what is on now and next; a person needed twice is named, and each event shows its own overlaps.
     const organizer = (await page.evaluate(id => fetch('/api/workspace/weddings/' + id).then(response => response.json()), id)).people[0]
