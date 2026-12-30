@@ -16,7 +16,7 @@ import { closeMenu, PageAction, PageMenu } from './WeddingHeader'
 
 export type Guest = {
   id: string; workbookId: string; name: string; household: string; side: string; rsvp: string;
-  arrivalDate: string; departureDate?: string; phone?: string; arrivalTime: string; arrivalMode: string; transportRequired: string; stayRequired: string; revision: number
+  arrivalDate: string; departureDate?: string; phone?: string; arrivalTime: string; arrivalMode: string; arrivalPlace?: string; transportRequired: string; stayRequired: string; revision: number
   // Optional, for sharing rooms in the room planner: '' | 'male' | 'female', and under 16.
   gender?: string; child?: boolean
   links?: { section: string; label: string; detail: string }[]
@@ -44,6 +44,10 @@ export const rsvpGroupKey = (guest: Guest) => guest.household.trim()
   : 'guest:' + guest.id
 export const guestLabels = (guests: Guest[]) =>
   [...new Set(guests.flatMap(guest => guest.labels ?? []))].sort((a, b) => a.localeCompare(b))
+// How a guest arrives and where they get off, such as "Train · Pune Junction".
+export const arrivalBy = (guest: Guest) => [guest.arrivalMode, guest.arrivalPlace].filter(Boolean).join(' · ')
+export const arrivalPlaces = (guests: Guest[]) =>
+  [...new Set(guests.map(guest => guest.arrivalPlace ?? '').filter(Boolean))].sort((a, b) => a.localeCompare(b))
 
 function GuestLabels({ guest, onFilter }: { guest: Guest; onFilter: (label: string) => void }) {
   if (!guest.labels?.length) return null
@@ -64,7 +68,7 @@ export function localDay(zone: string) {
   return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type)?.value).join('-')
 }
 
-const travelFields = ['arrivalDate', 'arrivalTime', 'arrivalMode', 'transportRequired', 'stayRequired', 'departureDate'] as const
+const travelFields = ['arrivalDate', 'arrivalTime', 'arrivalMode', 'arrivalPlace', 'transportRequired', 'stayRequired', 'departureDate'] as const
 
 // Points at the departure date itself when it falls before the arrival date.
 function checkStayDates(form: HTMLFormElement) {
@@ -357,7 +361,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       </PageMenu>
       {guests && <PrintSection button={false} title="Guest List" weddingName={wedding.name}
         columns={['Guest', 'Household', 'Side', 'Arrival date', 'Time', 'Mode', 'Stay required', 'Transport', 'RSVP']}
-        records={filtered.map(g => [g.name, g.household, g.side, shownDate(g.arrivalDate), g.arrivalTime, g.arrivalMode, g.stayRequired, g.transportRequired, g.rsvp])}
+        records={filtered.map(g => [g.name, g.household, g.side, shownDate(g.arrivalDate), g.arrivalTime, arrivalBy(g), g.stayRequired, g.transportRequired, g.rsvp])}
         filters={filterLabel} />}
     </div></div>
     <SavedNotice>{message && savedHidden ? 'Guest saved. Your search or filters hide ' + saved.name + '.' : message}</SavedNotice>
@@ -391,7 +395,10 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
           <div className="focus-form-grid">
             <label className="focus-field">Guest arrival date<input type="date" name="arrivalDate" defaultValue={current?.arrivalDate} /></label>
             <label className="focus-field">Arrival time<input type="time" name="arrivalTime" defaultValue={current?.arrivalTime} /></label>
-            {choiceFields('arrivalMode', 'transportRequired', 'stayRequired')}
+            {choiceFields('arrivalMode')}
+            <VoiceField label="Arrival station or airport" name="arrivalPlace" maxLength={120} defaultValue={current?.arrivalPlace} list="guest-arrival-places" />
+            <datalist id="guest-arrival-places">{arrivalPlaces(guests ?? []).map(place => <option key={place} value={place} />)}</datalist>
+            {choiceFields('transportRequired', 'stayRequired')}
             <label className="focus-field">Departure date<input type="date" name="departureDate" defaultValue={current?.departureDate ?? ''} /></label>
           </div>
         </details>
@@ -506,7 +513,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
         .map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{displayed.map(guest => <tr key={guest.id} id={'guest-' + guest.id} tabIndex={-1}>
           <th scope="row">{selecting && guestCheckbox(guest)} {guest.name}<GuestPhone guest={guest} /><GuestLabels guest={guest} onFilter={filterByLabel} /></th>
-          {[guest.household, guest.side, guest.rsvp, shownDate(guest.arrivalDate), guest.arrivalTime, guest.arrivalMode, guest.stayRequired, guest.transportRequired]
+          {[guest.household, guest.side, guest.rsvp, shownDate(guest.arrivalDate), guest.arrivalTime, arrivalBy(guest), guest.stayRequired, guest.transportRequired]
             .map((value, index) => <td key={index}>{value}</td>)}
           <td><GuestLinks guest={guest} /></td>
           <td><button className="focus-secondary" aria-label={'Edit ' + guest.name} disabled={busy || preview || importOpen}
@@ -519,7 +526,7 @@ export function WorkspaceGuests({ wedding, initialSearch = '', awaitingReply = f
       {(guest.household || guest.side) && <p>{[guest.household, guest.side].filter(Boolean).join(' · ')}</p>}
       <GuestPhone guest={guest} />
       <GuestLabels guest={guest} onFilter={filterByLabel} />
-      <p>{[shownDate(guest.arrivalDate), guest.arrivalTime, guest.arrivalMode].filter(Boolean).join(' · ') || 'Arrival not recorded'}</p>
+      <p>{[shownDate(guest.arrivalDate), guest.arrivalTime, arrivalBy(guest)].filter(Boolean).join(' · ') || 'Arrival not recorded'}</p>
       <GuestArrangements guest={guest} />
       <button className="focus-secondary guest-edit" aria-label={'Edit guest ' + guest.name} disabled={busy || preview || importOpen}
         onClick={event => editGuest(guest, event.currentTarget)}><Icon name="edit" />Edit</button>

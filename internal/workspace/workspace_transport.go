@@ -19,6 +19,7 @@ type guestArrival struct {
 	Time      string `json:"time"`
 	Mode      string `json:"mode"`
 	Transport string `json:"transport"`
+	Place     string `json:"place"`
 }
 
 type pickupPassenger struct {
@@ -67,7 +68,12 @@ func listPickups(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 		if err := json.Unmarshal(payload, &pickup.Passengers); err != nil {
 			return err
 		}
-		for _, passenger := range pickup.Passengers {
+		for i := range pickup.Passengers {
+			passenger := &pickup.Passengers[i]
+			// Learning that a guest arrives where the pickup already goes is no change.
+			if passenger.Reviewed.Place == "" && strings.Contains(strings.ToLower(pickup.PickupPoint), strings.ToLower(passenger.Arrival.Place)) {
+				passenger.Reviewed.Place = passenger.Arrival.Place
+			}
 			if pickup.Status != "Cancelled" && passenger.Arrival != passenger.Reviewed {
 				pickup.NeedsReview = true
 			}
@@ -87,9 +93,9 @@ func listPickups(ctx context.Context, db workspaceRowsQueryer, wedding, actor st
 		SELECT jsonb_agg(jsonb_build_object(
 			'id', g.id, 'workbookId', g.workbook_id, 'name', g.name, 'household', g.household, 'revision', g.revision,
 			'arrival', jsonb_build_object('date', COALESCE(g.arrival_date::text, ''), 'time', COALESCE(to_char(g.arrival_time, 'HH24:MI'), ''),
-				'mode', g.arrival_mode, 'transport', g.transport_required),
+				'mode', g.arrival_mode, 'transport', g.transport_required, 'place', g.arrival_place),
 			'reviewed', jsonb_build_object('date', COALESCE(l.arrival_date::text, ''), 'time', l.arrival_time,
-				'mode', l.arrival_mode, 'transport', l.transport_required)
+				'mode', l.arrival_mode, 'transport', l.transport_required, 'place', l.arrival_place)
 		) ORDER BY l.position, g.id) AS payload
 		FROM wedding_pickup_passengers l JOIN wedding_guests g ON g.wedding_id = l.wedding_id AND g.id = l.guest_id
 		WHERE l.wedding_id = p.wedding_id AND l.pickup_id = p.id
@@ -232,9 +238,9 @@ func (s *workspaceStore) savePickup(ctx context.Context, wedding, actor, id stri
 	for i, passenger := range p.Passengers {
 		var linked string
 		err := scanWorkspace(tx.QueryRowContext(ctx, `INSERT INTO wedding_pickup_passengers
-			(wedding_id, pickup_id, guest_id, position, arrival_date, arrival_time, arrival_mode, transport_required)
+			(wedding_id, pickup_id, guest_id, position, arrival_date, arrival_time, arrival_mode, transport_required, arrival_place)
 			SELECT g.wedding_id, $2, g.id, $5, g.arrival_date, COALESCE(to_char(g.arrival_time, 'HH24:MI'), ''),
-				g.arrival_mode, g.transport_required FROM wedding_guests g
+				g.arrival_mode, g.transport_required, g.arrival_place FROM wedding_guests g
 			WHERE g.wedding_id = $1 AND g.id = $3 AND g.revision = $4 FOR SHARE
 			RETURNING guest_id`, wedding, id, passenger.ID, passenger.Revision, i), &linked)
 		if errors.Is(err, errWorkspaceNotFound) {

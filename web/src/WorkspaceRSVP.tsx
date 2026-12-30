@@ -204,10 +204,10 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
     </details>
     {!!data?.travel.length && <details className="focus-card guest-page-editor">
       <summary>Arrival plans from guests{toApply > 0 && ' · ' + toApply + ' to check'}</summary>
-      <p>Check each reply, then apply it: the guest’s dates, pickup and accommodation answers go into the Guest List,
+      <p>Check each reply, then apply it: the guest’s dates, arrival place, pickup and accommodation answers go into the Guest List,
         where the pickup and room plans use them. Answers the guest left blank keep what you have.</p>
       {data.travel.map(row => <div className="focus-item" key={row.guestId}><span><strong>{row.guest}</strong>
-        <small>{[row.arrivalDate ? 'Arrives ' + displayDay(row.arrivalDate) : 'Date pending', row.arrivalTime, row.departureDate && 'Leaves ' + displayDay(row.departureDate),
+        <small>{[row.arrivalDate ? 'Arrives ' + displayDay(row.arrivalDate) : 'Date pending', row.arrivalTime, row.arrivalPlace && 'At ' + row.arrivalPlace, row.departureDate && 'Leaves ' + displayDay(row.departureDate),
           'Pickup ' + (row.pickup || 'pending'), 'Accommodation ' + (row.stay || 'pending')].filter(Boolean).join(' · ')}</small>
         {row.updatedAt && <small>Updated {dayAndTime(wedding.timeZone).format(new Date(row.updatedAt))}</small>}</span>
         <span className="focus-actions">

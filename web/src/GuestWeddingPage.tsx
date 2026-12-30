@@ -21,7 +21,7 @@ const Invitation = (props: InvitationProps) =>
 export type GuestPageDesign = { heading: string; welcome: string; theme: 'marigold' | 'rose'; coverPhoto?: string; coverPhotoUrl?: string; coverPhotoFocus?: PhotoFocus }
 export type GuestPage = { name: string; date: string; timeZone: string; design: GuestPageDesign; agency?: AgencyBrand }
 export type GuestTravel = {
-  guestId: string; guest: string; arrivalDate: string; arrivalTime: string; departureDate?: string; pickup: string; stay: string; revision: number; updatedAt?: string
+  guestId: string; guest: string; arrivalDate: string; arrivalTime: string; departureDate?: string; arrivalPlace?: string; pickup: string; stay: string; revision: number; updatedAt?: string
   applied?: boolean
 }
 type ReplyStatus = 'attending' | 'declined'
@@ -313,7 +313,8 @@ function TravelForm({ person, busy, save }: { person: GuestTravel; busy: boolean
     const arrivalDate = get('arrivalDate'), departureDate = get('departureDate')
     if (arrivalDate && departureDate && departureDate < arrivalDate) { setProblem('Choose a departure date on or after the arrival date.'); return }
     setProblem('')
-    void save({ ...person, arrivalDate, arrivalTime: arrivalDate ? get('arrivalTime') : '', departureDate, pickup: get('pickup'), stay: get('stay') })
+    void save({ ...person, arrivalDate, arrivalTime: arrivalDate ? get('arrivalTime') : '', departureDate,
+      arrivalPlace: get('arrivalPlace').trim(), pickup: get('pickup'), stay: get('stay') })
   }
   const [arrival, setArrival] = useState(person.arrivalDate)
   const [problem, setProblem] = useState('')
@@ -321,6 +322,8 @@ function TravelForm({ person, busy, save }: { person: GuestTravel; busy: boolean
     <fieldset className="invite-toolbar" disabled={busy}>
       <label>Arrival date<input type="date" name="arrivalDate" defaultValue={person.arrivalDate} onChange={event => setArrival(event.target.value)} /></label>
       <label>Approximate arrival time<input type="time" name="arrivalTime" defaultValue={person.arrivalTime} /></label>
+      <label>Station, airport or bus stop<input name="arrivalPlace" maxLength={120} autoComplete="off"
+        placeholder="Where you get off" defaultValue={person.arrivalPlace ?? ''} /></label>
       <label>Departure date<input type="date" name="departureDate" defaultValue={person.departureDate ?? ''} min={arrival || undefined} /></label>
       <label>Need a pickup?<select name="pickup" defaultValue={person.pickup}>
         <option value="">Not sure yet</option><option value="yes">Yes</option><option value="no">No</option>

@@ -44,6 +44,10 @@ func (edit guestBulkEdit) column() string {
 		if edit.Value == "Yes" || edit.Value == "No" {
 			return "transport_required"
 		}
+	case "arrivalPlace":
+		if edit.Value != "" && validArrivalPlace(edit.Value) {
+			return "arrival_place"
+		}
 	}
 	return ""
 }
@@ -66,6 +70,9 @@ func (a *workspaceHTTP) bulkEditGuests(w http.ResponseWriter, r *http.Request, a
 	var edit guestBulkEdit
 	if !httpx.ReadJSON(w, r, &edit) {
 		return
+	}
+	if edit.Field == "arrivalPlace" {
+		edit.Value = strings.TrimSpace(edit.Value)
 	}
 	if edit.labelChange() {
 		edit.Value = strings.Join(strings.Fields(edit.Value), " ")
