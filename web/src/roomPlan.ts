@@ -203,21 +203,56 @@ export const shiftDay = (date: string, days: number) => {
 export const dayLabel = (date: string) => date && date !== always.from && date !== always.to
   ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(date + 'T00:00:00Z')) : ''
 
+// Where a guest's nights come from when they didn't give both dates.
+export type Guess = '' | 'family' | 'functions' | 'booking'
+
 // The nights a guest stays: their own dates, then the one most of their family
-// gave, then the booking's. Arriving and leaving on one day counts as a night.
-export function stayOf(guest: PlanGuest, family: PlanGuest[], booking: Booking): Stay {
+// gave, then the functions they are invited to while rooms are booked, then
+// the booking's. Arriving and leaving on one day counts as a night. guess says
+// which of these stood in for a missing date.
+export function guestStay(guest: PlanGuest, family: PlanGuest[], booking: Booking, functions: string[] = []): Stay & { guess: Guess } {
   const usual = (dates: (string | undefined)[], fits: (date: string) => boolean) => {
     const known = dates.filter((date): date is string => Boolean(date && fits(date))).sort()
     return known.sort((a, b) => known.filter(date => date === b).length - known.filter(date => date === a).length)[0]
   }
-  let from = guest.arrivalDate || usual(family.map(person => person.arrivalDate), date => !guest.departureDate || date < guest.departureDate)
-    || booking.checkIn || always.from
-  let to = guest.departureDate || usual(family.map(person => person.departureDate), date => date > from) || booking.checkOut || always.to
+  const attending = booking.checkIn && booking.checkOut ? functions.filter(date => booking.checkIn <= date && date <= booking.checkOut).sort() : []
+  const choose = (...choices: [string | undefined, Guess][]) => choices.find(([date]) => date) as [string, Guess]
+  let [from, fromGuess] = choose([guest.arrivalDate, ''], [usual(family.map(person => person.arrivalDate), date => !guest.departureDate || date < guest.departureDate), 'family'],
+    [attending.find(date => date < (guest.departureDate || booking.checkOut)), 'functions'], [booking.checkIn, 'booking'], [always.from, 'booking'])
+  const lastEvening = attending.length ? shiftDay(attending[attending.length - 1], 1) : ''
+  const afterEvents = lastEvening > booking.checkOut ? booking.checkOut : lastEvening
+  let [to, toGuess] = choose([guest.departureDate, ''], [usual(family.map(person => person.departureDate), date => date > from), 'family'],
+    [afterEvents > from ? afterEvents : '', 'functions'], [booking.checkOut, 'booking'], [always.to, 'booking'])
   if (to <= from) {
     if (guest.arrivalDate || !guest.departureDate) to = shiftDay(from, 1)
     else from = shiftDay(to, -1)
   }
+  return { from, to, guess: fromGuess || toGuess }
+}
+export function stayOf(guest: PlanGuest, family: PlanGuest[], booking: Booking, functions?: string[]): Stay {
+  const { from, to } = guestStay(guest, family, booking, functions)
   return { from, to }
+}
+
+// The dates that stand in for a guest who gave none: those most rooms for
+// their group are booked for, or most rooms of all when the group has none.
+export function usualNights(group: string, all: { for: string; nights: Booking }[]): Booking {
+  // Rooms without dates say nothing about when guests come.
+  const rooms = all.filter(room => room.nights.checkIn || room.nights.checkOut)
+  const own = rooms.filter(room => room.for === group), open = rooms.filter(room => !room.for)
+  const counts = new Map<string, number>()
+  for (const { nights } of own.length ? own : open.length ? open : rooms) {
+    const key = nights.checkIn + '|' + nights.checkOut
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  const [checkIn = '', checkOut = ''] = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0].split('|') ?? []
+  return { checkIn, checkOut }
+}
+// The same for a guest already in a room: the part of those nights the room is booked for.
+export function nightsWithin(usual: Booking, room: Booking): Booking {
+  const checkIn = usual.checkIn > room.checkIn ? usual.checkIn : room.checkIn
+  const checkOut = usual.checkOut && (!room.checkOut || usual.checkOut < room.checkOut) ? usual.checkOut : room.checkOut
+  return checkIn && checkOut && checkOut <= checkIn ? room : { checkIn, checkOut }
 }
 
 export const meet = (a: Stay, b: Stay) => a.from < b.to && b.from < a.to
@@ -231,6 +266,20 @@ export function crowding(stays: Stay[], beds: number): { most: number; extra: nu
   const most = Math.max(0, ...counts)
   const over = counts.flatMap((count, index) => count > beds ? [index] : [])
   return { most, extra: Math.max(0, most - beds), from: over.length ? days[over[0]] : '', to: over.length ? days[over[over.length - 1] + 1] : '' }
+}
+
+// The guests of a room in the order they use it: those there on the same nights
+// together, then those who come after a checkout. Unknown dates are left blank.
+export function inTurn(guests: string[], stays: Map<string, Stay>): { guests: string[]; checkIn: string; checkOut: string }[] {
+  const turns: { guests: string[]; from: string; to: string }[] = []
+  const known = guests.map(id => ({ id, ...(stays.get(id) ?? always) })).sort((a, b) => a.from.localeCompare(b.from))
+  for (const { id, from, to } of known) {
+    const last = turns[turns.length - 1]
+    if (last && from < last.to) { last.guests.push(id); if (to > last.to) last.to = to }
+    else turns.push({ guests: [id], from, to })
+  }
+  // Kept in the room's own order, as everywhere else.
+  return turns.map(turn => ({ guests: guests.filter(id => turn.guests.includes(id)), checkIn: turn.from === always.from ? '' : turn.from, checkOut: turn.to === always.to ? '' : turn.to }))
 }
 
 // Who a room can be for: '' is anyone, 'bride' and 'groom' the sides, and any
@@ -267,4 +316,30 @@ export function nightTable(rooms: NightRoom[], people: { stay: Stay; placed: boo
   }
   const matters = nights.map(night => night.people > 0 || (night.rooms > 0 && night.night >= booked[0] && night.night < booked[booked.length - 1]))
   return nights.slice(Math.max(0, matters.indexOf(true)), matters.lastIndexOf(true) + 1)
+}
+
+// Every guest's nights: `free` before they have a room, and `now` within the
+// nights of the booked room they are in. Both guess missing dates the same way.
+// refit gives a guest's nights if they had a room booked for these nights.
+export function allStays(guests: PlanGuest[], rooms: { for: string; booked: boolean; nights: Booking; guests: string[] }[], functions: Record<string, string[]>) {
+  const booked = rooms.filter(room => room.booked)
+  const named = [...new Set(booked.map(room => room.for).filter(group => group && group !== 'bride' && group !== 'groom'))]
+  const families = new Map<string, PlanGuest[]>()
+  for (const guest of guests.filter(needsRoom)) families.set(familyOf(guest), [...(families.get(familyOf(guest)) ?? []), guest])
+  const roomOf = new Map(booked.flatMap(room => room.guests.map(guest => [guest, room.nights] as const)))
+  const usual = new Map<string, Booking>()
+  const free = new Map<string, Stay & { guess: Guess }>(), now = new Map<string, Stay & { guess: Guess }>()
+  for (const guest of guests) {
+    const group = groupOfGuest(guest, named), family = families.get(familyOf(guest)) ?? [], room = roomOf.get(guest.id)
+    if (!usual.has(group)) usual.set(group, usualNights(group, booked))
+    const nights = usual.get(group)!, stay = guestStay(guest, family, nights, functions[guest.id])
+    free.set(guest.id, stay)
+    now.set(guest.id, room ? guestStay(guest, family, nightsWithin(nights, room), functions[guest.id]) : stay)
+  }
+  const byId = new Map(guests.map(guest => [guest.id, guest]))
+  const refit = (id: string, room: Stay) => {
+    const guest = byId.get(id)!, nights = { checkIn: room.from === always.from ? '' : room.from, checkOut: room.to === always.to ? '' : room.to }
+    return guestStay(guest, families.get(familyOf(guest)) ?? [], nightsWithin(usual.get(groupOfGuest(guest, named))!, nights), functions[id])
+  }
+  return { free, now, refit }
 }

@@ -577,11 +577,14 @@ func listGuestStays(ctx context.Context, tx *sql.Tx, wedding, link string) ([]gu
 	rows, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, item *row) error {
 		return rows.Scan(&item.room, &item.stay.Hotel, &item.stay.Address, &item.stay.MapURL, &item.stay.CheckIn,
 			&item.stay.CheckOut, &item.stay.Number, &item.guest)
+		// The dates are this household's own: others may use the room before or after them.
 	}, `SELECT r.id, COALESCE(p.name, h.name), COALESCE(p.address, ''), COALESCE(p.map_url, ''),
 			COALESCE((SELECT min(COALESCE(o.arrival_date, r.check_in, h.check_in)) FROM wedding_room_guests ro
-				JOIN wedding_guests o ON o.wedding_id = ro.wedding_id AND o.id = ro.guest_id WHERE ro.wedding_id = r.wedding_id AND ro.room_id = r.id)::text, ''),
+				JOIN wedding_guests o ON o.wedding_id = ro.wedding_id AND o.id = ro.guest_id WHERE ro.wedding_id = r.wedding_id AND ro.room_id = r.id
+				AND ro.guest_id IN (SELECT i.guest_id FROM wedding_rsvp_invitations i WHERE i.wedding_id = $1 AND i.link_id = $2))::text, ''),
 			COALESCE((SELECT max(COALESCE(o.departure_date, r.check_out, h.check_out)) FROM wedding_room_guests ro
-				JOIN wedding_guests o ON o.wedding_id = ro.wedding_id AND o.id = ro.guest_id WHERE ro.wedding_id = r.wedding_id AND ro.room_id = r.id)::text, ''),
+				JOIN wedding_guests o ON o.wedding_id = ro.wedding_id AND o.id = ro.guest_id WHERE ro.wedding_id = r.wedding_id AND ro.room_id = r.id
+				AND ro.guest_id IN (SELECT i.guest_id FROM wedding_rsvp_invitations i WHERE i.wedding_id = $1 AND i.link_id = $2))::text, ''),
 			r.number, g.name
 		FROM wedding_room_guests rg
 		JOIN wedding_rooms r ON r.wedding_id = rg.wedding_id AND r.id = rg.room_id

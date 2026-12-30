@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { crowding, groupOfGuest, nightTable, roomWarnings, stayOf } from '../src/roomPlan.ts'
+import { crowding, groupOfGuest, inTurn, nightTable, roomWarnings, stayOf } from '../src/roomPlan.ts'
 
 const guest = (id, more) => ({ id, name: id, household: '', side: '', rsvp: '', stayRequired: 'Yes', gender: '', child: false, ...more })
 const stay = (from, to) => ({ from: '2027-02-' + from, to: '2027-02-' + to })
@@ -23,6 +23,13 @@ test('extra mattresses are for the nights a room has more people than beds', () 
   assert.deepEqual(crowding([stay(12, 14), stay(14, 16), stay(12, 16)], 2), { most: 2, extra: 0, from: '', to: '' })
   assert.deepEqual(crowding([stay(12, 17), stay(13, 16), stay(14, 16)], 2), { most: 3, extra: 1, from: '2027-02-14', to: '2027-02-16' })
   assert.deepEqual(crowding([], 2), { most: 0, extra: 0, from: '', to: '' })
+})
+test('a room used in turn is listed for each group, with unknown dates left blank', () => {
+  const stays = new Map([['comes', stay(19, 21)], ['leaves', { from: '0000-01-01', to: '2027-02-19' }], ['late', { from: '2027-02-20', to: '9999-12-31' }], ['after', stay(21, 22)]])
+  assert.deepEqual(inTurn(['comes', 'leaves'], stays), [{ guests: ['leaves'], checkIn: '', checkOut: '2027-02-19' }, { guests: ['comes'], checkIn: '2027-02-19', checkOut: '2027-02-21' }])
+  assert.deepEqual(inTurn(['late', 'comes', 'leaves'], stays)[1], { guests: ['late', 'comes'], checkIn: '2027-02-19', checkOut: '' })
+  assert.equal(inTurn(['comes', 'after', 'gone'], stays).length, 1)
+  assert.deepEqual(inTurn([], stays), [])
 })
 test('a guest belongs to a named group by label, else to their side', () => {
   assert.equal(groupOfGuest(guest('a', { side: 'Bride', labels: ['band & CREW'] }), ['Band & crew']), 'Band & crew')
