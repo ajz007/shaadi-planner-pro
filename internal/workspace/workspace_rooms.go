@@ -31,6 +31,25 @@ type plannedRoom struct {
 	Status    string `json:"status"`
 	ManagedBy string `json:"managedBy"`
 	RatePaise int64  `json:"ratePaise"`
+	// For is who the room is for: "" for anyone, "bride", "groom", or a group's name.
+	For string `json:"for"`
+	// The nights it is booked, when they are not the hotel's.
+	CheckIn  string `json:"checkIn"`
+	CheckOut string `json:"checkOut"`
+}
+
+// validGroup tidies who a room is for; the two sides are always in lower case.
+func validGroup(value string) (string, bool) {
+	value = strings.TrimSpace(value)
+	if side := strings.ToLower(value); side == "bride" || side == "groom" {
+		value = side
+	}
+	return value, value == "" || validLabel(value, 40)
+}
+
+// validNights says whether a room's own dates make sense; either may be left out.
+func validNights(checkIn, checkOut string) bool {
+	return validDay(checkIn) && validDay(checkOut) && (checkIn == "" || checkOut == "" || checkIn < checkOut)
 }
 
 func validRoom(label string, beds int) bool {
@@ -43,11 +62,12 @@ func (s *workspaceStore) listRooms(ctx context.Context, wedding, actor string) (
 	}
 	return queryWorkspace(ctx, s.db, func(rows *sql.Rows, room *plannedRoom) error {
 		var guests []byte
-		if err := rows.Scan(&room.ID, &room.Label, &room.Beds, &room.HotelID, &room.Number, &room.Status, &room.ManagedBy, &room.RatePaise, &guests); err != nil {
+		if err := rows.Scan(&room.ID, &room.Label, &room.Beds, &room.HotelID, &room.Number, &room.Status, &room.ManagedBy, &room.RatePaise, &room.For, &room.CheckIn, &room.CheckOut, &guests); err != nil {
 			return err
 		}
 		return json.Unmarshal(guests, &room.Guests)
-	}, `SELECT r.id, r.label, r.beds, COALESCE(r.hotel_id::text, ''), r.number, r.status, r.managed_by, r.rate_paise, COALESCE((SELECT jsonb_agg(g.guest_id ORDER BY g.guest_id)
+	}, `SELECT r.id, r.label, r.beds, COALESCE(r.hotel_id::text, ''), r.number, r.status, r.managed_by, r.rate_paise, r.for_group,
+		COALESCE(r.check_in::text, ''), COALESCE(r.check_out::text, ''), COALESCE((SELECT jsonb_agg(g.guest_id ORDER BY g.guest_id)
 			FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id), '[]'::jsonb)
 		FROM wedding_rooms r WHERE r.wedding_id = $1 ORDER BY r.position, r.label, r.id`, wedding)
 }
@@ -183,6 +203,10 @@ type roomInput struct {
 	Status    *string
 	ManagedBy *string
 	RatePaise *int64
+	For       *string
+	// The two dates are sent together; "" goes back to the hotel's.
+	CheckIn  *string
+	CheckOut *string
 }
 
 // saveRoom renames a room, changes its beds, number or hotel, or removes it;
@@ -197,6 +221,17 @@ func (s *workspaceStore) saveRoom(ctx context.Context, wedding, actor, room stri
 		(input.RatePaise != nil && (*input.RatePaise < 0 || *input.RatePaise > 100000000)) {
 		return errWorkspaceInput
 	}
+	var group any
+	if input.For != nil {
+		name, ok := validGroup(*input.For)
+		if !ok {
+			return errWorkspaceInput
+		}
+		group = name
+	}
+	if (input.CheckIn == nil) != (input.CheckOut == nil) || (input.CheckIn != nil && !validNights(*input.CheckIn, *input.CheckOut)) {
+		return errWorkspaceInput
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -209,7 +244,7 @@ func (s *workspaceStore) saveRoom(ctx context.Context, wedding, actor, room stri
 	if remove {
 		result, err = tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, room)
 	} else {
-		var number, hotel, status, managedBy, rate any
+		var number, hotel, status, managedBy, rate, checkIn, checkOut any
 		if input.Number != nil {
 			number = strings.TrimSpace(*input.Number)
 		}
@@ -225,11 +260,20 @@ func (s *workspaceStore) saveRoom(ctx context.Context, wedding, actor, room stri
 		if input.RatePaise != nil {
 			rate = *input.RatePaise
 		}
+		if input.CheckIn != nil {
+			checkIn, checkOut = *input.CheckIn, *input.CheckOut
+		}
 		// A hotel from another wedding fails the foreign key.
 		result, err = tx.ExecContext(ctx, `UPDATE wedding_rooms SET label = $3, beds = $4, number = COALESCE($5::text, number),
 			hotel_id = CASE WHEN $6::text IS NULL THEN hotel_id ELSE NULLIF($6::text, '')::uuid END,
-			status = COALESCE($7::text, status), managed_by = COALESCE($8::text, managed_by), rate_paise = COALESCE($9::bigint, rate_paise)
-			WHERE wedding_id = $1 AND id = $2`, wedding, room, strings.TrimSpace(label), beds, number, hotel, status, managedBy, rate)
+			status = COALESCE($7::text, status), managed_by = COALESCE($8::text, managed_by), rate_paise = COALESCE($9::bigint, rate_paise),
+			for_group = COALESCE($10::text, for_group),
+			-- A room's own dates belong to its booking, so they go when it changes hotel.
+			check_in = CASE WHEN $11::text IS NOT NULL THEN NULLIF($11::text, '')::date
+				WHEN $6::text IS DISTINCT FROM COALESCE(hotel_id::text, '') AND $6::text IS NOT NULL THEN NULL ELSE check_in END,
+			check_out = CASE WHEN $12::text IS NOT NULL THEN NULLIF($12::text, '')::date
+				WHEN $6::text IS DISTINCT FROM COALESCE(hotel_id::text, '') AND $6::text IS NOT NULL THEN NULL ELSE check_out END
+			WHERE wedding_id = $1 AND id = $2`, wedding, room, strings.TrimSpace(label), beds, number, hotel, status, managedBy, rate, group, checkIn, checkOut)
 		if err != nil {
 			return errWorkspaceInput
 		}
@@ -416,12 +460,12 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 		if !httpx.ReadJSON(w, r, &input) {
 			return
 		}
-		fitted, left, err := a.store.fitRooms(ctx, wedding, actor)
+		fitted, left, nights, err := a.store.fitRooms(ctx, wedding, actor)
 		if err != nil {
 			workspaceFailure(w, err)
 			return
 		}
-		httpx.Reply(w, http.StatusOK, map[string]any{"fitted": fitted, "left": left})
+		httpx.Reply(w, http.StatusOK, map[string]any{"fitted": fitted, "left": left, "nights": nights})
 	case "import-list":
 		var input struct{}
 		if !httpx.ReadJSON(w, r, &input) {

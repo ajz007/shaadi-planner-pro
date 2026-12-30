@@ -100,14 +100,22 @@ export function planRooms(guests: PlanGuest[], beds: number, rules: PlanRules): 
   return rooms
 }
 
-// Warnings for one room. Nothing here stops a combination.
-export function roomWarnings(room: { beds: number; guests: string[] }, byId: Map<string, PlanGuest>, rules: PlanRules): string[] {
+// Warnings for one room. Nothing here stops a combination. People share a
+// room only when their nights meet. More people than beds is not a warning:
+// the planner shows the extra mattresses instead.
+export function roomWarnings(room: { guests: string[] }, byId: Map<string, PlanGuest>, rules: PlanRules, stays: Map<string, Stay>, booked?: Booking): string[] {
   const guests = room.guests.map(id => byId.get(id)).filter((guest): guest is PlanGuest => Boolean(guest))
   const warnings: string[] = []
-  if (guests.length > room.beds) warnings.push(guests.length + ' guests for ' + room.beds + (room.beds === 1 ? ' bed' : ' beds'))
   const first = (guest: PlanGuest) => guest.name.trim().split(/\s+/)[0]
+  const together = (a: PlanGuest, b: PlanGuest) => meet(stays.get(a.id) ?? always, stays.get(b.id) ?? always)
   for (const guest of guests) {
-    const others = guests.filter(other => familyOf(other) !== familyOf(guest))
+    if (booked?.checkIn && ((guest.arrivalDate && guest.arrivalDate < booked.checkIn) || (guest.departureDate && guest.departureDate <= booked.checkIn))) {
+      warnings.push(first(guest) + ' stays before this room is booked, from ' + dayLabel(booked.checkIn))
+    }
+    if (booked?.checkOut && ((guest.departureDate && guest.departureDate > booked.checkOut) || (guest.arrivalDate && guest.arrivalDate >= booked.checkOut))) {
+      warnings.push(first(guest) + ' stays after this room’s check-out on ' + dayLabel(booked.checkOut))
+    }
+    const others = guests.filter(other => familyOf(other) !== familyOf(guest) && together(guest, other))
     if (!others.length) continue
     if (guest.gender === 'female' && others.some(other => other.gender === 'male')) {
       warnings.push(first(guest) + ' shares with men from another family')
@@ -118,8 +126,10 @@ export function roomWarnings(room: { beds: number; guests: string[] }, byId: Map
     }
   }
   if (guests.length && guests.every(guest => guest.child)) warnings.push('Only children in this room')
-  const sides = new Set(guests.map(guest => guest.side.toLowerCase()).filter(side => side === 'bride' || side === 'groom'))
-  if (rules.keepSides && sides.size > 1) warnings.push('The bride’s and groom’s sides share this room')
+  const side = (guest: PlanGuest) => guest.side.toLowerCase()
+  if (rules.keepSides && guests.some(guest => side(guest) === 'bride' && guests.some(other => side(other) === 'groom' && together(guest, other)))) {
+    warnings.push('The bride’s and groom’s sides share this room')
+  }
   for (const guest of guests) if (!needsRoom(guest)) warnings.push(first(guest) + ' no longer needs a stay')
   return [...new Set(warnings)]
 }
@@ -179,21 +189,82 @@ export function roomSizes(rooms: { beds: number }[]): [number, number][] {
   return [...sizes].sort((a, b) => b[0] - a[0])
 }
 
-// The side using a room: 'bride' or 'groom' when only that side's guests are
-// in it, or '' when it is empty, shared by both, or has no side known.
-export function sideOf(room: { guests: string[] }, byId: Map<string, PlanGuest>): '' | 'bride' | 'groom' {
-  const sides = room.guests.map(id => byId.get(id)?.side.toLowerCase())
-  const bride = sides.includes('bride'), groom = sides.includes('groom')
-  return bride === groom ? '' : bride ? 'bride' : 'groom'
+// Dates are text like 2027-02-14, which sorts by day. A stay runs from its
+// first night to the day of leaving. With nothing known, it covers every night.
+export type Stay = { from: string; to: string }
+export type Booking = { checkIn: string; checkOut: string }
+const always: Stay = { from: '0000-01-01', to: '9999-12-31' }
+export const shiftDay = (date: string, days: number) => {
+  const day = new Date(date + 'T00:00:00Z')
+  if (Number.isNaN(day.getTime())) return ''
+  day.setUTCDate(day.getUTCDate() + days)
+  return day.toISOString().slice(0, 10)
+}
+export const dayLabel = (date: string) => date && date !== always.from && date !== always.to
+  ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(date + 'T00:00:00Z')) : ''
+
+// The nights a guest stays: their own dates, then the one most of their family
+// gave, then the booking's. Arriving and leaving on one day counts as a night.
+export function stayOf(guest: PlanGuest, family: PlanGuest[], booking: Booking): Stay {
+  const usual = (dates: (string | undefined)[], fits: (date: string) => boolean) => {
+    const known = dates.filter((date): date is string => Boolean(date && fits(date))).sort()
+    return known.sort((a, b) => known.filter(date => date === b).length - known.filter(date => date === a).length)[0]
+  }
+  let from = guest.arrivalDate || usual(family.map(person => person.arrivalDate), date => !guest.departureDate || date < guest.departureDate)
+    || booking.checkIn || always.from
+  let to = guest.departureDate || usual(family.map(person => person.departureDate), date => date > from) || booking.checkOut || always.to
+  if (to <= from) {
+    if (guest.arrivalDate || !guest.departureDate) to = shiftDay(from, 1)
+    else from = shiftDay(to, -1)
+  }
+  return { from, to }
 }
 
-export type SideRooms = { rooms: number; used: number }
+export const meet = (a: Stay, b: Stay) => a.from < b.to && b.from < a.to
+export const onNight = (stay: Stay, night: string) => stay.from <= night && night < stay.to
 
-// How a hotel's rooms divide between the sides, given how many are the
-// bride's; the rest are the groom's. `unclear` counts rooms in use that
-// belong to neither count. One side may use more rooms than it has.
-export function splitRooms(rooms: { guests: string[] }[], brideRooms: number, byId: Map<string, PlanGuest>) {
-  const share = Math.min(brideRooms, rooms.length)
-  const used = (side: string) => rooms.filter(room => room.guests.length && sideOf(room, byId) === side).length
-  return { bride: { rooms: share, used: used('bride') }, groom: { rooms: rooms.length - share, used: used('groom') }, unclear: used('') }
+// The most people in a room on any one night, and the extra mattresses needed
+// when that is more than its beds, from the first such night to the last.
+export function crowding(stays: Stay[], beds: number): { most: number; extra: number; from: string; to: string } {
+  const days = [...new Set(stays.flatMap(stay => [stay.from, stay.to]))].sort()
+  const counts = days.map(day => stays.filter(stay => onNight(stay, day)).length)
+  const most = Math.max(0, ...counts)
+  const over = counts.flatMap((count, index) => count > beds ? [index] : [])
+  return { most, extra: Math.max(0, most - beds), from: over.length ? days[over[0]] : '', to: over.length ? days[over[over.length - 1] + 1] : '' }
+}
+
+// Who a room can be for: '' is anyone, 'bride' and 'groom' the sides, and any
+// other text a group the organizers named.
+export const groupName = (group: string) => group === '' ? 'Anyone' : group === 'bride' ? 'Bride’s side' : group === 'groom' ? 'Groom’s side' : group
+// The same inside a sentence, after "for".
+export const forGroup = (group: string) => group === '' ? 'anyone' : group === 'bride' || group === 'groom' ? 'the ' + group + '’s side' : group
+// The group a guest belongs to: a named one when they have its label in the Guest List, else their side.
+export function groupOfGuest(guest: PlanGuest, named: string[]) {
+  const labels = (guest.labels ?? []).map(label => label.toLowerCase())
+  const side = guest.side.toLowerCase()
+  return named.find(group => labels.includes(group.toLowerCase())) ?? (side === 'bride' || side === 'groom' ? side : '')
+}
+
+export type NightRoom = { for: string; booked: boolean; nights: Stay; stays: Stay[]; beds: number }
+export type Night = { night: string; rooms: number; used: number; toBook: number; people: number; without: number; mattresses: number }
+
+// What each night looks like: booked rooms and how many are in use, rooms in
+// use that aren't booked yet, people staying and those without a room, and
+// extra mattresses. A wrong year in one guest's date doesn't add nights: they
+// stay within ten days of the bookings.
+export function nightTable(rooms: NightRoom[], people: { stay: Stay; placed: boolean }[]): Night[] {
+  const booked = rooms.filter(room => room.booked).flatMap(room => [room.nights.from, room.nights.to]).filter(day => day !== always.from && day !== always.to).sort()
+  if (!booked.length) return []
+  const first = shiftDay(booked[0], -10), last = shiftDay(booked[booked.length - 1], 10)
+  const nights: Night[] = []
+  for (let night = first; night <= last && nights.length < 60; night = shiftDay(night, 1)) {
+    const here = rooms.filter(room => room.booked && onNight(room.nights, night))
+    const count = (room: NightRoom) => room.stays.filter(stay => onNight(stay, night)).length
+    const staying = people.filter(person => onNight(person.stay, night))
+    nights.push({ night, rooms: here.length, used: here.filter(count).length, toBook: rooms.filter(room => !room.booked && count(room)).length,
+      people: staying.length, without: staying.filter(person => !person.placed).length,
+      mattresses: rooms.reduce((total, room) => total + Math.max(0, count(room) - room.beds), 0) })
+  }
+  const matters = nights.map(night => night.people > 0 || (night.rooms > 0 && night.night >= booked[0] && night.night < booked[booked.length - 1]))
+  return nights.slice(Math.max(0, matters.indexOf(true)), matters.lastIndexOf(true) + 1)
 }

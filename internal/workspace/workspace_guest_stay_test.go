@@ -68,7 +68,7 @@ func TestGuestStays(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	hotel, err := store.saveHotel(ctx, wedding, owner, hotelInput{Name: "Lake View", CheckIn: "2027-11-30", CheckOut: "2027-12-02", Add: map[string]int{"3": 1}})
+	hotel, err := store.saveHotel(ctx, wedding, owner, hotelInput{Name: "Lake View", CheckIn: "2027-11-30", CheckOut: "2027-12-02", Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 3}, Count: 1}}})
 	if err != nil {
 		t.Fatal(err)
 	}

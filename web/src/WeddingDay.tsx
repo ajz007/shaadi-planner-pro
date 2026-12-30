@@ -144,7 +144,7 @@ export function WeddingDay({ plan, entries, now, preview, vendorsHref, href, rel
   const roomProblems = guests ? (rooms?.rooms ?? []).flatMap(room => {
     const here = room.guests.filter(id => staying.has(id)).length
     if (!here) return []
-    const problems = [here > room.beds && plural(here, 'guest', 'guests') + ' for ' + plural(room.beds, 'bed', 'beds'),
+    const problems = [here > room.beds && plural(here - room.beds, 'extra mattress', 'extra mattresses') + ' needed',
       room.status === 'tentative' && 'booking not confirmed', !room.number && 'room number not set'].filter(Boolean)
     return problems.length ? [{ room, problems: problems.join(' · ') }] : []
   }) : []

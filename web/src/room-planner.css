@@ -53,12 +53,6 @@
 .room-hotel-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem .8rem; }
 .room-hotel-list small, .room-group h3 small { color: var(--planner-muted, #5b6d63); font-weight: 400; }
 .room-hotel-form { display: grid; gap: .4rem; padding-top: .4rem; border-top: 1px solid var(--planner-line, #e8ebe1); }
-.room-sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem; border: 0; padding: 0; margin: 0; }
-.room-sizes legend { font-weight: 650; font-size: .9rem; margin-bottom: .3rem; }
-.room-sizes .focus-note { grid-column: 1 / -1; margin: 0; }
-.room-sizes label { display: grid; gap: .2rem; font-size: .9rem; }
-.room-sizes :is(input, select) { min-height: 2.6rem; font: inherit; padding: .3rem .5rem; border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .5rem; }
-.room-sizes select { background: var(--planner-surface, #fffefa); color: inherit; }
 .room-import { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; }
 .room-group { display: grid; gap: .5rem; }
 .room-group h3 { margin: .4rem 0 0; font-size: 1.05rem; }
@@ -68,7 +62,6 @@
 .room-booking input { width: 6.5rem; min-height: 2.3rem; font: inherit; padding: .2rem .4rem; border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .45rem; }
 .room-booking select { min-height: 2.3rem; font: inherit; max-width: 12rem; padding: .2rem .4rem; background: var(--planner-surface, #fffefa); color: inherit; border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .45rem; }
 .room-planner .room-hotels .studio-link { background: none; border: 0; padding: 0; min-height: 2.75rem; color: var(--planner-strong, #294c3c); text-decoration: underline; cursor: pointer; }
-.room-size { display: grid; gap: .3rem; }
 .room-hotel-actions { display: flex; flex-wrap: wrap; gap: 0 .8rem; }
 .room-budget { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin: .6rem 0; }
 .room-budget p { margin: 0; flex-basis: 100%; }
@@ -84,3 +77,41 @@
 .room-guest[draggable="true"] { cursor: grab; }
 .room-card.is-drop, .room-new-drop.is-drop { outline: 2px dashed var(--planner-strong, #294c3c); outline-offset: 2px; background: var(--planner-tint, #f1f6f3); }
 .room-new-drop { margin: .6rem 0; padding: 1rem; border: 1px dashed var(--planner-field-line, #9bb0a4); border-radius: 10px; text-align: center; color: var(--planner-muted, #3d5a4b); }
+.room-lines { display: grid; gap: .7rem; min-width: 0; border: 0; padding: 0; margin: 0; }
+.room-lines legend { font-weight: 650; margin-bottom: .2rem; }
+.room-lines .focus-note { margin: 0; }
+.room-line { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: .5rem .7rem; align-items: end; padding: .7rem; border: 1px solid var(--planner-line, #e8ebe1); border-radius: .7rem; }
+.room-line label { display: grid; gap: .2rem; font-size: .9rem; min-width: 0; }
+.room-line :is(input:not([type="checkbox"]), select) { width: 100%; min-width: 0; min-height: 2.75rem; box-sizing: border-box; font: inherit; font-size: 1rem; padding: .3rem .5rem; border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .5rem; background: #fff; }
+.room-line .room-line-nights { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; grid-column: 1 / -1; }
+.room-line-nights input { width: 1.25rem; height: 1.25rem; flex: none; }
+.room-lines > button { justify-self: start; }
+.room-nights-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.room-nights-view h3, .room-mattresses h3 { margin: 0; font-size: 1.1rem; }
+.room-nights-list { display: flex; gap: .5rem; margin: 0; padding: 0 0 .3rem; list-style: none; overflow-x: auto; }
+.room-nights-list li { flex: 1 0 9.5rem; max-width: 16rem; display: grid; align-content: start; gap: .1rem; padding: .6rem .7rem; box-sizing: border-box; border: 1px solid var(--planner-line, #deded2); border-radius: .7rem; font-size: .9rem; }
+.room-nights-list li > * { grid-column: 1 / -1; }
+.room-nights-list li > :is(strong, small) { grid-column: auto; align-self: baseline; }
+.room-nights-list li { grid-template-columns: auto 1fr; column-gap: .4rem; }
+.room-nights-list strong { font-size: 1.1rem; }
+.room-nights-list small, .room-nights-list span { color: var(--planner-muted, #5b6d63); }
+.room-nights-list .is-short { background: #fff4e2; border-color: #e3b566; }
+.room-nights-list .is-problem { color: #9b1c15; font-weight: 650; }
+.room-nights-list .is-mattress { color: #7a4a00; font-weight: 650; }
+.room-nights-squares { display: flex; flex-wrap: wrap; gap: 3px; min-height: 1.9rem; align-content: start; padding: .25rem 0; }
+.room-nights-squares i { width: 12px; height: 12px; box-sizing: border-box; border: 1px solid #a58792; border-radius: 3px; }
+.room-nights-squares .is-used { background: var(--planner-strong, #294c3c); border-color: var(--planner-strong, #294c3c); }
+.room-nights-squares .is-missing { border: 2px solid #b3261e; }
+.room-nights-bar { height: 12px; margin: .5rem 0; border: 1px solid #a58792; border-radius: 3px; overflow: hidden; }
+.room-nights-bar span { display: block; height: 100%; background: var(--planner-strong, #294c3c); }
+.room-mattresses { padding: .7rem 1rem; border: 1px solid #c98a1b; border-radius: .9rem; background: #fdf0d5; }
+.room-mattresses ul { margin: .3rem 0 0; padding: 0; list-style: none; display: grid; gap: .25rem; }
+.room-mattresses small { color: #5d4420; }
+.room-card.needs-mattress { border-color: #c98a1b; background: #fdf0d5; }
+.room-mattress { margin: 0; color: #7a4a00; font-weight: 650; font-size: .9rem; }
+@media (max-width: 600px) {
+  .room-line { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .room-line > label { grid-column: span 4; }
+  .room-line > .room-line-small { grid-column: span 2; }
+  .room-line > .room-line-half { grid-column: span 3; }
+}

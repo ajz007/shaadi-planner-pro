@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -22,9 +21,25 @@ type roomHotel struct {
 	CheckOut string `json:"checkOut"`
 	// ShowGuests: confirmed rooms here show on guests' RSVP links.
 	ShowGuests bool `json:"showGuests"`
-	// BrideRooms is how many of the rooms here are the bride's side's; the
-	// rest are the groom's side's. It is null when the hotel isn't split.
-	BrideRooms *int `json:"brideRooms"`
+}
+
+// roomSetKey is what the rooms of one line in the hotel form have in common.
+type roomSetKey struct {
+	Beds int
+	// For, CheckIn and CheckOut are as in plannedRoom.
+	For      string
+	CheckIn  string
+	CheckOut string
+}
+
+// roomSet is one line of the hotel form: how many rooms of a kind it has.
+type roomSet struct {
+	roomSetKey
+	Count     int
+	RatePaise int64
+	// Was is the line before this change, and is left out for a new line. The
+	// rooms of that line are changed, keeping their guests and numbers.
+	Was *roomSetKey
 }
 
 type hotelInput struct {
@@ -33,19 +48,11 @@ type hotelInput struct {
 	PlaceID  string
 	CheckIn  string
 	CheckOut string
-	// Add books more rooms: beds per room ("1" to "12") to how many.
-	Add map[string]int
-	// Rooms sets how many rooms of a size an existing hotel has in all: beds
-	// per room to how many. Sizes left out keep their rooms.
-	Rooms map[string]int
-	// Rates sets the rate per night in paise for the hotel's rooms of a
-	// size, new and existing: beds per room to rate.
-	Rates  map[string]int64
+	// Sets are the hotel's rooms, a line for each kind. Rooms in no line stay as they are.
+	Sets   []roomSet
 	Remove bool
 	// ShowGuests changes only when sent.
 	ShowGuests *bool
-	// BrideRooms changes only when sent; -1 stops splitting the hotel.
-	BrideRooms *int
 }
 
 // How a hotel's new rooms are named, by beds; larger rooms are "6-bed".
@@ -63,9 +70,9 @@ func roomKind(beds int) string {
 
 func (s *workspaceStore) listHotels(ctx context.Context, wedding string) ([]roomHotel, error) {
 	return queryWorkspace(ctx, s.db, func(rows *sql.Rows, hotel *roomHotel) error {
-		return rows.Scan(&hotel.ID, &hotel.Name, &hotel.PlaceID, &hotel.CheckIn, &hotel.CheckOut, &hotel.ShowGuests, &hotel.BrideRooms)
+		return rows.Scan(&hotel.ID, &hotel.Name, &hotel.PlaceID, &hotel.CheckIn, &hotel.CheckOut, &hotel.ShowGuests)
 	}, `SELECT h.id, COALESCE(p.name, h.name), COALESCE(h.place_id::text, ''), COALESCE(h.check_in::text, ''), COALESCE(h.check_out::text, ''),
-			h.show_guests, h.bride_rooms
+			h.show_guests
 		FROM wedding_hotels h LEFT JOIN wedding_places p ON p.wedding_id = h.wedding_id AND p.id = h.place_id
 		WHERE h.wedding_id = $1 ORDER BY h.position, h.name, h.id`, wedding)
 }
@@ -82,23 +89,21 @@ func validDay(value string) bool {
 // Removing a hotel keeps its rooms that have guests, as planned rooms with
 // no hotel, and drops its empty rooms.
 func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, input hotelInput) (string, error) {
-	for _, counts := range []map[string]int{input.Add, input.Rooms} {
-		for beds, count := range counts {
-			if _, err := parseBeds(beds); err != nil || count < 0 || count > maxRooms {
-				return "", errWorkspaceInput
-			}
-		}
-	}
-	if len(input.Rooms) > 0 && (input.ID == "" || len(input.Add) > 0) {
+	if len(input.Sets) > maxRooms {
 		return "", errWorkspaceInput
 	}
-	for beds, rate := range input.Rates {
-		if _, err := parseBeds(beds); err != nil || rate < 0 || rate > 100000000 {
+	before := make(map[roomSetKey]bool)
+	for index := range input.Sets {
+		set := &input.Sets[index]
+		group, ok := validGroup(set.For)
+		if !ok || set.Beds < 1 || set.Beds > 12 || set.Count < 0 || set.Count > maxRooms || !validNights(set.CheckIn, set.CheckOut) ||
+			set.RatePaise < 0 || set.RatePaise > 100000000 || (set.Was != nil && (input.ID == "" || before[*set.Was])) {
 			return "", errWorkspaceInput
 		}
-	}
-	if input.BrideRooms != nil && (*input.BrideRooms < -1 || *input.BrideRooms > maxRooms) {
-		return "", errWorkspaceInput
+		set.For = group
+		if set.Was != nil {
+			before[*set.Was] = true
+		}
 	}
 	if (input.ID != "" && !workspaceUUID.MatchString(input.ID)) || (input.Remove && input.ID == "") {
 		return "", errWorkspaceInput
@@ -122,7 +127,7 @@ func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, i
 			AND NOT EXISTS (SELECT 1 FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)`, wedding, id); err != nil {
 			return "", err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET hotel_id = NULL, number = '' WHERE wedding_id = $1 AND hotel_id = $2`, wedding, id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET hotel_id = NULL, number = '', check_in = NULL, check_out = NULL WHERE wedding_id = $1 AND hotel_id = $2`, wedding, id); err != nil {
 			return "", err
 		}
 		result, err := tx.ExecContext(ctx, "DELETE FROM wedding_hotels WHERE wedding_id = $1 AND id = $2", wedding, id)
@@ -142,68 +147,25 @@ func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, i
 	if input.ShowGuests != nil {
 		show = *input.ShowGuests
 	}
-	bride := any(nil)
-	if input.BrideRooms != nil {
-		bride = *input.BrideRooms
-	}
 	// A place from another wedding fails the foreign key.
 	if id == "" {
-		err = tx.QueryRowContext(ctx, `INSERT INTO wedding_hotels (wedding_id, name, place_id, check_in, check_out, position, show_guests, bride_rooms)
-			SELECT $1, $2, $3::uuid, NULLIF($4, '')::date, NULLIF($5, '')::date, COALESCE(max(position) + 1, 0), COALESCE($6::boolean, false), NULLIF($7::int, -1)
+		err = tx.QueryRowContext(ctx, `INSERT INTO wedding_hotels (wedding_id, name, place_id, check_in, check_out, position, show_guests)
+			SELECT $1, $2, $3::uuid, NULLIF($4, '')::date, NULLIF($5, '')::date, COALESCE(max(position) + 1, 0), COALESCE($6::boolean, false)
 			FROM wedding_hotels WHERE wedding_id = $1 RETURNING id`,
-			wedding, strings.TrimSpace(input.Name), place, input.CheckIn, input.CheckOut, show, bride).Scan(&id)
+			wedding, strings.TrimSpace(input.Name), place, input.CheckIn, input.CheckOut, show).Scan(&id)
 	} else {
 		err = scanWorkspace(tx.QueryRowContext(ctx, `UPDATE wedding_hotels SET name = $3, place_id = $4::uuid,
-			check_in = NULLIF($5, '')::date, check_out = NULLIF($6, '')::date, show_guests = COALESCE($7::boolean, show_guests),
-			bride_rooms = CASE WHEN $8::int IS NULL THEN bride_rooms ELSE NULLIF($8::int, -1) END
+			check_in = NULLIF($5, '')::date, check_out = NULLIF($6, '')::date, show_guests = COALESCE($7::boolean, show_guests)
 			WHERE wedding_id = $1 AND id = $2 RETURNING id`,
-			wedding, id, strings.TrimSpace(input.Name), place, input.CheckIn, input.CheckOut, show, bride), &id)
+			wedding, id, strings.TrimSpace(input.Name), place, input.CheckIn, input.CheckOut, show), &id)
 	}
 	if err == errWorkspaceNotFound {
 		return "", err
 	} else if err != nil {
 		return "", errWorkspaceInput
 	}
-	add := make(map[int]int)
-	for beds, rooms := range input.Add {
-		size, _ := parseBeds(beds)
-		add[size] = rooms
-	}
-	if len(input.Rooms) > 0 {
-		if add, err = resizeHotelRooms(ctx, tx, wedding, id, input.Rooms); err != nil {
-			return "", err
-		}
-	}
-	var count int
-	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM wedding_rooms WHERE wedding_id = $1", wedding).Scan(&count); err != nil {
+	if err := saveRoomSets(ctx, tx, wedding, id, input.Sets); err != nil {
 		return "", err
-	}
-	adding := 0
-	for _, rooms := range add {
-		adding += rooms
-	}
-	if count+adding > maxRooms {
-		return "", errWorkspaceInput
-	}
-	for _, size := range slices.Sorted(maps.Keys(add)) {
-		for range add[size] {
-			label, err := nextRoomLabel(ctx, tx, wedding, id, size)
-			if err != nil {
-				return "", err
-			}
-			if _, err := tx.ExecContext(ctx, `INSERT INTO wedding_rooms (wedding_id, label, beds, position, hotel_id)
-				VALUES ($1, $2, $3, $4, $5)`, wedding, label, size, count, id); err != nil {
-				return "", err
-			}
-			count++
-		}
-	}
-	for beds, rate := range input.Rates {
-		size, _ := parseBeds(beds)
-		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET rate_paise = $4 WHERE wedding_id = $1 AND hotel_id = $2 AND beds = $3`,
-			wedding, id, size, rate); err != nil {
-			return "", err
-		}
 	}
 	return id, tx.Commit()
 }
@@ -218,85 +180,137 @@ func nextRoomLabel(ctx context.Context, tx *sql.Tx, wedding, hotel string, beds 
 	return fmt.Sprintf("%s %d", roomKind(beds), last+1), err
 }
 
-// resizeHotelRooms brings a hotel's rooms to the wanted number of each size.
-// Rooms over the number wanted in one size become the size that is short,
-// keeping their guests, number and status; empty ones still left over go. It
-// returns how many rooms of each size are still to be added. A room with
+// saveRoomSets brings a hotel's rooms to its lines. A line's rooms take its
+// size, group, dates and rate. Rooms over the number wanted in one line move
+// to a line that is short, keeping their guests, number and status; empty
+// ones still left over go, and rooms still missing are added. A room with
 // guests is never dropped: that is refused with errRoomsHaveGuests.
-func resizeHotelRooms(ctx context.Context, tx *sql.Tx, wedding, hotel string, wanted map[string]int) (map[int]int, error) {
+func saveRoomSets(ctx context.Context, tx *sql.Tx, wedding, hotel string, sets []roomSet) error {
+	if len(sets) == 0 {
+		return nil
+	}
 	type hotelRoom struct {
-		id, label    string
-		beds, guests int
+		id, label, side string
+		guests          int
+		roomSetKey
 	}
 	// The rooms to give up first come first: empty, with the fewest details, newest.
 	rooms, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, room *hotelRoom) error {
-		return rows.Scan(&room.id, &room.label, &room.beds, &room.guests)
-	}, `SELECT r.id, r.label, r.beds, (SELECT count(*) FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)::int AS guests
+		return rows.Scan(&room.id, &room.label, &room.Beds, &room.For, &room.CheckIn, &room.CheckOut, &room.side, &room.guests)
+	}, `SELECT r.id, r.label, r.beds, r.for_group, COALESCE(r.check_in::text, ''), COALESCE(r.check_out::text, ''), `+roomSide+`,
+			(SELECT count(*) FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)::int AS guests
 		FROM wedding_rooms r WHERE r.wedding_id = $1 AND r.hotel_id = $2
 		ORDER BY guests, (r.number <> '')::int + (r.status <> '')::int + (r.managed_by <> '')::int, r.position DESC, r.id`, wedding, hotel)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	have := make(map[int]int)
+	line := make(map[roomSetKey]int)
+	over, short := make([]int, len(sets)), make([]int, len(sets))
+	for index, set := range sets {
+		short[index] = set.Count
+		if set.Was != nil {
+			line[*set.Was] = index
+		}
+	}
 	for _, room := range rooms {
-		have[room.beds]++
-	}
-	over, short, missing := make(map[int]int), make(map[int]int), 0
-	for beds, count := range wanted {
-		size, _ := parseBeds(beds)
-		if count < have[size] {
-			over[size] = have[size] - count
-		} else if count > have[size] {
-			short[size] = count - have[size]
-			missing += short[size]
+		if index, ok := line[room.roomSetKey]; ok && short[index] > 0 {
+			short[index]--
+		} else if ok {
+			over[index]++
 		}
 	}
-	var spare []hotelRoom
-	for _, room := range rooms {
-		if over[room.beds] > 0 {
-			over[room.beds]--
-			spare = append(spare, room)
-		}
-	}
-	// The fullest spare rooms are resized; the rest are dropped.
-	drop := max(0, len(spare)-missing)
-	for _, room := range spare[:drop] {
-		if room.guests > 0 {
-			return nil, errRoomsHaveGuests
-		}
-		if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, room.id); err != nil {
-			return nil, err
-		}
-	}
-	for index := len(spare) - 1; index >= drop; index-- {
-		room := spare[index]
-		// The fullest room takes the largest size that is short.
-		size := slices.Max(slices.Collect(maps.Keys(short)))
-		if short[size]--; short[size] == 0 {
-			delete(short, size)
-		}
+	change := func(room hotelRoom, set roomSet) error {
 		label := room.label
 		// A room still named after its old size takes a name for the new one.
-		if number, ok := strings.CutPrefix(label, roomKind(room.beds)+" "); ok && number != "" && strings.Trim(number, "0123456789") == "" {
-			if label, err = nextRoomLabel(ctx, tx, wedding, hotel, size); err != nil {
-				return nil, err
+		if number, ok := strings.CutPrefix(label, roomKind(room.Beds)+" "); ok && room.Beds != set.Beds && number != "" && strings.Trim(number, "0123456789") == "" {
+			var err error
+			if label, err = nextRoomLabel(ctx, tx, wedding, hotel, set.Beds); err != nil {
+				return err
 			}
 		}
-		// Its rate was for the old size; the new size's rate is set with the hotel.
-		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET beds = $3, label = $4, rate_paise = 0 WHERE wedding_id = $1 AND id = $2`,
-			wedding, room.id, size, label); err != nil {
-			return nil, err
+		_, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET beds = $3, label = $4, for_group = $5, check_in = NULLIF($6, '')::date,
+			check_out = NULLIF($7, '')::date, rate_paise = $8 WHERE wedding_id = $1 AND id = $2`,
+			wedding, room.id, set.Beds, label, set.For, set.CheckIn, set.CheckOut, set.RatePaise)
+		return err
+	}
+	// Lines that are short take rooms from those that have too many, largest size
+	// first: rooms the line's own side is using, then the fullest.
+	order := make([]int, len(sets))
+	for index := range sets {
+		order[index] = index
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return sets[b].Beds - sets[a].Beds })
+	moved := make(map[string]bool)
+	for _, index := range order {
+		suits := func(room hotelRoom) int {
+			switch {
+			case room.side == "" || (sets[index].For != "bride" && sets[index].For != "groom"):
+				return 1
+			case room.side == sets[index].For:
+				return 2
+			}
+			return 0
+		}
+		for ; short[index] > 0; short[index]-- {
+			best := -1
+			for at, room := range rooms {
+				from, ok := line[room.roomSetKey]
+				if ok && over[from] > 0 && !moved[room.id] && (best < 0 || suits(room) > suits(rooms[best]) ||
+					(suits(room) == suits(rooms[best]) && room.guests >= rooms[best].guests)) {
+					best = at
+				}
+			}
+			if best < 0 {
+				break
+			}
+			moved[rooms[best].id] = true
+			over[line[rooms[best].roomSetKey]]--
+			if err := change(rooms[best], sets[index]); err != nil {
+				return err
+			}
 		}
 	}
-	return short, nil
-}
-
-func parseBeds(value string) (int, error) {
-	var beds int
-	if _, err := fmt.Sscanf(value, "%d", &beds); err != nil || fmt.Sprint(beds) != value || beds < 1 || beds > 12 {
-		return 0, errWorkspaceInput
+	for _, room := range rooms {
+		index, ok := line[room.roomSetKey]
+		if !ok || moved[room.id] {
+			continue
+		}
+		if over[index] == 0 {
+			if err := change(room, sets[index]); err != nil {
+				return err
+			}
+			continue
+		}
+		over[index]--
+		if room.guests > 0 {
+			return errRoomsHaveGuests
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, room.id); err != nil {
+			return err
+		}
 	}
-	return beds, nil
+	var count int
+	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM wedding_rooms WHERE wedding_id = $1", wedding).Scan(&count); err != nil {
+		return err
+	}
+	for index, set := range sets {
+		if count+short[index] > maxRooms {
+			return errWorkspaceInput
+		}
+		for range short[index] {
+			label, err := nextRoomLabel(ctx, tx, wedding, hotel, set.Beds)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO wedding_rooms (wedding_id, label, beds, position, hotel_id, for_group, check_in, check_out, rate_paise)
+				VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::date, NULLIF($8, '')::date, $9)`,
+				wedding, label, set.Beds, count, hotel, set.For, set.CheckIn, set.CheckOut, set.RatePaise); err != nil {
+				return err
+			}
+			count++
+		}
+	}
+	return nil
 }
 
 // roomSide is the side a room r is used by: "bride" or "groom" when only that
@@ -308,96 +322,113 @@ const roomSide = `COALESCE((SELECT CASE WHEN bool_or(lower(sg.side) = 'bride') A
 
 // fitRooms moves the plan into booked hotel rooms: each planned room with
 // guests, largest first, takes the smallest empty booked room that has a bed
-// for everyone. The planned room keeps its name and guests and takes the
-// booked room's hotel, beds and number; the empty booked room goes. In a
-// hotel split between the sides, one side's rooms never take more than its
-// share; a room for both sides, or with no side known, may go anywhere. It
-// returns how many rooms fitted, and the guest counts of those that didn't.
-func (s *workspaceStore) fitRooms(ctx context.Context, wedding, actor string) (int, []int, error) {
+// for everyone, is booked on the nights its guests gave, and is for them. The
+// planned room keeps its name and guests and takes the booked room's details;
+// the empty booked room goes. Rooms for a group come before those for anyone,
+// and one side never takes the other's. A room for both sides, or with no side
+// known, may take a side's room when none for anyone is left. It returns how
+// many rooms fitted, the guest counts of those that didn't, and how many of
+// those would have fitted but for the nights.
+func (s *workspaceStore) fitRooms(ctx context.Context, wedding, actor string) (int, []int, int, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, 0, err
 	}
 	defer tx.Rollback()
 	if err := lockOrganizedWedding(ctx, tx, wedding, actor); err != nil {
-		return 0, nil, err
+		return 0, nil, 0, err
 	}
 	type planned struct {
-		id, side string
-		guests   int
+		id, side, arrive, leave string
+		guests                  int
+		// Guest List labels that everyone in the room has, in lower case.
+		labels []string
 	}
 	type slot struct {
-		id, hotel, number, status, managedBy string
-		beds, position                       int
-		rate                                 int64
+		id, group, checkIn, checkOut string
+		beds                         int
 	}
 	rooms, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, room *planned) error {
-		return rows.Scan(&room.id, &room.side, &room.guests)
-	}, `SELECT r.id, `+roomSide+`, (SELECT count(*) FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)::int AS guests
-		FROM wedding_rooms r WHERE r.wedding_id = $1 AND r.hotel_id IS NULL
-		AND EXISTS (SELECT 1 FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)
-		ORDER BY guests DESC, r.position, r.id`, wedding)
+		var labels []byte
+		if err := rows.Scan(&room.id, &room.side, &room.guests, &room.arrive, &room.leave, &labels); err != nil {
+			return err
+		}
+		return json.Unmarshal(labels, &room.labels)
+	}, `SELECT r.id, `+roomSide+`, stay.guests, stay.arrive, stay.leave, COALESCE((SELECT jsonb_agg(shared.name) FROM (
+				SELECT lower(l.name) AS name FROM wedding_room_guests rg
+				JOIN wedding_guest_label_assignments gl ON gl.wedding_id = rg.wedding_id AND gl.guest_id = rg.guest_id
+				JOIN wedding_guest_labels l ON l.wedding_id = gl.wedding_id AND l.id = gl.label_id
+				WHERE rg.wedding_id = r.wedding_id AND rg.room_id = r.id GROUP BY l.id, l.name HAVING count(*) = stay.guests) shared), '[]'::jsonb)
+		FROM wedding_rooms r CROSS JOIN LATERAL (SELECT count(*)::int AS guests,
+				COALESCE(min(g.arrival_date)::text, '') AS arrive, COALESCE(max(g.departure_date)::text, '') AS leave
+			FROM wedding_room_guests rg JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
+			WHERE rg.wedding_id = r.wedding_id AND rg.room_id = r.id) stay
+		WHERE r.wedding_id = $1 AND r.hotel_id IS NULL AND stay.guests > 0
+		ORDER BY stay.guests DESC, r.position, r.id`, wedding)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, 0, err
 	}
 	free, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, room *slot) error {
-		return rows.Scan(&room.id, &room.hotel, &room.number, &room.beds, &room.position, &room.status, &room.managedBy, &room.rate)
-	}, `SELECT r.id, r.hotel_id::text, r.number, r.beds, r.position, r.status, r.managed_by, r.rate_paise FROM wedding_rooms r
+		return rows.Scan(&room.id, &room.beds, &room.group, &room.checkIn, &room.checkOut)
+	}, `SELECT r.id, r.beds, r.for_group, COALESCE(COALESCE(r.check_in, h.check_in)::text, ''),
+			COALESCE(COALESCE(r.check_out, h.check_out)::text, '') FROM wedding_rooms r
 		JOIN wedding_hotels h ON h.wedding_id = r.wedding_id AND h.id = r.hotel_id
 		WHERE r.wedding_id = $1 AND NOT EXISTS (SELECT 1 FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)
 		ORDER BY r.beds, h.position, r.position, r.id`, wedding)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, 0, err
 	}
-	type share struct{ hotel, side string }
-	type sideRooms struct {
-		share
-		free int
+	// rank is how well a booked room suits a planned one, 0 best, or -1 when it is for others.
+	rank := func(room planned, slot slot) int {
+		switch side := slot.group == "bride" || slot.group == "groom"; {
+		case slot.group == "":
+			return 2
+		case side && slot.group == room.side:
+			return 1
+		case side && room.side == "":
+			return 3
+		case !side && slices.Contains(room.labels, strings.ToLower(slot.group)):
+			return 0
+		}
+		return -1
 	}
-	shares, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, row *sideRooms) error {
-		return rows.Scan(&row.hotel, &row.side, &row.free)
-	}, `WITH booked AS (SELECT h.id, h.bride_rooms, `+roomSide+` AS side FROM wedding_hotels h
-			JOIN wedding_rooms r ON r.wedding_id = h.wedding_id AND r.hotel_id = h.id WHERE h.wedding_id = $1 AND h.bride_rooms IS NOT NULL)
-		SELECT id::text, 'bride', (LEAST(bride_rooms, count(*)) - count(*) FILTER (WHERE side = 'bride'))::int FROM booked GROUP BY id, bride_rooms
-		UNION ALL
-		SELECT id::text, 'groom', (GREATEST(count(*) - bride_rooms, 0) - count(*) FILTER (WHERE side = 'groom'))::int FROM booked GROUP BY id, bride_rooms`, wedding)
-	if err != nil {
-		return 0, nil, err
+	onNights := func(room planned, slot slot) bool {
+		return (slot.checkIn == "" || ((room.arrive == "" || slot.checkIn <= room.arrive) && (room.leave == "" || slot.checkIn < room.leave))) &&
+			(slot.checkOut == "" || ((room.leave == "" || room.leave <= slot.checkOut) && (room.arrive == "" || room.arrive < slot.checkOut)))
 	}
-	// Rooms each side may still take, in each hotel that is split and in all of
-	// them together: a side over its share in one hotel has fewer left in another.
-	available, overall := make(map[share]int), make(map[string]int)
-	for _, row := range shares {
-		available[row.share] = row.free
-		overall[row.side] += row.free
-	}
-	fitted, left := 0, []int{}
+	fitted, left, nights := 0, []int{}, 0
 	for _, room := range rooms {
-		index := slices.IndexFunc(free, func(slot slot) bool {
-			rooms, split := available[share{slot.hotel, room.side}]
-			return slot.beds >= room.guests && (!split || (rooms > 0 && overall[room.side] > 0))
-		})
-		if index < 0 {
+		best, otherNights := -1, false
+		for index, slot := range free {
+			if slot.beds < room.guests || rank(room, slot) < 0 {
+				continue
+			}
+			if !onNights(room, slot) {
+				otherNights = true
+			} else if best < 0 || rank(room, slot) < rank(room, free[best]) {
+				best = index
+			}
+		}
+		if best < 0 {
 			left = append(left, room.guests)
+			if otherNights {
+				nights++
+			}
 			continue
 		}
-		target := free[index]
-		free = append(free[:index], free[index+1:]...)
-		if side := (share{target.hotel, room.side}); available[side] > 0 {
-			available[side]--
-			overall[room.side]--
+		// The planned room takes the booked room's place, and the booked room goes.
+		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms r SET hotel_id = b.hotel_id, beds = b.beds, number = b.number, position = b.position,
+			status = b.status, managed_by = b.managed_by, rate_paise = b.rate_paise, for_group = b.for_group, check_in = b.check_in, check_out = b.check_out
+			FROM wedding_rooms b WHERE r.wedding_id = $1 AND r.id = $2 AND b.wedding_id = $1 AND b.id = $3`, wedding, room.id, free[best].id); err != nil {
+			return 0, nil, 0, err
 		}
-		if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, target.id); err != nil {
-			return 0, nil, err
+		if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, free[best].id); err != nil {
+			return 0, nil, 0, err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET hotel_id = $3::uuid, beds = $4, number = $5, position = $6,
-			status = $7, managed_by = $8, rate_paise = $9 WHERE wedding_id = $1 AND id = $2`,
-			wedding, room.id, target.hotel, target.beds, target.number, target.position, target.status, target.managedBy, target.rate); err != nil {
-			return 0, nil, err
-		}
+		free = slices.Delete(free, best, best+1)
 		fitted++
 	}
-	return fitted, left, tx.Commit()
+	return fitted, left, nights, tx.Commit()
 }
 
 // importableRooms counts rooms in the older Accommodation list not yet

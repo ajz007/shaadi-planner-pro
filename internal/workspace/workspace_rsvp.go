@@ -578,9 +578,9 @@ func listGuestStays(ctx context.Context, tx *sql.Tx, wedding, link string) ([]gu
 		return rows.Scan(&item.room, &item.stay.Hotel, &item.stay.Address, &item.stay.MapURL, &item.stay.CheckIn,
 			&item.stay.CheckOut, &item.stay.Number, &item.guest)
 	}, `SELECT r.id, COALESCE(p.name, h.name), COALESCE(p.address, ''), COALESCE(p.map_url, ''),
-			COALESCE((SELECT min(COALESCE(o.arrival_date, h.check_in)) FROM wedding_room_guests ro
+			COALESCE((SELECT min(COALESCE(o.arrival_date, r.check_in, h.check_in)) FROM wedding_room_guests ro
 				JOIN wedding_guests o ON o.wedding_id = ro.wedding_id AND o.id = ro.guest_id WHERE ro.wedding_id = r.wedding_id AND ro.room_id = r.id)::text, ''),
-			COALESCE((SELECT max(COALESCE(o.departure_date, h.check_out)) FROM wedding_room_guests ro
+			COALESCE((SELECT max(COALESCE(o.departure_date, r.check_out, h.check_out)) FROM wedding_room_guests ro
 				JOIN wedding_guests o ON o.wedding_id = ro.wedding_id AND o.id = ro.guest_id WHERE ro.wedding_id = r.wedding_id AND ro.room_id = r.id)::text, ''),
 			r.number, g.name
 		FROM wedding_room_guests rg
