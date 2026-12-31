@@ -4,7 +4,7 @@
 
 export type Gender = '' | 'male' | 'female'
 export type PlanGuest = { id: string; name: string; household: string; side: string; rsvp: string; stayRequired: string
-  gender: Gender; child: boolean; labels?: string[]; arrivalDate?: string; departureDate?: string; phone?: string }
+  gender: Gender; child: boolean; labels?: string[]; arrivalDate?: string; arrivalTime?: string; departureDate?: string; phone?: string }
 export type PlanRoom = { label: string; beds: number; guests: string[] }
 // keepSides: the bride's and groom's sides don't share. friends: guests who
 // share a Guest List label share men's and women's rooms first. fitBeds: each
@@ -202,6 +202,11 @@ export const shiftDay = (date: string, days: number) => {
 }
 export const dayLabel = (date: string) => date && date !== always.from && date !== always.to
   ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(date + 'T00:00:00Z')) : ''
+
+// Someone who arrives before 6 am sleeps there at the end of the night before,
+// which the hotel counts as that night. With hold, their stay starts then.
+export const arrivesEarly = (guest: PlanGuest) => Boolean(guest.arrivalDate && guest.arrivalTime && guest.arrivalTime < '06:00')
+export const holdEarly = (guest: PlanGuest): PlanGuest => arrivesEarly(guest) ? { ...guest, arrivalDate: shiftDay(guest.arrivalDate!, -1) } : guest
 
 // Where a guest's nights come from when they didn't give both dates.
 export type Guess = '' | 'family' | 'functions' | 'booking'

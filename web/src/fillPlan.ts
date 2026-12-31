@@ -8,17 +8,21 @@ import type { Guess, PlanGuest, Stay } from './roomPlan.ts'
 // keep: guests who stay in this room whatever else changes.
 export type FillRoom = { id: string; hotel: string; beds: number; for: string; nights: Stay; keep: string[] }
 // borrow: the other side's rooms may be used. reuse: new guests check in the
-// day others leave. extra: mattresses the planner may add to a room.
-export type FillRules = { keepSides: boolean; borrow: boolean; reuse: boolean; extra: number }
+// day others leave. extra: mattresses the planner may add to a room. spare:
+// rooms of each side or group left empty. guess: false leaves out guests whose
+// dates are guessed.
+export type FillRules = { keepSides: boolean; borrow: boolean; reuse: boolean; extra: number; spare?: number; guess?: boolean }
 type Stays = Map<string, Stay & { guess?: Guess }>
 // A guest's nights if they had a room booked for these nights: only guessed ones change.
 export type Refit = (guest: string, room: Stay) => Stay & { guess?: Guess }
 // stays: everyone's nights in this plan.
 export type Fill = { rooms: Map<string, string[]>; stays: Stays; missed: { guests: string[]; from: string; to: string; for: string }[]
   // Rooms used by the other side, and mattresses, beyond what keeping guests already needs.
-  borrowed: number; mattresses: number; used: number; score: number[] }
+  borrowed: number; mattresses: number; used: number; score: number[]
+  // Empty rooms that were not to be used.
+  held: string[] }
 export type Booked = { beds: number; for: string; from: string; to: string }
-export type Remedy = { kind: 'borrow' | 'mattress' | 'reuse' | 'book'; fill: Fill; left: number; book: Booked[] }
+export type Remedy = { kind: 'spare' | 'borrow' | 'mattress' | 'reuse' | 'book'; fill: Fill; left: number; book: Booked[] }
 
 type Sharing = 'men' | 'women' | 'family'
 type Party = { id: string; family: string; people: PlanGuest[]; sharing: Sharing; side: string; share: string; labels: string[]
@@ -201,9 +205,31 @@ function solve(setting: Setting, parties: Party[], rules: FillRules, order: numb
   return { inRoom, missed, borrowed, mattresses, used, score: [nightsMissed, borrowed, mattresses, used] }
 }
 
-// Fills the rooms. Guests still without one whose dates are guessed are then
-// tried on the nights of each kind of booking, as the guess may be what is wrong.
+// Fills the rooms, leaving some of each side's or group's empty when asked. A
+// room is held back only where too few would be empty anyway: first those that
+// are empty, then those with the fewest people. Rooms people are kept in stay as they are.
 export function fillRooms(guests: PlanGuest[], stays: Stays, rooms: FillRoom[], rules: FillRules, refit?: Refit): Fill {
+  const kept = new Set(rooms.flatMap(room => room.keep)), spare = rules.spare ?? 0
+  const asked = rules.guess === false ? guests.filter(guest => kept.has(guest.id) || !stays.get(guest.id)?.guess) : guests
+  let fill = fillAll(asked, stays, rooms, rules, refit)
+  const held = new Set<string>()
+  for (let round = 0; spare && round < 4; round++) {
+    const before = held.size
+    for (const group of new Set(rooms.map(room => room.for))) {
+      const people = (room: FillRoom) => fill.rooms.get(room.id)?.length ?? 0
+      const own = rooms.filter(room => room.for === group && !room.keep.length)
+      if (own.filter(room => !people(room)).length >= spare) continue
+      own.sort((a, b) => Number(held.has(b.id)) - Number(held.has(a.id)) || people(a) - people(b) || a.beds - b.beds).slice(0, spare).forEach(room => held.add(room.id))
+    }
+    if (held.size === before) break
+    fill = fillAll(asked, stays, rooms.filter(room => !held.has(room.id)), rules, refit)
+  }
+  return { ...fill, rooms: new Map(rooms.map(room => [room.id, fill.rooms.get(room.id) ?? []])), held: [...held] }
+}
+
+// Guests still without one whose dates are guessed are then
+// tried on the nights of each kind of booking, as the guess may be what is wrong.
+function fillAll(guests: PlanGuest[], stays: Stays, rooms: FillRoom[], rules: FillRules, refit?: Refit): Fill {
   let best = fillOnce(guests, stays, rooms, rules)
   if (!refit) return best
   const kinds = new Map(rooms.map(room => [room.nights.from + '|' + room.nights.to, room.nights]))
@@ -254,7 +280,7 @@ function fillOnce(guests: PlanGuest[], stays: Stays, rooms: FillRoom[], rules: F
   const ids = (parties: Party[]) => parties.flatMap(party => party.people.map(guest => guest.id))
   return { rooms: new Map(rooms.map((room, index) => [room.id, [...new Set([...room.keep, ...ids(result.inRoom[index])])]])), stays,
     missed: result.missed.map(party => ({ guests: ids([party]), from: setting.days[party.from], to: setting.days[party.to], for: party.share })),
-    borrowed: result.borrowed, mattresses: result.mattresses, used: result.used, score: result.score }
+    borrowed: result.borrowed, mattresses: result.mattresses, used: result.used, score: result.score, held: [] }
 }
 
 const waiting = (fill: Fill) => fill.missed.reduce((total, party) => total + party.guests.length, 0)
@@ -267,17 +293,18 @@ export function remedies(guests: PlanGuest[], stays: Stays, rooms: FillRoom[], r
     const fill = fillRooms(guests, stays, rooms, { ...rules, ...change }, refit)
     if (waiting(fill) < waiting(now)) found.push({ kind, fill, left: waiting(fill), book: [] })
   }
+  if (now.held.length) attempt('spare', { spare: 0 })
   if (!rules.borrow) attempt('borrow', { borrow: true })
   if (!rules.reuse) attempt('reuse', { reuse: true })
   if (!rules.extra) attempt('mattress', { extra: 1 })
   // A new room for each party still waiting; those who can share leave some of them unused.
-  const more: FillRoom[] = []
+  const more: FillRoom[] = [], open = rooms.filter(room => !now.held.includes(room.id))
   let fill = now
   for (let round = 0; round < 4 && fill.missed.length; round++) {
     for (const party of fill.missed) {
       more.push({ id: 'new:' + more.length, hotel: '', beds: Math.max(2, party.guests.length), for: party.for, nights: { from: party.from, to: party.to }, keep: [] })
     }
-    fill = fillRooms(guests, stays, [...rooms, ...more], rules, refit)
+    fill = fillRooms(guests, stays, [...open, ...more], { ...rules, spare: 0 }, refit)
   }
   const book = more.filter(room => fill.rooms.get(room.id)!.length).map(room => ({ beds: room.beds, for: room.for, from: room.nights.from, to: room.nights.to }))
   if (waiting(fill) < waiting(now)) found.push({ kind: 'book', fill, left: waiting(fill), book })

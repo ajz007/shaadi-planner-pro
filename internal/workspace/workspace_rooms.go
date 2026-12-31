@@ -359,9 +359,10 @@ type roomChange struct {
 }
 
 // changeRooms saves a plan made in the browser: who is in each of these rooms.
+// With rules, the choices it was made with are kept too.
 // It is refused with errRoomGuestsChanged when anyone in them, or anyone to
 // place, was moved since. A room planned outside any hotel goes once empty.
-func (s *workspaceStore) changeRooms(ctx context.Context, wedding, actor string, changes []roomChange) error {
+func (s *workspaceStore) changeRooms(ctx context.Context, wedding, actor string, changes []roomChange, rules *roomRules) error {
 	if len(changes) == 0 || len(changes) > maxRooms {
 		return errWorkspaceInput
 	}
@@ -449,6 +450,11 @@ func (s *workspaceStore) changeRooms(ctx context.Context, wedding, actor string,
 			if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2 AND hotel_id IS NULL", wedding, change.ID); err != nil {
 				return err
 			}
+		}
+	}
+	if rules != nil {
+		if err := storeRoomRules(ctx, tx, wedding, *rules); err != nil {
+			return err
 		}
 	}
 	return tx.Commit()
@@ -548,7 +554,12 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 			workspaceFailure(w, err)
 			return
 		}
-		httpx.Reply(w, http.StatusOK, map[string]any{"rooms": rooms, "hotels": hotels, "importable": importable, "functions": functions})
+		rules, err := a.store.loadRoomRules(ctx, wedding)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		httpx.Reply(w, http.StatusOK, map[string]any{"rooms": rooms, "hotels": hotels, "importable": importable, "functions": functions, "rules": rules})
 		return
 	}
 	switch action := r.PathValue("action"); action {
@@ -578,11 +589,24 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 		}
 		httpx.Reply(w, http.StatusOK, map[string]string{"room": room})
 	case "fill":
-		var input struct{ Rooms []roomChange }
+		var input struct {
+			Rooms []roomChange
+			Rules *roomRules
+		}
 		if !httpx.ReadJSON(w, r, &input) {
 			return
 		}
-		if err := a.store.changeRooms(ctx, wedding, actor, input.Rooms); err != nil {
+		if err := a.store.changeRooms(ctx, wedding, actor, input.Rooms, input.Rules); err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	case "rules":
+		var input roomRules
+		if !httpx.ReadJSON(w, r, &input) {
+			return
+		}
+		if err := a.store.saveRoomRules(ctx, wedding, actor, input); err != nil {
 			workspaceFailure(w, err)
 			return
 		}

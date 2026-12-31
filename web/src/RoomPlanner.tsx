@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DragEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
-import { allStays, crowding, dayLabel, forGroup, groupOfGuest, guessGender, inTurn, needsCheck, needsRoom, nightTable, planRooms, roomSizes as sizesOf, roomWarnings, shiftDay } from './roomPlan'
+import { allStays, arrivesEarly, crowding, dayLabel, forGroup, groupOfGuest, guessGender, holdEarly, inTurn, needsCheck, needsRoom, nightTable, planRooms, roomSizes as sizesOf, roomWarnings, shiftDay } from './roomPlan'
 import type { Gender, Guess, PlanGuest, PlanRules, Stay } from './roomPlan'
 import { GroupChoice, RoomLines, roomKind, useRoomLines } from './HotelRooms'
 import { RoomNights } from './RoomNights'
 import { RoomFill } from './RoomFill'
+import type { FillRules } from './fillPlan'
 import { RoomBoard, nightsText } from './RoomBoard'
 import type { BoardRoom } from './RoomBoard'
 import { movedRooms, partiesOf, roomWith } from './boardRows'
@@ -27,6 +28,9 @@ const nightsBetween = (checkIn: string, checkOut: string) => checkIn && checkOut
   ? Math.max(0, Math.round((Date.parse(checkOut + 'T00:00:00Z') - Date.parse(checkIn + 'T00:00:00Z')) / 86400000)) : 0
 type Hotel = { id: string; name: string; placeId: string; checkIn: string; checkOut: string; showGuests?: boolean }
 const sharingChoices = [2, 3, 4]
+const usualRules: FillRules = { keepSides: true, borrow: false, reuse: true, extra: 0, spare: 0, guess: true }
+// "3:30 am", for the hours before 6.
+const earlyTime = (time: string) => (Number(time.slice(0, 2)) || 12) + time.slice(2) + ' am'
 // A room as it is called everywhere it is chosen or listed: its number, when it has one, and its name.
 const roomTitle = (room: Room) => room.number && room.number !== room.label ? room.number + ' · ' + room.label : room.label
 const guessWords: Record<Guess, string> = { '': '', family: 'from their family’s dates', functions: 'from their functions', booking: 'from the booked nights' }
@@ -43,7 +47,10 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
 }) {
   const { request, preview } = useWorkspaceData()
   const path = '/weddings/' + weddingId
-  const [guests, setGuests] = useState<PlanGuest[]>()
+  const [list, setList] = useState<PlanGuest[]>()
+  // How this wedding's organizers like rooms filled, and whether early arrivals have the night before.
+  const [saved, setSaved] = useState<FillRules & { holdEarly?: boolean }>(usualRules)
+  const guests = useMemo(() => saved.holdEarly ? list?.map(holdEarly) : list, [list, saved.holdEarly])
   const [rooms, setRooms] = useState<Room[]>()
   const [hotels, setHotels] = useState<Hotel[]>([])
   const [importable, setImportable] = useState(0)
@@ -80,10 +87,11 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const [error, setError] = useState('')
 
   async function load(signal?: AbortSignal) {
-    const [list, saved] = await Promise.all([request<PlanGuest[]>(path + '/guests', undefined, signal),
-      request<{ rooms: Room[]; hotels?: Hotel[]; importable?: number; functions?: Record<string, string[]> }>(path + '/rooms', undefined, signal)])
+    const [people, saved] = await Promise.all([request<PlanGuest[]>(path + '/guests', undefined, signal),
+      request<{ rooms: Room[]; hotels?: Hotel[]; importable?: number; functions?: Record<string, string[]>; rules?: FillRules & { holdEarly?: boolean } }>(path + '/rooms', undefined, signal)])
     if (signal?.aborted) return
-    setGuests(list)
+    setList(people)
+    setSaved(saved.rules ?? usualRules)
     // The sample and older saved pages have no groups or nights on their rooms.
     setRooms(saved.rooms.map(room => ({ ...room, for: room.for ?? '', checkIn: room.checkIn ?? '', checkOut: room.checkOut ?? '' })))
     onRooms?.(saved.rooms.length)
@@ -410,6 +418,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     ['mattress', 'Extra mattress', crowded.filter(inGroup).length], ['check', 'To check', toCheck.filter(inGroup).length]] as const)
     .filter(([value, , count]) => !value || count > 0 || value === view)
   const firstCheckIn = [...staying.map(guest => guest.arrivalDate ?? ''), ...hotels.map(hotel => hotel.checkIn)].filter(Boolean).sort()[0] ?? ''
+  const early = (list ?? []).filter(guest => needsRoom(guest) && arrivesEarly(guest))
   const undated = staying.filter(guest => !guest.arrivalDate).length
 
   // How a room looks for these guests on their own nights. Every room is offered: a full one says what it needs.
@@ -554,6 +563,13 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       title={shownGroup === undefined ? 'Each night' : booked.filter(inGroup).length + ' of ' + booked.length + ' booked rooms are for ' + forGroup(shownGroup)}
       note={[guessed > 0 && guessed + (guessed === 1 ? ' guest hasn’t' : ' guests haven’t') + ' given both dates, so their family’s, their functions’ or the hotel’s are used.',
         lent > 0 && lent + (lent === 1 ? ' room is' : ' rooms are') + ' used by guests from outside the group ' + (lent === 1 ? 'it is' : 'they are') + ' for.'].filter(Boolean).join(' ')} />
+    {early.length > 0 && <section className="room-early" aria-labelledby="room-early-title">
+      <h3 id="room-early-title">{early.length} {early.length === 1 ? 'guest arrives' : 'guests arrive'} before 6 am</h3>
+      <p>{early.slice(0, 5).map(guest => guest.name + ' (' + dayLabel(guest.arrivalDate!) + ', ' + earlyTime(guest.arrivalTime!) + ')').join(', ')}{early.length > 5 && ' and ' + (early.length - 5) + ' more'}.{' '}
+        {saved.holdEarly ? 'Their stay is counted from the night before, so a room is ready when they arrive.' : 'Hotels usually give rooms from the afternoon, so they may need a room from the night before.'}</p>
+      <button type="button" className="focus-secondary" disabled={busy || preview} onClick={() => void run(() => request(path + '/rooms/rules', { holdEarly: !saved.holdEarly }))}>
+        {saved.holdEarly ? 'Count from the day they arrive' : 'Count the night before too'}</button>
+    </section>}
     {crowded.length > 0 && <section className="room-mattresses" aria-labelledby="room-mattresses-title">
       <h3 id="room-mattresses-title">{mattressText(mattresses)} to arrange</h3>
       <ul>{crowded.map(room => <li key={room.id}><strong>{[hotels.find(hotel => hotel.id === room.hotelId)?.name ?? 'Not booked yet', roomTitle(room)].join(' · ')}</strong>{' '}
@@ -564,10 +580,10 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
 
     <SavedNotice>{notice}</SavedNotice>
     <ErrorNotice>{error}</ErrorNotice>
-    {filling && <RoomFill guests={guests} stays={stays} freeStays={freeStays} refit={refit} rooms={fillable} unbooked={planned} busy={busy} readOnly={preview} unsettled={checks.length}
-      onClose={() => setFilling(false)} onSave={(changes, count) => void run(async () => {
+    {filling && <RoomFill guests={guests} stays={stays} freeStays={freeStays} refit={refit} rooms={fillable} unbooked={planned} busy={busy} readOnly={preview} unsettled={checks.length} saved={saved}
+      onClose={() => setFilling(false)} onSave={(changes, count, { keepSides, borrow, reuse, extra, spare, guess }) => void run(async () => {
         // Someone else may have moved guests meanwhile: then show the rooms as they are now, with the reason.
-        try { await request(path + '/rooms/fill', { rooms: changes }) } catch (failure) { await load(); throw failure }
+        try { await request(path + '/rooms/fill', { rooms: changes, rules: { keepSides, borrow, reuse, extra, spare, guess } }) } catch (failure) { await load(); throw failure }
         setFilling(false)
         setNotice('Rooms saved. ' + (count === 1 ? '1 guest has' : count + ' guests have') + ' a new room.')
       })} />}

@@ -512,11 +512,27 @@ try {
     }
     await page.setViewportSize({ width, height })
     await filling.locator('.room-fill-list li').first().waitFor()
+    await filling.getByLabel(/Rooms to keep empty/).selectOption('1')
+    await filling.getByRole('status').getByText(/guests? gets? a room|No guests to place/).waitFor()
+    await filling.getByLabel(/Rooms to keep empty/).selectOption('0')
+    await filling.getByLabel(/Add one extra mattress/).check()
+    await filling.locator('.room-fill-list li').first().waitFor()
     const housed = (await roomsNow()).filter(room => room.hotelId).flatMap(room => room.guests).length
     await saveFill.click()
     await planner.getByText(/Rooms saved\. \d+ guests? ha/).waitFor()
     assert.equal(await filling.count(), 0)
     assert.ok((await roomsNow()).filter(room => room.hotelId).flatMap(room => room.guests).length > housed)
+    // The choices are there next time, for everyone on the wedding.
+    await page.reload(); await planner.getByRole('button', { name: 'Fill rooms automatically' }).click()
+    assert.ok(await filling.getByLabel(/Add one extra mattress/).isChecked() && await filling.getByLabel(/Use the other side/).isChecked())
+    assert.ok(await filling.getByLabel(/Keep guests who already have/).isChecked())
+    // Someone who arrives in the small hours can have the night before.
+    await api(page, '/api/workspace/weddings/' + id + '/guests', { name: 'Early Esha', stayRequired: 'Yes', arrivalDate: '2027-02-10', arrivalTime: '03:30', departureDate: '2027-02-11' })
+    await page.reload(); await planner.getByText('Early Esha (10 Feb, 3:30 am)').waitFor()
+    const people = async night => Number((await nights.filter({ hasText: night }).innerText()).match(/(\d+) (?:person|people) staying/)[1]), ninth = await people('9 Feb')
+    await planner.getByRole('button', { name: 'Count the night before too' }).click()
+    await planner.getByRole('button', { name: 'Count from the day they arrive' }).waitFor()
+    assert.equal(await people('9 Feb'), ninth + 1)
     // The board: a family is one bar, moves together or one by one, and a change made elsewhere meanwhile is refused.
     const kin = await page.evaluate(async id => {
       const base = '/api/workspace/weddings/' + id, post = (path, body) => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(response => response.json())

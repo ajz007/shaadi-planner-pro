@@ -376,7 +376,8 @@ func (s *workspaceStore) fitRooms(ctx context.Context, wedding, actor string) (i
 				JOIN wedding_guest_labels l ON l.wedding_id = gl.wedding_id AND l.id = gl.label_id
 				WHERE rg.wedding_id = r.wedding_id AND rg.room_id = r.id GROUP BY l.id, l.name HAVING count(*) = stay.guests) shared), '[]'::jsonb)
 		FROM wedding_rooms r CROSS JOIN LATERAL (SELECT count(*)::int AS guests,
-				COALESCE(min(g.arrival_date)::text, '') AS arrive, COALESCE(max(g.departure_date)::text, '') AS leave
+				COALESCE(min(g.arrival_date - CASE WHEN g.arrival_time < '06:00' AND EXISTS (SELECT 1 FROM wedding_room_rules
+					WHERE wedding_id = r.wedding_id AND hold_early) THEN 1 ELSE 0 END)::text, '') AS arrive, COALESCE(max(g.departure_date)::text, '') AS leave
 			FROM wedding_room_guests rg JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
 			WHERE rg.wedding_id = r.wedding_id AND rg.room_id = r.id) stay
 		WHERE r.wedding_id = $1 AND r.hotel_id IS NULL AND stay.guests > 0
