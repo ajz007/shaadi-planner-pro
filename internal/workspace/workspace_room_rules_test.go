@@ -88,4 +88,29 @@ func TestRoomRules(t *testing.T) {
 		t.Error(err)
 	}
 	expect(saved)
+
+	// Fitting a plan into hotels looks for the night before too, while early arrivals have it.
+	if _, err := store.saveHotel(ctx, wedding, owner, hotelInput{Name: "Garden Inn", CheckIn: "2027-11-30", CheckOut: "2027-12-02", Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 1}, Count: 1}}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, rooms[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	var guest string
+	if err := store.db.QueryRowContext(ctx, `INSERT INTO wedding_guests (wedding_id, workbook_id, name, arrival_date, arrival_time, departure_date)
+		VALUES ($1, 'G1', 'Esha', '2027-11-30', '03:30', '2027-12-01') RETURNING id`, wedding).Scan(&guest); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.moveGuest(ctx, wedding, owner, guest, "new", 1); err != nil {
+		t.Fatal(err)
+	}
+	if fitted, _, nights, err := store.fitRooms(ctx, wedding, owner); err != nil || fitted != 0 || nights != 1 {
+		t.Fatalf("a room not booked the night before: fitted %d, other nights %d, %v", fitted, nights, err)
+	}
+	if err := store.saveRoomRules(ctx, wedding, owner, roomRules{HoldEarly: &no}); err != nil {
+		t.Fatal(err)
+	}
+	if fitted, _, _, err := store.fitRooms(ctx, wedding, owner); err != nil || fitted != 1 {
+		t.Fatalf("counted from the day of arrival: fitted %d, %v", fitted, err)
+	}
 }
