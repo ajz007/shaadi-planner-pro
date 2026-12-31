@@ -1,8 +1,8 @@
 import {readFileSync} from 'node:fs'
 
 export const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-export const routes = new Set(['/invitations','/shop/wedding-pass','/for-wedding-planners','/for-wedding-planners/demo','/#demo','/#demo/guest-list','/#workspace','/shop','/shop/message-pack'])
-export const pictures = ['agency','designs']
+export const routes = new Set(['/invitations','/shop/wedding-pass','/for-wedding-planners','/for-wedding-planners/demo','/#demo','/#demo/guest-list','/#demo/transportation','/#workspace','/shop','/shop/message-pack'])
+export const pictures = ['agency','designs','wedding-guest-pickup','wedding-pickup-plan','wedding-transport-demo']
 const slug = /^[a-z0-9]+(-[a-z0-9]+)*$/
 export const todayIST = (now = Date.now()) => new Date(now + 19800000).toISOString().slice(0,10)
 const validDay = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s)
@@ -30,7 +30,7 @@ export function parsePost(file, source) {
       return '<h2 id="part-'+headings.length+'">'+headings.at(-1)+'</h2>'
     }
     if (block.startsWith('![')) {
-      const match = block.match(/^!\[([^\]]+)\]\(([a-z]+)\.jpg\)$/)
+      const match = block.match(/^!\[([^\]]+)\]\(([a-z0-9]+(?:-[a-z0-9]+)*)\.jpg\)$/)
       if (!match || !match[1].trim() || !pictures.includes(match[2])) fail(file,'unknown image or missing alt')
       const src = '/blog/media/'+match[2]+'.jpg'
       image ??= src

@@ -59,3 +59,17 @@ test('reject unsafe destinations, broken references and missing image alt text',
   assert.match(parse('![Gallery](designs.jpg)').body,/alt="Gallery"/)
   assert.match(parse('> Try this').body,/data-copy/)
 })
+
+test('approved article photos and demo route render safely with original social image', () => {
+  const parse = body => parsePost('article.md',JSON.stringify(meta)+'\n\n'+body)
+  const article = parse('![Guest pickup](wedding-guest-pickup.jpg)\n\n![Pickup plan](wedding-pickup-plan.jpg)\n\n![Demo](wedding-transport-demo.jpg)\n\n[Transportation demo](/#demo/transportation)')
+  const html = pages([article],'/client.js').get(article.path)
+  for (const image of ['wedding-guest-pickup','wedding-pickup-plan','wedding-transport-demo'])
+    assert.match(html, new RegExp('src="/blog/media/'+image+'\\.jpg"'))
+  assert.match(html, /property="og:image" content="https:\/\/shaadiplannerpro\.com\/blog\/media\/wedding-guest-pickup\.jpg"/)
+  assert.equal(JSON.parse(html.match(/application\/ld\+json">(.+?)<\/script>/)[1]).image,
+    'https://shaadiplannerpro.com/blog/media/wedding-guest-pickup.jpg')
+  assert.match(html, /data-action href="\/#demo\/transportation"/)
+  for (const invalid of ['![x](unapproved-photo.jpg)','![x](../wedding-guest-pickup.jpg)','![](wedding-guest-pickup.jpg)'])
+    assert.throws(()=>parse(invalid))
+})
