@@ -1,27 +1,31 @@
 {
-  "title": "Wedding guest pickup plan for train and airport arrivals in India",
-  "description": "Create a pickup list for outstation relatives, group guests by arrival point and time, check vehicle capacity and handle delays without leaving anyone waiting.",
+  "title": "Wedding guest transportation plan: airport and railway pickups",
+  "description": "Plan wedding guest transport in India with an airport and railway pickup list, a 14-guest worked example, WhatsApp messages and an arrival-day checklist.",
   "category": "Family",
   "date": "2026-12-31",
   "status": "published"
 }
 
-## Collect arrivals before you book vehicles
+A wedding guest transportation plan starts with one arrival list, not a booking for every relative. Group guests by station or airport, hotel and agreed pickup window, check usable seats and luggage space, then assign a driver and family coordinator to each trip. Keep a backup option for late or changed arrivals.
 
-Imagine Isha and Vikram have 14 relatives travelling to their wedding in Jaipur. Everyone is staying at the same hotel, but two families are arriving by train and two by flight. Booking one vehicle for every household may cost more than necessary; booking one for everyone can leave early arrivals waiting for hours.
+![Illustrative Indian wedding hospitality coordinator welcoming outstation relatives with luggage beside a pickup vehicle](wedding-guest-pickup.jpg)
 
-Ask for the date and local arrival time at the destination, not the date and time the guest leaves home. For an overnight journey, confirm the calendar date after midnight. Collect these details directly from the family member coordinating each party.
+Imagine Isha and Vikram are preparing for their Jaipur wedding. Four households will arrive on the same morning and afternoon, and all 14 relatives need transport to one hotel. Their uncle wants to book four cars. Their cousin suggests one large vehicle. Neither has checked the arrival times yet. Here is how the family can plan three trips instead — and what they should do when a train runs late.
 
-- Arrival station or airport and terminal, where applicable.
-- Train or flight number, number of passengers, and who needs transport.
-- Number and size of bags, plus any mobility or child-seat requirements.
-- Hotel or other drop-off point, departure date and a reachable contact.
+## Collect wedding guest arrival details before booking
 
-> Namaste, we’re planning your pickup. Please send your arrival date and time in Jaipur, train or flight number, station or terminal, number of travellers, luggage and hotel destination by 1 February 2027. Let us know if you need extra assistance. Please tell us directly if the journey changes.
+Ask for the arrival date and local arrival time at the destination, not when the guest leaves home. For an overnight journey, confirm the date after midnight. Collect the following from the family member coordinating each group.
 
-Do not request ticket screenshots, booking references or identity documents in a family group. Only share details a driver or helper needs to get the passengers to the right destination.
+- Station or airport, terminal where applicable, train or flight number.
+- Arrival date, local arrival time, number of passengers and who needs a pickup.
+- Bags, mobility or child-seat requirements, and the hotel or drop-off point.
+- Reachable contact and return travel details.
 
-## Build three pickups for fourteen guests
+> Namaste, we’re planning your pickup for Isha and Vikram’s wedding. Please send your Jaipur arrival date and time, train or flight number, station or terminal, number of travellers, luggage and hotel destination by 1 February 2027. Let us know if you need extra assistance or if your journey changes.
+
+Avoid requesting ticket screenshots, booking references or identity documents in a family group. Give drivers only the information they need for their assigned trip.
+
+## Make the wedding guest pickup list
 
 These are fictional arrivals on 12 February 2027. All guests go to the same hotel.
 
@@ -33,7 +37,9 @@ These are fictional arrivals on 12 February 2027. All guests go to the same hote
 | Karan and Priya | Airport | 12:50 pm | 2 |
 | Total | | | 14 |
 
-Combine the two railway arrivals only if both families agree to wait. The following pickup times and usable passenger-seat counts are planning assumptions, not recommended universal buffers or actual operator quotes.
+Group the two railway arrivals only if both families agree to wait. The airport arrivals need separate trips: the afternoon party should not determine the morning party’s pickup time.
+
+![Worked example: two station families with five and four guests share a 10 am trip; three airport guests leave at 10:20 am and two at 1:30 pm, for fourteen people across three trips](wedding-pickup-plan.jpg)
 
 | Pickup | Meeting time | Guests | Booked guest seats |
 | --- | --- | --- | --- |
@@ -41,32 +47,45 @@ Combine the two railway arrivals only if both families agree to wait. The follow
 | Airport to hotel | 10:20 am | 3 | 4 |
 | Airport to hotel | 1:30 pm | 2 | 4 |
 
-There are 18 guest seats for 14 passengers across three trips. Confirm the actual vehicle's passenger seats excluding the driver, luggage capacity and any seating adjustments with the transport provider. Similar arrival times at different terminals or stations do not make a shared pickup practical. Allow time for baggage and getting to the meeting point; ask guests to call when they are ready.
+There are 18 usable guest-seat places across the three trips for 14 passengers. These are illustrative seat counts and pickup times, not operator quotes or universal waiting buffers. Confirm the passenger seats excluding the driver, luggage space and any accessibility requirements with the provider. Allow time for baggage collection and getting to the meeting point; guests should call when they are ready.
 
-## Turn the list into a working plan
+The station and morning airport pickups overlap. Arrange independent vehicles and drivers for them unless the provider verifies a feasible alternative. Confirm travel and turnaround time before reusing a vehicle for the afternoon pickup.
 
-In an editable Shaadi Planner Pro family wedding, record arrival date, time, mode, place and Transport required in Guest List. Set Transport required to Yes for people needing collection.
+## Confirm each vehicle and driver
 
-Open Transportation. Select the arrival date, find Guests who need a pickup, and use Arriving at to narrow the list to a station or airport. Tick the people travelling together, even across households, and assign them to one pickup. Add the pickup and drop-off points, vehicle, driver, phone, owner and time. Save the pickup.
+Use a shared pickup list or transport planner. Give each trip a meeting point, hotel, passenger count, vehicle type, pickup time, driver contact, family owner and confirmation status. Agree who will call the driver, meet guests and handle a last-minute change. Ask for a written quote covering the trip, waiting time, parking, tolls and any additional trip charges; these feed into your [wedding budget](/blog/wedding-budget/).
 
-A pickup record does not book a taxi or check whether its seats and luggage space are sufficient. Confirm those separately with the provider. Use WhatsApp details on the pickup card to prepare the driver's message, send it yourself and record Driver confirmed only after a reply.
+> Pickup T1: 12 Feb, 10:00 am, [station meeting point] to [hotel pin], 9 guests. Please confirm vehicle, usable passenger seats, luggage space, driver contact, registration and agreed charges. Reply with confirmation; call [family coordinator] if the arrival changes.
 
-## What if the second train is ninety minutes late?
+Do not treat a sent message as a confirmed vehicle. Mark the driver confirmed only after a reply and share the meeting point and backup contact privately with the guests.
 
-Check Indian Railways' National Train Enquiry System (NTES), whose Spot Your Train service gives the current running status and estimated arrival at the station. For flights, use the operating airline's status service and confirm the terminal with the guest. These updates are estimates; check again before dispatch.
+## What if a train is ninety minutes late?
 
-Suppose the Rao family’s train now expects to arrive at 10:55 am. The Rao family can no longer make the original 10:00 am pickup. Instead of making the Mehta family wait until 11:30 am, keep their 10:00 am pickup for five people and arrange an 11:30 am pickup for the four Rao guests. You now need four trips, not three. Confirm the revised cost before booking.
+Check Indian Railways’ National Train Enquiry System (NTES): Spot Your Train provides running status and an estimated arrival at the selected station. For flights, check the operating airline’s flight-status service and confirm the terminal with the guest. Estimates can change, so check again before dispatch.
 
-If using the planner, update the changed arrivals in Guest List, review the affected pickup, and change its passenger list before assigning the delayed party a separate pickup. On a pickup where everyone can move together, Late or changed lets you update selected passengers' arrival details and the pickup time together. Moving the pickup date or time clears its previous driver confirmation; confirm the new time again. Do not move a shared pickup if the other passengers cannot wait.
+Suppose the Rao family’s 9:25 am train is now expected at 10:55 am. Rather than leaving the five Mehta guests waiting until 11:30 am, keep their 10:00 am ride. Arrange a separate 11:30 am pickup for the four Rao guests. The family now needs four trips rather than three. Check vehicle availability, the revised quote and the new meeting time before committing.
 
-> Update: your train is expected at 10:55 am. We have arranged a separate pickup for 11:30 am from [meeting point]. Please confirm your arrival with [family coordinator] before heading to the meeting point. We will send the driver and vehicle details once confirmed.
+> Update: your train is expected at 10:55 am. We are arranging a separate 11:30 am pickup from [meeting point]. Please message [family coordinator] when you arrive. We’ll send your confirmed driver and vehicle details separately.
 
-## Reconcile the pickups on arrival day
+## Manage the pickup plan in Shaadi Planner Pro
+
+![Actual Shaadi Planner Pro public transportation demo showing pickup filters, a driver not confirmed count and individual pickup cards with fictional data](wedding-transport-demo.jpg)
+
+The public demo above uses its own fictional Varanasi wedding, separate from the Jaipur example. Open [Transportation in the sample planner](/#demo/transportation) to see how pickup cards and driver-confirmation filters work.
+
+In an editable family wedding, record arrival date, time, mode, place and Transport required in Guest List. In Transportation, select the arrival date, find Guests who need a pickup, and filter by Arriving at. Select people travelling together, even across households, and assign them to a pickup. Add the pickup and drop-off points, vehicle, driver, phone, owner and time, then save.
+
+Use WhatsApp details on the pickup card to prepare a message to the driver; send it yourself. Mark Driver confirmed only after a reply. For the delayed Rao guests, update their arrivals in Guest List and remove them from the shared pickup before assigning their separate ride. If everyone on a trip can move together, Late or changed lets you update selected arrivals and the pickup time together. Changing the pickup date or time clears the previous driver confirmation; reconfirm the new time.
+
+The planner helps organise and share the arrangements. It does not book taxis, check vehicle capacity or automatically track live train or flight status. The demo is read-only; save actual arrangements in your own editable wedding.
+
+## Arrival-day wedding transportation checklist
 
 - [ ] Check the Guests need a pickup count for the selected day.
-- [ ] Review Arrival changed and Driver not confirmed before dispatching a vehicle.
-- [ ] Tell each party its meeting point, vehicle and backup contact privately.
-- [ ] Confirm passengers reached the destination before marking the pickup completed.
-- [ ] Plan return trips separately from arrivals and verify the departure station, terminal and reporting time.
+- [ ] Review Arrival changed and Driver not confirmed before dispatching vehicles.
+- [ ] Reconfirm pickup time, passenger count, luggage space and meeting point.
+- [ ] Send each party its vehicle details and backup contact privately.
+- [ ] Confirm passengers reached the hotel before marking the pickup completed.
+- [ ] Plan return trips separately and verify the departure station, terminal and reporting time.
 
-Open the [sample family planner](/#demo) and look at Transportation to see the pickup workflow with fictional guests. The sample is read-only; save actual arrangements in your own editable wedding.
+For the rest of the wedding arrangements, use the [Indian wedding planning checklist](/blog/indian-wedding-checklist/). Start with the transportation demo above and try matching the three fictional pickup cards to the information your own family must collect.
