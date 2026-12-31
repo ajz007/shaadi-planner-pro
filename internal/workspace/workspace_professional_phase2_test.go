@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -369,7 +370,8 @@ func TestProfessionalPhase2(t *testing.T) {
 	exec("INSERT INTO wedding_contracts (wedding_id,vendor_id,fields,value_paise) VALUES ($1,$2,'[\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"]',9500000)", source, savedVendor)
 	// Assigned staff without finance access see who the vendors are, never an amount.
 	get(weddingRoot+source+"/finance", staff, 404)
-	seen := get(weddingRoot+source+"/vendor-contacts", staff, 200).Body.String()
+	// Without the ids: a random one can hold the same digits as an amount.
+	seen := regexp.MustCompile(`"id":"[0-9a-f-]{36}",`).ReplaceAllString(get(weddingRoot+source+"/vendor-contacts", staff, 200).Body.String(), "")
 	if !strings.Contains(seen, `"name":"Saffron Table","phone":"98200 55501","booked":true`) || strings.Contains(seen, "9500") || strings.Contains(seen, "90000") || strings.Contains(seen, "margin") {
 		t.Fatalf("vendor contacts for staff: %s", seen)
 	}
