@@ -1,0 +1,20 @@
+{
+  "id": "typewriter-letter",
+  "version": 1,
+  "order": 44,
+  "name": "Love Letter",
+  "description": "An old typewriter types your names onto cotton paper, keys striking and carriage returning at every line, then the invitation reads like one long, heartfelt letter, with pencil notes in the margins, a typed itinerary held by paper clips, pressed flowers and a fountain-pen signature.",
+  "premium": false,
+  "tags": { "mood": ["romantic", "minimal"], "region": ["all-india"], "time": "any" },
+  "sections": ["blessing", "hero", "couple", "events", "rsvp", "family", "venue", "contacts", "closing", "countdown"],
+  "options": [
+    { "key": "palette", "label": "Palette", "type": "choice", "default": "cream-ink",
+      "choices": [
+        { "value": "cream-ink", "label": "Cream & Ink", "swatch": ["#fbf5e6", "#a3322a", "#1e2230"] },
+        { "value": "kraft-navy", "label": "Kraft & Navy", "swatch": ["#dcc39c", "#284783", "#14213d"] }
+      ] },
+    { "key": "openingLine", "label": "Line under the typewriter", "type": "text", "max": 100, "default": "",
+      "help": "Leave empty for “Press a key and we’ll type it out for you”." },
+    { "key": "keepsakes", "label": "Pressed flowers and coffee rings on the letter", "type": "boolean", "default": true }
+  ]
+}
