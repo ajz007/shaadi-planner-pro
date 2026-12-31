@@ -89,6 +89,8 @@ type workspaceHTTP struct {
 	professionalCreditMode string
 	// reminders offers the studio's reminder email (StartReminders).
 	reminders bool
+	// whatsapp sends RSVPs from the business number; nil when it is off.
+	whatsapp *whatsappRSVP
 	// video renders WhatsApp videos; nil when they are not configured.
 	video videoRenderer
 	// indexFile is the built app page that share links are served with.
