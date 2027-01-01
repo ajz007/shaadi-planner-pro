@@ -93,6 +93,14 @@ func main() {
 			app.StartReminders(maintenance, shop.SendReminder)
 		}
 	}
+	if os.Getenv("SHAADI_WHATSAPP_RSVP") == "1" {
+		// Optional too: a missing setting leaves it off and says which one.
+		if app == nil {
+			log.Print("WhatsApp RSVPs are off: they need the shared workspace.")
+		} else if err := app.StartWhatsApp(maintenance); err != nil {
+			log.Printf("WhatsApp RSVPs are off: %v", err)
+		}
+	}
 	mux := routes(http.Dir("web/dist"), publicOrigin == "")
 	mux.HandleFunc("GET /api/storefront-analytics", storefrontAnalytics(os.Getenv("GA4_MEASUREMENT_ID")))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {

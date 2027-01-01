@@ -10,6 +10,7 @@ import type { GuestPage, GuestTravel } from './GuestWeddingPage'
 import { RSVPHousehold, householdStage, stageLabels, statusLabels } from './RSVPHousehold'
 import type { FollowUp, Household, LinkAction, OrganizerInvitation, RSVPLink, Stage } from './RSVPHousehold'
 import { RSVPQueue } from './RSVPQueue'
+import { RSVPWhatsApp } from './RSVPWhatsApp'
 import { EmptyNotice, ErrorNotice, HintNotice, LoadingNotice, SavedNotice } from './Notices'
 import { Icon } from './Icons'
 
@@ -222,6 +223,7 @@ export function WorkspaceRSVP({ wedding, functions, people, invitationHref, gues
     </details>}
     {data && <section className="rsvp-households"><h2 ref={listHeading} tabIndex={-1}>Households</h2>
       {!guests.length && <EmptyNotice>No guests yet. <a href={guestsHref}>Add guests to the Guest List</a> to invite them.</EmptyNotice>}
+      {!preview && <RSVPWhatsApp key={'whatsapp-' + wedding.id} path={path} request={request} timeZone={wedding.timeZone} households={households} reload={() => load()} />}
       {!preview && <RSVPQueue key={wedding.id} path={path} request={request} wedding={wedding} functions={functions} households={households} addresses={links}
         onAddress={keepAddress} onSent={link => { if (link.id in linkVersions.current) linkVersions.current[link.id] = link.revision + 1 }} reload={() => load()} />}
       {guests.length > 0 && <>

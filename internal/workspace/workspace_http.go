@@ -250,6 +250,13 @@ func (a *workspaceHTTP) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/links/{id}", a.protected(a.changeRSVPLink))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/replies/{id}", a.protected(a.organizerRSVPReply))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/travel/{guest}", a.protected(a.applyRSVPTravel))
+	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/guest-rsvp/whatsapp", a.protected(a.whatsappStatus))
+	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/whatsapp", a.protected(a.sendWhatsAppInvites))
+	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/guest-rsvp/whatsapp/stop", a.protected(a.stopWhatsAppMessages))
+	if a.whatsapp != nil {
+		mux.HandleFunc("GET /api/whatsapp/webhook", a.verifyWhatsAppWebhook)
+		mux.HandleFunc("POST /api/whatsapp/webhook", a.whatsappWebhook)
+	}
 	mux.HandleFunc("POST /api/guest-rsvp", a.guestRSVP)
 	mux.HandleFunc("GET /api/workspace/weddings/{wedding}/couple-page", a.protected(a.couplePageSettings))
 	mux.HandleFunc("POST /api/workspace/weddings/{wedding}/couple-page", a.protected(a.saveCouplePage))

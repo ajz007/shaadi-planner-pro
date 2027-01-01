@@ -8,6 +8,10 @@ The dashboard covers 7, 30 or 90 calendar days in India time. Google sign-ins, n
 
 Shaadi Planner Pro has a signed-in wedding planner, a read-only sample wedding that uses the same organizer screens, a filled Excel workbook example, and a separate local RSVP sandbox. It uses Go 1.26, React and TypeScript. See the [digital invitations plan](INVITATIONS-PLAN.md) for the animated guest invitation. See the [workbook-to-web plan](WORKBOOK-TO-WEB.md) for the screen map and the [current roadmap](WORKBOOK-TO-WEB.md#current-roadmap-after-the-sample-review) for the gaps and priorities from the sample review.
 
+## WhatsApp RSVPs
+
+Invitations with reply buttons can go out from the business's own WhatsApp number. This is off by default. See [WhatsApp RSVPs](WHATSAPP-RSVP.md) for the setup and its limits.
+
 ## Run the demo
 
 From this folder, build the web app and start Go.

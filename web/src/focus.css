@@ -364,6 +364,12 @@ form.focus-card + .focus-summary { margin-top: 1rem; }
 .rsvp-queue-functions legend { font-weight: 650; padding: 0; }
 .rsvp-queue-functions label { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; }
 .rsvp-queue-functions input { width: 1.25rem; height: 1.25rem; }
+.rsvp-whatsapp-list { display: grid; gap: .1rem 1.1rem; max-height: 20rem; overflow-y: auto; }
+.rsvp-whatsapp-list label, .rsvp-whatsapp-choice { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
+.rsvp-whatsapp-choice { margin: .5rem 0; }
+.rsvp-whatsapp input { width: 1.25rem; height: 1.25rem; flex: none; }
+.rsvp-whatsapp small { display: block; }
+.rsvp-whatsapp summary { min-height: 2.75rem; align-content: center; }
 .payment-stages { min-width: 0; margin: 1rem 0; padding: .85rem; border: 1px solid var(--planner-line, #d5ddce); border-radius: .7rem; }
 .payment-stage { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: .55rem; align-items: end; margin-bottom: .75rem; }
 .payment-stage > * { min-width: 0; margin-block: 0; }
