@@ -1,0 +1,46 @@
+{
+  "id": "ghat-diyas",
+  "version": 1,
+  "order": 45,
+  "name": "Diyas on the Ghat",
+  "description": "Dusk settles on quiet river steps and a hundred floating diyas drift out across the water to spell your names, then the invitation walks down stone steps beside the river, with every function afloat on its own leaf boat and a fresh diya for every tap on the water.",
+  "premium": false,
+  "tags": {
+    "mood": ["serene", "romantic"],
+    "region": ["north", "east"],
+    "time": "night"
+  },
+  "sections": ["blessing", "hero", "countdown", "couple", "events", "rsvp", "family", "venue", "contacts", "closing"],
+  "options": [
+    {
+      "key": "palette",
+      "label": "Palette",
+      "type": "choice",
+      "default": "dusk-gold",
+      "choices": [
+        { "value": "dusk-gold", "label": "Dusk Gold (dark)", "swatch": ["#0b1733", "#f09a35", "#f8ead0"] },
+        { "value": "twilight-rose", "label": "Twilight Rose (dark)", "swatch": ["#24152e", "#ec8aa0", "#fcebea"] }
+      ]
+    },
+    {
+      "key": "openingLine",
+      "label": "Line under the river steps",
+      "type": "text",
+      "max": 100,
+      "default": "",
+      "help": "Leave empty for “Tap the diya to set it afloat for … wedding”."
+    },
+    {
+      "key": "floatDiyas",
+      "label": "Guests can tap the river to float a diya",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "petals",
+      "label": "Marigold petals drifting down the river",
+      "type": "boolean",
+      "default": true
+    }
+  ]
+}
