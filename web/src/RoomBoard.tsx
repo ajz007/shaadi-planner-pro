@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import type { HTMLAttributes, ReactNode } from 'react'
 import { columns } from './boardRows'
 import type { Party } from './boardRows'
@@ -24,6 +24,8 @@ export const nightsText = ({ from, to }: Stay) => dayLabel(from) && dayLabel(to)
 const tone = (group: string) => ' is-' + (group === 'bride' || group === 'groom' ? group : group ? 'named' : 'anyone')
 
 type Props = {
+  // The night shown on its own; '' is every night side by side, where there is room for that.
+  night: string; onNight: (night: string) => void
   nights: Night[]; groups: BoardGroup[]; waiting: Party[]; stays: Map<string, Stay>
   nameOf: (guest: string) => string; groupOf: (guest: string) => string
   // Set when one group's rooms are shown, so a phone needn't repeat whose they are.
@@ -34,10 +36,23 @@ type Props = {
   dropZone: (room: string) => HTMLAttributes<HTMLElement>; dragOf: (guests: string[]) => HTMLAttributes<HTMLElement> & { draggable: boolean }; over?: string
 }
 
-// Who is in each room on each night: every night side by side, or one night at a time on a phone.
+// A button for each night, with the rooms free or the guests without one.
+export function NightButtons({ nights, night, all, onNight }: { nights: Night[]; night: string; all?: boolean; onNight: (night: string) => void }) {
+  return <div className="room-board-nights" role="group" aria-label="Night">
+    {all && <button type="button" className="is-all" aria-pressed={!night} onClick={() => onNight('')}><b>All nights</b></button>}
+    {nights.map(item => {
+      const free = item.rooms - item.used, short = item.without
+      return <button type="button" key={item.night} aria-pressed={item.night === night} className={short ? 'is-short' : undefined} onClick={() => onNight(item.night)}>
+        <small>{weekday(item.night)}</small><b>{dayLabel(item.night)}</b>
+        <span className="room-board-use" aria-hidden="true"><i style={{ width: (item.rooms ? item.used / item.rooms * 100 : 0) + '%' }} /></span>
+        <small>{short ? short + ' without' : item.rooms ? free + ' free' : 'no rooms'}</small></button>
+    })}</div>
+}
+
+// Who is in each room on each night: every night side by side, or one night at a time, as on a phone.
 export function RoomBoard(props: Props) {
   const phone = useSyncExternalStore(subscribe, () => window.matchMedia(narrow).matches, () => false)
-  return phone ? <OneNight {...props} /> : <AllNights {...props} />
+  return phone || props.nights.some(item => item.night === props.night) ? <OneNight {...props} phone={phone} /> : <AllNights {...props} />
 }
 
 function Waiting({ title, waiting, groupOf, picked, onPick, dropZone, dragOf, over }: Props & { title: string }) {
@@ -64,6 +79,7 @@ function AllNights(props: Props) {
       {party.name} <span>{!place ? nightsText(party) : party.guests.length > 1 ? party.guests.length + (after ? ', ' + nameOf(after) + ' from ' + dayLabel(stays.get(after)!.from) : '') : ''}</span></button>
   }
   return <div className="room-board">
+    <NightButtons nights={nights} night="" all onNight={props.onNight} />
     <Waiting {...props} title="Not in a room yet" />
     <div className="room-board-scroll" role="region" aria-label="Room by room" tabIndex={0}><div className="room-board-sheet" style={{ minWidth: 11 + days.length * 5.5 + 'rem' }}>
       {groups.map(group => <section key={group.key}>
@@ -89,11 +105,10 @@ function AllNights(props: Props) {
   </div>
 }
 
-function OneNight(props: Props) {
-  const { nights, groups, waiting, stays, groupOf, picked, onPick, open, onOpen, details, only } = props
-  const [chosen, setChosen] = useState('')
-  // Opens on the busiest night.
-  const now = nights.find(night => night.night === chosen) ?? nights.reduce((most, night) => night.people > most.people ? night : most)
+function OneNight(props: Props & { phone: boolean }) {
+  const { nights, groups, waiting, stays, groupOf, picked, onPick, open, onOpen, details, only, dropZone, dragOf, over, phone } = props
+  // A phone opens on the busiest night.
+  const now = nights.find(night => night.night === props.night) ?? nights.reduce((most, night) => night.people > most.people ? night : most)
   const night = now.night, here = (party: Party) => party.guests.filter(id => onNight(stays.get(id) ?? party, night)).length
   const next = nights[nights.indexOf(now) + 1]?.night
   const note = (party: Party) => [party.from === night && party.to === next ? 'this night only' : party.from === night ? 'arrives ' + dayLabel(night)
@@ -102,29 +117,23 @@ function OneNight(props: Props) {
   // Someone whose nights are none of those shown is listed every night, so no one goes unseen.
   const days = nights.map(night => night.night), without = waiting.filter(party => here(party) || !columns(party, days))
   return <div className="room-board">
-    <div className="room-board-nights" role="group" aria-label="Night">{nights.map(item => {
-      const free = item.rooms - item.used, short = item.without
-      return <button type="button" key={item.night} aria-pressed={item === now} className={short ? 'is-short' : undefined} onClick={() => setChosen(item.night)}>
-        <small>{weekday(item.night)}</small><b>{dayLabel(item.night)}</b>
-        <span className="room-board-use" aria-hidden="true"><i style={{ width: (item.rooms ? item.used / item.rooms * 100 : 0) + '%' }} /></span>
-        <small>{short ? short + ' without' : item.rooms ? free + ' free' : 'no rooms'}</small></button>
-    })}</div>
+    <NightButtons nights={nights} night={night} all={!phone} onNight={props.onNight} />
     <h4>{dayLabel(night)}: {now.used} of {now.rooms} {now.rooms === 1 ? 'room' : 'rooms'} in use, {now.people} staying</h4>
     <Waiting {...props} waiting={without} title="No room this night" />
     {shown.map(group => <section key={group.key}>
       <h4>{group.name} <small>{group.rooms.length} {group.rooms.length === 1 ? 'room' : 'rooms'} this night</small></h4>
-      {group.rooms.map(room => {
+      <div className="room-board-rooms">{group.rooms.map(room => {
         const parties = room.parties.filter(here), count = parties.reduce((total, party) => total + here(party), 0), extra = Math.max(0, count - room.beds)
-        return <div key={room.id}><div role="group" aria-label={room.name} className={'room-board-room' + (extra ? ' needs-mattress' : '')}>
+        return <div key={room.id}><div role="group" aria-label={room.name} className={'room-board-room' + (extra ? ' needs-mattress' : '') + (over === room.id ? ' is-drop' : '')} {...dropZone(room.id)}>
           <div className="room-board-name"><button type="button" aria-expanded={open === room.id} onClick={() => onOpen(room.id)}>{room.name}</button>
             <small>{roomKind(room.beds)}</small>{room.for && !(only && group.key !== 'borrowed') && <small className={'room-board-for' + tone(room.for)}>For {forGroup(room.for)}</small>}</div>
           <div className="room-board-people">{parties.map(party => <button type="button" key={party.key} className={'room-party' + tone(groupOf(party.guests[0])) + (party.guessed ? ' is-guessed' : '')}
-            aria-pressed={picked === party.key} onClick={() => onPick(party)}>{party.name}{here(party) > 1 && ' (' + here(party) + ')'} <span>{note(party)}</span></button>)}
+            aria-pressed={picked === party.key} onClick={() => onPick(party)} {...dragOf(party.guests)}>{party.name}{here(party) > 1 && ' (' + here(party) + ')'} <span>{note(party)}</span></button>)}
             {!parties.length && <span className="room-board-free">Free this night, {room.beds} {room.beds === 1 ? 'bed' : 'beds'}</span>}
             <small>{!count ? '' : extra ? count + ' in ' + room.beds + (room.beds === 1 ? ' bed' : ' beds') : count + ' of ' + room.beds + (room.beds === 1 ? ' bed' : ' beds')}
               {extra > 0 && <b className="room-board-extra"> + {mattresses(extra)}</b>}{room.checks > 0 && <span className="room-board-check"> · {room.checks} to check</span>}</small></div>
         </div>{open === room.id && <div className="room-board-details">{details(room.id)}</div>}</div>
-      })}
+      })}</div>
     </section>)}
   </div>
 }
