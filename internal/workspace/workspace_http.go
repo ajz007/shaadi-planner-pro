@@ -375,7 +375,7 @@ func workspaceFailure(w http.ResponseWriter, err error) {
 	case errors.Is(err, errInvitationUnpaid):
 		httpx.Fail(w, http.StatusPaymentRequired, "Get the Invitation Pack to publish your invitation and download its videos.")
 	case errors.Is(err, errProfessionalCreditRequired):
-		httpx.Fail(w, http.StatusPaymentRequired, "No unused wedding credit is available for this organization.")
+		httpx.Fail(w, http.StatusPaymentRequired, "No unused wedding credit is available for this agency.")
 	case errors.Is(err, errFamilyPassRequired):
 		httpx.Fail(w, http.StatusPaymentRequired, "Activate a Family Pass to create a wedding.")
 	case errors.Is(err, errWorkspaceNotFound):

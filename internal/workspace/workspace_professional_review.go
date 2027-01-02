@@ -141,7 +141,7 @@ func (a *workspaceHTTP) reviewProfessionalPilot(w http.ResponseWriter, r *http.R
 		// Rejecting a request does not revoke established access. Approved
 		// decisions are terminal; a rejected applicant may be reconsidered.
 		if action == "rejected" && (status == "approved" || owns || a.professionalCreatorAllowlisted(email)) {
-			http.Error(w, "Existing organization access or approval cannot be revoked by rejecting a pilot request.", http.StatusConflict)
+			http.Error(w, "Existing agency access or approval cannot be revoked by rejecting a pilot request.", http.StatusConflict)
 			return
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO professional_pilot_decisions(account_id,decision,reviewed_by) VALUES ($1,$2,$3)`, target, action, reviewer)
@@ -181,7 +181,7 @@ func (a *workspaceHTTP) giveFreeWedding(w http.ResponseWriter, r *http.Request, 
 	err := scanWorkspace(tx.QueryRowContext(ctx, `SELECT id,EXISTS(SELECT 1 FROM professional_credit_grants WHERE source=$2)
  FROM professional_organizations WHERE owner_account_id=$1 ORDER BY created_at,id LIMIT 1`, account, source), &org, &given)
 	if errors.Is(err, errWorkspaceNotFound) {
-		http.Error(w, "The planner has to create their organization first.", http.StatusConflict)
+		http.Error(w, "The planner has to create their agency first.", http.StatusConflict)
 		return
 	}
 	if err == nil && !given {

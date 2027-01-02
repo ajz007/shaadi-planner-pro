@@ -941,6 +941,23 @@ try {
     // The installable app: the browser accepts it, My weddings offers it once, and a lost connection says so.
     await page.evaluate(() => { window.location.hash = '#workspace' })
     await title('My weddings').waitFor()
+    // Creating and joining stay in view at the end of a long list, and the lesser actions open from the same row.
+    await page.locator('.wedding-list').first().waitFor()
+    await page.evaluate(() => { document.querySelector('.wedding-list').style.paddingBottom = '150vh'; window.scrollTo(0, document.body.scrollHeight) })
+    for (const link of ['Create a wedding', 'Join a wedding']) {
+      const box = await page.locator('.wedding-list-actions').getByRole('link', { name: link }).boundingBox()
+      assert.ok(box.y >= 0 && box.y < 80, name + ': ' + link + ' scrolled out of view')
+    }
+    await page.evaluate(() => { document.querySelector('.wedding-list').style.paddingBottom = ''; window.scrollTo(0, 0) })
+    await page.getByLabel('More actions').click()
+    await page.getByRole('button', { name: 'Preview an invitation' }).click()
+    await page.getByRole('heading', { name: 'Preview your wedding invitation' }).waitFor()
+    await page.getByLabel('More actions').click()
+    await page.getByRole('button', { name: 'Hide invitation preview' }).click()
+    await page.getByRole('heading', { name: 'Preview your wedding invitation' }).waitFor({ state: 'hidden' })
+    const account = page.getByLabel(', account')
+    await account.click(); await page.getByRole('button', { name: 'Sign out' }).waitFor(); await account.click()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': My weddings scrolls sideways')
     const devtools = await context.newCDPSession(page)
     const manifest = await devtools.send('Page.getAppManifest')
     assert.deepEqual(manifest.errors, [])
@@ -1164,7 +1181,7 @@ try {
     await more.click(); await everyWedding.waitFor()
     await title('Tasks & assignments').click(); await everyWedding.waitFor({ state: 'hidden' })
     await page.getByRole('link', { name: 'Back to ' + agency.name }).click()
-    const agencyName = title => page.locator('.professional-org-heading').getByRole('heading', { name: title })
+    const agencyName = title => page.locator('.agency-header').getByRole('heading', { level: 1, name: title })
     await agencyName(agency.name).waitFor()
     // An agency with weddings opens on what's overdue and who has it.
     const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10)
@@ -1172,7 +1189,7 @@ try {
     for (const [title, offset, assignee] of [['Send reminders', 4, null], ['Freeze hotel rooms', -3, me]]) {
       await api(page, '/api/workspace/weddings/' + project.id + '/tasks', { title, due: day(offset), assignee, function: null, claimable: false })
     }
-    const section = title => page.getByRole('navigation', { name: 'Organization sections' }).getByRole('button', { name: title })
+    const section = title => page.getByRole('navigation', { name: 'Agency sections' }).getByRole('button', { name: title })
     assert.equal(await section('Dashboard').getAttribute('aria-pressed'), 'true')
     await page.getByRole('button', { name: 'Refresh' }).click()
     const deadlines = page.locator('.professional-deadline')
@@ -1506,16 +1523,16 @@ try {
     await agencyName(agency.name).waitFor()
     // New wedding opens the form; a new agency starts at its projects.
     await page.getByRole('button', { name: 'New wedding' }).click()
-    await page.getByRole('heading', { name: 'Create a new organization wedding' }).waitFor()
-    await page.getByText('Switch organization').click()
+    await page.getByRole('heading', { name: 'Create a new agency wedding' }).waitFor()
+    await page.locator('.professional-switcher > summary').click()
     await page.getByRole('button', { name: agencies[0].name }).click()
     await agencyName(agencies[0].name).waitFor()
-    await page.getByText('No organization weddings yet.').waitFor()
+    await page.getByText('No agency weddings yet.').waitFor()
     assert.equal(await section('Projects').getAttribute('aria-pressed'), 'true')
     // The open form stays behind: a wedding must not be created in the wrong agency.
     const form = page.locator('#professional-project-create-form')
     assert.equal(await form.count(), 0, name + ': the new wedding form followed to another agency')
-    await page.getByText('Switch organization').click()
+    await page.locator('.professional-switcher > summary').click()
     await page.getByRole('button', { name: agency.name }).click()
     await agencyName(agency.name).waitFor()
     await deadlines.first().waitFor()

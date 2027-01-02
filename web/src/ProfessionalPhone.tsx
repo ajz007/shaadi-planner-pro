@@ -18,12 +18,12 @@ export function ProfessionalPhone({ name, phone = '', path, busy, mutate }: {
       setDraft(undefined)
     }, draft?.trim() ? 'Phone number saved.' : 'Phone number removed.')
   }
-  if (draft === undefined) return <div className="professional-phone">
+  if (draft === undefined) return <div className="agency-phone">
     {phone && <VendorPhone name={name} phone={phone} />}
     <button type="button" className="focus-secondary" disabled={busy} aria-label={(phone ? 'Change phone number for ' : 'Add phone number for ') + name}
       onClick={() => setDraft(phone)}>{phone ? 'Change' : 'Add phone'}</button>
   </div>
-  return <form className="professional-phone" onSubmit={save}>
+  return <form className="agency-phone" onSubmit={save}>
     <label className="focus-field" htmlFor={field}>Phone for {name}<input id={field} type="tel" autoFocus maxLength={40} disabled={busy} value={draft} placeholder="+91 98XXX XXXXX"
       onChange={event => setDraft(event.target.value)} /></label>
     <button disabled={busy || draft.trim() === phone}>Save</button>

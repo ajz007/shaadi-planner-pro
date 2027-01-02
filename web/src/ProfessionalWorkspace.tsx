@@ -27,7 +27,7 @@ import './professional-workspace.css'
 import { Icon } from './Icons'
 
 type View = 'my-work' | 'dashboard' | 'projects' | 'vendors' | 'templates' | 'clients' | 'team' | 'brand'
-type Session = { admin?: boolean; accountId?: string; configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean }
+type Session = { admin?: boolean; accountId?: string; configured: boolean; name?: string; professionalPilot?: boolean; workspaceURL?: string; professionalURL?: string; professionalOnboarding?: boolean; localTest?: boolean; agencies?: { id: string; name: string }[] }
 type Organization = { id: string; name: string; role: 'owner' | 'staff'; phone?: string; late?: number; new?: number }
 type Invitation = TeamInvitation
 type Staff = { accountId: string; name: string; phone?: string }
@@ -75,6 +75,8 @@ export function ProfessionalWorkspace() {
     </div>
   </>
 }
+
+const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase()
 
 function AgencyWorkspace({ session }: { session?: Session }) {
   const { request: workspaceRequest, preview } = useWorkspaceData()
@@ -157,7 +159,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
       const organization = await workspaceRequest<Organization>(root + '/organizations', { name, phone })
       setName(''); setPhone('')
       setSelected(organization.id)
-    }, 'Organization ready.')
+    }, 'Agency ready.')
   }
 
   useEffect(() => {
@@ -171,7 +173,7 @@ function AgencyWorkspace({ session }: { session?: Session }) {
   const createForm = <form onSubmit={create}>
     <label className="focus-field">Business name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} /></label>
     {phoneField}
-    <button type="submit" disabled={busy || !name.trim()}>Create organization</button>
+    <button type="submit" disabled={busy || !name.trim()}>Create agency</button>
   </form>
 
   const current = home?.organizations.find(org => org.id === selected)
@@ -185,6 +187,8 @@ function AgencyWorkspace({ session }: { session?: Session }) {
   const setAlerts = (id: string, counts: { late?: number; new: number }) => setHome(home => home?.organizations.some(org =>
     org.id === id && ((counts.late !== undefined && (org.late ?? 0) !== counts.late) || (org.new ?? 0) !== counts.new))
     ? { ...home, organizations: home.organizations.map(org => org.id === id ? { ...org, ...counts } : org) } : home)
+  // The session already knows the agencies, so the name is there before the agency itself has loaded.
+  const shownName = current?.name ?? (home ? '' : (session?.agencies?.find(agency => agency.id === selected) ?? session?.agencies?.[0])?.name ?? '')
   const openedId = opened?.organization.id
   // Settled once per organization, so creating the first wedding doesn't move someone off its next steps.
   useEffect(() => {
@@ -195,7 +199,8 @@ function AgencyWorkspace({ session }: { session?: Session }) {
   const myWorkTab = <button type="button" className="focus-secondary" aria-pressed={activeView === 'my-work'} onClick={() => setView('my-work')}>My work{alerts && ' (' + alerts + ')'}</button>
   // The list is a menu that closes on choosing, so it is keyed to the choice.
   const switcher = home && <details className="wedding-tools professional-switcher" key={selected}>
-    <summary className="focus-secondary">{home.organizations.length > 1 ? 'Switch organization' : 'Organizations'}</summary>
+    <summary className="focus-secondary" aria-label={home.organizations.length > 1 ? 'Switch agency' : 'Agencies'}>
+      {home.organizations.length > 1 ? <span>Switch<span className="wide-word"> agency</span></span> : 'Agencies'}</summary>
     <div>
       <ul className="professional-organization-list">{home.organizations.map(org => <li key={org.id}>
         <button type="button" className="focus-secondary professional-org-button" disabled={busy}
@@ -203,21 +208,30 @@ function AgencyWorkspace({ session }: { session?: Session }) {
           <strong>{org.name}</strong><small>{org.role === 'owner' ? 'Owner' : 'Staff'}</small>
         </button>
       </li>)}</ul>
-      {home.canCreate && <details className="professional-new-organization"><summary>Create an organization</summary>{createForm}</details>}
+      {home.canCreate && <details className="professional-new-organization"><summary>Create an agency</summary>{createForm}</details>}
     </div>
   </details>
   const kitDownload = home?.kitLink && <p className="professional-kit"><a href={home.kitLink}><Icon name="download" />Download your free Excel planner</a> (ZIP file)</p>
   return <main className="focus professional-workspace">
-    <header className="wedding-entry-header professional-header">
-      <div>
-        <a className="wedding-entry-brand" href="/">Shaadi Planner Pro</a>
-        <h1>Your agency</h1>
-        {session?.name && <p className="professional-account">Signed in as {session.name}</p>}
+    <header className="agency-header">
+      {shownName && (opened?.brand?.logoUrl ? <img className="agency-logo" src={opened.brand.logoUrl} alt="" />
+        : <span className="agency-initials" aria-hidden="true">{initials(shownName)}</span>)}
+      <div className="agency-title">
+        {!shownName && <a className="wedding-entry-brand" href="/">Shaadi Planner Pro</a>}
+        <h1>{shownName || 'For wedding planners'}</h1>
+        {session?.name && <p>{current && (current.role === 'owner' ? 'Owner · ' : 'Staff member · ')}{session.name}
+          {session.admin && !preview && <> · <a href="/admin">Admin</a></>}</p>}
+        {opened && (isOwner || opened.organization.phone) && <p>
+          {opened.organization.phone ? <VendorPhone name={opened.organization.name} phone={opened.organization.phone} />
+            : <button type="button" className="agency-add-phone" onClick={() => setView('brand')}>Add your phone number</button>}
+          {isOwner && opened.credits && <> · <span className="agency-credits">{opened.credits.available} wedding {opened.credits.available === 1 ? 'credit' : 'credits'}</span></>}
+        </p>}
       </div>
-      {!preview && <div className="focus-actions">
-        {session?.admin && <a className="focus-secondary" href="/admin"><Icon name="table" />Admin</a>}
-        <a className="focus-secondary" href="#workspace"><Icon name="back" />My weddings</a>
-      </div>}
+      <div className="focus-actions agency-actions">
+        {home && !!home.organizations.length && (home.organizations.length > 1 || home.canCreate) && switcher}
+        {!preview && <a className="focus-secondary" href="#workspace"><Icon name="list" />My weddings</a>}
+        {opened && isOwner && <button type="button" disabled={busy} onClick={() => { setView('projects'); setCreateRequest(request => ({ organization: opened.organization.id, count: request.count + 1 })) }}><Icon name="add" />New wedding</button>}
+      </div>
     </header>
     <ErrorNotice onRetry={() => setRevision(n => n + 1)}>{loadError}</ErrorNotice>
     <ErrorNotice>{error}</ErrorNotice>
@@ -240,58 +254,46 @@ function AgencyWorkspace({ session }: { session?: Session }) {
       <p>Your existing weddings and invitation projects are still available from My weddings.</p>
     </section>}
     {session?.name && session.professionalPilot && <>
-      {home?.organizations.length === 0 && <p className="professional-pilot-note">Manage organization weddings, reuse planning templates, and track deadlines across projects. Existing weddings remain in My weddings with their current access and payments. Joining a team does not automatically share weddings.</p>}
-      {!home && !error && !loadError && <LoadingNotice>Loading organizations…</LoadingNotice>}
+      {home?.organizations.length === 0 && <p className="professional-pilot-note">Manage agency weddings, reuse planning templates, and track deadlines across projects. Existing weddings remain in My weddings with their current access and payments. Joining a team does not automatically share weddings.</p>}
+      {!home && !error && !loadError && <LoadingNotice>Loading agencies…</LoadingNotice>}
       {home && <div className="professional-layout">
         {/* An invitation comes first: someone invited to a team has nothing to set up. */}
         {!!home.invitations.length && <section className="focus-card">
           <h2>{home.organizations.length ? 'Team invitations' : 'Join a team'}</h2>
-          <p>Accept an invitation to join the organization you were invited to. You do not need to request an account of your own.</p>
+          <p>Accept an invitation to join the agency you were invited to. You do not need to request an account of your own.</p>
           <ul className="professional-team-list">{home.invitations.map(item => <li key={item.id}>
             <div><strong>{item.name}</strong>{item.expiresAt && <small>Expires {invitationExpiry(item.expiresAt)}</small>}</div>
             <button type="button" disabled={busy} onClick={() => void mutate(async () => {
               const result = await workspaceRequest<{ id: string }>(root + '/invitations/' + encodeURIComponent(item.id) + '/accept', {})
               setSelected(result.id)
-            }, 'You joined the organization.')}>Accept</button>
+            }, 'You joined the agency.')}>Accept</button>
           </li>)}</ul>
         </section>}
         {!session.professionalOnboarding && home.organizations.length === 0 && (home.canCreate ? <section className="focus-card">
           <h2>Start an agency</h2>
           {createForm}
         </section> : !home.invitations.length && <section className="focus-card"><h2>Join a team</h2>
-          <p>Ask your organization owner to invite the Google email you signed in with. Creating an organization requires pilot approval.</p>
+          <p>Ask your agency owner to invite the Google email you signed in with. Creating an agency requires pilot approval.</p>
         </section>)}
         <div className="professional-detail">
           {session.professionalOnboarding && !current && home.organizations.length === 0 && (home.canCreate ?
             <section className="focus-card professional-onboarding-card">
               <h2>Set up your wedding planning business</h2>
-              {home.pilotRequest && <p role="status">Your request is approved. Create your organization to get started.</p>}
-              <p>Create an organization for your team and clients. Your existing personal weddings stay separate.</p>
+              {home.pilotRequest && <p role="status">Your request is approved. Create your agency to get started.</p>}
+              <p>Create an agency for your team and clients. Your existing personal weddings stay separate.</p>
               <form onSubmit={create}>
                 <label className="focus-field">Business or agency name<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} placeholder="Your wedding planning business" /></label>
                 {phoneField}
-                <button type="submit" disabled={busy || !name.trim()}>{busy ? 'Creating organization…' : 'Create organization'}</button>
+                <button type="submit" disabled={busy || !name.trim()}>{busy ? 'Creating agency…' : 'Create agency'}</button>
               </form>
-              <p className="professional-help">Next you can invite your team and create a client wedding. Your first one is free: the credit is added when you create your organization.</p>
+              <p className="professional-help">Next you can invite your team and create a client wedding. Your first one is free: the credit is added when you create your agency.</p>
               <p><PlannerVideoLink /> · <PlannerGuideLink /></p>
               {kitDownload}
             </section> :
             <ProfessionalPilotRequestForm key={home.pilotRequest?.updatedAt || 'new'} request={home.pilotRequest} busy={busy} mutate={mutate} />)}
-          {current && !opened && <section className="focus-card professional-org-heading"><div><h2>{current.name}</h2><LoadingNotice>Opening organization…</LoadingNotice></div>
-            {home.organizations.length > 1 && switcher}</section>}
+          {current && !opened && !loadError && <LoadingNotice>Opening agency…</LoadingNotice>}
           {opened && home.organizations.some(org => org.id === opened.organization.id) && <>
-            <section className="focus-card professional-org-heading">
-              <div><h2>{opened.organization.name}</h2><p>{isOwner ? 'Owner' : 'Staff member'}</p>
-                {isOwner ? <ProfessionalPhone key={opened.organization.id} name={opened.organization.name} phone={opened.organization.phone} path={orgPath(opened.organization.id) + '/phone'} busy={busy} mutate={mutate} />
-                  : opened.organization.phone && <VendorPhone name={opened.organization.name} phone={opened.organization.phone} />}</div>
-              <div className="focus-actions">
-                {(home.organizations.length > 1 || home.canCreate) && switcher}
-                {isOwner && <button type="button" disabled={busy} onClick={() => { setView('projects'); setCreateRequest(request => ({ organization: opened.organization.id, count: request.count + 1 })) }}><Icon name="add" />New wedding</button>}
-              </div>
-              {isOwner && opened.credits && <p className="professional-credit-balance">{opened.credits.available} wedding {opened.credits.available === 1 ? 'credit' : 'credits'} available</p>}
-              {isOwner && kitDownload}
-            </section>
-            <nav className="professional-tabs" aria-label="Organization sections">
+            <nav className="professional-tabs" aria-label="Agency sections">
               {!isOwner && myWorkTab}
               <button type="button" className="focus-secondary" aria-pressed={activeView === 'dashboard'} onClick={() => setView('dashboard')}>Dashboard</button>
               {isOwner && myWorkTab}
@@ -313,10 +315,15 @@ function AgencyWorkspace({ session }: { session?: Session }) {
               weddings={opened.weddings ?? []} templates={opened.templates ?? []} busy={busy} mutate={mutate} /></div>}
             {isOwner && <div hidden={activeView !== 'clients'}><ProfessionalClientAdmin key={opened.organization.id} organizationId={opened.organization.id}
               organization={opened.organization.name} brand={opened.brand} initial={link.get('client') ?? ''} weddings={opened.weddings ?? []} /></div>}
-            {isOwner && opened.brand && <div hidden={activeView !== 'brand'}><ProfessionalBrand key={opened.organization.id} organizationId={opened.organization.id} name={opened.organization.name}
-              brand={opened.brand} onSaved={brand => setDetail(current => current?.organization.id === opened.organization.id ? { ...current, brand } : current)} /></div>}
+            {isOwner && <div className="agency-details" hidden={activeView !== 'brand'}>
+              <section className="focus-card"><h2>Phone number</h2>
+                <p>Your team and clients see it with call and WhatsApp links.</p>
+                <ProfessionalPhone key={opened.organization.id} name={opened.organization.name} phone={opened.organization.phone} path={orgPath(opened.organization.id) + '/phone'} busy={busy} mutate={mutate} /></section>
+              {opened.brand && <ProfessionalBrand key={opened.organization.id} organizationId={opened.organization.id} name={opened.organization.name}
+              brand={opened.brand} onSaved={brand => setDetail(current => current?.organization.id === opened.organization.id ? { ...current, brand } : current)} />}</div>}
             {isOwner && <div hidden={activeView !== 'team'}><ProfessionalTeam key={opened.organization.id} path={orgPath(opened.organization.id)} organization={opened.organization.name}
               staff={opened.staff} invitations={opened.invitations} weddings={opened.weddings ?? []} busy={busy} mutate={mutate} onAssign={() => setView('projects')} /></div>}
+            {isOwner && kitDownload}
           </>}
         </div>
       </div>}

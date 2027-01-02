@@ -31,7 +31,7 @@ export function ProfessionalPilotRequestForm({ request, busy, mutate }: Props) {
   return <section className="focus-card professional-onboarding-card">
     <h2>{request && !editing ? request.status === 'rejected' ? 'Your request was not approved' : 'We have your request' : 'Tell us about your business'}</h2>
     {request && !editing ? <>
-      {request.status === 'rejected' ? <p role="status">We’re unable to approve your request for {request.businessName} at this time. Your existing weddings and team access are unchanged. <a href="/contact">Contact support</a> if you would like us to reconsider.</p> : <p role="status">We’ll review your request for {request.businessName}. Once you’re approved, you can create your organization, and your first client wedding is free.</p>}
+      {request.status === 'rejected' ? <p role="status">We’re unable to approve your request for {request.businessName} at this time. Your existing weddings and team access are unchanged. <a href="/contact">Contact support</a> if you would like us to reconsider.</p> : <p role="status">We’ll review your request for {request.businessName}. Once you’re approved, you can create your agency, and your first client wedding is free.</p>}
       <button type="button" className="focus-secondary" onClick={() => { setEditing(true); setConsent(false) }} disabled={busy}>Update request</button>
     </> : <>
       <p>We check each request before opening an account. We’ll use your signed-in Google email to contact you, and your phone number if you add one.</p>
@@ -50,7 +50,7 @@ export function ProfessionalPilotRequestForm({ request, busy, mutate }: Props) {
       </form>
       <p className="professional-help">No payment required, and your first client wedding is free if you’re approved. Your request is not automatic approval. <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>.</p>
     </>}
-    <p><strong>Joining someone else’s team?</strong> Ask the organization owner to invite your exact Google email. An invitation appears here after signing in.</p>
+    <p><strong>Joining someone else’s team?</strong> Ask the agency owner to invite your exact Google email. An invitation appears here after signing in.</p>
     <a className="focus-secondary" href="/for-wedding-planners/demo">Try the demo with a sample agency</a>
     <p><PlannerVideoLink /> · <PlannerGuideLink /></p>
   </section>

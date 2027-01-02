@@ -27,7 +27,7 @@ func (s *Shop) sendProfessionalCreditReceipt(ctx context.Context) (bool, error) 
 		return false, err
 	}
 	india := time.FixedZone("IST", 5*60*60+30*60)
-	message := fmt.Sprintf("Shaadi Planner Pro · Professional wedding credits\n%d wedding credits\nOne-time payment: INR %d.%02d\nDate: %s\nRazorpay payment: %s\n\nYour credits have been added to your organization. Sign in with the Google account used to purchase them:\n%s/#professional\n\nPrivate purchase receipt:\n%s/shop/purchase#%s\nKeep this link private.", quantity, amount/100, amount%100, paid.In(india).Format("2 Jan 2006, 15:04 MST"), payID, s.origin, s.origin, s.accessCode(id))
+	message := fmt.Sprintf("Shaadi Planner Pro · Professional wedding credits\n%d wedding credits\nOne-time payment: INR %d.%02d\nDate: %s\nRazorpay payment: %s\n\nYour credits have been added to your agency. Sign in with the Google account used to purchase them:\n%s/#professional\n\nPrivate purchase receipt:\n%s/shop/purchase#%s\nKeep this link private.", quantity, amount/100, amount%100, paid.In(india).Format("2 Jan 2006, 15:04 MST"), payID, s.origin, s.origin, s.accessCode(id))
 	if s.mode == "test" {
 		message = "Test purchase. No money was charged.\n\n" + message
 	}

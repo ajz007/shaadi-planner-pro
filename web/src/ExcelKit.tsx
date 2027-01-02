@@ -267,7 +267,7 @@ export function ShopPurchase({ code }: { code: string }) {
       </> : purchase?.state === 'paid' ? <>
         <h2>Payment confirmed</h2>
         {purchase.product === 'professional-credit-pack' ? <>
-          <p>Your {purchase.creditQuantity} wedding {purchase.creditQuantity === 1 ? 'credit has' : 'credits have'} been added to your organization. Sign in with the same Google account.</p>
+          <p>Your {purchase.creditQuantity} wedding {purchase.creditQuantity === 1 ? 'credit has' : 'credits have'} been added to your agency. Sign in with the same Google account.</p>
           <a className="shop-primary" href="/#professional">Open your agency</a>
         </> : purchase.product === 'invitation-pack' ? <>
           <p>Your Invitation Pack is ready. Open your invitation with the Google account you bought it with, then publish it and send its WhatsApp videos.</p>
