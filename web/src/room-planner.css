@@ -251,3 +251,11 @@
 .room-planner .room-span button[aria-pressed="true"] { background: var(--planner-accent-tint, #f1e4ea); border-color: var(--planner-accent, #762747); color: var(--planner-accent, #762747); font-weight: 700; }
 @media (max-width: 700px) { .room-span > span { flex-basis: 100%; } }
 .room-assign-bar > span small { display: block; color: inherit; opacity: .85; }
+
+/* Who stays on a date, near the top of the planner. */
+.room-find { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem .8rem; padding: .8rem; border: 1px solid var(--planner-line, #deded2); border-radius: .75rem; background: var(--planner-tint, #f1f6f3); }
+.room-find label { flex: 1 1 12rem; min-width: 0; display: grid; gap: .25rem; font-weight: 650; }
+.room-find :is(select, input) { width: 100%; min-width: 0; box-sizing: border-box; min-height: 2.75rem; padding: .3rem .7rem; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .5rem; }
+.room-find .focus-note { flex-basis: 100%; margin: 0; }
+.room-nights-list li > button { justify-self: start; text-align: start; }
+@media (max-width: 480px) { .room-find button { flex: 1 1 100%; } }

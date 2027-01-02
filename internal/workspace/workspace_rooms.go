@@ -133,6 +133,7 @@ func (s *workspaceStore) moveGuest(ctx context.Context, wedding, actor, guest, r
 
 // placeGuest is moveGuest, but with onlyFree a room without a free bed is refused:
 // another organizer may have taken the last one since the list was shown.
+// A guest who changes rooms is refused with errRoomGuestsChanged.
 func (s *workspaceStore) placeGuest(ctx context.Context, wedding, actor, guest, room string, beds int, onlyFree bool) (string, error) {
 	if !workspaceUUID.MatchString(guest) || (room != "" && room != "new" && !workspaceUUID.MatchString(room)) {
 		return "", errWorkspaceInput
@@ -159,11 +160,15 @@ func (s *workspaceStore) placeGuest(ctx context.Context, wedding, actor, guest, 
 			return "", err
 		}
 	}
-	// The room is for their whole stay, so any other rooms they had go too.
-	for _, table := range []string{"wedding_room_guests", "wedding_room_turns"} {
-		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE wedding_id = $1 AND guest_id = $2", wedding, guest); err != nil {
-			return "", err
-		}
+	// The room is for their whole stay. Whoever sees that the guest changes rooms
+	// sends their nights to changeRooms; anyone else would undo them unseen.
+	if turns, err := readTurns(ctx, tx, wedding, guest); err != nil {
+		return "", err
+	} else if len(turns) > 0 {
+		return "", errRoomGuestsChanged
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1 AND guest_id = $2", wedding, guest); err != nil {
+		return "", err
 	}
 	if onlyFree && room != "" {
 		var free bool

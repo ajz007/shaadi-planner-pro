@@ -90,6 +90,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   // The room whose details are open to change; the others read as a few lines.
   const [editingRoom, setEditingRoom] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const [asked, setAsked] = useState<{ find: string }>()
   const [view, setView] = useState<'' | 'free' | 'mattress' | 'check'>('')
   const [hotelsOpen, setHotelsOpen] = useState(false)
   // Set when the Accommodation budget already holds a different amount, so changing it takes a second tap.
@@ -233,8 +234,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     if (turning.has(guestOf(guest))) { moveTogether([guest], room); return }
     void run(async () => {
       try { await move(guest, room, onlyFree) }
-      // Someone else may have taken the last bed: show the rooms as they are now, with the reason.
-      catch (failure) { if (onlyFree) await load(); throw failure }
+      // Someone else may have taken the last bed or moved them: show the rooms as they are now, with the reason.
+      catch (failure) { await load(); throw failure }
     })
   }
 
@@ -495,7 +496,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   // The board needs nights to show; until a hotel has dates there are only the cards.
   const boardShown = layout === 'board' && table.length > 0, assigning = layout === 'assign' && staying.length > 0, cardsShown = !boardShown && !assigning
   // The one night shown on the board or the list; a phone's board always has one, at first the busiest.
-  const nightShown = cardsShown ? '' : table.some(item => item.night === night) ? night : boardShown && phone ? table.reduce((most, item) => item.people > most.people ? item : most).night : ''
+  const nightChosen = table.some(item => item.night === night) ? night : ''
+  const nightShown = cardsShown ? '' : nightChosen || (boardShown && phone ? table.reduce((most, item) => item.people > most.people ? item : most).night : '')
   const spans = nightShown && <SpanChoice night={nightShown} span={span} onSpan={setSpan} />
   // The rooms of a guest on the night shown, or in turn.
   const roomsInTurn = (guest: string) => partsFor(guest).map((part, index) => { const room = rooms.find(room => room.id === part.room); return (room ? room.number || room.label : 'none') + (index ? ' from ' + dayLabel(part.from) : '') }).join(', ')
@@ -518,6 +520,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const waiting = boardShown ? partiesOf(unplaced.filter(guest => shownGroup === undefined || guestGroup(guest.id) === shownGroup).map(guest => guest.id), byId, stays) : []
   // Those picked on the board who move: the one chosen, or all of them.
   const movers = party ? who && party.guests.includes(who) ? [who] : party.guests : []
+  // The guests staying on a date, or found by name: shown in the list for giving rooms.
+  function showGuests(on: string, find = '') { setNight(on); setAsked({ find }); assignRooms() }
   // Opens the list of guests to give rooms to, and goes to it: it is further down the page.
   function assignRooms() {
     setPlanning(false); setFilling(false); chooseLayout('assign')
@@ -642,7 +646,14 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         && ': ' + inHotels + ' in hotels, ' + planned.length + ' not booked yet'}</small></dd></div>
       <div><dt>First check-in</dt><dd>{dayLabel(firstCheckIn) || 'Not set'} {undated > 0 && <small>{undated} without an arrival date</small>}</dd></div>
     </dl>
-    <RoomNights nights={table} groups={groups.map(name => ({ group: name, rooms: booked.filter(room => room.for === name).length }))} group={shownGroup} onGroup={setGroup}
+    {staying.length > 0 && !filling && <form className="room-find" role="search" aria-label="Guests staying" onSubmit={event => { event.preventDefault(); showGuests(nightChosen, String(new FormData(event.currentTarget).get('find')).trim()) }}>
+      <label>Guests staying on<select value={nightChosen} onChange={event => setNight(event.target.value)}>
+        <option value="">Any date</option>{table.map(item => <option key={item.night} value={item.night}>{dayLabel(item.night)} ({item.people} staying)</option>)}</select></label>
+      <label>Guest or family<input type="search" name="find" placeholder="Any name" /></label>
+      <button className="focus-secondary"><Icon name="filter" />Show guests</button>
+      {!table.length && <p className="focus-note">To choose a date, add guests’ arrival and departure dates in the Guest List, or your hotel’s dates below.</p>}
+    </form>}
+    <RoomNights nights={table} onGuests={filling ? undefined : showGuests} groups={groups.map(name => ({ group: name, rooms: booked.filter(room => room.for === name).length }))} group={shownGroup} onGroup={setGroup}
       title={shownGroup === undefined ? 'Each night' : booked.filter(inGroup).length + ' of ' + booked.length + ' booked rooms are for ' + forGroup(shownGroup)}
       note={[guessed > 0 && guessed + (guessed === 1 ? ' guest hasn’t' : ' guests haven’t') + ' given both dates, so their family’s, their functions’ or the hotel’s are used.',
         lent > 0 && lent + (lent === 1 ? ' room is' : ' rooms are') + ' used by guests from outside the group ' + (lent === 1 ? 'it is' : 'they are') + ' for.'].filter(Boolean).join(' ')} />
@@ -801,7 +812,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         {staying.length > 0 && <button type="button" className="focus-secondary" aria-pressed={assigning} onClick={() => chooseLayout('assign')}><Icon name="select" />Assign yourself</button>}
         {table.length > 0 && <button type="button" className="focus-secondary" aria-pressed={boardShown} onClick={() => chooseLayout('board')}><Icon name="table" />Night by night</button>}
         <button type="button" className="focus-secondary" aria-pressed={cardsShown} onClick={() => chooseLayout('cards')}><Icon name="list" />Room cards</button></div>}
-      {assigning && <RoomAssign guests={staying.filter(guest => shownGroup === undefined || guestGroup(guest.id) === shownGroup)} stays={stays} nights={table} night={nightShown} onNight={setNight}
+      {assigning && <RoomAssign guests={staying.filter(guest => shownGroup === undefined || guestGroup(guest.id) === shownGroup)} stays={stays} nights={table} night={nightShown} onNight={setNight} asked={asked}
         groups={[...hotels.map(hotel => ({ key: hotel.id, name: hotel.name, rooms: rooms.filter(room => room.hotelId === hotel.id).map(boardRoom) })), { key: 'planned', name: 'Not booked yet', rooms: planned.map(boardRoom) }].filter(({ rooms }) => rooms.length)}
         roomsOf={roomsOf} isIn={isIn} moves={moves} spans={spans} roomFor={(room, people) => roomFor(rooms.find(item => item.id === room)!, people)} choices={roomChoices}
         disabled={busy || preview} onMove={(people, room) => moveTogether(people, room, true)} message={fromList && <><SavedNotice>{notice}</SavedNotice><ErrorNotice>{error}</ErrorNotice></>} />}

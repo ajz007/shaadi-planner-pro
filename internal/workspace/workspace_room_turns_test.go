@@ -148,6 +148,22 @@ func TestRoomTurns(t *testing.T) {
 	if got := stays(); got != "101 2027-11-29 2027-11-30 Rajiv; 101 2027-12-01 2027-12-02 Rajiv; 102 2027-11-30 2027-12-01 Rajiv" {
 		t.Fatalf("stays: %s", got)
 	}
+	// When their dates change afterwards, each room keeps within their stay.
+	for _, dates := range []struct{ arrive, at, leave, want string }{
+		{"2027-11-29", "", "2027-11-30", "101 2027-11-29 2027-11-30 Rajiv"},
+		{"2027-11-30", "", "2027-12-04", "101 2027-12-01 2027-12-04 Rajiv; 102 2027-11-30 2027-12-01 Rajiv"},
+		{"2027-11-30", "03:00", "2027-12-02", "101 2027-11-29 2027-11-30 Rajiv; 101 2027-12-01 2027-12-02 Rajiv; 102 2027-11-30 2027-12-01 Rajiv"},
+		{"2027-12-01", "", "2027-12-02", "101 2027-12-01 2027-12-02 Rajiv"},
+		{"2027-11-29", "", "2027-12-02", "101 2027-11-29 2027-11-30 Rajiv; 101 2027-12-01 2027-12-02 Rajiv; 102 2027-11-30 2027-12-01 Rajiv"},
+	} {
+		if _, err := store.db.ExecContext(ctx, "UPDATE wedding_guests SET arrival_date = $2, arrival_time = NULLIF($3, '')::time, departure_date = $4 WHERE id = $1",
+			rajiv, dates.arrive, dates.at, dates.leave); err != nil {
+			t.Fatal(err)
+		}
+		if got := stays(); got != dates.want {
+			t.Fatalf("stays from %s %s to %s: %s", dates.arrive, dates.at, dates.leave, got)
+		}
+	}
 	// A room someone has for one night isn't empty: it can't be dropped, and nothing is fitted into it.
 	if _, err := store.saveHotel(ctx, wedding, owner, hotelInput{ID: hotel, Name: "Lake View", CheckIn: "2027-11-29", CheckOut: "2027-12-02",
 		Sets: []roomSet{{roomSetKey: roomSetKey{Beds: 2}, Count: 1, Was: &roomCount{roomSetKey{Beds: 2}, 2}}}}); !errors.Is(err, errRoomsHaveGuests) {
@@ -175,7 +191,10 @@ func TestRoomTurns(t *testing.T) {
 		t.Fatalf("after clearing: %+v", got)
 	}
 	// One room for the whole stay ends the turns.
-	if _, err := store.moveGuest(ctx, wedding, owner, rajiv, second, 0); err != nil || turnsOf(rajiv) != nil {
+	if _, err := store.moveGuest(ctx, wedding, owner, rajiv, second, 0); !errors.Is(err, errRoomGuestsChanged) || turnsOf(rajiv) == nil {
+		t.Fatalf("a page that doesn't know of the turns ended them: %v", err)
+	}
+	if _, err := save(rajiv, []roomTurn{{"", ""}, {"2027-11-30", second}, {"2027-12-01", ""}}, []roomTurn{{"", second}}); err != nil || turnsOf(rajiv) != nil {
 		t.Fatalf("turns after a whole move: %+v, %v", turnsOf(rajiv), err)
 	}
 	// Removing a room takes its nights too.

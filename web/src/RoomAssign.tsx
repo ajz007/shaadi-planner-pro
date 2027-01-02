@@ -9,8 +9,10 @@ import { dayLabel, forGroup, onNight } from './roomPlan'
 import type { Night, PlanGuest, Stay } from './roomPlan'
 
 // Giving rooms by hand: the guests staying on a night, by family, and the rooms to put them in.
-export function RoomAssign({ guests, stays, nights, night, onNight: chooseNight, groups, roomsOf, isIn, moves, spans, roomFor, choices, disabled, onMove, message }: {
+export function RoomAssign({ guests, stays, nights, night, onNight: chooseNight, asked, groups, roomsOf, isIn, moves, spans, roomFor, choices, disabled, onMove, message }: {
   guests: PlanGuest[]; stays: Map<string, Stay>; nights: Night[]; night: string; onNight: (night: string) => void
+  // What was last looked for at the top of the planner.
+  asked?: { find: string }
   groups: { key: string; name: string; rooms: BoardRoom[] }[]
   // A guest's rooms on the night shown or in turn, and whether guests have a room ('' for none) on all the nights a move is for.
   roomsOf: (guest: string) => { text: string; missing: boolean }; isIn: (people: string[], room: string) => boolean
@@ -20,8 +22,10 @@ export function RoomAssign({ guests, stays, nights, night, onNight: chooseNight,
   message: ReactNode
 }) {
   const [ticked, setTicked] = useState<string[]>([])
-  const [find, setFind] = useState('')
-  const [waitingOnly, setWaitingOnly] = useState(() => guests.some(guest => roomsOf(guest.id).missing))
+  const [find, setFind] = useState(asked?.find ?? '')
+  const [waitingOnly, setWaitingOnly] = useState(() => !asked && guests.some(guest => roomsOf(guest.id).missing))
+  const [answered, setAnswered] = useState(asked)
+  if (asked !== answered) { setAnswered(asked); setFind(asked?.find ?? ''); setWaitingOnly(false) }
   const day = nights.some(item => item.night === night) ? night : ''
   const there = guests.filter(guest => !day || onNight(stays.get(guest.id)!, day))
   const without = there.filter(guest => roomsOf(guest.id).missing), words = find.trim().toLowerCase()

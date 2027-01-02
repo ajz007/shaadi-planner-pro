@@ -168,6 +168,15 @@ func leaveRoom(ctx context.Context, tx *sql.Tx, wedding, room string) error {
 	return err
 }
 
+// turnStart and turnEnd are the first night and the leaving day of a row of
+// wedding_room_stays rs, kept within the guest's own stay; NULL when neither
+// says. The night before an arrival in the early hours counts when they have
+// this room for that night alone.
+const (
+	turnStart = `CASE WHEN rs.until_night <= g.arrival_date THEN rs.until_night - 1 ELSE GREATEST(rs.from_night, g.arrival_date) END`
+	turnEnd   = `LEAST(rs.until_night, g.departure_date)`
+)
+
 // nightsIn is the part of a guest's stay that a row of wedding_room_stays rs
 // covers: false for a turn that is over before they arrive or starts once they have left.
 const nightsIn = `(rs.until_night IS NULL OR g.arrival_date IS NULL OR rs.until_night > g.arrival_date - CASE WHEN g.arrival_time < '06:00' THEN 1 ELSE 0 END)

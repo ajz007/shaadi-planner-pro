@@ -321,8 +321,8 @@ func (a *workspaceHTTP) plannerRoomLinks(ctx context.Context, wedding string, li
 	rooms, err := queryWorkspace(ctx, a.store.db, func(rows *sql.Rows, room *roomLink) error {
 		return rows.Scan(&room.workbookID, &room.label, &room.number, &room.hotel, &room.checkIn, &room.checkOut, &room.status)
 	}, `SELECT g.workbook_id, r.label, r.number, COALESCE(p.name, h.name, ''),
-			COALESCE(CASE WHEN h.id IS NULL THEN NULL ELSE COALESCE(rs.from_night, g.arrival_date, r.check_in, h.check_in) END::text, ''),
-			COALESCE(CASE WHEN h.id IS NULL THEN NULL ELSE COALESCE(rs.until_night, g.departure_date, r.check_out, h.check_out) END::text, ''), r.status
+			COALESCE(CASE WHEN h.id IS NULL THEN NULL ELSE COALESCE(`+turnStart+`, r.check_in, h.check_in) END::text, ''),
+			COALESCE(CASE WHEN h.id IS NULL THEN NULL ELSE COALESCE(`+turnEnd+`, r.check_out, h.check_out) END::text, ''), r.status
 		FROM wedding_room_stays rs
 		JOIN wedding_rooms r ON r.wedding_id = rs.wedding_id AND r.id = rs.room_id
 		JOIN wedding_guests g ON g.wedding_id = rs.wedding_id AND g.id = rs.guest_id
