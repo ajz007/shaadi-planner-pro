@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 
 export const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export const routes = new Set(['/invitations','/shop/wedding-pass','/for-wedding-planners','/for-wedding-planners/demo','/#demo','/#demo/guest-list','/#demo/transportation','/#workspace','/shop','/shop/message-pack'])
-export const pictures = ['agency','designs','wedding-guest-pickup','wedding-pickup-plan','wedding-transport-demo']
+export const pictures = ['agency','designs','wedding-guest-pickup','wedding-pickup-plan','wedding-transport-demo','whatsapp-wedding-video','wedding-video-sharing-plan']
 const slug = /^[a-z0-9]+(-[a-z0-9]+)*$/
 export const todayIST = (now = Date.now()) => new Date(now + 19800000).toISOString().slice(0,10)
 const validDay = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s)
