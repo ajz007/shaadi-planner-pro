@@ -590,6 +590,42 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': the rooms run off the page at ' + wide)
     }
     await page.setViewportSize({ width, height })
+    // Giving rooms by hand: a night shows who stays then, by family, and those ticked get one room.
+    for (const guest of kin) await api(page, '/api/workspace/weddings/' + id + '/rooms/move', { guest, room: '', beds: 2 })
+    await page.reload(); await planner.getByRole('button', { name: 'Assign rooms yourself' }).click()
+    const assign = planner.locator('.room-assign'), onNight = day => assign.getByRole('group', { name: 'Night', exact: true }).getByRole('button', { name: day }).click()
+    await onNight(/9 Feb/)
+    await assign.getByLabel('Board Bela').waitFor()
+    assert.equal(await assign.getByLabel('Board Bharat').count(), 0, name + ': someone who comes the next day is listed')
+    await onNight(/10 Feb/)
+    await assign.getByLabel(/^Board family/).check()
+    assert.ok(await assign.getByLabel('Board Bharat').isChecked())
+    if (width > 700) await assign.getByRole('button', { name: 'Put 2 in ' + elsewhere.label }).click()
+    else { await assign.getByLabel('Room for those ticked').selectOption(elsewhere.id); await assign.getByRole('button', { name: 'Give room' }).click() }
+    await assign.getByText('2 guests moved to ' + elsewhere.label).waitFor()
+    assert.deepEqual((await roomWithKin()).map(room => room.id), [elsewhere.id])
+    assert.equal(await assign.getByLabel('Board Bela').count(), 0)
+    await assign.getByRole('button', { name: /Everyone staying/ }).click()
+    await assign.getByLabel('Find a guest or family').fill('board')
+    await assign.getByLabel('Board Bela').waitFor()
+    // The night stays chosen on the board, on a laptop too.
+    // A refusal from elsewhere on the page shows in its usual place, also while guests are ticked.
+    await assign.getByLabel('Board Bela').check()
+    await page.route('**/rooms/hotel', route => route.fulfill({ status: 409, contentType: 'application/json', body: '{"error":"Changed elsewhere."}' }), { times: 1 })
+    if (!await planner.locator('.room-hotels').evaluate(section => section.open)) await planner.getByText(/^Hotels and bookings/).click()
+    await planner.getByRole('button', { name: 'Edit hotel and rooms' }).first().click()
+    await planner.getByRole('button', { name: 'Save hotel' }).click()
+    await planner.getByRole('alert').getByText('Changed elsewhere.').waitFor()
+    problems.splice(0, problems.length, ...problems.filter(problem => !/409/.test(problem)))
+    await planner.locator('.room-hotel-form').getByRole('button', { name: 'Cancel' }).click()
+    await planner.getByRole('button', { name: 'Night by night' }).click()
+    await roomBoard.getByText('10 Feb:').waitFor()
+    for (const wide of [1366, 390, 360]) {
+      await page.setViewportSize({ width: wide, height })
+      await planner.getByRole('button', { name: 'Assign yourself' }).click()
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': giving rooms runs off the page at ' + wide)
+    }
+    await page.setViewportSize({ width, height })
 
     // The schedule opens on today with what is on now and next; a person needed twice is named, and each event shows its own overlaps.
     const organizer = (await page.evaluate(id => fetch('/api/workspace/weddings/' + id).then(response => response.json()), id)).people[0]

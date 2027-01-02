@@ -9,6 +9,7 @@ import { RoomFill } from './RoomFill'
 import type { FillRules } from './fillPlan'
 import { RoomBoard, nightsText } from './RoomBoard'
 import type { BoardRoom } from './RoomBoard'
+import { RoomAssign } from './RoomAssign'
 import { movedRooms, partiesOf, roomWith } from './boardRows'
 import type { Party } from './boardRows'
 import './room-planner.css'
@@ -34,10 +35,10 @@ const earlyTime = (time: string) => (Number(time.slice(0, 2)) || 12) + time.slic
 // A room as it is called everywhere it is chosen or listed: its number, when it has one, and its name.
 const roomTitle = (room: Room) => room.number && room.number !== room.label ? room.number + ' · ' + room.label : room.label
 const guessWords: Record<Guess, string> = { '': '', family: 'from their family’s dates', functions: 'from their functions', booking: 'from the booked nights' }
-// Night by night, or a card for each room: remembered on this device.
-type Layout = 'board' | 'cards'
+// Night by night, a card for each room, or the guests to give rooms to: remembered on this device.
+type Layout = 'board' | 'cards' | 'assign'
 const layoutKey = 'room-planner-layout'
-const savedLayout = (): Layout => { try { return localStorage.getItem(layoutKey) === 'cards' ? 'cards' : 'board' } catch { return 'board' } }
+const savedLayout = (): Layout => { try { const saved = localStorage.getItem(layoutKey); return saved === 'cards' || saved === 'assign' ? saved : 'board' } catch { return 'board' } }
 // The accommodation planner: see how many rooms each way of sharing needs,
 // use one, then move guests between rooms by tapping. Rules only warn.
 // onRooms reports how many rooms the planner holds, so the page can fold the older room list away.
@@ -73,6 +74,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const [party, setParty] = useState<Party>()
   const [who, setWho] = useState('')
   const [layout, setLayout] = useState<Layout>(savedLayout)
+  // The one night shown; '' for all of them.
+  const [night, setNight] = useState('')
   // Dragging guests with a mouse: who is being dragged, and the room it is over ('' for out of rooms, 'new' for a new room).
   const [dragging, setDragging] = useState<string[]>()
   const [over, setOver] = useState<string>()
@@ -85,6 +88,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   // Set when the Accommodation budget already holds a different amount, so changing it takes a second tap.
   const [budgetCheck, setBudgetCheck] = useState<{ from: number; to: number }>()
   const [error, setError] = useState('')
+  // Whether the last change came from the list of guests to give rooms to, which repeats its message: the usual place may be out of sight there.
+  const [fromList, setFromList] = useState(false)
 
   async function load(signal?: AbortSignal) {
     const [people, saved] = await Promise.all([request<PlanGuest[]>(path + '/guests', undefined, signal),
@@ -109,8 +114,9 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     return () => controller.abort()
   }, [path, attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function run(task: () => Promise<unknown>) {
+  async function run(task: () => Promise<unknown>, list = false) {
     setBusy(true)
+    setFromList(list)
     setError('')
     setNotice('')
     try { await task(); await load() }
@@ -216,7 +222,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   }
 
   // Moves guests in one step: all of them, or none when someone else changed their rooms meanwhile.
-  function moveTogether(people: string[], room: string) {
+  function moveTogether(people: string[], room: string, list = false) {
     setParty(undefined)
     void run(async () => {
       let target = room, now: { id: string; guests: string[] }[] = rooms!
@@ -232,7 +238,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       }
       const name = room === 'new' ? 'a new room' : rooms!.find(item => item.id === room)
       setNotice((people.length === 1 ? byId.get(people[0])?.name ?? 'Guest' : people.length + ' guests') + (room ? ' moved to ' + (typeof name === 'object' ? roomTitle(name) : name) : ' taken out of the room') + '.')
-    })
+    }, list)
   }
 
   // On the board, tapping a guest or family shows their nights and where they can go; tapping them again closes it.
@@ -440,7 +446,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   </>
 
   // The board needs nights to show; until a hotel has dates there are only the cards.
-  const boardShown = layout === 'board' && table.length > 0
+  const boardShown = layout === 'board' && table.length > 0, assigning = layout === 'assign' && staying.length > 0, cardsShown = !boardShown && !assigning
   const boardRoom = (room: Room): BoardRoom => {
     const { checkIn, checkOut } = bookingOf(room)
     return { id: room.id, name: roomTitle(room), beds: room.beds, for: room.for, booked: Boolean(room.hotelId), nights: { from: checkIn || '0000-01-01', to: checkOut || '9999-12-31' },
@@ -455,6 +461,11 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const waiting = boardShown ? partiesOf(unplaced.filter(guest => shownGroup === undefined || guestGroup(guest.id) === shownGroup).map(guest => guest.id), byId, stays) : []
   // Those picked on the board who move: the one chosen, or all of them.
   const movers = party ? who && party.guests.includes(who) ? [who] : party.guests : []
+  // Opens the list of guests to give rooms to, and goes to it: it is further down the page.
+  function assignRooms() {
+    setPlanning(false); setFilling(false); chooseLayout('assign')
+    setTimeout(() => document.querySelector('.room-layout')?.scrollIntoView({ behavior: 'smooth' }))
+  }
   const chooseLayout = (next: Layout) => { setLayout(next); setSelected(undefined); setParty(undefined); try { localStorage.setItem(layoutKey, next) } catch { /* It opens on the board next time. */ } }
 
   // Takes everyone out of a room, or removes it with everyone out. Asks first only
@@ -549,6 +560,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       <h2 id="room-planner-title">Room planner</h2>
       <div className="room-planner-buttons">
         {inHotels > 0 && staying.length > 0 && !filling && <button type="button" onClick={() => { setPlanning(false); setSelected(undefined); setFilling(true) }}><Icon name="check" />Fill rooms automatically</button>}
+        {staying.length > 0 && !assigning && <button type="button" className="focus-secondary" onClick={assignRooms}><Icon name="select" />Assign rooms yourself</button>}
         {rooms.length > 0 && <button type="button" className="focus-secondary" onClick={() => { setFilling(false); setPlanning(value => !value) }}>
           {planning ? 'Close plans' : 'Compare sharing plans'}</button>}
       </div>
@@ -610,7 +622,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       <button disabled={busy || preview}>Move</button>
       {movers.some(roomOf) && <button type="button" className="studio-link" disabled={busy || preview} onClick={() => moveTogether(movers, '')}>Take out of the room</button>}
       <button type="button" className="studio-link" onClick={() => setParty(undefined)}>Close</button></form>}
-    {rooms.length > 0 && !boardShown && (unplaced.length > 0 || selected || dragging) && <div className={'room-card room-unplaced' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>
+    {rooms.length > 0 && cardsShown && (unplaced.length > 0 || selected || dragging) && <div className={'room-card room-unplaced' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>
       <h3>Not in a room yet · {unplaced.length}</h3>
       <div className="room-guests">{unplaced.map(guest => chip(guest.id, true))}</div>
       {selected && roomOf(selected) && <button type="button" className="focus-secondary" onClick={() => moveTo('')}>Take out of the room</button>}
@@ -713,17 +725,24 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
         })}>Bring them in</button></p>}
     </details>}
 
-    {rooms.length > 0 && <>
-      {table.length > 0 && <div className="room-layout" role="group" aria-label="How to show rooms">
-        <button type="button" className="focus-secondary" aria-pressed={boardShown} onClick={() => chooseLayout('board')}><Icon name="table" />Night by night</button>
-        <button type="button" className="focus-secondary" aria-pressed={!boardShown} onClick={() => chooseLayout('cards')}><Icon name="list" />Room cards</button></div>}
-      <div className="guest-summary" role="group" aria-label="Rooms to show">{views.map(([value, label, count]) =>
-        <button type="button" className="focus-secondary" key={value} aria-pressed={view === value} onClick={() => setView(value)}><strong>{count}</strong> {label}</button>)}</div>
-      {!rooms.some(inView) && <p className="focus-note">{view === 'check' ? 'Nothing left to check.' : 'No free beds left.'}</p>}
-      {boardShown && <RoomBoard nights={table} groups={boardGroups} waiting={waiting} stays={stays} nameOf={firstName} groupOf={guestGroup} only={shownGroup !== undefined} picked={party?.key} onPick={pickParty}
+    {(rooms.length > 0 || assigning) && <>
+      {(table.length > 0 || staying.length > 0) && <div className="room-layout" role="group" aria-label="How to show rooms">
+        {staying.length > 0 && <button type="button" className="focus-secondary" aria-pressed={assigning} onClick={() => chooseLayout('assign')}><Icon name="select" />Assign yourself</button>}
+        {table.length > 0 && <button type="button" className="focus-secondary" aria-pressed={boardShown} onClick={() => chooseLayout('board')}><Icon name="table" />Night by night</button>}
+        <button type="button" className="focus-secondary" aria-pressed={cardsShown} onClick={() => chooseLayout('cards')}><Icon name="list" />Room cards</button></div>}
+      {assigning && <RoomAssign guests={staying.filter(guest => shownGroup === undefined || guestGroup(guest.id) === shownGroup)} stays={stays} nights={table} night={night} onNight={setNight}
+        groups={[...hotels.map(hotel => ({ key: hotel.id, name: hotel.name, rooms: rooms.filter(room => room.hotelId === hotel.id).map(boardRoom) })), { key: 'planned', name: 'Not booked yet', rooms: planned.map(boardRoom) }].filter(({ rooms }) => rooms.length)}
+        roomOf={guest => { const room = roomOf(guest); return room && roomTitle(room) }} roomFor={(room, people) => roomFor(rooms.find(item => item.id === room)!, people)} choices={roomChoices}
+        disabled={busy || preview} onMove={(people, room) => moveTogether(people, room, true)} message={fromList && <><SavedNotice>{notice}</SavedNotice><ErrorNotice>{error}</ErrorNotice></>} />}
+      {!assigning && <>
+        <div className="guest-summary" role="group" aria-label="Rooms to show">{views.map(([value, label, count]) =>
+          <button type="button" className="focus-secondary" key={value} aria-pressed={view === value} onClick={() => setView(value)}><strong>{count}</strong> {label}</button>)}</div>
+        {!rooms.some(inView) && <p className="focus-note">{view === 'check' ? 'Nothing left to check.' : 'No free beds left.'}</p>}
+      </>}
+      {boardShown && <RoomBoard night={night} onNight={setNight} nights={table} groups={boardGroups} waiting={waiting} stays={stays} nameOf={firstName} groupOf={guestGroup} only={shownGroup !== undefined} picked={party?.key} onPick={pickParty}
         open={editingRoom} onOpen={id => { setNamingGroup(false); setEditingRoom(editingRoom === id ? undefined : id) }} details={id => roomCard(rooms.find(room => room.id === id)!)}
         dropZone={dropZone} dragOf={dragOf} over={over} />}
-      {!boardShown && hotels.map(hotel => {
+      {cardsShown && hotels.map(hotel => {
         const booked = rooms.filter(room => room.hotelId === hotel.id)
         const free = booked.reduce((total, room) => total + spare(room), 0)
         return booked.some(inView) && <div key={hotel.id} className="room-group">
@@ -732,14 +751,14 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
           <div className="room-grid">{booked.filter(inView).map(roomCard)}</div>
         </div>
       })}
-      {!boardShown && planned.some(inView) && <div className="room-group">
+      {cardsShown && planned.some(inView) && <div className="room-group">
         {hotels.length > 0 && <h3>Not booked yet <small>{planned.length} rooms</small></h3>}
         <div className="room-grid">{planned.filter(inView).map(roomCard)}</div>
       </div>}
       {selected && <button type="button" className="focus-secondary" onClick={() => moveTo('new')}>Move {firstName(selected)} to a new room</button>}
       {dragging?.some(roomOf) && boardShown && !waiting.length && <div className={'room-new-drop' + (over === '' ? ' is-drop' : '')} {...dropZone('')}>Drop here to take them out of the room</div>}
       {dragging && <div className={'room-new-drop' + (over === 'new' ? ' is-drop' : '')} {...dropZone('new')}>Drop here for a new room</div>}
-      <p className="focus-note">{boardShown ? 'Tap a guest or family, then choose a room. With a mouse you can also drag them to another room. Tap a room’s name to see and change its details. '
+      <p className="focus-note">{assigning ? 'Tick a family or some of its people, then choose their room. They keep it for all their nights. ' : boardShown ? 'Tap a guest or family, then choose a room. With a mouse you can also drag them to another room. Tap a room’s name to see and change its details. '
         : 'Tap a guest, then choose a room at the top or “Move here” on a room. Tap two guests to swap them. With a mouse you can also drag guests. Tap a room’s name to rename it. '}
         Families come from the Household column in the Guest List.</p>
     </>}

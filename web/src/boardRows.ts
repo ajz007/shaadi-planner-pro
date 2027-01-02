@@ -12,7 +12,20 @@ export type Party = { key: string; name: string; guests: string[]; from: string;
 function partyName(people: (PlanGuest | undefined)[]) {
   const household = people[0]?.household.trim() ?? ''
   if (people.length === 1 || !household) return people[0]?.name.trim() ?? 'Removed guest'
-  return /family/i.test(household) ? household : household + ' family'
+  return familyName(household)
+}
+const familyName = (household: string) => /family/i.test(household) ? household : household + ' family'
+
+// Guests by family, in order of family name. Those without a household come last, together.
+export function byFamily(guests: PlanGuest[]): { key: string; name: string; guests: PlanGuest[] }[] {
+  const families = new Map<string, { key: string; name: string; guests: PlanGuest[] }>()
+  for (const guest of guests) {
+    const household = guest.household.trim(), key = household.toLowerCase()
+    if (!families.has(key)) families.set(key, { key, name: household ? familyName(household) : 'No family name', guests: [] })
+    families.get(key)!.guests.push(guest)
+  }
+  return [...families.values()].sort((a, b) => Number(!a.key) - Number(!b.key) || a.name.localeCompare(b.name))
+    .map(family => family.key ? family : { ...family, guests: [...family.guests].sort((a, b) => a.name.localeCompare(b.name)) })
 }
 
 export function partiesOf(guests: string[], byId: Map<string, PlanGuest>, stays: Stays): Party[] {

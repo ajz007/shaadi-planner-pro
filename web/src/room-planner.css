@@ -202,3 +202,45 @@
 .room-board-people > small { flex-basis: 100%; color: var(--planner-muted, #5b6d63); }
 .room-board-people .room-party { flex: 1 1 100%; }
 .room-board-free { color: var(--planner-muted, #5b6d63); }
+.room-planner .room-board-nights .is-all { align-content: center; flex-basis: 5rem; }
+.room-board-rooms { display: grid; align-items: start; gap: 0 .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.room-board-room.is-drop { outline: 2px dashed var(--planner-strong, #294c3c); outline-offset: -2px; }
+.room-layout { scroll-margin-top: 5rem; }
+/* Giving rooms by hand: guests by family beside the rooms; a phone picks the room in the bar below. */
+.room-assign { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+.room-assign h4 { margin: 0 0 .5rem; font-size: 1.05rem; }
+.room-assign small { font-weight: 400; color: var(--planner-muted, #5b6d63); }
+.room-assign-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.room-assign-filters .guest-summary { margin: 0; }
+.room-assign-filters input { flex: 0 1 18rem; min-width: 0; min-height: 2.75rem; padding: .3rem .7rem; font: inherit; color: inherit; background: #fff; border: 1px solid var(--planner-field-line, #acb7a5); border-radius: .5rem; }
+.room-assign-sides { display: grid; align-items: start; gap: 1.2rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.room-assign fieldset { min-width: 0; margin: 0 0 .6rem; padding: 0; border: 1px solid var(--planner-line, #deded2); border-radius: .75rem; background: #fff; overflow: hidden; }
+.room-assign legend { float: left; width: 100%; padding: 0 .8rem; box-sizing: border-box; background: var(--planner-tint, #f1f6f3); }
+.room-assign legend > strong { display: block; padding: .6rem 0; }
+.room-assign fieldset label { clear: both; display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; margin: 0; cursor: pointer; }
+.room-assign fieldset > label { padding: .2rem .8rem; border-top: 1px solid var(--planner-line, #e8ebe1); }
+.room-assign fieldset input { width: 1.25rem; height: 1.25rem; flex: none; }
+.room-assign fieldset > label > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.room-assign fieldset > label > span small { display: block; }
+.room-assign fieldset > label > small { max-width: 45%; text-align: end; }
+.room-assign .is-without { color: #9b1c15; font-weight: 650; }
+.room-assign-rooms { position: sticky; top: .5rem; max-height: calc(100vh - 7rem); overflow-y: auto; }
+.room-assign-rooms ul { margin: 0 0 .9rem; padding: 0; list-style: none; display: grid; gap: .4rem; }
+.room-assign-rooms li { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .5rem .8rem; border: 1px solid var(--planner-line, #deded2); border-radius: .75rem; background: #fff; }
+.room-assign-rooms li > div { min-width: 0; overflow-wrap: anywhere; }
+.room-assign-rooms li > div > span, .room-assign-rooms li > div > span + small { display: block; }
+.room-assign-rooms li > button { flex: none; }
+.room-assign-bar { top: auto; bottom: .5rem; }
+.room-assign-bar > span { flex: 1 1 14rem; min-width: 0; }
+@media (max-width: 700px) {
+  .room-assign-sides { grid-template-columns: minmax(0, 1fr); }
+  .room-assign-rooms { display: none; }
+  .room-assign-filters input { flex: 1 1 100%; }
+  .room-assign-bar > span { flex-basis: 100%; }
+}
+.room-assign-message { position: sticky; bottom: .5rem; z-index: 5; }
+.room-assign-message:empty { display: none; }
+.room-assign fieldset input { accent-color: var(--planner-strong, #294c3c); }
+.room-assign-rooms li.needs-mattress { border-color: #c98a1b; background: #fdf0d5; }
+/* Above the menu along the bottom of a phone. */
+@media (max-width: 740px) { .room-assign-bar, .room-assign-message { bottom: calc(4.4rem + env(safe-area-inset-bottom)); } }
