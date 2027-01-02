@@ -64,11 +64,3 @@ export function roomWith(there: Stay[], coming: Stay[], beds: number): { free: n
   const during = there.map(stay => ({ from: stay.from > from ? stay.from : from, to: stay.to < to ? stay.to : to })).filter(stay => stay.from < stay.to)
   return { free: Math.max(0, beds - crowding(during, beds).most), extra: crowding([...during, ...coming], beds).extra }
 }
-
-// The rooms to save when guests move together: everyone who was in each room
-// touched, so a change made meanwhile by someone else is refused, not undone.
-export function movedRooms(guests: string[], target: string, rooms: { id: string; guests: string[] }[]) {
-  const moving = new Set(guests)
-  return rooms.filter(room => room.id === target || room.guests.some(id => moving.has(id))).map(room => ({ id: room.id, was: room.guests,
-    guests: [...room.guests.filter(id => !moving.has(id)), ...(room.id === target ? guests : [])] }))
-}
