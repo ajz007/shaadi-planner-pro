@@ -610,6 +610,15 @@ try {
     // A day lists who stays and who arrives then, and the board keeps showing every day.
     await showGuests()
     await pickDay('9 Feb').click()
+    // Rooms booked only from the next day are folded away, and one tap brings them back.
+    await showRooms()
+    const everyRoom = (await roomsNow()).filter(room => room.hotelId).length, bookedLater = (await roomsNow()).filter(room => room.checkIn === '2027-02-10' && !room.guests.length).length
+    const hotelRows = roomBoard.locator('.room-board-row').filter({ has: page.getByLabel(/^Hotel’s number/) })
+    assert.ok(bookedLater > 0)
+    assert.equal(await hotelRows.count(), everyRoom - bookedLater, name + ': rooms not booked that day are listed')
+    await roomBoard.getByText(bookedLater + ' rooms not booked on 9 Feb').getByRole('button', { name: 'Show' }).click()
+    assert.equal(await hotelRows.count(), everyRoom)
+    await showGuests()
     await guestList.getByRole('button', { name: /^Staying/ }).click()
     await guestList.getByLabel(/^Board Bela/).waitFor()
     assert.equal(await guestList.getByLabel(/^Board Bharat/).count(), 0, name + ': someone who comes the next day is listed')

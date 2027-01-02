@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import type { HTMLAttributes, ReactNode } from 'react'
-import { columns } from './boardRows'
+import { columns, isOff, unbookedDays } from './boardRows'
 import type { Party } from './boardRows'
 import { Icon } from './Icons'
 import { dayLabel, forGroup, groupName, onNight } from './roomPlan'
@@ -41,6 +41,9 @@ export function RoomBoard({ nights, day, onDay, groups, sides, side, onSide, sta
   dropZone: (room: string) => HTMLAttributes<HTMLElement>; dragOf: (guests: string[]) => HTMLAttributes<HTMLElement> & { draggable: boolean }; over?: string; phone: boolean
 }) {
   const days = nights.map(night => night.night), track = { gridTemplateColumns: 'repeat(' + (days.length || 1) + ', minmax(0, 1fr))' }
+  // With a day picked, rooms with no part in it are folded into a line, until asked for.
+  const [unfolded, setUnfolded] = useState('')
+  const folded = (room: BoardRoom) => Boolean(day) && open !== room.id && isOff(room, day)
   // Someone who comes later than the rest of their family is named on the bar.
   const late = (party: Party) => party.guests.find(id => (stays.get(id)?.from ?? '') > party.from)
   const bar = (party: Party) => {
@@ -61,7 +64,7 @@ export function RoomBoard({ nights, day, onDay, groups, sides, side, onSide, sta
           {night.without ? <small className="is-short">{night.without} no room</small> : <small>{night.rooms - night.used} free</small>}</button>)}</div></div>}
       {groups.map(group => <section key={group.key}>
         <h3>{group.name} <small>{group.note}</small></h3>
-        {group.rooms.map(room => { const put = putting?.(room.id); return <div key={room.id}>
+        {group.rooms.filter(room => unfolded === day || !folded(room)).map(room => { const put = putting?.(room.id); return <div key={room.id}>
           <div role="group" aria-label={room.name} className={'room-board-row' + (room.extra ? ' needs-mattress' : '') + (over === room.id ? ' is-drop' : '')} {...dropZone(room.id)}>
             <div className="room-board-name">
               <i className={'room-board-for' + tone(room.for)} title={'For ' + forGroup(room.for)} aria-hidden="true" />
@@ -70,6 +73,7 @@ export function RoomBoard({ nights, day, onDay, groups, sides, side, onSide, sta
               {put ? put.here ? <small>Here now</small> : <button type="button" className="focus-secondary" disabled={disabled} title={put.text} aria-label={'Put ' + put.count + ' in ' + room.name + ', ' + put.text} onClick={() => onPut(room.id)}>Put here</button>
                 : <button type="button" className="room-board-open" aria-expanded={open === room.id} aria-label={'Details of ' + room.name} onClick={() => onOpen(room.id)}>{room.beds} {room.beds === 1 ? 'bed' : 'beds'} <Icon name="more" /></button>}
               {room.extra > 0 && <small className="room-board-extra">+ {room.extra} {room.extra === 1 ? 'mattress' : 'mattresses'}</small>}
+              {unbookedDays(room, days).length > 0 && <small className="room-board-check">Not booked {unbookedDays(room, days).map(dayLabel).join(', ')}</small>}
               {room.checks > 0 && <small className="room-board-check">{room.checks} to check</small>}</div>
             <div className="room-board-track" style={track}>
               <div className="room-board-cells" aria-hidden="true" style={track}>{days.map(night => <i key={night} className={[room.booked && !onNight(room.nights, night) && 'is-away', night === day && 'is-day'].filter(Boolean).join(' ') || undefined} />)}</div>
@@ -78,6 +82,8 @@ export function RoomBoard({ nights, day, onDay, groups, sides, side, onSide, sta
           </div>
           {open === room.id && !put && <div className="room-board-details">{details(room.id)}</div>}
         </div> })}
+        {group.rooms.some(folded) && <p className="room-board-folded">{group.rooms.filter(folded).length} {group.rooms.filter(folded).length === 1 ? 'room' : 'rooms'} not {group.key === 'planned' ? 'used' : 'booked'} on {dayLabel(day)}
+          {' '}<button type="button" className="studio-link" onClick={() => setUnfolded(unfolded === day ? '' : day)}>{unfolded === day ? 'Hide' : 'Show'}</button></p>}
       </section>)}
     </div></div>
     <p className="room-board-key" aria-hidden="true"><span><i className="is-away" />Not booked that night</span><span><i className="is-guessed" />Dates guessed, not given yet</span></p>
