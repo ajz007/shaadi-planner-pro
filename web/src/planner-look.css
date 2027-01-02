@@ -13,8 +13,18 @@
   --planner-page: #faf4ef;
   --planner-field-line: #c3a4b0;
   --planner-button-line: #d9bcc6;
+  --planner-off: #efefee;
+  --planner-off-line: #cfcecd;
+  --planner-off-ink: #646260;
   font-family: var(--planner-text);
 }
+/* Anything that can't be used is one plain grey, never a paler maroon. It has to win over each button's own colours.
+   The grey waits a moment, so a quick save doesn't flash. */
+:is(.wedding-workspace, .professional-workspace, .wedding-entry) :where(button, select, textarea, input:not([type="checkbox"], [type="radio"])):disabled:where(:not(:is(.studio-stage, .couple-page) *)) {
+  opacity: 1; border-color: var(--planner-off-line) !important; background-color: var(--planner-off) !important; color: var(--planner-off-ink) !important; transition: background-color 0s .25s, border-color 0s .25s, color 0s .25s; }
+/* A button that is only words or a symbol stays so. */
+:is(.wedding-workspace, .professional-workspace, .wedding-entry) :is(.studio-link, .is-link, .voice-button, .room-name, .room-to-see button):disabled { border-color: transparent !important; background-color: transparent !important; }
+:is(.wedding-workspace, .professional-workspace, .wedding-entry) :is(.room-bar .is-link, .room-moving .studio-link):disabled { color: #fff !important; opacity: .6; }
 /* An invitation or couple's page shown inside the planner keeps its own fonts. */
 :is(.studio-stage, .couple-page) { --planner-heading: initial; --planner-heading-weight: initial; --planner-text: initial; }
 /* Guests see their invitation in the system font, so its preview does too. */

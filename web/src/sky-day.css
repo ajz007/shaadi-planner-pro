@@ -43,8 +43,8 @@
 .focus .sky-card.is-short strong { font-size: 1.05rem; }
 .focus .sky-card.is-pickup { border-color: #8a5200; background: #ffd98a; }
 .focus .sky-card.is-done { border-color: #cbb6ac; background: #f3ece6; color: #5c4650; }
+.focus .sky-card.is-faded { border-color: var(--planner-off-line); background: var(--planner-off); color: var(--planner-off-ink); box-shadow: none; }
 .focus .sky-card.is-clash { border-color: #ff4d4d; box-shadow: 0 0 0 2px #fff; }
-.focus .sky-card.is-faded { opacity: .5; }
 .focus .sky-card:focus-visible { outline: 3px solid #fff; outline-offset: -5px; opacity: 1; }
 .sky-now { position: absolute; pointer-events: none; }
 .sky-now span { padding: 0 .45rem; border-radius: 1rem; background: #fff; color: #762747; font-size: .8rem; font-weight: 700; white-space: nowrap; }
