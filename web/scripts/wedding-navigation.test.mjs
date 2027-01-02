@@ -609,6 +609,15 @@ try {
     await assign.getByLabel('Find a guest or family').fill('board')
     await assign.getByLabel('Board Bela').waitFor()
     // The night stays chosen on the board, on a laptop too.
+    // A refusal from elsewhere on the page shows in its usual place, also while guests are ticked.
+    await assign.getByLabel('Board Bela').check()
+    await page.route('**/rooms/hotel', route => route.fulfill({ status: 409, contentType: 'application/json', body: '{"error":"Changed elsewhere."}' }), { times: 1 })
+    if (!await planner.locator('.room-hotels').evaluate(section => section.open)) await planner.getByText(/^Hotels and bookings/).click()
+    await planner.getByRole('button', { name: 'Edit hotel and rooms' }).first().click()
+    await planner.getByRole('button', { name: 'Save hotel' }).click()
+    await planner.getByRole('alert').getByText('Changed elsewhere.').waitFor()
+    problems.splice(0, problems.length, ...problems.filter(problem => !/409/.test(problem)))
+    await planner.locator('.room-hotel-form').getByRole('button', { name: 'Cancel' }).click()
     await planner.getByRole('button', { name: 'Night by night' }).click()
     await roomBoard.getByText('10 Feb:').waitFor()
     for (const wide of [1366, 390, 360]) {

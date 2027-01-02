@@ -14,7 +14,7 @@ export function RoomAssign({ guests, stays, nights, night, onNight: chooseNight,
   groups: { key: string; name: string; rooms: BoardRoom[] }[]
   roomOf: (guest: string) => string | undefined; roomFor: (room: string, people: string[]) => { text: string }
   choices: (people: string[]) => ReactNode; disabled: boolean; onMove: (people: string[], room: string) => void
-  // What the last change did, kept in sight beside the list.
+  // What the last move from this list did, repeated where it is in sight.
   message: ReactNode
 }) {
   const [ticked, setTicked] = useState<string[]>([])
@@ -70,7 +70,7 @@ export function RoomAssign({ guests, stays, nights, night, onNight: chooseNight,
           })}</ul></div>)}
       </section>}
     </div>
-    {!picked.length && <div className="room-assign-message">{message}</div>}
+    {!picked.length && <div className="room-assign-message" aria-hidden="true">{message}</div>}
     {picked.length > 0 && <form className="room-moving room-assign-bar" aria-label="Give a room" onSubmit={event => { event.preventDefault(); move(String(new FormData(event.currentTarget).get('room'))) }}>
       <span role="status"><strong>{picked.length} ticked</strong> {names.slice(0, 3).join(', ')}{names.length > 3 && ' and ' + (names.length - 3) + ' more'}</span>
       <select key={picked.join()} name="room" required aria-label="Room for those ticked" defaultValue="" disabled={disabled}>{choices(picked)}</select>

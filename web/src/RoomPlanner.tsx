@@ -88,6 +88,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   // Set when the Accommodation budget already holds a different amount, so changing it takes a second tap.
   const [budgetCheck, setBudgetCheck] = useState<{ from: number; to: number }>()
   const [error, setError] = useState('')
+  // Whether the last change came from the list of guests to give rooms to, which repeats its message: the usual place may be out of sight there.
+  const [fromList, setFromList] = useState(false)
 
   async function load(signal?: AbortSignal) {
     const [people, saved] = await Promise.all([request<PlanGuest[]>(path + '/guests', undefined, signal),
@@ -112,8 +114,9 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     return () => controller.abort()
   }, [path, attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function run(task: () => Promise<unknown>) {
+  async function run(task: () => Promise<unknown>, list = false) {
     setBusy(true)
+    setFromList(list)
     setError('')
     setNotice('')
     try { await task(); await load() }
@@ -219,7 +222,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   }
 
   // Moves guests in one step: all of them, or none when someone else changed their rooms meanwhile.
-  function moveTogether(people: string[], room: string) {
+  function moveTogether(people: string[], room: string, list = false) {
     setParty(undefined)
     void run(async () => {
       let target = room, now: { id: string; guests: string[] }[] = rooms!
@@ -235,7 +238,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       }
       const name = room === 'new' ? 'a new room' : rooms!.find(item => item.id === room)
       setNotice((people.length === 1 ? byId.get(people[0])?.name ?? 'Guest' : people.length + ' guests') + (room ? ' moved to ' + (typeof name === 'object' ? roomTitle(name) : name) : ' taken out of the room') + '.')
-    })
+    }, list)
   }
 
   // On the board, tapping a guest or family shows their nights and where they can go; tapping them again closes it.
@@ -587,7 +590,8 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     {!staying.length && <p className="focus-note">Mark guests with “Stay required: Yes” in the Guest List, and they appear here.</p>}
     {preview && <p className="focus-note">This is a sample: the planner is read-only.</p>}
 
-    {!assigning && <><SavedNotice>{notice}</SavedNotice><ErrorNotice>{error}</ErrorNotice></>}
+    <SavedNotice>{notice}</SavedNotice>
+    <ErrorNotice>{error}</ErrorNotice>
     {filling && <RoomFill guests={guests} stays={stays} freeStays={freeStays} refit={refit} rooms={fillable} unbooked={planned} busy={busy} readOnly={preview} unsettled={checks.length} saved={saved}
       onClose={() => setFilling(false)} onSave={(changes, count, { keepSides, borrow, reuse, extra, spare, guess }) => void run(async () => {
         // Someone else may have moved guests meanwhile: then show the rooms as they are now, with the reason.
@@ -729,7 +733,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       {assigning && <RoomAssign guests={staying.filter(guest => shownGroup === undefined || guestGroup(guest.id) === shownGroup)} stays={stays} nights={table} night={night} onNight={setNight}
         groups={[...hotels.map(hotel => ({ key: hotel.id, name: hotel.name, rooms: rooms.filter(room => room.hotelId === hotel.id).map(boardRoom) })), { key: 'planned', name: 'Not booked yet', rooms: planned.map(boardRoom) }].filter(({ rooms }) => rooms.length)}
         roomOf={guest => { const room = roomOf(guest); return room && roomTitle(room) }} roomFor={(room, people) => roomFor(rooms.find(item => item.id === room)!, people)} choices={roomChoices}
-        disabled={busy || preview} onMove={moveTogether} message={<><SavedNotice>{notice}</SavedNotice><ErrorNotice>{error}</ErrorNotice></>} />}
+        disabled={busy || preview} onMove={(people, room) => moveTogether(people, room, true)} message={fromList && <><SavedNotice>{notice}</SavedNotice><ErrorNotice>{error}</ErrorNotice></>} />}
       {!assigning && <>
         <div className="guest-summary" role="group" aria-label="Rooms to show">{views.map(([value, label, count]) =>
           <button type="button" className="focus-secondary" key={value} aria-pressed={view === value} onClick={() => setView(value)}><strong>{count}</strong> {label}</button>)}</div>
