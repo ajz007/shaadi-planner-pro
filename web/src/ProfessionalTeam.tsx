@@ -73,7 +73,7 @@ export function ProfessionalTeam({ path, organization, staff, invitations, weddi
         <ProfessionalPhone name={member.name} phone={member.phone} path={path + '/staff/' + encodeURIComponent(member.accountId) + '/phone'} busy={busy} mutate={mutate} /></div>
       <button className="focus-secondary" type="button" disabled={busy} aria-label={'Remove ' + member.name}
         onClick={() => {
-          if (window.confirm('Remove this staff member? Access granted by organization project assignments will be revoked. Independently granted wedding access will not change.')) {
+          if (window.confirm('Remove this staff member? Access granted by agency project assignments will be revoked. Independently granted wedding access will not change.')) {
             void mutate(async () => {
               await workspaceRequest(path + '/staff/' + encodeURIComponent(member.accountId) + '/remove', {})
             }, 'Staff member removed.')

@@ -34,7 +34,7 @@ try {
       try {
         await page.getByText(/Checking account/).waitFor()
         assert.equal(await field.isVisible(), false)
-        assert.equal(await page.getByRole('button', { name: 'Create organization' }).count(), 0)
+        assert.equal(await page.getByRole('button', { name: 'Create agency' }).count(), 0)
         assert.equal(await page.locator('form').evaluate(form => !!form.closest('[inert]')), true)
       } finally { release() }
       await response

@@ -290,14 +290,44 @@ form.focus-card + .focus-summary { margin-top: 1rem; }
 .wedding-entry-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .5rem 1rem; }
 .wedding-entry-header h1 { margin: 0; }
 .wedding-entry-header .workspace-topline { margin: 0; }
-.wedding-list { display: grid; gap: .65rem; list-style: none; margin: 0; padding: 0; }
-.wedding-list-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .8rem 1rem; }
-.wedding-list-item h2 { margin: 0 0 .25rem; overflow-wrap: anywhere; }
+.wedding-list-header { flex-wrap: nowrap; align-items: center; }
+.wedding-list-header .wedding-entry-brand { margin-bottom: .2rem; }
+.wedding-entry .header-menu > summary { width: auto; max-width: 9rem; padding-inline: .8rem; }
+.wedding-entry .header-menu > summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wedding-list-actions { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: .5rem; margin: .5rem -1rem .25rem; padding: .5rem 1rem; background: var(--planner-page); }
+.wedding-list-title { margin: 1rem 0 .5rem; font: var(--planner-heading-weight, 700) 1.25rem/1.2 var(--planner-heading, Georgia, serif); }
+.wedding-list-title small { margin-inline-start: .25rem; color: var(--planner-muted); font: 1rem var(--planner-text); }
+.wedding-list { list-style: none; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--planner-line, #deded2); border-radius: 1.1rem; background: var(--planner-surface, #fffefa); }
+.wedding-list-item { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 1.2rem; }
+.wedding-list-item + .wedding-list-item { border-top: 1px solid var(--planner-line, #deded2); }
+.wedding-list-item:hover { background: var(--planner-tint); }
+.wedding-list-item > div { min-width: 0; }
+.wedding-list-item h3 { margin: 0 0 .1rem; overflow-wrap: anywhere; font: var(--planner-heading-weight, 700) 1.35rem/1.2 var(--planner-heading, Georgia, serif); }
 .wedding-list-item p { margin: 0; color: var(--planner-muted, #4a5c53); font-size: .9rem; }
-.wedding-list-actions { margin-top: 1rem; }
-.wedding-list-filters .focus-field { flex: 1 1 11rem; }
-.wedding-list-filters .focus-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
-.wedding-list-preview { margin-top: 1rem; }
+.wedding-list-item strong { color: #9b2f22; }
+/* The whole row opens the wedding. */
+.wedding-entry .wedding-list-item .package-button { flex: none; padding: 0; border: 0; background: none; color: var(--planner-strong); }
+.wedding-list-item .package-button::after { content: ''; position: absolute; inset: 0; }
+.focus .wedding-list-item .package-button:focus-visible { outline: none; }
+.wedding-list-item .package-button:focus-visible::after { outline: 3px solid #82622d; outline-offset: -3px; border-radius: 1rem; }
+.wedding-list-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0 .6rem; margin: .5rem 0 .75rem; }
+.wedding-list-filters .focus-field { margin: 0; }
+.wedding-list-filters .focus-note { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin: .5rem 0 0; }
+.wedding-list-filters .focus-note:empty { display: none; }
+@media (max-width: 600px) {
+  .wide-word { display: none; }
+  .wedding-list-actions { gap: .4rem; }
+  .wedding-list-actions > .package-button { flex: 1; justify-content: center; padding-inline: .5rem; white-space: nowrap; }
+  .wedding-list-item { padding: .7rem 1rem; }
+  .wedding-list-item .package-button > [aria-hidden] { font-size: 1.3rem; }
+  .wedding-list-filters { grid-template-columns: 1fr 1fr; gap: .4rem .6rem; }
+  .wedding-list-filters .focus-field:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 350px) {
+  .wedding-list-actions { gap: .3rem; }
+  .wedding-entry .wedding-list-actions > a, .wedding-entry .wedding-list-actions > details > summary { gap: .25rem; padding-inline: .4rem; font-size: .85rem; }
+}
+.wedding-list-preview { margin-block: .5rem 1rem; }
 .wedding-list-preview .studio-preview { margin-top: 1.5rem; }
 
 /* Errors in the workspace and invitation studio: a tinted box with a mark,
@@ -357,7 +387,6 @@ form.focus-card + .focus-summary { margin-top: 1rem; }
 /* Amounts keep their box wide enough to stay on one line. */
 .money-details dd { white-space: nowrap; }
 .wedding-content .focus-summary :is(dt, dd) { min-width: auto; overflow-wrap: break-word; }
-.wedding-list[aria-label="Your agencies"] { margin-bottom: .85rem; }
 .rsvp-queue { margin-bottom: .85rem; }
 .rsvp-queue h3:focus { outline: none; }
 .rsvp-queue-functions { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; margin: 0; padding: 0; border: 0; min-width: 0; }

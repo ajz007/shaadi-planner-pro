@@ -10,6 +10,7 @@
   --planner-surface: #fffdfa;
   --planner-tint: #fbeee7;
   --planner-strong: #762747;
+  --planner-page: #faf4ef;
   --planner-field-line: #c3a4b0;
   --planner-button-line: #d9bcc6;
   font-family: var(--planner-text);

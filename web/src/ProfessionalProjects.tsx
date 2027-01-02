@@ -73,7 +73,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
     await workspaceRequest('/professional/organizations/' + encodeURIComponent(organizationId) + '/free-wedding', {})
     setFunding('credit'); setConfirmPass(false)
   }, 'Your free wedding is added. You can create your first client wedding now.')}>Add my free wedding</button>
-  const freeWeddingIn = credits?.freeWeddingIn && 'Your free wedding is waiting in ' + credits.freeWeddingIn + '. Switch to that organization to use it.'
+  const freeWeddingIn = credits?.freeWeddingIn && 'Your free wedding is waiting in ' + credits.freeWeddingIn + '. Switch to that agency to use it.'
   function openCreate() {
     setCreating(true)
     requestAnimationFrame(() => document.getElementById('professional-project-create-form')?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
@@ -83,7 +83,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
   useEffect(() => { if (createRequest) openCreate() }, [createRequest])
 
   const setup = [
-    { done: true, label: 'Organization created' },
+    { done: true, label: 'Agency created' },
     { done: Boolean(activeWedding), label: 'First wedding created' },
     { done: Boolean(activation?.hasGuests), label: 'Guest list added' },
     { done: staff.length > 0, label: 'Team invited' },
@@ -126,7 +126,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
   return <section className="focus-card professional-projects" aria-labelledby="professional-projects-title">
     <div className="professional-projects-header">
       <div><h2 id="professional-projects-title">Wedding projects</h2>
-        <p>{owner ? 'Your organization’s weddings' : 'Weddings assigned to you'}</p></div>
+        <p>{owner ? 'Your agency’s weddings' : 'Weddings assigned to you'}</p></div>
       {owner && <button type="button" className="focus-secondary" disabled={busy} aria-expanded={creating}
         onClick={() => setCreating(value => !value)}>{creating ? 'Close setup' : 'Create wedding'}</button>}
     </div>
@@ -148,7 +148,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
         </ul>
       </details>}
     {owner && creating && <div className="professional-project-create" id="professional-project-create-form">
-      <h3>Create a new organization wedding</h3>
+      <h3>Create a new agency wedding</h3>
       <p>This opens the existing full wedding planner for a new client project. Personal weddings are not moved or duplicated.</p>
       {credits ? <p>Choose what to use for this wedding. A wedding credit is spent only when the project is successfully created.</p> :
         passRequired && <p>{passAvailable ? 'One unused Family Pass on your account is available. Creating this project consumes it and uses its usual access period.' :
@@ -171,15 +171,15 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
         {selectedTemplate && <p className="professional-help">This creates new event and task records with dates relative to the new wedding. No guests, staff assignments or payments will be copied.</p>}
         {credits && <label className="focus-field">Project funding
           <select value={funding} disabled={busy} onChange={event => { setFunding(event.target.value as 'credit' | 'family'); setConfirmPass(false) }}>
-            <option value="credit">Organization credit ({credits.available} available)</option>
+            <option value="credit">Agency credit ({credits.available} available)</option>
             <option value="family">Personal Family Pass ({passAvailable ? 'available' : 'unavailable'})</option>
           </select>
         </label>}
         {needsConfirm && <label className="professional-pass-confirm">
           <input type="checkbox" disabled={busy} checked={confirmPass} onChange={event => setConfirmPass(event.target.checked)} required />
-          {useCredit ? 'Spend one organization wedding credit for this project.' + (credits?.available ? ' ' + (credits.available - 1) + ' will remain.' : '') : 'Use one available Family Pass for this organization wedding.'}
+          {useCredit ? 'Spend one agency wedding credit for this project.' + (credits?.available ? ' ' + (credits.available - 1) + ' will remain.' : '') : 'Use one available Family Pass for this agency wedding.'}
         </label>}
-        {credits && !fundsAvailable && !creationKey.current && <p>No unused {useCredit ? 'organization credit' : 'Family Pass'} is available. {useCredit && (freeWedding || freeWeddingIn)}</p>}
+        {credits && !fundsAvailable && !creationKey.current && <p>No unused {useCredit ? 'agency credit' : 'Family Pass'} is available. {useCredit && (freeWedding || freeWeddingIn)}</p>}
         <button type="submit" disabled={busy || !name.trim() || !date || !zone.trim() || (templateId !== '' && !selectedTemplate) || (needsConfirm && ((!fundsAvailable && !creationKey.current) || !confirmPass))}>Create wedding</button>
       </form>
     </div>}
@@ -213,8 +213,8 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
         <option value="all">All dates</option><option value="upcoming">Today &amp; upcoming</option><option value="past">Past dates</option>
       </select></label>
     </div>
-    {weddings.length === 0 ? <p>{owner ? 'No organization weddings yet. Create a project for your next client.' :
-      'No weddings have been assigned to you. Ask your organization owner to assign a project.'}</p> :
+    {weddings.length === 0 ? <p>{owner ? 'No agency weddings yet. Create a project for your next client.' :
+      'No weddings have been assigned to you. Ask your agency owner to assign a project.'}</p> :
       filtered.length === 0 ? <p>No projects match these filters.</p> : <ul className="professional-project-list">
         {filtered.map(item => {
           const assigned = item.assignedStaff ?? []
@@ -255,6 +255,6 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
           </li>
         })}
       </ul>}
-    <p className="professional-help">Organization projects also open from My weddings. Staff assignment starts with co-organizer access, without finance access or permission to invite family members.</p>
+    <p className="professional-help">Agency projects also open from My weddings. Staff assignment starts with co-organizer access, without finance access or permission to invite family members.</p>
   </section>
 }

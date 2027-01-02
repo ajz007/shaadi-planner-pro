@@ -28,8 +28,8 @@ const parts: { title: string; note?: string; steps: Step[] }[] = [
   { title: 'Open your account', steps: [
     { title: 'Request your free wedding', video: 'request',
       detail: 'Open this page in Chrome or Safari and tap “Start free”. Sign in with Google, then give your business name and how many weddings you do in a year. We check each request and contact you.' },
-    { title: 'Create your organization', from: 24, link: { href: '/#professional', label: 'Open your agency' },
-      detail: 'Once you’re approved, sign in again with the same Google account and tap “Create organization”. Your free wedding is added.' },
+    { title: 'Create your agency', from: 24, link: { href: '/#professional', label: 'Open your agency' },
+      detail: 'Once you’re approved, sign in again with the same Google account and tap “Create agency”. Your free wedding is added.' },
     { title: 'Put the app on your phone', video: 'app', link: { href: '/', label: 'Go to the home page' },
       detail: 'It isn’t in the Play Store or App Store. Open our home page in Chrome or Safari, scroll down to “Get the app” and follow the steps for your phone.' },
   ] },

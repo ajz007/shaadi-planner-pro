@@ -204,7 +204,7 @@ func (a *workspaceHTTP) saveProfessionalTemplate(w http.ResponseWriter, r *http.
 			return
 		}
 		if count >= professionalTemplateMaxCount {
-			httpx.Fail(w, http.StatusUnprocessableEntity, "You can save up to 30 templates per organization.")
+			httpx.Fail(w, http.StatusUnprocessableEntity, "You can save up to 30 templates per agency.")
 			return
 		}
 	}

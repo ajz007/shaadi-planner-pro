@@ -391,7 +391,7 @@ func (a *workspaceHTTP) inviteProfessionalStaff(w http.ResponseWriter, r *http.R
 		return
 	}
 	if alreadyMember {
-		httpx.Fail(w, http.StatusConflict, "This email already belongs to the organization.")
+		httpx.Fail(w, http.StatusConflict, "This email already belongs to the agency.")
 		return
 	}
 	// Reinviting restores an expired/revoked invite; the same email can only

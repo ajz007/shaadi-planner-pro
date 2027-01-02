@@ -22,7 +22,7 @@ func TestProfessionalApprovedEmail(t *testing.T) {
 	}
 	for _, body := range []string{text, page} {
 		for _, want := range []string{origin + "/#professional", origin + "/contact", plannerVideoURL, kit + "account-1", "asha@example.test",
-			"Create your organization", "Create your first wedding", "Add the guest list", "first client wedding is free"} {
+			"Create your agency", "Create your first wedding", "Add the guest list", "first client wedding is free"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("missing %q in: %s", want, body)
 			}

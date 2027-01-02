@@ -65,7 +65,7 @@ export function ProfessionalTemplates({ organizationId, weddings, templates, bus
     </div>
     {!draft && <>
       {sources.length > 0 && <div className="professional-project-create">
-        <label className="focus-field">Start from an existing organization wedding<select value={source} disabled={busy} onChange={event => setSource(event.target.value)}>
+        <label className="focus-field">Start from an existing agency wedding<select value={source} disabled={busy} onChange={event => setSource(event.target.value)}>
           <option value="">Select wedding</option>{sources.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></label>
         <button type="button" className="focus-secondary" disabled={busy || !sources.some(item => item.id === source)} onClick={() => void mutate(async () => {

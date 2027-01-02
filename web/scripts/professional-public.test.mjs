@@ -46,11 +46,12 @@ try {
     const heading=text=>page.getByRole('heading',{name:text,exact:true})
     // The owner sees every wedding, its money and each section of the agency.
     await page.getByRole('link',{name:/Open as owner/}).click()
-    await page.getByText('Signed in as Jasmine Kaur').waitFor({state:'attached'})
+    await page.getByText('Owner · Jasmine Kaur').waitFor({state:'attached'})
+    assert.equal(await page.getByRole('heading',{level:1}).innerText(),'Jasmine Events')
     await ready(heading('Vendor payments due'))
     assert.equal(await page.getByRole('link',{name:'Open wedding',exact:true}).count(),3)
     assert.equal(await page.getByRole('link',{name:'My weddings'}).count(),0,'the demo should not lead into a real account')
-    const tabs=page.getByRole('navigation',{name:'Organization sections'})
+    const tabs=page.getByRole('navigation',{name:'Agency sections'})
     for(const [tab,title] of [['Projects','Wedding projects'],['Vendors','Agency vendors'],['Templates','Reusable wedding templates'],['Clients','Client portals'],['Team','Team'],['Brand','Your brand'],['Dashboard','Dashboard']]){
       await tabs.getByRole('button',{name:tab,exact:true}).click()
       await ready(heading(title))
@@ -58,7 +59,7 @@ try {
     }
     // Staff see their own tasks and weddings, and no money.
     await see('Staff')
-    await page.getByText('Signed in as Ananya Rao').waitFor({state:'attached'})
+    await page.getByText('Staff member · Ananya Rao').waitFor({state:'attached'})
     await ready(heading('My work'))
     assert.equal(await tabs.getByRole('button',{name:'Team',exact:true}).count(),0)
     await page.getByRole('button',{name:'Mark done Finalize room allocation'}).first().click()
@@ -172,7 +173,7 @@ try {
   if(process.env.SHOT) await agency.screenshot({path:process.env.SHOT,fullPage:true})
   await add.first().click()
   await ready(agency.getByText('Your free wedding is added.',{exact:false}))
-  await ready(agency.getByText('1 wedding credit available',{exact:true}))
+  await ready(agency.getByText('1 wedding credit',{exact:true}))
   assert.equal(await add.count(),0)
   await agency.close()
   // A client sees when the planner last saved, in the wedding's time zone.

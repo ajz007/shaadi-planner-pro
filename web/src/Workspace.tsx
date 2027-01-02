@@ -29,7 +29,7 @@ import type { Planning } from './WorkspacePlanning'
 import { useWorkspaceData, workspaceRequest, WorkspaceRefused } from './WorkspaceData'
 import { filterWeddingList } from './WeddingListFilters'
 import type { WeddingListType, WeddingListSort } from './WeddingListFilters'
-import { WeddingHeader } from './WeddingHeader'
+import { HeaderMenu, WeddingHeader, closeMenu } from './WeddingHeader'
 import { PageTabs, WeddingNavigation } from './WeddingNavigation'
 import { Icon } from './Icons'
 import { WorkspaceRSVP } from './WorkspaceRSVP'
@@ -802,16 +802,34 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
   const weddingList = !weddingID && !pendingInvite && !setup
   // Filter only the existing, server-authorized wedding list. No new access
   // or billing rules, and the original order remains the default.
-  const showWeddingFilters = (weddings?.length ?? 0) > 1
+  const showWeddingFilters = (weddings?.length ?? 0) > 5
+  const filtering = !!weddingSearch.trim() || weddingType !== 'all'
   const visibleWeddings = filterWeddingList(weddings ?? [], showWeddingFilters
     ? { search: weddingSearch, type: weddingType, sort: weddingSort }
     : { search: '', type: 'all', sort: 'default' })
   return <main className="focus wedding-entry">
-    <header className="wedding-entry-header">
+    <header className={'wedding-entry-header' + (weddingList ? ' wedding-list-header' : '')}>
       <div><a className="wedding-entry-brand" href="/">Shaadi Planner Pro</a>
         <h1>{pendingInvite ? 'Join a wedding' : setup ? 'Set up a wedding' : 'My weddings'}</h1></div>
-      {accountBar}
+      {weddingList ? <HeaderMenu word={session.name.split(' ')[0]} label={session.name + ', account'}>
+        <div className="header-menu-account"><p>Signed in as {session.name}</p></div>
+        {session.admin && <a className="focus-secondary" href="/admin"><Icon name="table" />Admin</a>}
+        <button type="button" className="focus-secondary" disabled={busy} onClick={() => void signOut()}><Icon name="signOut" />{busy ? 'Signing out…' : 'Sign out'}</button>
+      </HeaderMenu> : accountBar}
     </header>
+    {/* Above the list and kept in view, so a long list never hides them. */}
+    {weddingList && <div className="wedding-list-actions">
+      <a className="package-button" href="#workspace/setup"><Icon name="add" />Create a wedding</a>
+      <a className="focus-secondary" href="#workspace/join" aria-label="Join a wedding"><Icon name="invite" /><span>Join<span className="wide-word"> a wedding</span></span></a>
+      <HeaderMenu word="More">
+        {session.professionalPilot && <a className="focus-secondary" href="#client-portal">Client portal</a>}
+        {session.accountId && <button type="button" className="focus-secondary" aria-expanded={previewOpen} aria-controls="wedding-list-preview"
+          onClick={event => { closeMenu(event.currentTarget)?.focus(); setPreviewOpen(open => !open); window.scrollTo(0, 0) }}>
+          {previewOpen ? 'Hide invitation preview' : 'Preview an invitation'}</button>}
+        <a className="focus-secondary" href="#demo">See the sample wedding</a>
+        {session.professionalPilot && !session.agencies?.length && <a className="focus-secondary" href="#professional">For wedding planners</a>}
+      </HeaderMenu>
+    </div>}
     <ErrorNotice onRetry={weddings ? undefined : () => void loadSession()}>{error}</ErrorNotice>
       {!weddingID && pendingInvite ? <section className="focus-card">
         {joinError ? <>
@@ -826,11 +844,19 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
       </section> : weddingID ? (
         <ErrorNotice onRetry={() => void loadPlan(weddingID)}>{planError}</ErrorNotice>
       ) : weddingList ? <>
+        {session.accountId && <section id="wedding-list-preview" hidden={!previewOpen}
+          className="focus-card wedding-list-preview" aria-labelledby="wedding-list-preview-title">
+          <h2 id="wedding-list-preview-title">Preview your wedding invitation</h2>
+          {previewOpen && <Suspense fallback={<LoadingNotice>Opening invitation preview.</LoadingNotice>}>
+            <WorkspaceWeddingPreview key={session.accountId} accountId={session.accountId} />
+          </Suspense>}
+        </section>}
+        {!!session.agencies?.length && <h2 className="wedding-list-title">{session.agencies.length > 1 ? 'Agencies' : 'Agency'}</h2>}
         {!!session.agencies?.length && <ul className="wedding-list" aria-label="Your agencies">
-          {session.agencies.map(agency => <li className="focus-card wedding-list-item" key={agency.id}>
-            <div><h2>{agency.name}</h2><p>{agency.role === 'owner' ? 'Your agency' : 'Staff member'} · Deadlines and weddings in one place</p>
-              {!!(agency.new || agency.late) && <p><strong>For you: {[agency.new && agency.new + (agency.new === 1 ? ' new task' : ' new tasks'), agency.late && agency.late + ' late'].filter(Boolean).join(' · ')}</strong></p>}</div>
-            <a className="package-button" href={'#professional?organization=' + encodeURIComponent(agency.id)} aria-label={'Open dashboard for ' + agency.name}>Open dashboard <span aria-hidden="true">→</span></a>
+          {session.agencies.map(agency => <li className="wedding-list-item" key={agency.id}>
+            <div><h3>{agency.name}</h3><p>{agency.role === 'owner' ? 'Owner' : 'Staff member'}</p>
+              {!!(agency.new || agency.late) && <p><strong>{[agency.new && agency.new + (agency.new === 1 ? ' new task' : ' new tasks'), agency.late && agency.late + ' late'].filter(Boolean).join(' · ')}</strong></p>}</div>
+            <a className="package-button" href={'#professional?organization=' + encodeURIComponent(agency.id)} aria-label={'Open dashboard for ' + agency.name}><span className="wide-word">Open dashboard</span> <span aria-hidden="true">→</span></a>
           </li>)}
         </ul>}
         {!weddings && !error && <LoadingNotice>Loading your weddings…</LoadingNotice>}
@@ -838,7 +864,8 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
           <h2>Plan your first wedding</h2>
           <p>Start from scratch, import your Excel workbook, or join with an invitation.</p>
         </section>}
-        {showWeddingFilters && <section className="focus-card focus-filters wedding-list-filters" aria-label="Filter wedding plans">
+        {!!weddings?.length && !!session.agencies?.length && <h2 className="wedding-list-title">Weddings <small>{weddings.length}</small></h2>}
+        {showWeddingFilters && <section className=" wedding-list-filters" aria-label="Filter wedding plans">
           <label className="focus-field">Search weddings
             <input type="search" value={weddingSearch} onChange={event => setWeddingSearch(event.target.value)} placeholder="Wedding name" />
           </label>
@@ -856,46 +883,25 @@ export function Workspace({ loginFailed, weddingID, section, layout, guestSearch
               <option value="latest">Wedding date: latest</option>
             </select>
           </label>
-          <p className="focus-note" role="status">Showing {visibleWeddings.length} of {weddings?.length} weddings.
-            {' '}<button type="button" className="focus-secondary" onClick={() => {
-              setWeddingSearch(''); setWeddingType('all'); setWeddingSort('default')
-            }}>Clear filters</button>
+          <p className="focus-note" role="status">{filtering && <>Showing {visibleWeddings.length} of {weddings?.length} weddings.
+            {' '}<button type="button" className="focus-secondary" onClick={() => { setWeddingSearch(''); setWeddingType('all') }}>Clear filters</button></>}
           </p>
         </section>}
         {showWeddingFilters && visibleWeddings.length === 0 && <p>No weddings match these filters.</p>}
         {!!visibleWeddings.length && <ul className="wedding-list" aria-label="Your wedding plans">
-          {visibleWeddings.map(wedding => <li className="focus-card wedding-list-item" key={wedding.id}>
-            <div><h2>{wedding.name}</h2><p>{shownDate(wedding.date)} · {weddingRoleLabels[wedding.role] ?? wedding.role}
-              {wedding.plan === 'invitation' && (wedding.paid ? ' · Invitation Pack' : ' · Free invitation draft')}</p></div>
-            {wedding.plan === 'invitation' ? (wedding.exportOnly ? <p>Refunded. This invitation is no longer available.</p>
-              : <a className="package-button" href={weddingPage(wedding.id)} aria-label={'Open invitation for ' + wedding.name}>Open invitation <span aria-hidden="true">→</span></a>)
-            : <>
-            {wedding.exportOnly && wedding.accessEndsAt && <p>Refunded. Export available until{' '}
-              {dayAndTime(wedding.timeZone).format(new Date(wedding.accessEndsAt))}</p>}
-            {wedding.exportOnly
-              ? <a className="package-button" href={'/api/workspace/weddings/' + wedding.id + '/snapshot.xlsx'}>Export wedding workbook</a>
-              : <a className="package-button" href={weddingPage(wedding.id)} aria-label={'Open plan for ' + wedding.name}>Open plan <span aria-hidden="true">→</span></a>}
-            </>}
+          {visibleWeddings.map(wedding => <li className="wedding-list-item" key={wedding.id}>
+            <div><h3>{wedding.name}</h3><p>{shownDate(wedding.date)} · {weddingRoleLabels[wedding.role] ?? wedding.role}
+              {wedding.plan === 'invitation' && (wedding.paid ? ' · Invitation Pack' : ' · Free invitation draft')}</p>
+              {wedding.exportOnly && (wedding.plan === 'invitation' ? <p>Refunded. This invitation is no longer available.</p>
+                : wedding.accessEndsAt && <p>Refunded. Export available until{' '}{dayAndTime(wedding.timeZone).format(new Date(wedding.accessEndsAt))}</p>)}</div>
+            {wedding.plan === 'invitation' ? !wedding.exportOnly
+              && <a className="package-button" href={weddingPage(wedding.id)} aria-label={'Open invitation for ' + wedding.name}><span className="wide-word">Open invitation</span> <span aria-hidden="true">→</span></a>
+            : wedding.exportOnly
+              ? <a className="package-button" href={'/api/workspace/weddings/' + wedding.id + '/snapshot.xlsx'} aria-label={'Export workbook for ' + wedding.name}><Icon name="download" />Export</a>
+              : <a className="package-button" href={weddingPage(wedding.id)} aria-label={'Open plan for ' + wedding.name}><span className="wide-word">Open plan</span> <span aria-hidden="true">→</span></a>}
           </li>)}
         </ul>}
         {!!weddings?.length && <InstallApp />}
-        <div className="focus-actions wedding-list-actions">
-          <a className={weddings?.length ? 'focus-secondary' : 'package-button'} href="#workspace/setup">Create a wedding</a>
-          <a className="focus-secondary" href="#workspace/join">Join a wedding</a>
-          {session.professionalPilot && <>{!session.agencies?.length && <a className="focus-secondary" href="#professional">For wedding planners</a>}<a className="focus-secondary" href="#client-portal">Client portal</a></>}
-          {session.accountId && <button type="button" className="focus-secondary" aria-expanded={previewOpen}
-            aria-controls="wedding-list-preview" onClick={() => setPreviewOpen(open => !open)}>
-            {previewOpen ? 'Hide wedding preview' : 'Preview a wedding'}
-          </button>}
-          <a href="#demo">Explore the wedding demo</a>
-        </div>
-        {session.accountId && <section id="wedding-list-preview" hidden={!previewOpen}
-          className="focus-card wedding-list-preview" aria-labelledby="wedding-list-preview-title">
-          <h2 id="wedding-list-preview-title">Preview your wedding invitation</h2>
-          {previewOpen && <Suspense fallback={<LoadingNotice>Opening invitation preview.</LoadingNotice>}>
-            <WorkspaceWeddingPreview key={session.accountId} accountId={session.accountId} />
-          </Suspense>}
-        </section>}
       </> : <div className="focus-record-grid">
         {session.familyPassRequired && session.accountId ? <Suspense fallback={<LoadingNotice>Opening wedding setup.</LoadingNotice>}>
           <FamilyPass key={session.accountId} accountId={session.accountId} onCreated={refreshList} invitationPack={session.invitationPack}

@@ -28,7 +28,7 @@ func professionalApprovedMessage(origin, name, email string, freeWedding bool, k
 		Steps                                                               []professionalApprovedStep
 	}{
 		Subject:   "You’re approved: set up your agency on Shaadi Planner Pro",
-		Preview:   "Sign in, create your organization and add your first client wedding.",
+		Preview:   "Sign in, create your agency and add your first client wedding.",
 		Name:      name,
 		Workspace: origin + "/#professional",
 		Kit:       kit,
@@ -37,14 +37,14 @@ func professionalApprovedMessage(origin, name, email string, freeWedding bool, k
 		Contact:   origin + "/contact",
 		Steps: []professionalApprovedStep{
 			{"Sign in with Google", "Use the account you applied with: " + email},
-			{"Create your organization", "Enter your business name and press “Create organization”."},
+			{"Create your agency", "Enter your business name and press “Create agency”."},
 			{"Create your first wedding", "Press “New wedding”, then add the client’s name and the wedding date."},
 			{"Add the guest list", "Type guests in, or import them from an Excel file."},
 			{"Bring in your team and client (optional)", "Invite staff to the weddings they manage, and share progress with the couple."},
 		},
 	}
 	if freeWedding {
-		page.Free = "Your first client wedding is free. It is added when you create your organization, and no payment is needed."
+		page.Free = "Your first client wedding is free. It is added when you create your agency, and no payment is needed."
 	}
 	var plain, rich strings.Builder
 	fmt.Fprintf(&plain, "You’re approved\n\nWelcome! %s can now use Shaadi Planner Pro to run its weddings.\n", page.Name)

@@ -29,7 +29,10 @@ export function closeMenu(item: HTMLElement) {
   return menu?.querySelector('summary') ?? null
 }
 
-function HeaderMenu({ children, slot }: { children: ReactNode; slot: (element: HTMLElement | null) => void }) {
+/** A menu of lesser actions. Its button shows three dots, after a word when it has one. */
+export function HeaderMenu({ children, slot, word, label = 'More actions' }: {
+  children: ReactNode; slot?: (element: HTMLElement | null) => void; word?: string; label?: string
+}) {
   const menu = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     const outside = (event: PointerEvent) => {
@@ -41,9 +44,9 @@ function HeaderMenu({ children, slot }: { children: ReactNode; slot: (element: H
   return <details className="wedding-tools header-menu" ref={menu} onKeyDown={event => {
     if (event.key === 'Escape' && menu.current?.open) closeMenu(menu.current)?.focus()
   }}>
-    <summary className="focus-secondary" aria-label="More actions" title="More actions"><Icon name="more" /></summary>
+    <summary className="focus-secondary" aria-label={label} title={label}>{word && <span>{word}</span>}<Icon name="more" /></summary>
     <div onClick={event => { if ((event.target as HTMLElement).closest('a')) closeMenu(event.currentTarget) }}>
-      <div className="header-menu-page" ref={slot} />
+      {slot && <div className="header-menu-page" ref={slot} />}
       {children}
     </div>
   </details>

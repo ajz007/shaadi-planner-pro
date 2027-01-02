@@ -32,7 +32,7 @@ export function ProfessionalClientAdmin({ organizationId, organization, brand, i
   return <section className="focus-card client-admin">
     <h2>Client portals</h2>
     <p>Publish a private, read-only view for each client. Only invited Google accounts can access it.</p>
-    {active.length === 0 ? <p>Create an active organization wedding first.</p> : <>
+    {active.length === 0 ? <p>Create an active agency wedding first.</p> : <>
       <label className="focus-field">Wedding project<select value={project?.id ?? ''} onChange={event => setSelected(event.target.value)}>
         <option value="">Select wedding</option>{active.map(wedding => <option key={wedding.id} value={wedding.id}>{wedding.name}</option>)}
       </select></label>
