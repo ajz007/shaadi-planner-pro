@@ -1,12 +1,15 @@
 // The night-by-night board: who is drawn in a room, from which night to which.
 import { crowding, familyOf, onNight } from './roomPlan.ts'
 import type { Guess, PlanGuest, Stay } from './roomPlan.ts'
+import { guestOf } from './roomTurns.ts'
 
 type Stays = Map<string, Stay & { guess: Guess }>
 const always = { from: '0000-01-01', to: '9999-12-31', guess: 'booking' as Guess }
 
 // People of one family whose nights run on from each other, drawn as one bar.
-// Two bars on the same nights are in different lanes.
+// Someone here for a part of their stay is only with others on exactly those
+// nights, so a bar never covers a night they are elsewhere. Two bars on the
+// same nights are in different lanes.
 export type Party = { key: string; name: string; guests: string[]; from: string; to: string; guessed: boolean; lane: number }
 
 function partyName(people: (PlanGuest | undefined)[]) {
@@ -32,8 +35,9 @@ export function partiesOf(guests: string[], byId: Map<string, PlanGuest>, stays:
   const parties: (Party & { family: string })[] = []
   const known = guests.map(id => ({ id, ...(stays.get(id) ?? always) })).sort((a, b) => a.from.localeCompare(b.from))
   for (const { id, from, to, guess } of known) {
-    const guest = byId.get(id), family = guest ? familyOf(guest) : 'guest:' + id
-    const same = parties.find(party => party.family === family && from <= party.to)
+    const guest = byId.get(id), family = guest ? familyOf({ ...guest, id: guestOf(id) }) : 'guest:' + id
+    const part = id !== guestOf(id)
+    const same = parties.find(party => party.family === family && (part || party.guests[0] !== guestOf(party.guests[0]) ? party.from === from && party.to === to : from <= party.to))
     if (!same) { parties.push({ key: id, name: '', guests: [id], from, to, guessed: Boolean(guess), lane: 0, family }); continue }
     same.guests.push(id)
     if (to > same.to) same.to = to

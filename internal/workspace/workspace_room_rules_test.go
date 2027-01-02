@@ -70,13 +70,13 @@ func TestRoomRules(t *testing.T) {
 		t.Fatal(rooms, err)
 	}
 	plan := []roomChange{{ID: rooms[0].ID}}
-	if err := store.changeRooms(ctx, wedding, owner, plan, &roomRules{KeepSides: &no, Extra: &one, Spare: &two, Guess: &no}); err != nil {
+	if _, err := store.changeRooms(ctx, wedding, owner, plan, nil, 0, &roomRules{KeepSides: &no, Extra: &one, Spare: &two, Guess: &no}); err != nil {
 		t.Fatal(err)
 	}
 	saved := `{"keepSides":false,"reuse":true,"borrow":false,"extra":1,"spare":2,"guess":false,"holdEarly":true}`
 	expect(saved)
 	// A refused plan leaves the rules as they were.
-	if err := store.changeRooms(ctx, wedding, owner, []roomChange{{ID: owner}}, &roomRules{Borrow: &yes}); !errors.Is(err, errRoomGuestsChanged) {
+	if _, err := store.changeRooms(ctx, wedding, owner, []roomChange{{ID: owner}}, nil, 0, &roomRules{Borrow: &yes}); !errors.Is(err, errRoomGuestsChanged) {
 		t.Error(err)
 	}
 	for _, rules := range []roomRules{{Spare: &many}, {Extra: &two}} {

@@ -5,6 +5,8 @@ import type { Party } from './boardRows'
 import { roomKind } from './HotelRooms'
 import { dayLabel, forGroup, onNight } from './roomPlan'
 import type { Night, Stay } from './roomPlan'
+import { guestOf } from './roomTurns'
+import type { Span } from './roomTurns'
 
 export type BoardRoom = { id: string; name: string; beds: number; for: string; booked: boolean; nights: Stay; parties: Party[]; extra: number; checks: number }
 export type BoardGroup = { key: string; name: string; note: string; rooms: BoardRoom[] }
@@ -26,6 +28,8 @@ const tone = (group: string) => ' is-' + (group === 'bride' || group === 'groom'
 type Props = {
   // The night shown on its own; '' is every night side by side, where there is room for that.
   night: string; onNight: (night: string) => void
+  // The choice of which nights a move is for, while one night is shown.
+  spans: ReactNode
   nights: Night[]; groups: BoardGroup[]; waiting: Party[]; stays: Map<string, Stay>
   nameOf: (guest: string) => string; groupOf: (guest: string) => string
   // Set when one group's rooms are shown, so a phone needn't repeat whose they are.
@@ -49,9 +53,18 @@ export function NightButtons({ nights, night, all, onNight }: { nights: Night[];
     })}</div>
 }
 
+// Which nights a move is for.
+export function SpanChoice({ night, span, onSpan }: { night: string; span: Span; onSpan: (span: Span) => void }) {
+  return <div className="room-span" role="group" aria-label="Nights to change"><span>A move changes</span>
+    {([['all', 'All their nights'], ['only', 'Only ' + dayLabel(night)], ['on', 'From ' + dayLabel(night) + ' on']] as const).map(([value, label]) =>
+      <button type="button" className="focus-secondary" key={value} aria-pressed={span === value} onClick={() => onSpan(value)}>{label}</button>)}</div>
+}
+
+export const usePhone = () => useSyncExternalStore(subscribe, () => window.matchMedia(narrow).matches, () => false)
+
 // Who is in each room on each night: every night side by side, or one night at a time, as on a phone.
 export function RoomBoard(props: Props) {
-  const phone = useSyncExternalStore(subscribe, () => window.matchMedia(narrow).matches, () => false)
+  const phone = usePhone()
   return phone || props.nights.some(item => item.night === props.night) ? <OneNight {...props} phone={phone} /> : <AllNights {...props} />
 }
 
@@ -106,18 +119,20 @@ function AllNights(props: Props) {
 }
 
 function OneNight(props: Props & { phone: boolean }) {
-  const { nights, groups, waiting, stays, groupOf, picked, onPick, open, onOpen, details, only, dropZone, dragOf, over, phone } = props
-  // A phone opens on the busiest night.
+  const { nights, groups, waiting, stays, groupOf, picked, onPick, open, onOpen, details, only, dropZone, dragOf, over, phone, spans } = props
   const now = nights.find(night => night.night === props.night) ?? nights.reduce((most, night) => night.people > most.people ? night : most)
   const night = now.night, here = (party: Party) => party.guests.filter(id => onNight(stays.get(id) ?? party, night)).length
   const next = nights[nights.indexOf(now) + 1]?.night
-  const note = (party: Party) => [party.from === night && party.to === next ? 'this night only' : party.from === night ? 'arrives ' + dayLabel(night)
-    : party.to === next ? 'leaves ' + dayLabel(party.to) : dayLabel(party.to) && 'until ' + dayLabel(party.to), party.guessed && 'dates guessed'].filter(Boolean).join(', ')
+  // Someone who changes rooms moves in and out, rather than arriving and leaving.
+  const whole = (party: Party) => stays.get(guestOf(party.guests[0])) ?? party
+  const note = (party: Party) => [party.from === night && party.to === next ? 'this night only' : party.from === night ? (whole(party).from < night ? 'moves in ' : 'arrives ') + dayLabel(night)
+    : party.to === next ? (whole(party).to > party.to ? 'moves on ' : 'leaves ') + dayLabel(party.to) : dayLabel(party.to) && 'until ' + dayLabel(party.to), party.guessed && 'dates guessed'].filter(Boolean).join(', ')
   const shown = groups.map(group => ({ ...group, rooms: group.rooms.filter(room => room.booked ? onNight(room.nights, night) || room.parties.some(here) : !room.parties.length || room.parties.some(here)) })).filter(group => group.rooms.length)
   // Someone whose nights are none of those shown is listed every night, so no one goes unseen.
   const days = nights.map(night => night.night), without = waiting.filter(party => here(party) || !columns(party, days))
   return <div className="room-board">
     <NightButtons nights={nights} night={night} all={!phone} onNight={props.onNight} />
+    {spans}
     <h4>{dayLabel(night)}: {now.used} of {now.rooms} {now.rooms === 1 ? 'room' : 'rooms'} in use, {now.people} staying</h4>
     <Waiting {...props} waiting={without} title="No room this night" />
     {shown.map(group => <section key={group.key}>

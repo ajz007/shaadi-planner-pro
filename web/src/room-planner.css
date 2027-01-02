@@ -244,3 +244,10 @@
 .room-assign-rooms li.needs-mattress { border-color: #c98a1b; background: #fdf0d5; }
 /* Above the menu along the bottom of a phone. */
 @media (max-width: 740px) { .room-assign-bar, .room-assign-message { bottom: calc(4.4rem + env(safe-area-inset-bottom)); } }
+/* Which nights a move is for, while one night is shown. */
+.room-span { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.room-span > span { margin-inline-end: .3rem; }
+.room-planner .room-span button { min-height: 2.5rem; padding: .3rem .8rem; font-weight: 500; }
+.room-planner .room-span button[aria-pressed="true"] { background: var(--planner-accent-tint, #f1e4ea); border-color: var(--planner-accent, #762747); color: var(--planner-accent, #762747); font-weight: 700; }
+@media (max-width: 700px) { .room-span > span { flex-basis: 100%; } }
+.room-assign-bar > span small { display: block; color: inherit; opacity: .85; }

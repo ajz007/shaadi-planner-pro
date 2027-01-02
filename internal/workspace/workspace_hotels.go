@@ -132,7 +132,7 @@ func (s *workspaceStore) saveHotel(ctx context.Context, wedding, actor string, i
 	id := input.ID
 	if input.Remove {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM wedding_rooms r WHERE r.wedding_id = $1 AND r.hotel_id = $2
-			AND NOT EXISTS (SELECT 1 FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)`, wedding, id); err != nil {
+			AND NOT EXISTS (SELECT 1 FROM `+roomPeople+` g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)`, wedding, id); err != nil {
 			return "", err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE wedding_rooms SET hotel_id = NULL, number = '', check_in = NULL, check_out = NULL WHERE wedding_id = $1 AND hotel_id = $2`, wedding, id); err != nil {
@@ -207,7 +207,7 @@ func saveRoomSets(ctx context.Context, tx *sql.Tx, wedding, hotel string, sets [
 	rooms, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, room *hotelRoom) error {
 		return rows.Scan(&room.id, &room.label, &room.Beds, &room.For, &room.CheckIn, &room.CheckOut, &room.side, &room.guests)
 	}, `SELECT r.id, r.label, r.beds, r.for_group, COALESCE(r.check_in::text, ''), COALESCE(r.check_out::text, ''), `+roomSide+`,
-			(SELECT count(*) FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)::int AS guests
+			(SELECT count(*) FROM `+roomPeople+` g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)::int AS guests
 		FROM wedding_rooms r WHERE r.wedding_id = $1 AND r.hotel_id = $2
 		ORDER BY guests, (r.number <> '')::int + (r.status <> '')::int + (r.managed_by <> '')::int, r.position DESC, r.id`, wedding, hotel)
 	if err != nil {
@@ -329,11 +329,15 @@ func saveRoomSets(ctx context.Context, tx *sql.Tx, wedding, hotel string, sets [
 	return nil
 }
 
+// roomPeople is everyone who is in a room on any of their nights, once for each room.
+const roomPeople = `(SELECT wedding_id, guest_id, room_id FROM wedding_room_guests
+	UNION SELECT wedding_id, guest_id, room_id FROM wedding_room_turns WHERE room_id IS NOT NULL)`
+
 // roomSide is the side a room r is used by: "bride" or "groom" when only that
 // side's guests are in it, or "" when it is empty, shared or has no side known.
 const roomSide = `COALESCE((SELECT CASE WHEN bool_or(lower(sg.side) = 'bride') AND NOT bool_or(lower(sg.side) = 'groom') THEN 'bride'
 		WHEN bool_or(lower(sg.side) = 'groom') AND NOT bool_or(lower(sg.side) = 'bride') THEN 'groom' END
-	FROM wedding_room_guests rg JOIN wedding_guests sg ON sg.wedding_id = rg.wedding_id AND sg.id = rg.guest_id
+	FROM ` + roomPeople + ` rg JOIN wedding_guests sg ON sg.wedding_id = rg.wedding_id AND sg.id = rg.guest_id
 	WHERE rg.wedding_id = r.wedding_id AND rg.room_id = r.id), '')`
 
 // fitRooms moves the plan into booked hotel rooms: each planned room with
@@ -370,15 +374,16 @@ func (s *workspaceStore) fitRooms(ctx context.Context, wedding, actor string) (i
 			return err
 		}
 		return json.Unmarshal(labels, &room.labels)
-	}, `SELECT r.id, `+roomSide+`, stay.guests, stay.arrive, stay.leave, COALESCE((SELECT jsonb_agg(shared.name) FROM (
-				SELECT lower(l.name) AS name FROM wedding_room_guests rg
+	}, `WITH turns AS MATERIALIZED (SELECT * FROM wedding_room_stays WHERE wedding_id = $1)
+		SELECT r.id, `+roomSide+`, stay.guests, stay.arrive, stay.leave, COALESCE((SELECT jsonb_agg(shared.name) FROM (
+				SELECT lower(l.name) AS name FROM `+roomPeople+` rg
 				JOIN wedding_guest_label_assignments gl ON gl.wedding_id = rg.wedding_id AND gl.guest_id = rg.guest_id
 				JOIN wedding_guest_labels l ON l.wedding_id = gl.wedding_id AND l.id = gl.label_id
 				WHERE rg.wedding_id = r.wedding_id AND rg.room_id = r.id GROUP BY l.id, l.name HAVING count(*) = stay.guests) shared), '[]'::jsonb)
-		FROM wedding_rooms r CROSS JOIN LATERAL (SELECT count(*)::int AS guests,
-				COALESCE(min(g.arrival_date - CASE WHEN g.arrival_time < '06:00' AND EXISTS (SELECT 1 FROM wedding_room_rules
-					WHERE wedding_id = r.wedding_id AND hold_early) THEN 1 ELSE 0 END)::text, '') AS arrive, COALESCE(max(g.departure_date)::text, '') AS leave
-			FROM wedding_room_guests rg JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
+		FROM wedding_rooms r CROSS JOIN LATERAL (SELECT count(DISTINCT g.id)::int AS guests,
+				COALESCE(min(COALESCE(rg.from_night, g.arrival_date - CASE WHEN g.arrival_time < '06:00' AND EXISTS (SELECT 1 FROM wedding_room_rules
+					WHERE wedding_id = r.wedding_id AND hold_early) THEN 1 ELSE 0 END))::text, '') AS arrive, COALESCE(max(COALESCE(rg.until_night, g.departure_date))::text, '') AS leave
+			FROM turns rg JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
 			WHERE rg.wedding_id = r.wedding_id AND rg.room_id = r.id) stay
 		WHERE r.wedding_id = $1 AND r.hotel_id IS NULL AND stay.guests > 0
 		ORDER BY stay.guests DESC, r.position, r.id`, wedding)
@@ -390,7 +395,7 @@ func (s *workspaceStore) fitRooms(ctx context.Context, wedding, actor string) (i
 	}, `SELECT r.id, r.beds, r.for_group, COALESCE(COALESCE(r.check_in, h.check_in)::text, ''),
 			COALESCE(COALESCE(r.check_out, h.check_out)::text, '') FROM wedding_rooms r
 		JOIN wedding_hotels h ON h.wedding_id = r.wedding_id AND h.id = r.hotel_id
-		WHERE r.wedding_id = $1 AND NOT EXISTS (SELECT 1 FROM wedding_room_guests g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)
+		WHERE r.wedding_id = $1 AND NOT EXISTS (SELECT 1 FROM `+roomPeople+` g WHERE g.wedding_id = r.wedding_id AND g.room_id = r.id)
 		ORDER BY r.beds, h.position, r.position, r.id`, wedding)
 	if err != nil {
 		return 0, nil, 0, err
@@ -566,7 +571,7 @@ func (s *workspaceStore) importRoomList(ctx context.Context, wedding, actor stri
 			seen[workbookID] = true
 			var guest string
 			err := tx.QueryRowContext(ctx, `SELECT g.id FROM wedding_guests g WHERE g.wedding_id = $1 AND g.workbook_id = $2
-				AND NOT EXISTS (SELECT 1 FROM wedding_room_guests r WHERE r.wedding_id = g.wedding_id AND r.guest_id = g.id)`,
+				AND NOT EXISTS (SELECT 1 FROM `+roomPeople+` r WHERE r.wedding_id = g.wedding_id AND r.guest_id = g.id)`,
 				wedding, workbookID).Scan(&guest)
 			if err == sql.ErrNoRows {
 				continue

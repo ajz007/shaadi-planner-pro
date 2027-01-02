@@ -609,6 +609,22 @@ try {
     await assign.getByLabel('Find a guest or family').fill('board')
     await assign.getByLabel('Board Bela').waitFor()
     // The night stays chosen on the board, on a laptop too.
+    // A room for one night only: the nights before it stay in the first room.
+    const turnsNow = () => page.evaluate(id => fetch('/api/workspace/weddings/' + id + '/rooms').then(response => response.json()).then(saved => saved.turns), id)
+    const nextDoor = (await roomsNow()).find(room => room.hotelId && room.id !== elsewhere.id)
+    await assign.getByLabel('Board Bela').check()
+    await assign.getByRole('button', { name: 'Only 10 Feb' }).click()
+    await assign.getByLabel('Room for those ticked').selectOption(nextDoor.id); await assign.getByRole('button', { name: 'Give room' }).click()
+    await assign.getByText(/^Board Bela moved to .* for the night of 10 Feb\.$/).waitFor()
+    assert.deepEqual((await turnsNow())[kin[0]], [{ from: '2027-02-10', room: nextDoor.id }])
+    await onNight(/9 Feb/)
+    assert.ok((await assign.locator('label', { has: page.getByLabel('Board Bela') }).innerText()).includes(elsewhere.label))
+    // And one room again for all of them.
+    await onNight(/10 Feb/); await assign.getByLabel('Board Bela').check()
+    await assign.getByRole('button', { name: 'All their nights' }).click()
+    await assign.getByLabel('Room for those ticked').selectOption(elsewhere.id); await assign.getByRole('button', { name: 'Give room' }).click()
+    await assign.getByText('Board Bela moved to ' + elsewhere.label + '.', { exact: true }).waitFor()
+    assert.deepEqual([(await turnsNow())[kin[0]], (await roomWithKin()).map(room => room.id)], [undefined, [elsewhere.id]])
     // A refusal from elsewhere on the page shows in its usual place, also while guests are ticked.
     await assign.getByLabel('Board Bela').check()
     await page.route('**/rooms/hotel', route => route.fulfill({ status: 409, contentType: 'application/json', body: '{"error":"Changed elsewhere."}' }), { times: 1 })

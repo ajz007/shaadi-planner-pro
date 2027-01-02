@@ -44,3 +44,8 @@ test('guests are listed by family name, with those without one last', () => {
   const list = [guest('z'), guest('a', 'Verma'), guest('b', 'Gupta family'), guest('c', ' verma'), guest('y')]
   assert.deepEqual(byFamily(list).map(family => [family.name, family.guests.map(person => person.id)]), [['Gupta family', ['b']], ['Verma family', ['a', 'c']], ['No family name', ['y', 'z']]])
 })
+test('someone here for a part of their stay has a bar for just those nights', () => {
+  const people = new Map(['a', 'b', 'a|1', 'a|2', 'c|1'].map(id => [id, guest(id, 'Rao')]))
+  const parties = partiesOf(['a|1', 'b', 'c|1', 'a|2'], people, new Map([['a|1', stay(12, 13)], ['c|1', stay(12, 13)], ['b', stay(12, 16)], ['a|2', stay(14, 16)]]))
+  assert.deepEqual(parties.map(party => [party.guests, party.from, party.to]), [[['a|1', 'c|1'], '2027-02-12', '2027-02-13'], [['b'], '2027-02-12', '2027-02-16'], [['a|2'], '2027-02-14', '2027-02-16']])
+})
