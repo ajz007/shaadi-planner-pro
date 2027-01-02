@@ -419,7 +419,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
     const escape = (value: string) => value.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!)
     page.document.write('<!doctype html><html lang="en"><meta charset="utf-8"><title>Rooming list · ' + escape(hotel.name) + '</title>'
       + '<style>body{font:14px system-ui,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}th{background:#eee}</style>'
-      + '<h1>' + escape(hotel.name) + '</h1><p>Rooming list · ' + rooms.filter(room => room.hotelId === hotel.id && room.guests.length).length + ' rooms · ' + lines.reduce((total, line) => total + line[3].split(', ').filter(Boolean).length, 0) + ' guests</p>'
+      + '<h1>' + escape(hotel.name) + '</h1><p>Rooming list · ' + rooms.filter(room => room.hotelId === hotel.id && room.guests.length).length + ' rooms · ' + new Set(rooms.filter(room => room.hotelId === hotel.id).flatMap(room => room.guests.map(guestOf))).size + ' guests</p>'
       + '<table><thead><tr>' + header.map(cell => '<th>' + escape(cell) + '</th>').join('') + '</tr></thead><tbody>'
       + lines.map(line => '<tr>' + line.map(cell => '<td>' + escape(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table>')
     page.document.close()
