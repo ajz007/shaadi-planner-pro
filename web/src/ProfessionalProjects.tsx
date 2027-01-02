@@ -179,7 +179,7 @@ export function ProfessionalProjects({ organizationId, owner, staff, weddings, p
           <input type="checkbox" disabled={busy} checked={confirmPass} onChange={event => setConfirmPass(event.target.checked)} required />
           {useCredit ? 'Spend one agency wedding credit for this project.' + (credits?.available ? ' ' + (credits.available - 1) + ' will remain.' : '') : 'Use one available Family Pass for this agency wedding.'}
         </label>}
-        {credits && !fundsAvailable && !creationKey.current && <p>No unused {useCredit ? 'organization credit' : 'Family Pass'} is available. {useCredit && (freeWedding || freeWeddingIn)}</p>}
+        {credits && !fundsAvailable && !creationKey.current && <p>No unused {useCredit ? 'agency credit' : 'Family Pass'} is available. {useCredit && (freeWedding || freeWeddingIn)}</p>}
         <button type="submit" disabled={busy || !name.trim() || !date || !zone.trim() || (templateId !== '' && !selectedTemplate) || (needsConfirm && ((!fundsAvailable && !creationKey.current) || !confirmPass))}>Create wedding</button>
       </form>
     </div>}

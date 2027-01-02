@@ -957,7 +957,10 @@ try {
     await page.getByRole('heading', { name: 'Preview your wedding invitation' }).waitFor({ state: 'hidden' })
     const account = page.getByLabel(', account')
     await account.click(); await page.getByRole('button', { name: 'Sign out' }).waitFor(); await account.click()
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': My weddings scrolls sideways')
+    for (const narrow of [320, width]) {
+      await page.setViewportSize({ width: narrow, height })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': My weddings scrolls sideways at ' + narrow)
+    }
     const devtools = await context.newCDPSession(page)
     const manifest = await devtools.send('Page.getAppManifest')
     assert.deepEqual(manifest.errors, [])

@@ -38,15 +38,15 @@
   .agency-title { flex-basis: 0; }
   .agency-actions { position: relative; flex: 1 0 100%; gap: .4rem; }
   .agency-actions > * { flex: 1 1 auto; }
-  .agency-actions :is(a, button, summary) { padding-inline: .5rem; white-space: nowrap; }
+  /* Only the row of buttons: names in the opened list still wrap. */
+  .agency-actions > :is(a, button), .agency-actions > details > summary { padding-inline: .5rem; white-space: nowrap; }
   .professional-switcher { position: static; }
   .professional-switcher summary { width: 100%; }
   .focus .professional-switcher > div { position: absolute; inset-inline: 0; top: 100%; width: auto; }
 }
 @media (max-width: 380px) {
   .agency-header .agency-actions { gap: .3rem; }
-  .agency-header .agency-actions > :is(a, button, details) { font-size: .82rem; }
-  .agency-header .agency-actions :is(a, button, summary) { gap: .25rem; padding-inline: .35rem; font-size: .82rem; }
+  .agency-header .agency-actions > :is(a, button), .agency-header .agency-actions > details > summary { gap: .25rem; padding-inline: .35rem; font-size: .82rem; }
 }
 
 .professional-onboarding-card { max-width: 42rem; }

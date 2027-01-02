@@ -323,6 +323,10 @@ form.focus-card + .focus-summary { margin-top: 1rem; }
   .wedding-list-filters { grid-template-columns: 1fr 1fr; gap: .4rem .6rem; }
   .wedding-list-filters .focus-field:first-child { grid-column: 1 / -1; }
 }
+@media (max-width: 350px) {
+  .wedding-list-actions { gap: .3rem; }
+  .wedding-entry .wedding-list-actions > a, .wedding-entry .wedding-list-actions > details > summary { gap: .25rem; padding-inline: .4rem; font-size: .85rem; }
+}
 .wedding-list-preview { margin-block: .5rem 1rem; }
 .wedding-list-preview .studio-preview { margin-top: 1.5rem; }
 
