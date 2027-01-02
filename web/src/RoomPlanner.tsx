@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DragEvent } from 'react'
 import { useWorkspaceData } from './WorkspaceData'
-import { allStays, arrivesEarly, crowding, familyOf, dayLabel, meet, onNight, forGroup, groupOfGuest, guessGender, holdEarly, inTurn, needsCheck, needsRoom, nightTable, planRooms, roomSizes as sizesOf, roomWarnings, shiftDay } from './roomPlan'
+import { allStays, arrivesEarly, crowding, familyOf, dayLabel, meet, onNight, forGroup, groupName, groupOfGuest, guessGender, holdEarly, inTurn, needsCheck, needsRoom, nightTable, planRooms, roomSizes as sizesOf, roomWarnings, shiftDay } from './roomPlan'
 import type { Gender, Guess, PlanGuest, PlanRules, Stay } from './roomPlan'
 import { GroupChoice, RoomLines, roomKind, useRoomLines } from './HotelRooms'
 import { RoomNights } from './RoomNights'
 import { RoomFill } from './RoomFill'
 import type { FillRules } from './fillPlan'
-import { RoomBoard, nightsText, usePhone } from './RoomBoard'
+import { RoomBoard, nightsText, useOneAtATime, usePhone } from './RoomBoard'
 import type { BoardRoom } from './RoomBoard'
 import { RoomGuests } from './RoomGuests'
 import { partiesOf, roomWith } from './boardRows'
@@ -87,7 +87,7 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
   const [night, setNight] = useState('')
   // Which nights a move is for, while a day is picked.
   const [span, setSpan] = useState<Span>('all')
-  const phone = usePhone()
+  const phone = usePhone(), oneAtATime = useOneAtATime()
   // Dragging guests with a mouse: who is being dragged, and the room it is over ('' for out of rooms, 'new' for a new room).
   const [dragging, setDragging] = useState<string[]>()
   const [over, setOver] = useState<string>()
@@ -870,13 +870,13 @@ export function RoomPlanner({ weddingId, weddingDate = '', places = [], onRooms,
       {selected && <button type="button" className="focus-secondary" onClick={() => moveTo('new')}>Move {firstName(selected)} to a new room</button>}
       <p className="focus-note">Tap a guest, then choose a room at the top or “Move here” on a room. Tap two guests to swap them. With a mouse you can also drag guests. Tap a room’s name to rename it.
         Families come from the Household column in the Guest List.</p>
-    </> : staying.length > 0 && <>
-      {phone && rooms.length > 0 && <div className="room-sides-phone" role="group" aria-label="What to show">{([['guests', 'Guests'], ['rooms', 'Rooms, all days']] as const).map(([value, label]) =>
+    </> : (staying.length > 0 || rooms.length > 0) && <>
+      {oneAtATime && staying.length > 0 && rooms.length > 0 && <div className="room-sides-phone" role="group" aria-label="What to show">{([['guests', 'Guests'], ['rooms', 'Rooms, all days']] as const).map(([value, label]) =>
         <button type="button" key={value} className="focus-secondary" aria-pressed={side === value} onClick={() => setSide(value)}>{label}</button>)}</div>}
-      <div className={'room-work' + (rooms.length ? '' : ' is-single')}>
-        {(!phone || side === 'guests' || !rooms.length) && <RoomGuests guests={staying.filter(guest => shownGroup === undefined || guestGroup(guest.id) === shownGroup)} stays={stays} nights={table} day={nightShown} onDay={chooseDay}
+      <div className={'room-work' + (rooms.length && staying.length ? '' : ' is-single')}>
+        {staying.length > 0 && (!oneAtATime || side === 'guests' || !rooms.length) && <RoomGuests only={shownGroup === undefined ? undefined : groupName(shownGroup)} onEveryone={() => setGroup(undefined)} guests={staying.filter(guest => shownGroup === undefined || guestGroup(guest.id) === shownGroup)} stays={stays} nights={table} day={nightShown} onDay={chooseDay}
           roomsOf={roomsOf} ticked={isTicked} onTick={tick} disabled={busy || preview} dragOf={dragOf} dropZone={dropZone('')} over={over === ''} />}
-        {rooms.length > 0 && (!phone || side === 'rooms') && <RoomBoard nights={table} day={nightShown} onDay={chooseDay} groups={boardGroups} phone={phone}
+        {rooms.length > 0 && (!oneAtATime || side === 'rooms' || !staying.length) && <RoomBoard nights={table} day={nightShown} onDay={chooseDay} groups={boardGroups} phone={phone}
           sides={groups.map(name => ({ group: name, rooms: booked.filter(room => room.for === name).length }))} side={shownGroup} onSide={setGroup} stays={stays} nameOf={id => byId.get(id)?.name ?? 'Removed guest'} groupOf={guestGroup}
           ticked={ids => ids.every(id => picked.includes(id) || picked.includes(guestOf(id)))} onPick={pick} disabled={busy || preview}
           putting={picked.length ? id => ({ here: isIn(picked, id), text: roomFor(rooms.find(room => room.id === id)!, picked).text, count: count(picked) }) : undefined} onPut={id => moveTogether(picked, id)}

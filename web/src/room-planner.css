@@ -235,6 +235,10 @@
 .room-planner .room-board-name .room-board-open { gap: .2rem; padding: .1rem .2rem; border: 0; background: none; color: var(--planner-muted, #5b6d63); font-weight: 400; }
 .room-board-name > .room-board-extra, .room-board-name > .room-board-check { flex-basis: 100%; }
 .room-board-details { padding-inline: .7rem; }
+/* A room's name stays in sight when its days scroll sideways. */
+.room-board-row > :first-child { position: sticky; left: 0; z-index: 2; background: #fff; border-inline-end: 1px solid var(--planner-line, #e8ebe1); }
+.room-board-row.needs-mattress > :first-child { background: #fdf0d5; }
+.room-board-row.is-drop > :first-child { background: var(--planner-tint, #f1f6f3); }
 /* What to do with the guests ticked, along the bottom of the screen. */
 .room-bar-holder { position: sticky; bottom: .5rem; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 .room-bar-holder > .room-said { padding: .6rem .8rem; border: 1px solid var(--planner-line, #deded2); border-radius: .7rem; background: var(--planner-surface, #fffefa); box-shadow: 0 .2rem 1rem rgb(60 30 20 / .15); }
@@ -250,15 +254,14 @@
 .room-ways { padding: .7rem .8rem; border-radius: .6rem; background: #fff4e2; color: #4a3413; }
 .room-ways > div { margin-top: .5rem; }
 .room-planner .room-ways button { border-color: #c98a1b; text-align: start; }
-@media (max-width: 1000px) { .room-work { grid-template-columns: minmax(14rem, 16rem) minmax(0, 1fr); } }
+@media (max-width: 1100px) { .room-work { grid-template-columns: minmax(0, 1fr); } }
+.room-people-only { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; margin: 0; padding: .2rem .7rem; border-radius: .5rem; background: var(--planner-tint, #f1f6f3); }
+.room-planner .room-people-only .studio-link { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--planner-strong, #294c3c); text-decoration: underline; }
 @media (max-width: 740px) {
-  .room-work { grid-template-columns: minmax(0, 1fr); }
   .room-people-list { max-height: none; }
   .room-days { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .2rem; }
   .room-planner .room-days button { flex: none; min-height: 2.75rem; }
   .room-board-row { grid-template-columns: 6.5rem minmax(0, 1fr); }
-  .room-board-row > :first-child { position: sticky; left: 0; z-index: 2; background: #fff; border-inline-end: 1px solid var(--planner-line, #e8ebe1); }
-  .room-board-row.needs-mattress > :first-child { background: #fdf0d5; }
   .room-board-name { padding: .25rem .3rem; }
   .room-board-name input { font-size: 1rem; }
   .room-planner .room-board-days button { padding: .35rem .3rem; }

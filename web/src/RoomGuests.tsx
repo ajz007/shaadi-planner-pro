@@ -10,12 +10,14 @@ const weekday = (date: string) => new Intl.DateTimeFormat('en-IN', { weekday: 's
 type Show = 'none' | 'arriving' | 'all'
 
 // The guests beside the board, by family: everyone, those staying or arriving on a day, or those still without a room.
-export function RoomGuests({ guests, stays, nights, day, onDay, roomsOf, ticked, onTick, disabled, dragOf, dropZone, over }: {
+export function RoomGuests({ guests, stays, nights, day, onDay, roomsOf, ticked, onTick, disabled, dragOf, dropZone, over, only, onEveryone }: {
   guests: PlanGuest[]; stays: Map<string, Stay>; nights: Night[]; day: string; onDay: (day: string) => void
   // A guest's rooms on the day shown or in turn, and the ids to tick for the nights they have none.
   roomsOf: (guest: string) => { text: string; missing: string[] }
   ticked: (guest: string) => boolean; onTick: (guests: string[], ids: string[], on: boolean) => void; disabled: boolean
   dragOf: (ids: string[]) => HTMLAttributes<HTMLElement> & { draggable: boolean }; dropZone: HTMLAttributes<HTMLElement>; over: boolean
+  // Whose guests are listed, when not everyone's.
+  only?: string; onEveryone: () => void
 }) {
   const [chosen, setChosen] = useState<Show>()
   const [find, setFind] = useState('')
@@ -44,6 +46,7 @@ export function RoomGuests({ guests, stays, nights, day, onDay, roomsOf, ticked,
     <span>{guest.name} <small>{[family, nightsText(stays.get(guest.id)!)].filter(Boolean).join(' · ')}</small></span>{status([guest])}</label>
 
   return <section className={'room-people' + (over ? ' is-drop' : '')} aria-label="Guests" {...dropZone}>
+    {only !== undefined && <p className="room-people-only">Showing only: <strong>{only}</strong> <button type="button" className="studio-link" onClick={onEveryone}>Show all guests</button></p>}
     {nights.length > 0 && <div className="room-days" role="group" aria-label="Day">
       <button type="button" className="focus-secondary" aria-pressed={!day} onClick={() => onDay('')}>All</button>
       {nights.map(({ night }) => <button type="button" className="focus-secondary" key={night} aria-pressed={night === day} aria-label={dayLabel(night)} onClick={() => onDay(night === day ? '' : night)}>{weekday(night)} {Number(night.slice(8))}</button>)}</div>}

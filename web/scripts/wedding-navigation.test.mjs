@@ -383,6 +383,13 @@ try {
     await page.getByRole('button', { name: 'Save pickup' }).click()
     await card('Bulk').getByText('3 passengers').waitFor()
 
+    // A hotel booked before anyone is marked as staying shows its rooms all the same.
+    const early = await api(page, '/api/workspace/weddings', { name: 'Rooms first ' + name, date: '2027-02-10', timeZone: 'Asia/Kolkata' })
+    await api(page, '/api/workspace/weddings/' + early.id + '/rooms/hotel', { id: '', placeId: '', name: 'Early Hotel', checkIn: '2027-02-09', checkOut: '2027-02-11', showGuests: false,
+      sets: [{ beds: 2, for: '', checkIn: '', checkOut: '', count: 2, ratePaise: 0 }] })
+    await page.goto(base + '/#workspace/' + early.id + '/accommodation')
+    await page.locator('.room-board').getByRole('group', { name: 'Double 2', exact: true }).waitFor()
+
     // Rooms: guests without a room, free beds and check-in dates come first; choosing a room from the list places a guest.
     await page.evaluate(async id => {
       const post = (path, body) => fetch('/api/workspace/weddings/' + id + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -648,17 +655,25 @@ try {
     await give.getByRole('button', { name: /^Share / }).click()
     await planner.getByText(/^Late Lata moved to /).waitFor()
     await planner.getByRole('button', { name: 'Undo', exact: true }).waitFor()
-    for (const wide of [1366, 390, 360]) {
+    for (const wide of [1366, 820, 390, 360]) {
       await page.setViewportSize({ width: wide, height })
       await guestList.getByRole('button', { name: /^Everyone/ }).click()
       await guestList.getByLabel(/^Late Lata/).check()
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': the guests run off the page at ' + wide)
-      if (wide <= 740) await planner.getByRole('group', { name: 'What to show' }).getByRole('button', { name: 'Rooms, all days' }).click()
+      if (wide <= 1100) await planner.getByRole('group', { name: 'What to show' }).getByRole('button', { name: 'Rooms, all days' }).click()
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': the rooms run off the page at ' + wide)
+      assert.ok(await roomBoard.evaluate(node => { const day = node.querySelector('.room-board-days button').getBoundingClientRect(), box = node.querySelector('.room-board-scroll').getBoundingClientRect(); return day.right <= box.right + 1 }), name + ': no day is in sight at ' + wide)
       await give.getByRole('button', { name: 'Cancel' }).click()
-      if (wide <= 740) await planner.getByRole('group', { name: 'What to show' }).getByRole('button', { name: 'Guests' }).click()
+      if (wide <= 1100) await planner.getByRole('group', { name: 'What to show' }).getByRole('button', { name: 'Guests' }).click()
     }
     await page.setViewportSize({ width, height })
+    // Showing one side's rooms lists only their guests, and says so where the guests are.
+    await showRooms()
+    await roomBoard.getByRole('group', { name: 'Rooms for' }).getByRole('button', { name: /^Groom/ }).click()
+    await showGuests()
+    await guestList.getByText('Showing only: Groom’s side').waitFor()
+    await guestList.getByRole('button', { name: 'Show all guests' }).click()
+    assert.equal(await guestList.getByText('Showing only').count(), 0)
     // A refusal from elsewhere on the page shows in its usual place.
     await page.route('**/rooms/hotel', route => route.fulfill({ status: 409, contentType: 'application/json', body: '{"error":"Changed elsewhere."}' }), { times: 1 })
     await editHotel()

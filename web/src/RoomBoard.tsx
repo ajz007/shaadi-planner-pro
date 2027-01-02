@@ -9,13 +9,17 @@ import type { Night, Stay } from './roomPlan'
 export type BoardRoom = { id: string; label: string; number: string; name: string; beds: number; for: string; booked: boolean; nights: Stay; parties: Party[]; extra: number; checks: number }
 export type BoardGroup = { key: string; name: string; note: string; rooms: BoardRoom[] }
 
-const narrow = '(max-width: 740px)'
-function subscribe(onChange: () => void) {
-  const media = window.matchMedia(narrow)
-  media.addEventListener('change', onChange)
-  return () => media.removeEventListener('change', onChange)
+function narrower(query: string) {
+  const subscribe = (onChange: () => void) => {
+    const media = window.matchMedia(query)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }
+  return () => useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false)
 }
-export const usePhone = () => useSyncExternalStore(subscribe, () => window.matchMedia(narrow).matches, () => false)
+export const usePhone = narrower('(max-width: 740px)')
+// Too narrow for the guests beside the rooms: a phone, a tablet or a small laptop. The same width is in room-planner.css.
+export const useOneAtATime = narrower('(max-width: 1100px)')
 const weekday = (date: string) => new Intl.DateTimeFormat('en-IN', { weekday: 'short', timeZone: 'UTC' }).format(new Date(date + 'T00:00:00Z'))
 const people = (count: number) => count + (count === 1 ? ' person' : ' people')
 // "14 Feb – 16 Feb", or as much of it as is known.
