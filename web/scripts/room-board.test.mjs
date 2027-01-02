@@ -33,7 +33,8 @@ test('a room says what it needs for everyone moving in', () => {
   // Someone who leaves the day they arrive takes no bed from them.
   assert.deepEqual(roomWith([stay(12, 14)], [stay(14, 16), stay(14, 16)], 2), { free: 2, extra: 0 })
   assert.deepEqual(roomWith([stay(12, 16), stay(12, 16)], [stay(13, 14)], 2), { free: 0, extra: 1 })
-})test('guests are listed by family name, with those without one last', () => {
+})
+test('guests are listed by family name, with those without one last', () => {
   const list = [guest('z'), guest('a', 'Verma'), guest('b', 'Gupta family'), guest('c', ' verma'), guest('y')]
   assert.deepEqual(byFamily(list).map(family => [family.name, family.guests.map(person => person.id)]), [['Gupta family', ['b']], ['Verma family', ['a', 'c']], ['No family name', ['y', 'z']]])
 })
