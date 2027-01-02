@@ -115,6 +115,14 @@ export function roomWarnings(room: { guests: string[] }, byId: Map<string, PlanG
     if (booked?.checkOut && ((guest.departureDate && guest.departureDate > booked.checkOut) || (guest.arrivalDate && guest.arrivalDate >= booked.checkOut))) {
       warnings.push(first(guest) + ' stays after this room’s check-out on ' + dayLabel(booked.checkOut))
     }
+    // Dates taken from the rest of the family can fall outside the booking too.
+    const stay = stays.get(guest.id)
+    if (stay && !guest.arrivalDate && booked?.checkIn && stay.from !== always.from && stay.from < booked.checkIn) {
+      warnings.push(first(guest) + ' may arrive on ' + dayLabel(stay.from) + ' with their family, but this room is booked from ' + dayLabel(booked.checkIn))
+    }
+    if (stay && !guest.departureDate && booked?.checkOut && stay.to !== always.to && stay.to > booked.checkOut) {
+      warnings.push(first(guest) + ' may leave on ' + dayLabel(stay.to) + ' with their family, but this room is booked until ' + dayLabel(booked.checkOut))
+    }
     const others = guests.filter(other => familyOf(other) !== familyOf(guest) && together(guest, other))
     if (!others.length) continue
     if (guest.gender === 'female' && others.some(other => other.gender === 'male')) {

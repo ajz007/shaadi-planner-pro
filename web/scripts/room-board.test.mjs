@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { byFamily, columns, partiesOf, roomWith } from '../src/boardRows.ts'
+import { byFamily, columns, isOff, partiesOf, roomWith, unbookedDays } from '../src/boardRows.ts'
 
 const guest = (id, household = '') => ({ id, name: id + ' Rao', household, side: 'Bride', rsvp: '', stayRequired: 'Yes', gender: '', child: false })
 const stay = (from, to, guess = '') => ({ from: '2027-02-' + from, to: '2027-02-' + to, guess })
@@ -42,4 +42,14 @@ test('someone here for a part of their stay has a bar for just those nights', ()
   const people = new Map(['a', 'b', 'a|1', 'a|2', 'c|1'].map(id => [id, guest(id, 'Rao')]))
   const parties = partiesOf(['a|1', 'b', 'c|1', 'a|2'], people, new Map([['a|1', stay(12, 13)], ['c|1', stay(12, 13)], ['b', stay(12, 16)], ['a|2', stay(14, 16)]]))
   assert.deepEqual(parties.map(party => [party.guests, party.from, party.to]), [[['a|1', 'c|1'], '2027-02-12', '2027-02-13'], [['b'], '2027-02-12', '2027-02-16'], [['a|2'], '2027-02-14', '2027-02-16']])
+})
+test('a day leaves out rooms not booked then, but never one with someone in it', () => {
+  const day = '2027-02-13', room = (nights, parties, booked = true) => ({ booked, nights, parties })
+  assert.equal(isOff(room(stay(14, 16), [stay(14, 16)]), day), true)
+  assert.equal(isOff(room(stay(13, 16), [stay(14, 16)]), day), false)
+  assert.equal(isOff(room(stay(14, 16), [stay(13, 16)]), day), false)
+  assert.equal(isOff(room(stay(12, 16), [], false), day), false)
+  assert.equal(isOff(room(stay(12, 16), [stay(14, 16)], false), day), true)
+  assert.deepEqual(unbookedDays(room(stay(14, 16), [stay(13, 16)]), nights), [day])
+  assert.deepEqual(unbookedDays(room(stay(14, 16), [stay(13, 16)], false), nights), [])
 })

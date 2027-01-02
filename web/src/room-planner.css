@@ -235,6 +235,8 @@
 .room-planner .room-board-name .room-board-open { gap: .2rem; padding: .1rem .2rem; border: 0; background: none; color: var(--planner-muted, #5b6d63); font-weight: 400; }
 .room-board-name > .room-board-extra, .room-board-name > .room-board-check { flex-basis: 100%; }
 .room-board-details { padding-inline: .7rem; }
+.room-board-folded { position: sticky; left: 0; width: max-content; max-width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: .5rem; margin: 0; padding: 0 .7rem; color: var(--planner-muted, #5b6d63); }
+.room-planner .room-board-folded .studio-link { min-height: 2.75rem; padding: 0 .2rem; border: 0; background: none; color: var(--planner-strong, #294c3c); text-decoration: underline; }
 /* A room's name stays in sight when its days scroll sideways. */
 .room-board-row > :first-child { position: sticky; left: 0; z-index: 2; background: #fff; border-inline-end: 1px solid var(--planner-line, #e8ebe1); }
 .room-board-row.needs-mattress > :first-child { background: #fdf0d5; }

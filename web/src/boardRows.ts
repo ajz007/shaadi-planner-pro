@@ -57,6 +57,15 @@ export function columns(stay: Stay, nights: string[]): [number, number] | undefi
   return count ? [start, start + count] : undefined
 }
 
+// Whether a room has no part in a day: it isn't booked then, or isn't booked
+// at all yet and only used on other days. One with anyone in it that day always has.
+export const isOff = (room: { booked: boolean; nights: Stay; parties: Stay[] }, day: string) =>
+  !room.parties.some(party => onNight(party, day)) && (room.booked ? !onNight(room.nights, day) : room.parties.length > 0)
+
+// The days shown on which someone is in a booked room that isn't booked for them.
+export const unbookedDays = (room: { booked: boolean; nights: Stay; parties: Stay[] }, days: string[]) =>
+  room.booked ? days.filter(day => !onNight(room.nights, day) && room.parties.some(party => onNight(party, day))) : []
+
 // How a room would be with more guests in it: the beds free on every one of
 // their nights, and the extra mattresses it would then need.
 export function roomWith(there: Stay[], coming: Stay[], beds: number): { free: number; extra: number } {
