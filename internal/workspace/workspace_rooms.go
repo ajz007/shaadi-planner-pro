@@ -100,8 +100,10 @@ func (s *workspaceStore) replaceRooms(ctx context.Context, wedding, actor string
 	if err := lockOrganizedWedding(ctx, tx, wedding, actor); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1", wedding); err != nil {
-		return err
+	for _, table := range []string{"wedding_room_guests", "wedding_room_turns"} {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE wedding_id = $1", wedding); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND hotel_id IS NULL", wedding); err != nil {
 		return err
@@ -131,6 +133,7 @@ func (s *workspaceStore) moveGuest(ctx context.Context, wedding, actor, guest, r
 
 // placeGuest is moveGuest, but with onlyFree a room without a free bed is refused:
 // another organizer may have taken the last one since the list was shown.
+// A guest who changes rooms is refused with errRoomGuestsChanged.
 func (s *workspaceStore) placeGuest(ctx context.Context, wedding, actor, guest, room string, beds int, onlyFree bool) (string, error) {
 	if !workspaceUUID.MatchString(guest) || (room != "" && room != "new" && !workspaceUUID.MatchString(room)) {
 		return "", errWorkspaceInput
@@ -152,24 +155,24 @@ func (s *workspaceStore) placeGuest(ctx context.Context, wedding, actor, guest, 
 		return "", errWorkspaceNotFound
 	}
 	if room == "new" {
-		var count int
-		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM wedding_rooms WHERE wedding_id = $1", wedding).Scan(&count); err != nil {
+		var err error
+		if room, err = addRoom(ctx, tx, wedding, beds); err != nil {
 			return "", err
 		}
-		if count >= maxRooms || beds < 1 || beds > 12 {
-			return "", errWorkspaceInput
-		}
-		if err := tx.QueryRowContext(ctx, `INSERT INTO wedding_rooms (wedding_id, label, beds, position)
-			VALUES ($1, 'Room ' || ($2::int + 1), $3, $2) RETURNING id`, wedding, count, beds).Scan(&room); err != nil {
-			return "", err
-		}
+	}
+	// The room is for their whole stay. Whoever sees that the guest changes rooms
+	// sends their nights to changeRooms; anyone else would undo them unseen.
+	if turns, err := readTurns(ctx, tx, wedding, guest); err != nil {
+		return "", err
+	} else if len(turns) > 0 {
+		return "", errRoomGuestsChanged
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1 AND guest_id = $2", wedding, guest); err != nil {
 		return "", err
 	}
 	if onlyFree && room != "" {
 		var free bool
-		if err := tx.QueryRowContext(ctx, `SELECT beds > (SELECT count(*) FROM wedding_room_guests WHERE wedding_id = $1 AND room_id = $2)
+		if err := tx.QueryRowContext(ctx, `SELECT beds > (SELECT count(*) FROM `+roomPeople+` people WHERE wedding_id = $1 AND room_id = $2)
 			FROM wedding_rooms WHERE wedding_id = $1 AND id = $2`, wedding, room).Scan(&free); errors.Is(err, sql.ErrNoRows) {
 			return "", errWorkspaceNotFound
 		} else if err != nil {
@@ -190,6 +193,21 @@ func (s *workspaceStore) placeGuest(ctx context.Context, wedding, actor, guest, 
 		}
 	}
 	return room, tx.Commit()
+}
+
+// addRoom adds a planned room that isn't in any hotel.
+func addRoom(ctx context.Context, tx *sql.Tx, wedding string, beds int) (string, error) {
+	var count int
+	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM wedding_rooms WHERE wedding_id = $1", wedding).Scan(&count); err != nil {
+		return "", err
+	}
+	if count >= maxRooms || beds < 1 || beds > 12 {
+		return "", errWorkspaceInput
+	}
+	var room string
+	err := tx.QueryRowContext(ctx, `INSERT INTO wedding_rooms (wedding_id, label, beds, position)
+		VALUES ($1, 'Room ' || ($2::int + 1), $3, $2) RETURNING id`, wedding, count, beds).Scan(&room)
+	return room, err
 }
 
 type roomInput struct {
@@ -243,6 +261,9 @@ func (s *workspaceStore) saveRoom(ctx context.Context, wedding, actor, room stri
 	}
 	var result sql.Result
 	if remove {
+		if err := leaveRoom(ctx, tx, wedding, room); err != nil {
+			return err
+		}
 		result, err = tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2", wedding, room)
 	} else {
 		var number, hotel, status, managedBy, rate, checkIn, checkOut any
@@ -307,7 +328,7 @@ func (s *workspaceStore) clearRoom(ctx context.Context, wedding, actor, room str
 	if err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1 AND room_id = $2", wedding, room); err != nil {
+	if err := leaveRoom(ctx, tx, wedding, room); err != nil {
 		return err
 	}
 	if err := plain(); err != nil {
@@ -323,7 +344,7 @@ func plainRoomLabel(ctx context.Context, tx *sql.Tx, wedding, room string) (func
 	var beds int
 	var named bool
 	if err := tx.QueryRowContext(ctx, `SELECT r.label, r.beds, COALESCE(r.hotel_id::text, ''),
-		r.label ~ '^(Men|Women)’s room [0-9]+( · .*)?$' OR EXISTS (SELECT 1 FROM wedding_room_guests rg
+		r.label ~ '^(Men|Women)’s room [0-9]+( · .*)?$' OR EXISTS (SELECT 1 FROM `+roomPeople+` rg
 			JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
 			WHERE rg.wedding_id = r.wedding_id AND rg.room_id = r.id
 			AND regexp_replace(lower(r.label), '( family)?( [0-9]+)?$', '') IN
@@ -358,18 +379,19 @@ type roomChange struct {
 	Was, Guests []string
 }
 
-// changeRooms saves a plan made in the browser: who is in each of these rooms.
-// With rules, the choices it was made with are kept too.
+// changeRooms saves a plan made in the browser: who is in each of these rooms
+// for their whole stay, and turns for those who change rooms during it. Turns
+// may name a room "new", which is added with beds; its ID is returned. With rules, the choices it was made with are kept too.
 // It is refused with errRoomGuestsChanged when anyone in them, or anyone to
 // place, was moved since. A room planned outside any hotel goes once empty.
-func (s *workspaceStore) changeRooms(ctx context.Context, wedding, actor string, changes []roomChange, rules *roomRules) error {
-	if len(changes) == 0 || len(changes) > maxRooms {
-		return errWorkspaceInput
+func (s *workspaceStore) changeRooms(ctx context.Context, wedding, actor string, changes []roomChange, turns []guestTurns, beds int, rules *roomRules) (string, error) {
+	if (len(changes) == 0 && len(turns) == 0) || len(changes) > maxRooms || len(turns) > 2000 {
+		return "", errWorkspaceInput
 	}
 	was, next := make(map[string]string), make(map[string]string)
 	for _, change := range changes {
 		if !workspaceUUID.MatchString(change.ID) {
-			return errWorkspaceInput
+			return "", errWorkspaceInput
 		}
 		for _, list := range []struct {
 			guests []string
@@ -377,7 +399,7 @@ func (s *workspaceStore) changeRooms(ctx context.Context, wedding, actor string,
 		}{{change.Was, was}, {change.Guests, next}} {
 			for _, guest := range list.guests {
 				if _, twice := list.in[guest]; twice || !workspaceUUID.MatchString(guest) {
-					return errWorkspaceInput
+					return "", errWorkspaceInput
 				}
 				list.in[guest] = change.ID
 			}
@@ -385,23 +407,23 @@ func (s *workspaceStore) changeRooms(ctx context.Context, wedding, actor string,
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer tx.Rollback()
 	if err := lockOrganizedWedding(ctx, tx, wedding, actor); err != nil {
-		return err
+		return "", err
 	}
 	type place struct{ guest, room string }
 	places, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, place *place) error {
 		return rows.Scan(&place.guest, &place.room)
 	}, "SELECT guest_id, room_id FROM wedding_room_guests WHERE wedding_id = $1", wedding)
 	if err != nil {
-		return err
+		return "", err
 	}
 	touched := make(map[string]bool)
 	for _, change := range changes {
 		if touched[change.ID] {
-			return errWorkspaceInput
+			return "", errWorkspaceInput
 		}
 		touched[change.ID] = true
 	}
@@ -411,53 +433,72 @@ func (s *workspaceStore) changeRooms(ctx context.Context, wedding, actor string,
 		if was[place.guest] == place.room {
 			found++
 		} else if placing || touched[place.room] || was[place.guest] != "" {
-			return errRoomGuestsChanged
+			return "", errRoomGuestsChanged
 		}
 	}
 	if found != len(was) {
-		return errRoomGuestsChanged
+		return "", errRoomGuestsChanged
 	}
 	// Rooms that keep none of their guests lose a name taken from them.
 	for _, change := range changes {
 		var here bool
 		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM wedding_rooms WHERE wedding_id = $1 AND id = $2)", wedding, change.ID).Scan(&here); err != nil {
-			return err
+			return "", err
 		}
 		if !here {
-			return errRoomGuestsChanged
+			return "", errRoomGuestsChanged
 		}
 		plain := func() error { return nil }
 		if !slices.ContainsFunc(change.Guests, func(guest string) bool { return was[guest] == change.ID }) {
 			if plain, err = plainRoomLabel(ctx, tx, wedding, change.ID); err != nil {
-				return err
+				return "", err
 			}
 		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_room_guests WHERE wedding_id = $1 AND room_id = $2", wedding, change.ID); err != nil {
-			return err
+			return "", err
 		}
 		if err := plain(); err != nil {
-			return err
+			return "", err
 		}
 	}
 	for _, change := range changes {
 		for _, guest := range change.Guests {
 			// A guest removed meanwhile, or of another wedding, fails the foreign key.
 			if _, err := tx.ExecContext(ctx, "INSERT INTO wedding_room_guests (wedding_id, guest_id, room_id) VALUES ($1, $2, $3)", wedding, guest, change.ID); err != nil {
-				return errRoomGuestsChanged
+				return "", errRoomGuestsChanged
 			}
 		}
+	}
+	// Someone given another room for their whole stay must have had one room for all of it.
+	for guest := range next {
+		if was[guest] == next[guest] {
+			continue
+		}
+		var turning bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM wedding_room_turns WHERE wedding_id = $1 AND guest_id = $2)", wedding, guest).Scan(&turning); err != nil {
+			return "", err
+		}
+		if turning {
+			return "", errRoomGuestsChanged
+		}
+	}
+	room, err := saveTurns(ctx, tx, wedding, turns, beds)
+	if err != nil {
+		return "", err
+	}
+	for _, change := range changes {
 		if len(change.Was) > 0 && len(change.Guests) == 0 {
-			if _, err := tx.ExecContext(ctx, "DELETE FROM wedding_rooms WHERE wedding_id = $1 AND id = $2 AND hotel_id IS NULL", wedding, change.ID); err != nil {
-				return err
+			if err := dropUnused(ctx, tx, wedding, change.ID); err != nil {
+				return "", err
 			}
 		}
 	}
 	if rules != nil {
 		if err := storeRoomRules(ctx, tx, wedding, *rules); err != nil {
-			return err
+			return "", err
 		}
 	}
-	return tx.Commit()
+	return room, tx.Commit()
 }
 
 // guestFunctionDates is when each guest's functions are, by the wedding's own
@@ -559,7 +600,12 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 			workspaceFailure(w, err)
 			return
 		}
-		httpx.Reply(w, http.StatusOK, map[string]any{"rooms": rooms, "hotels": hotels, "importable": importable, "functions": functions, "rules": rules})
+		turns, err := a.store.listTurns(ctx, wedding)
+		if err != nil {
+			workspaceFailure(w, err)
+			return
+		}
+		httpx.Reply(w, http.StatusOK, map[string]any{"rooms": rooms, "turns": turns, "hotels": hotels, "importable": importable, "functions": functions, "rules": rules})
 		return
 	}
 	switch action := r.PathValue("action"); action {
@@ -591,13 +637,21 @@ func (a *workspaceHTTP) rooms(w http.ResponseWriter, r *http.Request, actor stri
 	case "fill":
 		var input struct {
 			Rooms []roomChange
+			Turns []guestTurns
+			// Beds of the room added when turns name a new one.
+			Beds  int
 			Rules *roomRules
 		}
 		if !httpx.ReadJSON(w, r, &input) {
 			return
 		}
-		if err := a.store.changeRooms(ctx, wedding, actor, input.Rooms, input.Rules); err != nil {
+		room, err := a.store.changeRooms(ctx, wedding, actor, input.Rooms, input.Turns, input.Beds, input.Rules)
+		if err != nil {
 			workspaceFailure(w, err)
+			return
+		}
+		if room != "" {
+			httpx.Reply(w, http.StatusOK, map[string]string{"room": room})
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

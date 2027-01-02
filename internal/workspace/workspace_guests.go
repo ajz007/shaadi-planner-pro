@@ -321,14 +321,14 @@ func (a *workspaceHTTP) plannerRoomLinks(ctx context.Context, wedding string, li
 	rooms, err := queryWorkspace(ctx, a.store.db, func(rows *sql.Rows, room *roomLink) error {
 		return rows.Scan(&room.workbookID, &room.label, &room.number, &room.hotel, &room.checkIn, &room.checkOut, &room.status)
 	}, `SELECT g.workbook_id, r.label, r.number, COALESCE(p.name, h.name, ''),
-			COALESCE(CASE WHEN h.id IS NULL THEN NULL ELSE COALESCE(g.arrival_date, r.check_in, h.check_in) END::text, ''),
-			COALESCE(CASE WHEN h.id IS NULL THEN NULL ELSE COALESCE(g.departure_date, r.check_out, h.check_out) END::text, ''), r.status
-		FROM wedding_room_guests rg
-		JOIN wedding_rooms r ON r.wedding_id = rg.wedding_id AND r.id = rg.room_id
-		JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
+			COALESCE(CASE WHEN h.id IS NULL THEN NULL ELSE COALESCE(`+turnStart+`, r.check_in, h.check_in) END::text, ''),
+			COALESCE(CASE WHEN h.id IS NULL THEN NULL ELSE COALESCE(`+turnEnd+`, r.check_out, h.check_out) END::text, ''), r.status
+		FROM wedding_room_stays rs
+		JOIN wedding_rooms r ON r.wedding_id = rs.wedding_id AND r.id = rs.room_id
+		JOIN wedding_guests g ON g.wedding_id = rs.wedding_id AND g.id = rs.guest_id
 		LEFT JOIN wedding_hotels h ON h.wedding_id = r.wedding_id AND h.id = r.hotel_id
 		LEFT JOIN wedding_places p ON p.wedding_id = h.wedding_id AND p.id = h.place_id
-		WHERE rg.wedding_id = $1`, wedding)
+		WHERE rs.wedding_id = $1 AND `+nightsIn+` ORDER BY g.id, rs.from_night NULLS FIRST`, wedding)
 	if err != nil {
 		return nil, err
 	}

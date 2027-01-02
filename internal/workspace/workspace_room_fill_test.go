@@ -94,13 +94,13 @@ func TestRoomFill(t *testing.T) {
 	}
 	before := list()
 	for name, changes := range stale {
-		if err := store.changeRooms(ctx, wedding, owner, changes, nil); !errors.Is(err, errRoomGuestsChanged) {
+		if _, err := store.changeRooms(ctx, wedding, owner, changes, nil, 0, nil); !errors.Is(err, errRoomGuestsChanged) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 	for _, changes := range [][]roomChange{nil, {{ID: "x"}}, {{ID: second, Guests: []string{guests[3], guests[3]}}}, {{ID: second}, {ID: second}},
 		{{ID: first, Was: guests[1:2], Guests: guests[3:]}, {ID: second, Guests: guests[3:]}}} {
-		if err := store.changeRooms(ctx, wedding, owner, changes, nil); !errors.Is(err, errWorkspaceInput) {
+		if _, err := store.changeRooms(ctx, wedding, owner, changes, nil, 0, nil); !errors.Is(err, errWorkspaceInput) {
 			t.Errorf("rooms %+v: %v", changes, err)
 		}
 	}
@@ -109,7 +109,7 @@ func TestRoomFill(t *testing.T) {
 			t.Fatalf("a refused plan changed %+v to %+v", before[id], room)
 		}
 	}
-	if err := store.changeRooms(ctx, wedding, owner, plan, nil); err != nil {
+	if _, err := store.changeRooms(ctx, wedding, owner, plan, nil, 0, nil); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{guests[0], guests[2]}
@@ -118,11 +118,11 @@ func TestRoomFill(t *testing.T) {
 	if len(rooms) != 2 || !slices.Equal(rooms[first].Guests, want) || !slices.Equal(rooms[second].Guests, guests[1:2]) || rooms[first].Label == "Sharma family" {
 		t.Fatalf("after saving the plan: %+v", rooms)
 	}
-	if err := store.changeRooms(ctx, wedding, owner, plan, nil); !errors.Is(err, errRoomGuestsChanged) {
+	if _, err := store.changeRooms(ctx, wedding, owner, plan, nil, 0, nil); !errors.Is(err, errRoomGuestsChanged) {
 		t.Errorf("the same plan twice: %v", err)
 	}
 	// Emptied hotel rooms stay.
-	if err := store.changeRooms(ctx, wedding, owner, []roomChange{{ID: second, Was: guests[1:2]}}, nil); err != nil || len(list()) != 2 {
+	if _, err := store.changeRooms(ctx, wedding, owner, []roomChange{{ID: second, Was: guests[1:2]}}, nil, 0, nil); err != nil || len(list()) != 2 {
 		t.Fatalf("emptying a hotel room: %v, %+v", err, list())
 	}
 

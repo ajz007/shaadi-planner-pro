@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -571,42 +572,46 @@ type guestStay struct {
 
 func listGuestStays(ctx context.Context, tx *sql.Tx, wedding, link string) ([]guestStay, error) {
 	type row struct {
-		room, guest string
-		stay        guestStay
+		room, id, guest string
+		stay            guestStay
 	}
 	rows, err := queryWorkspace(ctx, tx, func(rows *sql.Rows, item *row) error {
 		return rows.Scan(&item.room, &item.stay.Hotel, &item.stay.Address, &item.stay.MapURL, &item.stay.CheckIn,
-			&item.stay.CheckOut, &item.stay.Number, &item.guest)
-		// The dates are this household's own: others may use the room before or after them.
+			&item.stay.CheckOut, &item.stay.Number, &item.id, &item.guest)
 	}, `SELECT r.id, COALESCE(p.name, h.name), COALESCE(p.address, ''), COALESCE(p.map_url, ''),
-			COALESCE((SELECT min(COALESCE(o.arrival_date, r.check_in, h.check_in)) FROM wedding_room_guests ro
-				JOIN wedding_guests o ON o.wedding_id = ro.wedding_id AND o.id = ro.guest_id WHERE ro.wedding_id = r.wedding_id AND ro.room_id = r.id
-				AND ro.guest_id IN (SELECT i.guest_id FROM wedding_rsvp_invitations i WHERE i.wedding_id = $1 AND i.link_id = $2))::text, ''),
-			COALESCE((SELECT max(COALESCE(o.departure_date, r.check_out, h.check_out)) FROM wedding_room_guests ro
-				JOIN wedding_guests o ON o.wedding_id = ro.wedding_id AND o.id = ro.guest_id WHERE ro.wedding_id = r.wedding_id AND ro.room_id = r.id
-				AND ro.guest_id IN (SELECT i.guest_id FROM wedding_rsvp_invitations i WHERE i.wedding_id = $1 AND i.link_id = $2))::text, ''),
-			r.number, g.name
-		FROM wedding_room_guests rg
-		JOIN wedding_rooms r ON r.wedding_id = rg.wedding_id AND r.id = rg.room_id
+			COALESCE(COALESCE(`+turnStart+`, r.check_in, h.check_in)::text, '') AS check_in,
+			COALESCE(COALESCE(`+turnEnd+`, r.check_out, h.check_out)::text, ''), r.number, g.id, g.name
+		FROM wedding_room_stays rs
+		JOIN wedding_rooms r ON r.wedding_id = rs.wedding_id AND r.id = rs.room_id
 		JOIN wedding_hotels h ON h.wedding_id = r.wedding_id AND h.id = r.hotel_id
 		LEFT JOIN wedding_places p ON p.wedding_id = h.wedding_id AND p.id = h.place_id
-		JOIN wedding_guests g ON g.wedding_id = rg.wedding_id AND g.id = rg.guest_id
-		WHERE rg.wedding_id = $1 AND r.status = 'confirmed' AND h.show_guests
-		AND rg.guest_id IN (SELECT i.guest_id FROM wedding_rsvp_invitations i WHERE i.wedding_id = $1 AND i.link_id = $2)
-		ORDER BY h.position, r.number, r.id, g.name`, wedding, link)
+		JOIN wedding_guests g ON g.wedding_id = rs.wedding_id AND g.id = rs.guest_id
+		WHERE rs.wedding_id = $1 AND r.status = 'confirmed' AND h.show_guests AND `+nightsIn+`
+		AND rs.guest_id IN (SELECT i.guest_id FROM wedding_rsvp_invitations i WHERE i.wedding_id = $1 AND i.link_id = $2)
+		ORDER BY h.position, r.number, r.id, check_in, g.name`, wedding, link)
 	if err != nil {
 		return nil, err
 	}
+	// The dates are this household's own: others may use the room before or after
+	// them. A room the household leaves and comes back to is there twice.
 	stays := []guestStay{}
-	index := make(map[string]int)
+	last, names := "", []map[string]string{}
 	for _, item := range rows {
-		at, ok := index[item.room]
-		if !ok {
-			at = len(stays)
-			index[item.room] = at
-			stays = append(stays, item.stay)
+		at := len(stays) - 1
+		if at < 0 || item.room != last || (stays[at].CheckOut != "" && item.stay.CheckIn > stays[at].CheckOut) {
+			last = item.room
+			stays, names = append(stays, item.stay), append(names, map[string]string{})
+			at++
 		}
-		stays[at].Guests = append(stays[at].Guests, item.guest)
+		stay := &stays[at]
+		if stay.CheckIn == "" {
+			stay.CheckIn = item.stay.CheckIn
+		}
+		stay.CheckOut = max(stay.CheckOut, item.stay.CheckOut)
+		names[at][item.id] = item.guest
+	}
+	for at := range stays {
+		stays[at].Guests = slices.Sorted(maps.Values(names[at]))
 	}
 	return stays, nil
 }

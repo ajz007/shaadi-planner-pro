@@ -7,7 +7,9 @@ import type { Booked, Fill, FillRoom, FillRules, Refit, Remedy } from './fillPla
 import { dayLabel, forGroup, needsRoom } from './roomPlan'
 import type { Guess, PlanGuest, Stay } from './roomPlan'
 
-export type FillableRoom = FillRoom & { hotelName: string; label: string; number: string; confirmed: boolean }
+export type FillableRoom = FillRoom & { hotelName: string; label: string; number: string; confirmed: boolean
+  // Those with different rooms on different nights, who were put there by hand.
+  fixed: string[] }
 // A room whose guests change, with who is in it now, so a change made elsewhere meanwhile is noticed.
 export type RoomChange = { id: string; was: string[]; guests: string[] }
 
@@ -32,7 +34,7 @@ export function RoomFill({ guests, stays: current, freeStays, refit, rooms, unbo
   const [found, setFound] = useState<{ fill: Fill; fixes: Remedy[] }>()
   // Everyone in a confirmed room stays there: the hotel, and perhaps the guests, have been told.
   // So does anyone whose dates are guessed, when those aren't to be placed.
-  const input = useMemo(() => rooms.map(room => ({ ...room, keep: keep || room.confirmed ? room.keep : rules.guess === false ? room.keep.filter(id => current.get(id)?.guess) : [] })), [rooms, keep, rules.guess, current])
+  const input = useMemo(() => rooms.map(room => ({ ...room, keep: keep || room.confirmed ? room.keep : rules.guess === false ? room.keep.filter(id => current.get(id)?.guess || room.fixed.includes(id)) : room.fixed })), [rooms, keep, rules.guess, current])
   const starting = useMemo(() => new Map([...freeStays, ...input.flatMap(room => room.keep.flatMap(id => { const stay = current.get(id); return stay ? [[id, stay] as const] : [] }))]), [freeStays, current, input])
   useEffect(() => {
     setFound(undefined)
@@ -87,6 +89,7 @@ export function RoomFill({ guests, stays: current, freeStays, refit, rooms, unbo
     <p className="focus-note">Guests get a room that is booked on all their nights. Families stay together, and others share only with men or with women. Nothing changes until you save.</p>
     <div className="room-fill-rules">
       <label><input type="checkbox" checked={keep} onChange={event => setKeep(event.target.checked)} /> Keep guests who already have a booked room where they are</label>
+      {!keep && rooms.some(room => room.fixed.length) && <p className="focus-note">Guests with different rooms on different nights stay where you put them.</p>}
       <label><input type="checkbox" checked={rules.keepSides} onChange={event => setRules({ ...rules, keepSides: event.target.checked })} /> Keep the bride’s and groom’s guests in separate rooms</label>
       <label><input type="checkbox" checked={rules.reuse} onChange={event => setRules({ ...rules, reuse: event.target.checked })} /> Use a room again after a checkout</label>
       <label><input type="checkbox" checked={rules.borrow} onChange={event => setRules({ ...rules, borrow: event.target.checked })} /> Use the other side’s free rooms when one side runs out</label>
