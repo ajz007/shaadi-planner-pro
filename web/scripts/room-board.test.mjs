@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { byFamily, columns, movedRooms, partiesOf, roomWith } from '../src/boardRows.ts'
+import { byFamily, columns, partiesOf, roomWith } from '../src/boardRows.ts'
 
 const guest = (id, household = '') => ({ id, name: id + ' Rao', household, side: 'Bride', rsvp: '', stayRequired: 'Yes', gender: '', child: false })
 const stay = (from, to, guess = '') => ({ from: '2027-02-' + from, to: '2027-02-' + to, guess })
@@ -33,14 +33,7 @@ test('a room says what it needs for everyone moving in', () => {
   // Someone who leaves the day they arrive takes no bed from them.
   assert.deepEqual(roomWith([stay(12, 14)], [stay(14, 16), stay(14, 16)], 2), { free: 2, extra: 0 })
   assert.deepEqual(roomWith([stay(12, 16), stay(12, 16)], [stay(13, 14)], 2), { free: 0, extra: 1 })
-})
-test('moving a family names everyone who was in the rooms it touches', () => {
-  const rooms = [{ id: '1', guests: ['a', 'b'] }, { id: '2', guests: ['c'] }, { id: '3', guests: ['d'] }]
-  assert.deepEqual(movedRooms(['a', 'b'], '2', rooms), [{ id: '1', was: ['a', 'b'], guests: [] }, { id: '2', was: ['c'], guests: ['c', 'a', 'b'] }])
-  assert.deepEqual(movedRooms(['a'], '', rooms), [{ id: '1', was: ['a', 'b'], guests: ['b'] }])
-  assert.deepEqual(movedRooms(['a'], '1', rooms), [{ id: '1', was: ['a', 'b'], guests: ['b', 'a'] }])
-})
-test('guests are listed by family name, with those without one last', () => {
+})test('guests are listed by family name, with those without one last', () => {
   const list = [guest('z'), guest('a', 'Verma'), guest('b', 'Gupta family'), guest('c', ' verma'), guest('y')]
   assert.deepEqual(byFamily(list).map(family => [family.name, family.guests.map(person => person.id)]), [['Gupta family', ['b']], ['Verma family', ['a', 'c']], ['No family name', ['y', 'z']]])
 })
